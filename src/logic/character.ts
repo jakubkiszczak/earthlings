@@ -1,4 +1,5 @@
 // Postać: rasy, klasy, atrybuty i wartości pochodne (wg docs/PLAN_PROTOTYPU.md). Czysta logika, bez grafiki.
+import { BALANCE } from '../data/balance';
 
 export type Race = 'human' | 'elf';
 export type ClassId = 'warrior' | 'hunter';
@@ -51,12 +52,12 @@ export const BEARDS: { id: string; name: string }[] = [
 ];
 
 /** punkty do rozdzielenia przy tworzeniu postaci */
-export const START_POINTS = 10;
+export const START_POINTS = BALANCE.startPoints;
 /** punkty za każdy awans */
-export const POINTS_PER_LEVEL = 5;
-export const MAX_LEVEL = 5;
+export const POINTS_PER_LEVEL = BALANCE.pointsPerLevel;
+export const MAX_LEVEL = BALANCE.maxLevel;
 /** exp potrzebny na awans z poziomu n na n+1 (indeks = n) */
-export const EXP_TO_NEXT = [0, 1000, 1300, 1800, 2500];
+export const EXP_TO_NEXT: readonly number[] = BALANCE.expToNext;
 
 /** atrybuty bazowe: klasa + bonus rasy (bez rozdzielonych punktów) */
 export function baseAttributes(race: Race, cls: ClassId): Attributes {

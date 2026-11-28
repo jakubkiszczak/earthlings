@@ -7,6 +7,10 @@ test('ekran startowy → kreator → gra; zapis postaci i usuwanie', async ({ pa
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/');
   await expect(page.locator('.logo')).toHaveText('Glastemia');
+  await expect(page.locator('.mstart .sub')).toContainText('wersja 0.1.0');
+  // ustawienia dźwięku: suwak głośności zapisuje się w przeglądarce
+  await page.getByLabel('Głośność').fill('30');
+  expect(await page.evaluate(() => localStorage.getItem('glastemia.volume'))).toBe('0.3');
   await page.screenshot({ path: 'test-results/menu_start.png' });
   await page.getByRole('button', { name: 'Graj' }).click();
   await expect(page.locator('.slot.empty')).toHaveCount(3);

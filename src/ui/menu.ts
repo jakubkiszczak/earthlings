@@ -1,5 +1,6 @@
 // Menu: ekran startowy → wybór postaci (do 3) → kreator (nazwa, rasa, klasa, wygląd, atrybuty).
 // DOM nad płótnem z niebem; grafiki ramek z HUD, tekst fontem Jersey 15, skala całkowita (--s).
+import { sfx } from '../audio/sfx';
 import { CharSheet } from '../chars/sheet';
 import { drawPortrait } from '../chars/portrait';
 import { CH, CW, type CharLook, type Gear } from '../chars/chargen';
@@ -128,11 +129,19 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
     const box = el('div', 'mstart');
     box.append(
       el('h1', 'logo', 'Glastemia'),
-      el('div', 'sub', 'prototyp · wersja testowa'),
+      el('div', 'sub', `prototyp · wersja ${__APP_VERSION__}`),
     );
     const play = el('button', 'mbtn big', 'Graj');
     play.addEventListener('click', selectScreen);
-    box.append(play, el('div', 'note', 'Bez logowania. Postacie zapisują się w tej przeglądarce.'));
+    // ustawienia dźwięku: głośność (zapisywana w przeglądarce); w grze M – wycisz
+    const vol = el('label', 'mvol', 'Dźwięk');
+    const range = document.createElement('input');
+    range.type = 'range'; range.min = '0'; range.max = '100'; range.value = String(Math.round(sfx.volume * 100));
+    range.setAttribute('aria-label', 'Głośność');
+    range.addEventListener('input', () => sfx.setVolume(Number(range.value) / 100));
+    range.addEventListener('change', () => sfx.play('coin'));
+    vol.append(range);
+    box.append(play, vol, el('div', 'note', 'Bez logowania. Postacie zapisują się w tej przeglądarce. W grze: M – wycisz dźwięk.'));
     root.append(box);
     play.focus();
   }

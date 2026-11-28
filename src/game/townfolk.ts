@@ -3,6 +3,7 @@ import { Container, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
 import { CharSheet } from '../chars/sheet';
+import { npcSheet, OCT8 } from '../chars/npcpack';
 import type { Vec } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
 import type { World } from '../world/world';
@@ -11,7 +12,7 @@ const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 const FLOOR = 48;
 
 export interface FolkDef { cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder'; lines: string[]; face: [number, number]; heal?: boolean }
-interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; frame: string; line: number }
+interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number }
 
 export class Townfolk {
   readonly folk: Folk[] = [];
@@ -20,7 +21,9 @@ export class Townfolk {
   constructor(private readonly world: World, atlas: Atlas, layer: Container, defs: FolkDef[]) {
     const C = world.size;
     for (const def of defs) {
-      const sheet = new CharSheet({
+      // z paczki NPC: starzec → czarodziej, kobieta → czarodziejka
+      const pack = npcSheet(def.kind === 'elder' ? 'czarodziej' : 'czarodziejka');
+      const sheet = pack ?? new CharSheet({
         race: 'human', cls: 'warrior', hair: def.kind === 'elder' ? 'white' : 'brown', build: 'thin',
         beard: def.kind === 'elder' ? 'long' : 'none', kind: def.kind,
       });
@@ -30,7 +33,7 @@ export class Townfolk {
       const label = nameLabel(def.name);
       c.addChild(sh, s, label);
       layer.addChild(c);
-      this.folk.push({ label, def, pos: [def.cx * C + def.u, def.cy * C + def.v], face: [...def.face] as Vec, c, s, sheet, frame: '', line: 0 });
+      this.folk.push({ label, def, pos: [def.cx * C + def.u, def.cy * C + def.v], face: [...def.face] as Vec, c, s, sheet, e8: !!pack, frame: '', line: 0 });
     }
   }
 
@@ -49,9 +52,9 @@ export class Townfolk {
       f.c.zIndex = Math.round(depthOf(f.pos[0] - this.world.cx * C, f.pos[1] - this.world.cy * C)) * 10 + 6;
       const [sdx, sdy] = screenDir(f.face[0], f.face[1]);
       const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
-      const name = `hero_${OCT_DIR[oct]}_idle${Math.floor(this.t * 1.3 + f.pos[0] * 0.01) % 2}`;
+      const name = `hero_${f.e8 ? OCT8[oct] : OCT_DIR[oct]}_idle${Math.floor(this.t * 1.3 + f.pos[0] * 0.01) % 2}`;
       if (name !== f.frame) { f.sheet.setFrame(f.s, name); f.frame = name; }
-      f.s.scale.x = oct >= 3 && oct <= 5 ? -1 : 1;
+      f.s.scale.x = !f.e8 && oct >= 3 && oct <= 5 ? -1 : 1;
     }
   }
 

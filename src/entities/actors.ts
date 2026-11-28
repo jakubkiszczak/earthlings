@@ -84,12 +84,12 @@ export class Hero {
   /** siedzi (odpoczynek) – nie chodzi */
   sitting = false;
   /** siedzi na ławce: miejsce wstania (obok ławki) i uniesienie postaci na siedzisko (px) */
-  seat: { back: [number, number]; lift: number } | null = null;
+  seat: { back: [number, number]; lift: number; front: boolean } | null = null;
 
   /** usiądź na ławce w punkcie (u, v) twarzą do (fu, fv); back – gdzie stanąć po wstaniu */
-  takeSeat(u: number, v: number, fu: number, fv: number, back: [number, number], lift: number) {
+  takeSeat(u: number, v: number, fu: number, fv: number, back: [number, number], lift: number, front = true) {
     this.u = u; this.v = v; this.path = [];
-    this.seat = { back, lift };
+    this.seat = { back, lift, front };
     this.faceTo(u + fu * 10, v + fv * 10);
   }
 
@@ -162,7 +162,7 @@ export class Hero {
     this.sy = y;
     this.a.c.position.set(this.sx, this.sy);
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
-    this.a.c.zIndex = actorZ(this.u, this.v) + (this.seat && this.sitting ? 100 : 0);
+    this.a.c.zIndex = actorZ(this.u, this.v) + (this.seat?.front && this.sitting ? 100 : 0);
     this.a.s.y = this.seat && this.sitting ? -this.seat.lift : 0;
     this.headMark.position.set(0, -74 + Math.round(Math.sin(t * 4)));
   }

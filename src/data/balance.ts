@@ -1,0 +1,50 @@
+// Wartości do strojenia (balans) w jednym miejscu – zmiana tu nie wymaga ruszania logiki (docs/PLAN_PROTOTYPU.md).
+// Jednostki: odległości w tekselach świata (kafel = 32), czas w sekundach, szanse 0–1.
+
+export const BALANCE = {
+  /** potwory: HP, obrażenia, doświadczenie, prędkość (teksele/s), zasięg zauważenia, odstęp ataków, zasięg ataku */
+  mobs: {
+    wolf: { name: 'Wilk', hp: 80, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
+    skeleton: { name: 'Szkielet', hp: 100, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
+    zombie: { name: 'Zombie', hp: 150, dmg: 70, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
+  },
+  mobsPerCell: 30,
+  respawn: 30,
+  /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
+  mobMaxHeightDiff: 30,
+  /** po tylu sekundach pościgu za nieosiągalnym graczem potwór wraca */
+  mobGiveUp: 3,
+
+  /** walka gracza */
+  playerAttackEvery: 1.0,
+  meleeRange: 34,
+  bowRange: 256,
+  knockback: 320,
+  stunTime: 3,
+  dash: { dist: 64, time: 0.18, cooldown: 10, iframes: 0.35 },
+  /** regeneracja: +HP na minutę w siadzie; +HP na minutę za każde pełne 10 Witalności */
+  sitRegenPerMin: 100,
+  vitRegenPerMin: 30,
+  startArrows: 200,
+
+  /** postać */
+  startPoints: 10,
+  pointsPerLevel: 5,
+  maxLevel: 5,
+  expToNext: [0, 1000, 1300, 1800, 2500],
+
+  /** łup */
+  goldMax: 20,
+  potionPct: 0.15,
+  hpPotChance: 0.2,
+  mpPotChance: 0.15,
+  itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06 },
+  /** Szczęście: +2% złota i szansy na przedmiot za punkt */
+  luckPerPoint: 0.02,
+
+  /** sklep */
+  sellRate: 0.25,
+  potionValue: 20,
+  arrowPack: 100,
+  prices: { arrows: 10, boots1: 50, boots2: 250 },
+} as const;

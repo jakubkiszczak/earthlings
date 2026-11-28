@@ -1,0 +1,15 @@
+{
+ "fps": 6,
+ "frames": 12,
+ "loop": true,
+ "lewo": {
+  "sheet": "glowa_lewo_sheet.png",
+  "frame_w": 168,
+  "frame_h": 247
+ },
+ "prawo": {
+  "sheet": "glowa_prawo_sheet.png",
+  "frame_w": 168,
+  "frame_h": 247
+ }
+}

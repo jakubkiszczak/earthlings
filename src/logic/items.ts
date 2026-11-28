@@ -1,4 +1,5 @@
 // Przedmioty (20), łup z potworów, ekwipunek i statystyki postaci z ekwipunku. Czysta logika (wg planu prototypu).
+import { BALANCE } from '../data/balance';
 import { derived, type Attributes, type ClassId } from './character';
 import type { MobKind, Rng, Weapon } from './combat';
 
@@ -174,10 +175,10 @@ export function computeStats(base: Attributes, inv: Inventory): Stats {
 }
 
 // ------------------------------------------------------------------ łup
-export const POTION_PCT = 0.15;
-export const HP_POT_CHANCE = 0.2;
-export const MP_POT_CHANCE = 0.15;
-export const ITEM_CHANCE: Record<MobKind, number> = { wolf: 0.02, skeleton: 0.04, zombie: 0.06 };
+export const POTION_PCT = BALANCE.potionPct;
+export const HP_POT_CHANCE = BALANCE.hpPotChance;
+export const MP_POT_CHANCE = BALANCE.mpPotChance;
+export const ITEM_CHANCE: Record<MobKind, number> = BALANCE.itemChance;
 /** wagi poziomów przedmiotów (1, 2, 3) wg potwora */
 const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2] };
 
@@ -185,8 +186,8 @@ export interface LootRoll { gold: number; hpPot: boolean; mpPot: boolean; item: 
 
 /** łup z potwora; Szczęście: +2% złota i +2% szansy na przedmiot za punkt */
 export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
-  const lk = 1 + 0.02 * luck;
-  const gold = Math.max(1, Math.round((1 + Math.floor(rng() * 20)) * lk));
+  const lk = 1 + BALANCE.luckPerPoint * luck;
+  const gold = Math.max(1, Math.round((1 + Math.floor(rng() * BALANCE.goldMax)) * lk));
   const hpPot = rng() < HP_POT_CHANCE;
   const mpPot = rng() < MP_POT_CHANCE;
   let item: string | null = null;

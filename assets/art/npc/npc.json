@@ -1,0 +1,82 @@
+{
+ "cell": [
+  82,
+  93
+ ],
+ "feet_anchor": [
+  41,
+  82
+ ],
+ "frames": 15,
+ "animations": {
+  "idle": [
+   0,
+   1
+  ],
+  "walk": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "attack": [
+   6,
+   7
+  ],
+  "sit": [
+   8,
+   9
+  ],
+  "power_strike": [
+   10,
+   11,
+   12,
+   13
+  ],
+  "death": [
+   14
+  ]
+ },
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "files": "npc_{name}_{dir}.png (15 frames side by side, equipment baked in)",
+ "npcs": {
+  "straznik": "guard: spear, round blue shield with gold cross, closed steel helmet with T-visor, tabard over mail",
+  "czarodziej": "wizard: long grey robe to the feet, long grey hair and beard, pointed hat, staff with crystal",
+  "czarodziejka": "sorceress NPC: short green robe with gold trim, long loose blond hair, dark gloves and boots, glowing orb in the left hand",
+  "szkielet": "skeleton: ragged navy tunic, ribs, bone limbs, steel sword; head sways in idle and walk, the walk lurches from side to side"
+ },
+ "szkielet_extra": {
+  "frames": 31,
+  "head_spin": [
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22
+  ],
+  "death_collapse": [
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30
+  ],
+  "note": "skeleton sheets have 31 frames. head_spin (15-22): the skull turns a full 360 degrees - play it once every 5 seconds while idle (8 frames at ~10 fps), then return to idle. death_collapse (23-30): falls apart into a pile of bones, then hold the last frame (frame 14 is the same pile, so code that uses the single death frame keeps working)."
+ },
+ "note": "same frame order and directions as the hero sheets; cell is larger (82x93) because weapons and the hat stick out of the 42x63 body cell; body sits at offset (20,20)"
+}

@@ -32,6 +32,8 @@ export interface WorldInfo {
   folk?: (CellPos & { name: string; kind: 'woman' | 'elder'; lines: string[]; face: [number, number]; heal?: boolean })[];
   /** strażnicy patrolujący miasto: trasa (punkty u, v w komórce cx, cy) */
   patrols?: { cx: number; cy: number; route: [number, number][] }[];
+  /** kamienna głowa w murze u stóp północnego klifu (h – poziom gruntu) */
+  stoneHead?: CellPos & { h: number };
   /** ławki (axis – oś długości ławki w układzie świata) */
   benches?: (CellPos & { axis: 'u' | 'v' })[];
 }
@@ -51,6 +53,8 @@ export interface InteriorInfo {
   /** portal przed drzwiami w świecie i przesunięcie miejsca wyjścia względem niego */
   door?: CellPos;
   back?: [number, number];
+  /** miejsca do siedzenia (krzesła, hokery): face – kierunek twarzy, h – wysokość siedziska, front – postać przed sprite'em */
+  seats?: { u: number; v: number; face: [number, number]; h: number; front?: boolean }[];
   /** rola NPC: kupiec (handel) albo karczmarz (rozmowa) */
   role?: 'shop' | 'inn';
   npcName?: string;

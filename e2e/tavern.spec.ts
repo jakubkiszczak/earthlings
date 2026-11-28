@@ -26,6 +26,14 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   await page.evaluate(() => window.__game!.talkToMerchant());
   await expect(page.locator('.wbubble')).toContainText('Karczmarz', { timeout: 60_000 });
   await page.screenshot({ path: 'test-results/karczma_rozmowa.png' });
+  // krzesło przy stole i hoker przy barze: postać podchodzi i siada; X – wstaje obok
+  expect(await page.evaluate(() => window.__game!.seats())).toBeGreaterThan(40);
+  await page.evaluate(() => window.__game!.useSeat(0));
+  await page.waitForFunction(() => window.__game!.onBench(), null, { timeout: 30_000 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/karczma_krzeslo.png' });
+  await page.keyboard.press('x');
+  expect(await page.evaluate(() => window.__game!.sitting())).toBe(false);
   // wyjście portalem → miasto
   expect(await page.evaluate(() => window.__game!.goTo(414, 370))).toBe(true);
   await page.waitForFunction(() => window.__game!.cell().name === 'Miasto' && !window.__game!.busy(), null, { timeout: 40_000 });

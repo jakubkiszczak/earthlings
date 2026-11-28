@@ -4,6 +4,7 @@ import { Container, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
 import { CharSheet } from '../chars/sheet';
+import { npcSheet, OCT8 } from '../chars/npcpack';
 import { damageMob, dist, type Vec } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
 import type { Floaters } from '../ui/floaters';
@@ -14,8 +15,8 @@ import { HERO_SPEED } from '../entities/actors';
 export const GUARD_LEVEL = 20;
 const GUARD_RANGE = 230;      // potwór bliżej niż tyle od posterunku → atak
 const GUARD_SPEED = 70;
-/** patrol po chodnikach: połowa prędkości chodu bohatera */
-export const PATROL_SPEED = HERO_SPEED * 0.5;
+/** patrol po ulicach: ćwierć prędkości chodu bohatera (dawna połowa, zwolniona o 50%) */
+export const PATROL_SPEED = HERO_SPEED * 0.25;
 const GUARD_HIT = 160;
 const GUARD_EVERY = 0.8;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
@@ -26,12 +27,16 @@ interface Guard { label: Text; post: Vec; pos: Vec; face: Vec; target: number | 
 export class GuardManager {
   readonly guards: Guard[] = [];
   readonly sheet: CharSheet;
+  /** arkusz z paczki NPC: 8 kierunków bez odbić */
+  private readonly e8: boolean;
   private t = 0;
 
   constructor(private readonly world: World, atlas: Atlas, layer: Container, private readonly mobs: MobManager, private readonly floaters: Floaters,
     posts: { cx: number; cy: number; u: number; v: number; fu: number; fv: number }[],
     patrols: { cx: number; cy: number; route: [number, number][] }[] = []) {
-    this.sheet = new CharSheet({
+    const pack = npcSheet('straznik');
+    this.e8 = !!pack;
+    this.sheet = pack ?? new CharSheet({
       race: 'human', cls: 'warrior', hair: 'black', build: 'stocky', beard: 'short',
       gear: { weapon: 3, shield: 3, armor: 3, helm: 3, boots: 2, gloves: 1 },
     });
@@ -142,8 +147,8 @@ export class GuardManager {
     const [sdx, sdy] = screenDir(g.face[0], g.face[1]);
     const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
     const act = g.atkT >= 0 ? (g.atkT < 0.14 ? 'atk0' : 'atk1') : g.moving ? `walk${Math.floor(g.walk / 7) % 4}` : `idle${Math.floor(this.t * 1.5) % 2}`;
-    const name = `hero_${OCT_DIR[oct]}_${act}`;
+    const name = `hero_${this.e8 ? OCT8[oct] : OCT_DIR[oct]}_${act}`;
     if (name !== g.frame) { this.sheet.setFrame(g.s, name); g.frame = name; }
-    g.s.scale.x = oct >= 3 && oct <= 5 ? -1 : 1;
+    g.s.scale.x = !this.e8 && oct >= 3 && oct <= 5 ? -1 : 1;
   }
 }

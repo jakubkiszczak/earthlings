@@ -1,5 +1,7 @@
 // Walka gracza: cel i auto-atak (wręcz / łuk), umiejętności, pociski, obrażenia od potworów, exp, śmierć.
+import { BALANCE } from '../data/balance';
 import { Container, Graphics } from 'pixi.js';
+import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
@@ -15,7 +17,7 @@ import type { World } from '../world/world';
 import type { MobManager } from './mobs';
 import type { InventoryController } from './inventory';
 
-export const START_ARROWS = 200;
+export const START_ARROWS = BALANCE.startArrows;
 const ARROW_SPEED = 420;
 const DEATH_DELAY = 2.5;
 
@@ -157,6 +159,7 @@ export class PlayerCombat {
       const n = this.inv.drink(kind);
       if (!n) { this.d.hud.float('Brak mikstur', '#c8bca4'); return; }
       this.potCd = 1;
+      sfx.play('potion');
       if (kind === 'hp') { this.hp = Math.min(this.hpMax, this.hp + n); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${n}`, '#8ae07a'); }
       else { this.mana = Math.min(this.manaMax, this.mana + n); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${n}`, '#8ab0ff'); }
       return;
@@ -186,6 +189,7 @@ export class PlayerCombat {
     if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'wstajesz!', '#ffd84a'); }
     if (this.invuln > 0 || this.rng() * 100 < this.inv.stats.dodge) {
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, 'unik', '#c8f0ff');
+      sfx.play('dodge');
       return;
     }
     this.takeDamage(afterArmor(e.dmg, this.inv.stats.armor));
@@ -197,6 +201,7 @@ export class PlayerCombat {
     if (this.dead) return;
     this.stand();
     this.hp -= dmg;
+    sfx.play('hurt');
     this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `-${dmg}`, '#ff5a4a', true);
     if (this.hp <= 0) this.die();
   }
@@ -205,6 +210,7 @@ export class PlayerCombat {
     this.hp = 0;
     this.stand();
     this.dead = true;
+    sfx.play('death');
     this.deadT = 0;
     this.d.hero.dead = true;
     this.setTarget(null);
@@ -226,7 +232,7 @@ export class PlayerCombat {
     this.inv.points += this.progress.points;
     this.progress.points = 0;
     this.d.hud.setExp(this.progress.exp, this.expMax());
-    if (ups) { this.hp = this.hpMax; this.mana = this.manaMax; this.d.onLevelUp(); }
+    if (ups) { this.hp = this.hpMax; this.mana = this.manaMax; sfx.play('levelup'); this.d.onLevelUp(); }
   }
 
   private kill(m: Mob) {
@@ -238,12 +244,14 @@ export class PlayerCombat {
     this.inv.points += this.progress.points;
     this.progress.points = 0;
     this.d.onKill(m);
+    sfx.play(`die_${m.kind}`);
     if (before < MAX_LEVEL) this.d.floaters.add(x, y - 30, `+${def.exp} PD`, '#ffe48a');
     this.d.hud.setExp(this.progress.exp, this.expMax());
     if (this.target === m.id) this.setTarget(null);
     if (ups) {
       this.hp = this.hpMax; this.mana = this.manaMax;
       this.d.effects.ring(0xffe27a);
+      sfx.play('levelup');
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, `Poziom ${this.progress.level}!`, '#ffe27a', true);
       this.d.hud.say(`Awans na poziom <span style="color:#ffe27a">${this.progress.level}</span>. Punkty atrybutów do rozdzielenia: ${this.inv.points} (ekwipunek, klawisz I).`);
       this.d.onLevelUp();
@@ -253,6 +261,7 @@ export class PlayerCombat {
   private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean } = {}) {
     if (m.state === 'dead') return;
     const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
+    sfx.play('hit');
     this.d.floaters.add(x, y - (m.kind === 'wolf' ? 26 : 53), String(dmg), opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30);
     if (damageMob(m, dmg)) { this.kill(m); return; }
     if (opts.stun) { m.stun = STUN_TIME; this.d.floaters.add(x, y - 56, 'powalony!', '#b0b0ff'); }
@@ -267,6 +276,7 @@ export class PlayerCombat {
     g.zIndex = 1e9 - 2;
     this.d.layer.addChild(g);
     this.shots.push({ pos: this.heroPos(), target: m.id, dmg, push, delay, g });
+    sfx.play('bow');
     this.arrows = Math.max(0, this.arrows - 1);
   }
 
@@ -289,6 +299,8 @@ export class PlayerCombat {
       hero.attack();
       this.atkCd = PLAYER_ATTACK_EVERY;
       this.d.floaters.add(hero.sx, hero.sy - 78, s.name + '!', '#fff1c4');
+      sfx.play('skill');
+      if (!this.ranged) sfx.play('swing');
       hero.glow();
       if (q === 'power') this.hit(m, roll() * 2);
       else if (q === 'knockdown') this.hit(m, roll(), { stun: true });
@@ -301,7 +313,7 @@ export class PlayerCombat {
     hero.attack();
     this.atkCd = PLAYER_ATTACK_EVERY;
     if (this.ranged) this.shoot(m, roll(), false);
-    else this.hit(m, roll());   // wojownik albo łowca bez łuku (pięści)
+    else { sfx.play('swing'); this.hit(m, roll()); }   // wojownik albo łowca bez łuku (pięści)
   }
 
   update(dt: number) {
@@ -391,6 +403,7 @@ export class PlayerCombat {
     h.path = [];
     h.faceTo(to[0], to[1]);
     this.d.floaters.add(h.sx, h.sy - 70, 'odskok', '#c8f0ff');
+    sfx.play('dash');
     return true;
   }
 

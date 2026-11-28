@@ -24,6 +24,10 @@ Kooperacyjne MMORPG w przeglądarce, izometria pixel art. Pełny opis gry: `docs
 - Fontanna z lwami: sprite z `assets/art/props/fountain_lions/` (4 strony × 8 klatek, 9 kl./s; strona wg obrotu widoku `SIDE_OF_VIEW` w `src/render/fountain.ts`), kotwica = środek misy. Teren pod nią to bruk, przejście blokuje maska chodzenia (`FOUNTAIN_R` = 66). Skrzynia, donice, Mitrandus i ławki odsunięte od misy.
 - Latarnie 19×80 (o 30% wyższe). Wąskie chodniki (przecznice, ścieżka wzdłuż muru) usunięte – zostają główne ulice, plac i bruk przy domach; patrole chodzą głównymi ulicami.
 - Najechanie na ławkę: podpis „Sit on the bench”.
+- NPC z paczki `assets/art/npc/` (`src/chars/npcpack.ts`, `npcSheet`): strażnik (straznik), Mitrandus (czarodziej), Liwia (czarodziejka), szkielet-potwór (szkielet: obrót czaszki co 5 s, rozpad na kości po śmierci). 8 kierunków bez odbić, komórka 82×93, kotwica (41, 82); bez paczki – postacie z generatora. Patrol: ćwierć prędkości bohatera.
+- Sztandary: co drugi z dawnej listy. Mur: lekkie uszkodzenia (`wall_damage()` – wyszczerbiona korona, gruz u stóp). Karczma: rzut 152×146 (3× dawny), dach `pitch` 0,9; dawna wieża za karczmą usunięta (`TOWER = None`). Przy katedrze donice `CHURCH_PLANTERS` i ogród `GARDEN` (rabaty, krzewy).
+- Wnętrze karczmy: wyposażenie w `tools/tavern2.py` (stoły 52×34 i osobne krzesła – o 30% większe, hokery, duży bar z kuflami, piramidy leżących beczek za barem, regały z butelkami i serami, schody na piętro, kominek z detalami, wyraźne ozdoby ścian). Miejsca do siedzenia `seats` we wnętrzu (`tavern_seats()`; krzesło – postać przesunięta ku stołowi, hoker – przed sprite'em); kliknięcie krzesła/hokera działa jak ławka.
+- Północny kraniec świata: płaskowyż nad klifem wysokości `CLIFF_H` = 216 (`north_cliff_v`, niedostępny); u stóp klifu na końcu drogi z miasta mur z kamienną głową (`assets/art/props/stone_head`, `src/render/stonehead.ts`; widoki 0 i 1, w 2–3 zasłania go klif). Sprite cięty na pionowe paski z własną głębokością (jak pasma terenu), żeby klif go nie zasłaniał.
 - Przejścia: wejście do budynku odkłada komórki świata (ukryte, nie zwalniane) – wyjście bez wczytywania; przejście do wczytanego sąsiada bez ekranu wczytywania; obrót widoku – przenikanie zdjęcia starego widoku, pozostałe widoki bieżącej komórki pobierane w tle (`World.prefetchViews`). Ekran wczytywania tylko, gdy cel nie jest w pamięci.
 - Świat w grze: w pamięci tylko bieżąca komórka (`src/world/world.ts`), przejście przez krawędź wczytuje sąsiada (`src/logic/cells.ts`). Teren = `ground.webp` pod wszystkim + `bands.webp` (pasma głębi tylko dla murów, klifów i dachów).
 - Publikacja: push do `main` → GitHub Actions (`.github/workflows/pages.yml`) testuje i wystawia GitHub Pages.
@@ -45,6 +49,11 @@ Po każdej zmianie: `npm run build`, `npm test`, `npm run test:e2e` (zrzut w `te
 - Współrzędne potworów są globalne (teksele świata); `World.toScreenGlobal/walkableGlobal` przeliczają na bieżącą komórkę.
 - Grafika potworów: szkielet i zombie z `chargen.ts` (`kind`), wilk z `wolfgen.ts`; o 20% większe od postaci – klatki rysowane natywnie w skali K × 1,2 (`withScale`, `MOB_SCALE` w `src/game/mobs.ts`).
 - Ruch postaci: ścieżka A* wygładzana (`smoothPath`), pozycja bez zaokrąglania do pikseli świata (roundPixels przyciąga do pikseli ekranu), klatki chodu wg przebytej drogi (`WALK_STRIDE`).
+
+## Dźwięk, balans, wersja
+- Dźwięki: `src/audio/sfx.ts` – syntetyzowane Web Audio (bez plików): cios, strzał, trafienie, umiejętność, obrażenia, unik, odskok, śmierć gracza i każdego typu potwora, awans, monety, łup, mikstura, leczenie. Głośność na ekranie startowym (localStorage `glastemia.volume`), M w grze – wycisz.
+- Balans: wszystkie wartości do strojenia w `src/data/balance.ts` (potwory, łup, sklep, walka, poziomy); moduły logiki tylko je czytają.
+- Wersja gry z `package.json` (`__APP_VERSION__`, vite `define`) – na ekranie startowym; v0.1.0 = prototyp dla testerów.
 
 ## Przedmioty i ekwipunek
 - Logika: `src/logic/items.ts` (20 przedmiotów, łup, statystyki z ekwipunku) – testy `tests/items.test.ts`.

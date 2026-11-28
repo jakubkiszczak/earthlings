@@ -9,6 +9,8 @@
 .logo { margin: 0; font-weight: normal; font-size: calc(var(--s) * 30px); line-height: 1; color: #f2d27a; letter-spacing: .06em;
   text-shadow: calc(var(--s) * 2px) calc(var(--s) * 2px) 0 #6a2a18, calc(var(--s) * 4px) calc(var(--s) * 4px) 0 #0a0706; }
 .sub { color: #9ad0ff; letter-spacing: .2em; text-transform: uppercase; font-size: .9em; }
+.mvol { display: flex; gap: .6em; align-items: center; color: #c8bca4; }
+.mvol input { width: 10em; accent-color: #d8a848; }
 .note { color: #a89c88; font-size: .85em; max-width: 40em; }
 .mbtn { background: #2b2731; border: 0; padding: calc(var(--s) * 2px) calc(var(--s) * 6px); box-shadow: inset 0 calc(var(--s) * 1px) 0 #5f5864, 0 calc(var(--s) * 1px) 0 #0a0706;
   color: #fff1c4; min-width: calc(var(--s) * 30px); }

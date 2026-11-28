@@ -8093,6 +8093,572 @@
    },
    "status": "approved",
    "sha256": "c7a7da7fd08b9c99"
+  },
+  {
+   "path": "assets/art/npc/npc.json",
+   "role": "metadata",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6717bc33b8ab816f"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziej_E.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "78c1b580263302b5"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziej_N.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a02d1f175c279d7c"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziej_NE.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e669d3259b1b3f4a"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziej_NW.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6edc29e4e49b0566"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziej_S.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3171b7a1fcea6d0c"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziej_SE.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "47841b3919096719"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziej_SW.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1c6a3c4aec3cbed1"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziej_W.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2242eafd3f602cbe"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziejka_E.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e5b4db56cab9eee3"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziejka_N.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2e3223c396b4477e"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziejka_NE.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1c589dd641e456b0"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziejka_NW.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "aa2fe09651453f95"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziejka_S.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b2d82633b4df8c0d"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziejka_SE.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8b2b83d7aaaf794d"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziejka_SW.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "99598a69182ff647"
+  },
+  {
+   "path": "assets/art/npc/npc_czarodziejka_W.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "17fec7cd972714fc"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_E.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a68830348d40f3a6"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_N.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "68976b2f42d28c22"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_NE.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ded0354abf093bf7"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_NW.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "678aa598eadf59ee"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_S.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "671f4d483d1d6ff0"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_SE.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7e2224d6c091dc7c"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_SW.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "96ac39e854a0c9e5"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_W.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2d7b6caa62fa36b1"
+  },
+  {
+   "path": "assets/art/npc/npc_szkielet_E.png",
+   "role": "npc-sheet",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "551a9e74c9f44bda"
+  },
+  {
+   "path": "assets/art/npc/npc_szkielet_N.png",
+   "role": "npc-sheet",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "909514b7198056a4"
+  },
+  {
+   "path": "assets/art/npc/npc_szkielet_NE.png",
+   "role": "npc-sheet",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ddc2102cfdeaa69c"
+  },
+  {
+   "path": "assets/art/npc/npc_szkielet_NW.png",
+   "role": "npc-sheet",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "71511ca1d08dea7e"
+  },
+  {
+   "path": "assets/art/npc/npc_szkielet_S.png",
+   "role": "npc-sheet",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1e944f40a02c37af"
+  },
+  {
+   "path": "assets/art/npc/npc_szkielet_SE.png",
+   "role": "npc-sheet",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0873e9042b29a53d"
+  },
+  {
+   "path": "assets/art/npc/npc_szkielet_SW.png",
+   "role": "npc-sheet",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "79cb96350c6b9eea"
+  },
+  {
+   "path": "assets/art/npc/npc_szkielet_W.png",
+   "role": "npc-sheet",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_postaci.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1284b4a7ee5789f2"
+  },
+  {
+   "path": "assets/art/props/stone_head/glowa.json",
+   "role": "metadata",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glowa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a30edb66eb6a4409"
+  },
+  {
+   "path": "assets/art/props/stone_head/glowa_lewo_sheet.png",
+   "role": "world-prop-animation",
+   "size": [
+    2016,
+    247
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glowa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "082c974a6b2d7299"
+  },
+  {
+   "path": "assets/art/props/stone_head/glowa_prawo_sheet.png",
+   "role": "world-prop-animation",
+   "size": [
+    2016,
+    247
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glowa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8c22bc4b92412a59"
   }
  ]
 }

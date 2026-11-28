@@ -1,0 +1,132 @@
+// Efekty dźwiękowe syntetyzowane na żywo (Web Audio) – bez plików, bez licencji. Kontekst audio powstaje przy pierwszym
+// kliknięciu / klawiszu (wymóg przeglądarek). Głośność 0–1 w localStorage („glastemia.volume”), M – wycisz.
+
+export type SfxName =
+  | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash'
+  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie';
+
+const KEY = 'glastemia.volume';
+const MIN_GAP = 0.035;           // ten sam dźwięk nie częściej niż co 35 ms (np. podwójny strzał, wiele trafień)
+
+class Sfx {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private noiseBuf: AudioBuffer | null = null;
+  private last = new Map<string, number>();
+  private vol = 0.6;
+  private muted = false;
+
+  constructor() {
+    try {
+      const v = localStorage.getItem(KEY);
+      if (v != null && !Number.isNaN(Number(v))) this.vol = Math.min(1, Math.max(0, Number(v)));
+      this.muted = localStorage.getItem(KEY + '.muted') === '1';
+    } catch { /* brak dostępu do pamięci – domyślna głośność */ }
+    if (typeof window !== 'undefined') {
+      const unlock = () => { this.ensure(); void this.ctx?.resume(); };
+      window.addEventListener('pointerdown', unlock, { capture: true });
+      window.addEventListener('keydown', unlock, { capture: true });
+    }
+  }
+
+  get volume() { return this.vol; }
+  get isMuted() { return this.muted; }
+
+  setVolume(v: number) {
+    this.vol = Math.min(1, Math.max(0, v));
+    if (this.master) this.master.gain.value = this.muted ? 0 : this.vol;
+    try { localStorage.setItem(KEY, String(this.vol)); } catch { /* bez zapisu */ }
+  }
+
+  toggleMute(): boolean {
+    this.muted = !this.muted;
+    if (this.master) this.master.gain.value = this.muted ? 0 : this.vol;
+    try { localStorage.setItem(KEY + '.muted', this.muted ? '1' : '0'); } catch { /* bez zapisu */ }
+    return this.muted;
+  }
+
+  private ensure(): AudioContext | null {
+    if (this.ctx) return this.ctx;
+    const AC = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
+      ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    try {
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : this.vol;
+      this.master.connect(this.ctx.destination);
+      const n = this.ctx.sampleRate;
+      this.noiseBuf = this.ctx.createBuffer(1, n, n);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    } catch { this.ctx = null; }
+    return this.ctx;
+  }
+
+  /** ton: kształt fali, częstotliwość od–do, czas, głośność, opóźnienie */
+  private tone(type: OscillatorType, f0: number, f1: number, dur: number, gain: number, delay = 0, attack = 0.005) {
+    const c = this.ctx!, t = c.currentTime + delay;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.master!);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  /** szum przez filtr pasmowy (świst, uderzenie, chrzęst) */
+  private noise(f0: number, f1: number, dur: number, gain: number, delay = 0, q = 1.2) {
+    const c = this.ctx!, t = c.currentTime + delay;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noiseBuf;
+    f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(this.master!);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  }
+
+  play(name: SfxName) {
+    const c = this.ensure();
+    if (!c || !this.master || this.muted || this.vol <= 0 || c.state !== 'running') return;
+    const now = c.currentTime, l = this.last.get(name) ?? -1;
+    if (now - l < MIN_GAP) return;
+    this.last.set(name, now);
+    switch (name) {
+      case 'swing': this.noise(2200, 600, 0.14, 0.25, 0, 0.8); break;
+      case 'hit': this.tone('sine', 150, 55, 0.12, 0.5); this.noise(1800, 400, 0.06, 0.3); break;
+      case 'bow': this.tone('triangle', 260, 170, 0.18, 0.28); this.noise(3200, 1200, 0.05, 0.18, 0, 3); break;
+      case 'skill': this.noise(900, 3600, 0.22, 0.2, 0, 0.7); this.tone('sine', 660, 1320, 0.25, 0.12, 0.03); break;
+      case 'hurt': this.tone('square', 190, 110, 0.14, 0.14); this.noise(700, 300, 0.08, 0.2); break;
+      case 'dodge': this.noise(3000, 5000, 0.1, 0.12, 0, 2); break;
+      case 'dash': this.noise(500, 2600, 0.2, 0.2, 0, 0.6); break;
+      case 'death':
+        [392, 330, 262, 196].forEach((f, i) => this.tone('triangle', f, f * 0.98, 0.35, 0.18, i * 0.18));
+        break;
+      case 'levelup':
+        [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 0.22, 0.2, i * 0.09));
+        this.tone('sine', 1568, 1568, 0.5, 0.08, 0.36);
+        break;
+      case 'heal': [587, 740, 880].forEach((f, i) => this.tone('sine', f, f * 1.01, 0.3, 0.14, i * 0.07)); break;
+      case 'coin': this.tone('sine', 1320, 1320, 0.07, 0.16); this.tone('sine', 1760, 1760, 0.12, 0.14, 0.05); break;
+      case 'pickup': this.tone('triangle', 520, 880, 0.1, 0.16); break;
+      case 'potion':
+        for (let i = 0; i < 4; i++) { const f = 350 + Math.random() * 300; this.tone('sine', f, f * 1.8, 0.07, 0.12, i * 0.06); }
+        break;
+      case 'click': this.tone('square', 900, 700, 0.03, 0.05); break;
+      case 'die_wolf': this.tone('sawtooth', 700, 220, 0.45, 0.12); this.noise(900, 300, 0.3, 0.08); break;
+      case 'die_skeleton':
+        for (let i = 0; i < 7; i++) this.noise(2500 + Math.random() * 2500, 1500, 0.04, 0.22, i * 0.045 + Math.random() * 0.02, 4);
+        break;
+      case 'die_zombie': this.tone('sawtooth', 110, 60, 0.6, 0.16); this.noise(400, 150, 0.5, 0.12, 0.05); break;
+    }
+  }
+}
+
+export const sfx = new Sfx();

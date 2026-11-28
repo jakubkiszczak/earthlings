@@ -1,10 +1,12 @@
 // Potwory w świecie: rozmieszczenie (30 na komórkę poza miastem), AI, widok (sprite, cień, pasek HP), trafianie myszą.
+import { BALANCE } from '../data/balance';
 import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
 import { CharSheet } from '../chars/sheet';
 import { wolfFrames } from '../chars/wolfgen';
 import { K, withScale } from '../chars/chargen';
+import { npcSheet, OCT8 } from '../chars/npcpack';
 
 /** potwory o 20% większe od postaci */
 const MOB_SCALE = 1.2;
@@ -14,10 +16,10 @@ import {
 import type { Atlas } from '../render/atlas';
 import type { World } from '../world/world';
 
-export const MOBS_PER_CELL = 30;
+export const MOBS_PER_CELL = BALANCE.mobsPerCell;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 
-interface MobView { label: Text; c: Container; s: Sprite; bar: Graphics; ring: Graphics; frame: string }
+interface MobView { label: Text; c: Container; s: Sprite; bar: Graphics; ring: Graphics; frame: string; dir: string }
 
 export class MobManager {
   /** potwór pod kursorem (pokazuje nazwę) */
@@ -26,6 +28,8 @@ export class MobManager {
   private readonly views = new Map<number, MobView>();
   private readonly seededCells = new Set<string>();
   private readonly sheets: Record<MobKind, CharSheet>;
+  /** szkielet z paczki NPC (8 kierunków, obrót czaszki, rozpad na kości) – natywnie, bez skali */
+  private readonly skel8: boolean;
   private nextId = 1;
   private readonly rng: Rng = seeded(Date.now() & 0xffff);
   target: number | null = null;
@@ -35,9 +39,10 @@ export class MobManager {
     // potwory o 20% większe od postaci: klatki rysowane natywnie w skali K × 1,2
     this.sheets = withScale(K * MOB_SCALE, () => ({
       wolf: new CharSheet(wolfFrames()),
-      skeleton: new CharSheet({ race: 'human', cls: 'warrior', hair: 'bald', build: 'thin', beard: 'none', kind: 'skeleton' }, 'skeleton'),
+      skeleton: npcSheet('szkielet', 'skeleton') ?? new CharSheet({ race: 'human', cls: 'warrior', hair: 'bald', build: 'thin', beard: 'none', kind: 'skeleton' }, 'skeleton'),
       zombie: new CharSheet({ race: 'human', cls: 'warrior', hair: 'black', build: 'stocky', beard: 'none', kind: 'zombie' }, 'zombie'),
     }));
+    this.skel8 = 'eightDir' in this.sheets.skeleton;
   }
 
   sheet(kind: MobKind) { return this.sheets[kind]; }
@@ -120,7 +125,7 @@ export class MobManager {
         const label = nameLabel(MOBS[m.kind].name, 0xff8a7a);
         c.addChild(ring, sh, s, bar, label);
         layer.addChild(c);
-        v = { label, c, s, bar, ring, frame: '' };
+        v = { label, c, s, bar, ring, frame: '', dir: 'S' };
         this.views.set(m.id, v);
       }
       const dead = m.state === 'dead';
@@ -140,7 +145,15 @@ export class MobManager {
       const [sdx, sdy] = screenDir(m.face[0], m.face[1]);
       let name: string, flip: boolean;
       const act = m.atkT >= 0 ? (m.atkT < 0.15 ? 'atk0' : 'atk1') : m.moving ? `walk${Math.floor(this.t * 9 + m.id) % 4}` : `idle${Math.floor(this.t * 1.5 + m.id * 0.37) % 2}`;
-      if (dead) {
+      const oct8 = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
+      if (m.kind === 'skeleton' && this.skel8) {
+        // szkielet z paczki: 8 kierunków bez odbić; co 5 s w spoczynku obrót czaszki, po śmierci rozpad na kości
+        if (!dead) v.dir = OCT8[oct8];
+        const ph = (this.t + m.id * 0.37) % 5;
+        const a8 = dead ? `fall${Math.min(7, Math.floor(m.deadT * 10))}` : !m.moving && m.atkT < 0 && ph < 0.8 ? `spin${Math.floor(ph * 10)}` : act;
+        name = `skeleton_${v.dir}_${a8}`;
+        flip = false;
+      } else if (dead) {
         // szkielet: przewraca się i rozpada na kupkę kości
         name = m.kind === 'skeleton' && m.deadT > 0.3 ? 'skeleton_bones' : `${m.kind}_dead`;
         flip = sdx < 0;

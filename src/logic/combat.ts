@@ -1,5 +1,6 @@
 // Walka: potwory (statystyki, AI), obrażenia, umiejętności, doświadczenie. Czysta logika bez grafiki –
 // współrzędne globalne w tekselach świata (gu, gv), czas w sekundach. Do przeniesienia na serwer.
+import { BALANCE } from '../data/balance';
 import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId } from './character';
 
 export type MobKind = 'wolf' | 'skeleton' | 'zombie';
@@ -17,35 +18,31 @@ export interface MobDef {
   range: number;
 }
 
-export const MOBS: Record<MobKind, MobDef> = {
-  wolf: { name: 'Wilk', hp: 80, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
-  skeleton: { name: 'Szkielet', hp: 100, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
-  zombie: { name: 'Zombie', hp: 150, dmg: 70, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
-};
+export const MOBS: Record<MobKind, MobDef> = BALANCE.mobs;
 
-export const RESPAWN = 30;          // s od zabicia (w losowym miejscu komórki)
+export const RESPAWN = BALANCE.respawn;          // s od zabicia (w losowym miejscu komórki)
 export const CORPSE_TIME = 3;       // s widoczności ciała
 export const ATTACK_ANIM = 0.35;    // s animacji ataku
-export const MELEE_RANGE = 34;
-export const BOW_RANGE = 256;       // 8 kafli na start
+export const MELEE_RANGE = BALANCE.meleeRange;
+export const BOW_RANGE = BALANCE.bowRange;       // 8 kafli na start
 export const TILE = 32;
-export const PLAYER_ATTACK_EVERY = 1.0;
-export const KNOCKBACK = 320;       // 10 kafli
-export const STUN_TIME = 3;
+export const PLAYER_ATTACK_EVERY = BALANCE.playerAttackEvery;
+export const KNOCKBACK = BALANCE.knockback;       // 10 kafli
+export const STUN_TIME = BALANCE.stunTime;
 /** odskok (prawy przycisk myszy) */
-export const DASH_DIST = 64;        // 2 kafle
-export const DASH_TIME = 0.18;
-export const DASH_CD = 10;
-export const DASH_IFRAMES = 0.35;   // s bez obrażeń
+export const DASH_DIST = BALANCE.dash.dist;        // 2 kafle
+export const DASH_TIME = BALANCE.dash.time;
+export const DASH_CD = BALANCE.dash.cooldown;
+export const DASH_IFRAMES = BALANCE.dash.iframes;   // s bez obrażeń
 
 /** zasięg łuku: 8 kafli + 1 kafel za każde 10 Zręczności powyżej 20 */
 export const bowRange = (dex: number) => BOW_RANGE + Math.floor(Math.max(0, dex - 20) / 10) * TILE;
 
 /** siedzenie: dodatkowe +100 HP na minutę (na sekundę) */
-export const SIT_REGEN = 100 / 60;
+export const SIT_REGEN = BALANCE.sitRegenPerMin / 60;
 
 /** odnawianie zdrowia: +30 HP na minutę za każde pełne 10 Witalności (na sekundę) */
-export const hpRegen = (vit: number) => (Math.floor(vit / 10) * 30) / 60;
+export const hpRegen = (vit: number) => (Math.floor(vit / 10) * BALANCE.vitRegenPerMin) / 60;
 
 export type Rng = () => number;
 
@@ -73,8 +70,8 @@ export interface Mob {
 }
 
 /** największa różnica wysokości, przy której potwór może zaatakować (mur ma 120, poziom terenu 24) */
-export const MOB_MAX_DH = 30;
-const MOB_GIVE_UP = 3;
+export const MOB_MAX_DH = BALANCE.mobMaxHeightDiff;
+const MOB_GIVE_UP = BALANCE.mobGiveUp;
 
 export const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 

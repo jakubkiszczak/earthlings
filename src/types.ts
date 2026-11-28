@@ -29,7 +29,11 @@ export interface WorldInfo {
   /** posterunki strażników (fu, fv – kierunek patrzenia) */
   guards?: (CellPos & { fu: number; fv: number })[];
   /** mieszkańcy miasta */
-  folk?: (CellPos & { name: string; kind: 'woman' | 'elder'; lines: string[]; face: [number, number] })[];
+  folk?: (CellPos & { name: string; kind: 'woman' | 'elder'; lines: string[]; face: [number, number]; heal?: boolean })[];
+  /** strażnicy patrolujący miasto: trasa (punkty u, v w komórce cx, cy) */
+  patrols?: { cx: number; cy: number; route: [number, number][] }[];
+  /** ławki (axis – oś długości ławki w układzie świata) */
+  benches?: (CellPos & { axis: 'u' | 'v' })[];
 }
 
 /** wnętrze budynku: osobny mały widok wczytywany przez portal */

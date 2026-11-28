@@ -343,12 +343,15 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         span = np.maximum(f1 - f0, 1)
         kk = np.clip(np.round((alongF - f0) / span * (nwin + 1)), 1, np.maximum(nwin, 1))
         wc = f0 + kk * span / (nwin + 1)
-        wface = (onU | onV) & (nwin > 0) & (zb < eaveb) & ~(onDoorFace & (np.abs(wc - dc) < 16))
+        wface = (onU | onV) & (nwin > 0) & (zb < eaveb)
+        # okno (z okiennicami) nie może nachodzić na drzwi: w parterze pomiń okna bliżej drzwi niż ich pół-szerokość + okno + okiennica
+        near_door = onDoorFace & (np.abs(wc - dc) < dw + bww[bid] + 10)
         win = np.zeros(n_, bool); wfr = np.zeros(n_, bool); wcol = np.zeros((n_, 3), np.float32)
         for row in (0, 1):
             ww, wh, aw = bww[bid], bwh[bid], alongF - wc
             zw = zb - bwinz[bid] - row * (wh + bwgap[bid])
             ok_row = wface & ((row == 0) | (eaveb >= bwinz[bid] + 2 * wh + bwgap[bid] + 12)) & (zw + wh + ww + 2 < eaveb)
+            ok_row &= ~(near_door & (bwinz[bid] + row * (wh + bwgap[bid]) - 9 < dh + dw + 4))
             stb = bst[bid]
             arch = (zw < wh) | (stb & (aw ** 2 + (zw - wh) ** 2 < ww ** 2))
             w_ = ok_row & (np.abs(aw) < ww) & (zw >= 0) & arch

@@ -59,7 +59,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean;
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; talkTo(name: string): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -314,12 +314,24 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let wantStash = false;
   const stashPos = info.stash ? [info.stash.cx * world.size + info.stash.u, info.stash.cy * world.size + info.stash.v] as [number, number] : null;
   const TOWN_FLOOR = 48;
+  // ławki w mieście: kliknięcie – podejdź i usiądź (obok ławki, potem na siedzisko)
+  const BENCH_LIFT = 13;
+  const benches = (info.benches ?? []).map((b) => ({ g: [b.cx * world.size + b.u, b.cy * world.size + b.v] as [number, number], axis: b.axis }));
+  let wantBench: { g: [number, number]; n: [number, number] } | null = null;
+  const benchAt = (wx: number, wy: number) => {
+    if (world.inInterior) return null;
+    for (const b of benches) {
+      const [sx, sy] = world.toScreenGlobalH(b.g[0], b.g[1], TOWN_FLOOR);
+      if (Math.abs(wx - sx) <= 26 && wy <= sy + 12 && wy >= sy - 22) return b;
+    }
+    return null;
+  };
   const prevChange = invc.onChange;
   invc.onChange = (g) => { prevChange(g); if (shop.open) shop.render(shopState()); };
   bridge.speed = invc.stats.speed;
   hud.setInventory(invc.view());
   const mobEvents: MobEvent[] = [];
-  const guards = new GuardManager(world, atlas, world.layer, mobs, floaters, info.guards ?? []);
+  const guards = new GuardManager(world, atlas, world.layer, mobs, floaters, info.guards ?? [], info.patrols ?? []);
   for (const g of guards.guards) xray.add({ view: g.c, body: g.s, frame: () => g.frame || 'hero_S_idle0', kind: 'npc', source: guards.sheet });
   const fountain = new Fountain(world, 1.5 * world.size, 1.5 * world.size);
   const folk = new Townfolk(world, atlas, world.layer, info.folk ?? []);
@@ -466,6 +478,27 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     return true;
   }
 
+  function talk(person: NonNullable<ReturnType<typeof folk.at>>) {
+    combat!.setTarget(null);
+    const line = folk.speak(person);
+    hud.say(`<span style="color:#8af59a">${person.def.name}:</span> ${line}`);
+    floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, line);
+    if (person.def.heal && !combat!.dead) {
+      combat!.restore();
+      floaters.add(hero.sx, hero.sy - 40, 'pełne HP i mana', '#8ae07a');
+    }
+  }
+
+  function goBench(bench: (typeof benches)[number]) {
+    combat!.stand();
+    combat!.setTarget(null);
+    // strona ławki bliższa postaci; podejście 18 tekseli przed siedziskiem
+    const C = world.size, hu = world.cx * C + hero.u, hv = world.cy * C + hero.v;
+    const n: [number, number] = bench.axis === 'u' ? [0, hv >= bench.g[1] ? 1 : -1] : [hu >= bench.g[0] ? 1 : -1, 0];
+    wantBench = { g: bench.g, n };
+    goToWorld(bench.g[0] + n[0] * 18 - world.cx * C, bench.g[1] + n[1] * 18 - world.cy * C, true);
+  }
+
   const input = new PointerInput(app, (gx, gy, showMark) => {
     if (busy || combat!.dead) return;
     const wx = Math.floor((gx - stage.x) / camera.zoom), wy = Math.floor((gy - stage.y) / camera.zoom);
@@ -489,15 +522,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       }
     }
     wantStash = false;
+    const bench = showMark ? benchAt(wx, wy) : null;
+    if (bench) { goBench(bench); return; }
+    wantBench = null;
     // mieszkańcy: kliknięcie – rozmowa (postać podchodzi, kwestia na czacie i nad głową)
     const person = showMark ? folk.at(wx, wy) : null;
-    if (person) {
-      combat!.setTarget(null);
-      const line = folk.speak(person);
-      hud.say(`<span style="color:#8af59a">${person.def.name}:</span> ${line}`);
-      floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, line);
-      return;
-    }
+    if (person) { talk(person); return; }
     const m = mobs.at(wx, wy);
     if (m) { combat!.setTarget(m); loot.wanted = null; return; }
     const drop = loot.at(wx, wy);
@@ -510,6 +540,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     if (!showMark && combat!.target != null) return;      // przytrzymanie po kliknięciu w potwora – zostaje cel
     const target = world.grid.pickAt(wx, wy);
+    if (target && combat!.sitting) { if (showMark) hero.faceTo(target[0], target[1]); return; }   // siedzący tylko się obraca
     if (target) { combat!.stand(); combat!.setTarget(null); goToWorld(target[0], target[1], showMark); }
   }, (gx, gy) => {
     // odskok w stronę kursora: wektor ekranowy → kierunek w układzie świata (u, v)
@@ -564,6 +595,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     folk: () => folk.folk.map((f) => ({ name: f.def.name, u: f.pos[0] - world.cx * world.size, v: f.pos[1] - world.cy * world.size })),
     guards: () => guards.guards.map((g) => ({ u: g.pos[0] - world.cx * world.size, v: g.pos[1] - world.cy * world.size, target: g.target })),
     sitting: () => combat!.sitting,
+    benches: () => benches.map((b) => ({ u: b.g[0] - world.cx * world.size, v: b.g[1] - world.cy * world.size, axis: b.axis })),
+    useBench: (i: number) => goBench(benches[i]),
+    talkTo: (name: string) => { const p = folk.folk.find((f) => f.def.name === name); if (p) talk(p); },
+    onBench: () => !!hero.seat && combat!.sitting,
+    heroDir: () => hero.dir,
+    vitals: () => ({ hp: combat!.hp, hpMax: combat!.hpMax, mana: combat!.mana, manaMax: combat!.manaMax }),
     drops: () => loot.drops.map((d) => ({ id: d.id, kind: d.kind, item: d.item, u: d.pos[0] - world.cx * world.size, v: d.pos[1] - world.cy * world.size })),
     give: (id) => invc.addItem(id),
     dropSizes: () => loot.drops.map((d) => [d.icon.texture.width, d.icon.width]),
@@ -658,6 +695,17 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (wantStash && ds < 56) { wantStash = false; hero.path = []; stashMsg = ''; stashWin.show(stashState()); }
       if (stashWin.open && ds > 110) stashWin.hide();
     } else if (stashWin.open) stashWin.hide();
+    if (wantBench && !world.inInterior) {
+      const C = world.size, b = wantBench;
+      const au = b.g[0] + b.n[0] * 18 - world.cx * C, av = b.g[1] + b.n[1] * 18 - world.cy * C;
+      if (!hero.path.length && Math.hypot(hero.u - au, hero.v - av) < 6) {
+        wantBench = null;
+        combat!.sit();
+        // siedzisko leży na polu nieprzechodnim (wysokość 0 w siatce) – uniesienie liczone od poziomu placu
+        const su = b.g[0] + b.n[0] * 3 - world.cx * C, sv = b.g[1] + b.n[1] * 3 - world.cy * C;
+        if (combat!.sitting) hero.takeSeat(su, sv, b.n[0], b.n[1], [au, av], BENCH_LIFT + TOWN_FLOOR - world.grid.heightAt(su, sv));
+      } else if (!hero.path.length) wantBench = null;
+    } else if (wantBench) wantBench = null;
     guards.update(dt);
     folk.update(dt, [world.cx * world.size + hero.u, world.cy * world.size + hero.v]);
     fountain.update(t);

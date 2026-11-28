@@ -193,9 +193,15 @@ PLANTERS = [(CTR + dx * 56, CTR + dy * 56) for dx in (-1, 1) for dy in (-1, 1)]
 TOWNFOLK = [
     dict(name='Liwia', kind='woman', u=CTR - 38, v=CTR - 86, face=(1, 1),
          lines=['Świeże jabłka! Prosto z sadu za murami.', 'Uważaj na wilki przy drodze na Łąki.', 'Mój brat strzeże wschodniej bramy.']),
-    dict(name='Dziadek Ostromir', kind='elder', u=CTR + 72, v=CTR + 22, face=(-1, 0),
-         lines=['Za moich czasów smoki latały nad Ruinami…', 'Katedrę zbudowano, zanim przyszły szkielety.', 'Odpocznij, młody. Usiądź – zdrowie samo wraca.']),
+    dict(name='Mitrandus', kind='elder', u=CTR + 72, v=CTR + 22, face=(-1, 0), heal=True,
+         lines=['Niech światło cię uleczy, wędrowcze.', 'Za moich czasów smoki latały nad Ruinami…', 'Katedrę zbudowano, zanim przyszły szkielety.',
+                'Wracaj, gdy rany dadzą ci się we znaki.']),
 ]
+ # ławki (u, v względem środka miasta, oś długości): przy fontannie, przed katedrą i karczmą
+BENCHES = [(105, 70, 'v'), (70, 105, 'u'), (-150, 60, 'v'), (-60, 150, 'u'), (105, -70, 'v'), (-140, 340, 'v'), (280, -36, 'u')]   # z dala od SPAWN
+# patrole strażników po ulicach (punkty trasy względem środka miasta; między nimi A*)
+PATROLS = [[(0, -300), (300, -300), (300, 300), (0, 300)],
+           [(-300, -300), (-300, 0), (-150, 160), (-150, 300), (0, 300), (0, -300)]]
 RING = 78                                # chodnik wokół miasta: odległość od osi muru
 
 
@@ -298,7 +304,7 @@ def town_flags():
     fl = [(CTR + s_ * g_, w, BASE + GATE_TH) for s_ in (-1, 1) for w in (a0, a1)] + [(w, CTR + s_ * g_, BASE + GATE_TH) for s_ in (-1, 1) for w in (a0, a1)]
     fl += [(x, y, BASE + CORNER_TH) for x in (a0, a1) for y in (a0, a1)]
     fl += [
-          (CTR + TOWER[0], CTR + TOWER[1], BASE + 8 + 150), (CTR - 378, CTR + 240, BASE + CHURCH_TOWER_H + 40)]
+          (CTR + TOWER[0], CTR + TOWER[1], BASE + 8 + 150), (CTR + CHURCH_TW[0], CTR + CHURCH_TW[1], BASE + CHURCH_TOWER_H + 40)]
     return [(float(u), float(v), int(h)) for (u, v, h) in fl]
 
 
@@ -350,11 +356,11 @@ GATE = 44                                # połowa szerokości bramy
 # Pierwsza linia wokół fontanny: tylko sklep i karczma. Domy (styl drewniany z paczki domy_drewniane: chata z bali,
 # dom z desek, dom kupca, mur pruski na kamiennym parterze) – w drugiej linii zabudowy.
 HOUSES = [
-    (-255, -100, 56, 44, 67, 'gable_v', 'terracotta', 'stone', 'u', 2, 2, 'shop'),
-    (215, -100, 44, 42, 104, 'gable_u', 'terracotta', 'plaster', 'v', 3, 2, 'tavern'),     # karczma „Pod Złotym Kuflem” (2 piętra)
+    (-255, -128, 56, 88, 67, 'gable_v', 'terracotta', 'stone', 'u', 2, 6, 'shop'),            # sklep: fasada 2× szersza
+    (215, -100, 44, 42, 92, 'gable_u', 'terracotta', 'plaster', 'v', 4, 2, 'tavern'),     # karczma „Pod Złotym Kuflem” (2 piętra)     # karczma „Pod Złotym Kuflem” (2 piętra)
     (-420, -300, 40, 46, 54, 'gable_u', 'orange', 'logs', 'v', 1, 2, None),
     (-250, -390, 38, 34, 78, 'gable_v', 'blue', 'merchant', 'u', 1, 1, None),
-    (-440, 380, 36, 46, 56, 'gable_v', 'teal', 'planks', 'v', 2, 1, None),
+    (-440, 418, 36, 46, 56, 'gable_v', 'teal', 'planks', 'v', 2, 1, None),
     (-410, 110, 40, 32, 80, 'gable_u', 'purple', 'timber_stone', 'u', 1, 1, None),
     (250, 300, 44, 36, 80, 'gable_u', 'purple', 'timber_stone', 'v', 2, 1, None),
     (420, 230, 34, 46, 54, 'gable_v', 'orange', 'logs', 'u', 1, 2, None),
@@ -363,13 +369,15 @@ HOUSES = [
     (415, -240, 30, 42, 54, 'gable_u', 'orange', 'logs', 'u', 1, 2, None),
 ]
 CHURCH_TOWER_H = 200                     # wieża katedry (okap)
+CHURCH = (-300, 260, 128, 68)            # nawa katedry: środek u, v (względem środka miasta), pół-wymiary
+CHURCH_TW = (-300 - 128 - 20, 260, 20)  # wieża przy zachodnim końcu nawy: środek u, v, pół-bok
 TOWER = (300, -280, 22, 22)              # wieża (jak w dawnym kadrze) w ćwiartce NE
 SPAWN = (CTR - 100, CTR + 92)          # na placu, z dala od fontanny i donic
 
 
 # skala wysokości budynków względem dawnej postaci 28×42: postać ma dziś 42×63 (×1,5), więc ściany, drzwi i okna też ×1,5
 BLD_HS = 1.5
-DOOR_W, DOOR_H, WIN_W, WIN_H, WIN_Z, WIN_GAP = 14, 56, 8, 24, 27, 30
+DOOR_W, DOOR_H, WIN_W, WIN_H, WIN_Z, WIN_GAP = 11, 45, 8, 24, 27, 30     # drzwi o 20% mniejsze niż 14×56
 
 
 def town_buildings():
@@ -381,10 +389,11 @@ def town_buildings():
                        wins_u=wu, wins_v=wv, winz=WIN_Z, winw=WIN_W, winh=WIN_H, wingap=WIN_GAP, doorw=DOOR_W, doorh=DOOR_H,
                        mat=TR.ROOF, tag=tag, pitch=1.3 if tag else 1.6))      # domy drewniane: strome dachy jak w paczce
     # katedra: wysoka nawa z dwuspadowym dachem, duże łukowe drzwi od strony placu, okna z witrażami; wieża z iglicą z tyłu
-    nave = rect(-300, 240, 64, 34)
-    bs.append(dict(nave, base=BASE, eave=BASE + int(86 * BLD_HS), roof='gable_u', roofpal=2, walls='stone', door='u', wins_u=4, wins_v=0,
-                   winz=21, winw=8, winh=48, wingap=WIN_GAP, stained=True, doorw=24, doorh=69, pitch=1.2, mat=TR.ROOF, tag='church'))
-    tw_ = rect(-378, 240, 14, 14)
+    # (rzut 4× większy niż dawne 128×68: każdy bok ×2; wysokość ścian i kalenicy jak dawniej)
+    nave = rect(CHURCH[0], CHURCH[1], CHURCH[2], CHURCH[3])
+    bs.append(dict(nave, base=BASE, eave=BASE + int(86 * BLD_HS), roof='gable_u', roofpal=2, walls='stone', door='u', wins_u=8, wins_v=4,
+                   winz=21, winw=8, winh=48, wingap=WIN_GAP, stained=True, doorw=19, doorh=55, pitch=0.6, mat=TR.ROOF, tag='church'))
+    tw_ = rect(CHURCH_TW[0], CHURCH_TW[1], CHURCH_TW[2], CHURCH_TW[2])
     bs.append(dict(tw_, base=BASE, eave=BASE + CHURCH_TOWER_H, roof='hip', roofpal=2, walls='stone', door=None, wins_u=1, wins_v=1,
                    winz=150, winw=4, winh=20, stained=True, pitch=3.0, mat=TR.ROOF, tag='church_tower'))
     r = rect(TOWER[0], TOWER[1], TOWER[2], TOWER[3])
@@ -614,6 +623,8 @@ def build_sprites():
             spr[f'flag{k}_{f_}'] = props2.flag(k, f_)
     for k in range(4):
         spr[f'planter{k}'] = props2.planter(k)
+    for k in range(2):
+        spr[f'bench_r{k}'] = props2.bench(k)
     spr['tavernsign'] = props2.tavern_sign()
     a_, anc = props2.tavern_sign()
     spr['tavernsign_m'] = (np.ascontiguousarray(a_[:, ::-1]), (a_.shape[1] - 1 - anc[0], anc[1]))
@@ -846,6 +857,11 @@ def gen_cell(ci, cj, sizes):
             add('prop', stall_name, u, v, sh=(6, 2, 26, 9, 0.6))
         for i, (u, v) in enumerate(PLANTERS):
             add('prop', [f'planter{i % 4}'], u, v)
+        for (bu, bv, ax_) in BENCHES:
+            def bench_name(r, ax_=ax_):
+                d_ = rot_vec(*((1, 0) if ax_ == 'u' else (0, 1)), r)
+                return ['bench_r0' if d_[1] == 0 else 'bench_r1']
+            add('prop', bench_name, CTR + bu, CTR + bv, sh=(5, 2, 22, 7, 0.5))
         for i, (u, v) in enumerate(town_banners()):
             add('prop', [f'banner{i % 3}'], u, v, sh=(3, 0, 6, 2, 0.6))
         for i, (u, v, h) in enumerate(town_flags()):
@@ -973,6 +989,11 @@ def gen_cell(ci, cj, sizes):
         for (u, v) in PLANTERS + [q[0] for q in STALLS]:
             cic, cjc = int((u - ou + M) // CELLW), int((v - ov + M) // CELLW)
             walk[cjc - 4:cjc + 5, cic - 4:cic + 5] = False
+        for (bu, bv, ax_) in BENCHES:                                    # ława: 40 × 11 tekseli
+            hu_, hv_ = (22, 7) if ax_ == 'u' else (7, 22)
+            u0_, u1_ = int((CTR + bu - hu_ - ou + M) // CELLW), int((CTR + bu + hu_ - ou + M) // CELLW)
+            v0_, v1_ = int((CTR + bv - hv_ - ov + M) // CELLW), int((CTR + bv + hv_ - ov + M) // CELLW)
+            walk[v0_:v1_ + 1, u0_:u1_ + 1] = False
     # most: przechodni pomost nad wodą (wysokość pomostu)
     on_bridge = (np.abs(Gc[0] - CTR) < BR_HALF_W - 4) & (Gc[1] > BRIDGE['v0'] + 2) & (Gc[1] < BRIDGE['v1'] - 2)
     walk |= on_bridge
@@ -992,7 +1013,9 @@ def gen_cell(ci, cj, sizes):
                      stash=[float(STASH[0] - ou), float(STASH[1] - ov)],
                      tavern=[float(tav_door[0] - ou), float(tav_door[1] - ov)],
                      guards=[dict(g, u=g['u'] - ou, v=g['v'] - ov) for g in town_guards()],
-                     folk=[dict(t, u=t['u'] - ou, v=t['v'] - ov, face=list(t['face'])) for t in TOWNFOLK])
+                     folk=[dict(t, u=t['u'] - ou, v=t['v'] - ov, face=list(t['face'])) for t in TOWNFOLK],
+                     benches=[dict(u=float(CTR + bu - ou), v=float(CTR + bv - ov), axis=ax_) for (bu, bv, ax_) in BENCHES],
+                     patrols=[dict(route=[[float(CTR + a - ou), float(CTR + b - ov)] for (a, b) in r_]) for r_ in PATROLS])
     sz = sum(os.path.getsize(d / f) for f in ['ground.webp', 'bands.webp', 'water_a.png', 'water_b.png', 'pick.png', 'walk.png', 'meta.json'])
     print(f'komórka {ci},{cj} {name}: 4 widoki, pasma {total_bands}, obiekty {len(specs)}, widok 0: {sz / 1e6:.1f} MB', flush=True)
     return (ci, cj), extra
@@ -1183,6 +1206,8 @@ def main():
         world['stash'] = dict(cx=1, cy=1, u=town['stash'][0], v=town['stash'][1])
         world['guards'] = [dict(cx=1, cy=1, **g) for g in town['guards']]
         world['folk'] = [dict(cx=1, cy=1, **t) for t in town['folk']]
+        world['benches'] = [dict(cx=1, cy=1, **b) for b in town['benches']]
+        world['patrols'] = [dict(cx=1, cy=1, **p) for p in town['patrols']]
     ints = world.get('interiors', {})
     keep = lambda k: {x: ints.get(k, {})[x] for x in ('door', 'back') if x in ints.get(k, {})}   # drzwi z poprzedniego miasta
     if shop_int:

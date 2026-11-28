@@ -336,6 +336,22 @@ class Iso:
 STALL_STRIPES = [('#c83a3a', '#f4f0e8'), ('#3a6ac8', '#f4f0e8'), ('#3a8a4a', '#f2d27a')]
 
 
+def bench(rot=0):
+    """drewniana ława bez oparcia (długość wzdłuż u, rot 1 – wzdłuż v): gruba deska siedziska z dwóch desek, dwie nogi-kozły
+    ze stopą i poprzeczka; siedzisko na wysokości ~15 (kolano postaci 42×63)"""
+    L, D = 40, 11
+    g = Iso(70, 52, 35, 34, rot)
+    wood = ('#b07a40', '#8a5626', '#5a3418')
+    for su in (-15, 12):                                                 # nogi: kozioł ze stopą
+        g.box(su, su + 3, -D / 2 + 1, D / 2 - 1, 0, 13, *wood)
+        g.box(su - 0.5, su + 3.5, -D / 2, D / 2, 0, 2, '#8a5626', '#6a4220', '#3a2414')
+    g.box(-14, 14, -1, 1, 5, 7, '#9a6230', '#7a4a20', '#4a2c14')        # poprzeczka
+    g.box(-L / 2, L / 2, -D / 2, D / 2, 13, 16, '#c08a50', '#9a6230', '#5a3418',
+          lambda f, a, b: ('#8a5626' if f == 't' and abs(b) < 0.6 else '#d6a062' if f == 't' and (int(a + 40) % 9 == 0) else None))
+    a = g.p.done()
+    return a, g.P(0, 0, 0)
+
+
 def stall_iso(kind, rot=0):
     """stragan w prawdziwej izometrii (front wzdłuż u, klienci od strony +v): cztery słupki, tylna półka z towarem,
     lada-skrzynia z deskami, towar na blacie (kosze z owocami / bele tkanin / garnki), skośna markiza w pasy z falbaną.

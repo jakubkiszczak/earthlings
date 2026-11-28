@@ -9,15 +9,19 @@ import type { Atlas } from '../render/atlas';
 import type { Floaters } from '../ui/floaters';
 import type { World } from '../world/world';
 import type { MobManager } from './mobs';
+import { HERO_SPEED } from '../entities/actors';
 
 export const GUARD_LEVEL = 20;
 const GUARD_RANGE = 230;      // potwór bliżej niż tyle od posterunku → atak
 const GUARD_SPEED = 70;
+/** patrol po chodnikach: połowa prędkości chodu bohatera */
+export const PATROL_SPEED = HERO_SPEED * 0.5;
 const GUARD_HIT = 160;
 const GUARD_EVERY = 0.8;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 
-interface Guard { label: Text; post: Vec; pos: Vec; face: Vec; target: number | null; cd: number; atkT: number; moving: boolean; c: Container; s: Sprite; frame: string }
+interface Patrol { cx: number; cy: number; route: Vec[]; ri: number; path: Vec[]; wait: number }
+interface Guard { label: Text; post: Vec; pos: Vec; face: Vec; target: number | null; cd: number; atkT: number; moving: boolean; c: Container; s: Sprite; frame: string; walk: number; patrol?: Patrol }
 
 export class GuardManager {
   readonly guards: Guard[] = [];
@@ -25,21 +29,53 @@ export class GuardManager {
   private t = 0;
 
   constructor(private readonly world: World, atlas: Atlas, layer: Container, private readonly mobs: MobManager, private readonly floaters: Floaters,
-    posts: { cx: number; cy: number; u: number; v: number; fu: number; fv: number }[]) {
+    posts: { cx: number; cy: number; u: number; v: number; fu: number; fv: number }[],
+    patrols: { cx: number; cy: number; route: [number, number][] }[] = []) {
     this.sheet = new CharSheet({
       race: 'human', cls: 'warrior', hair: 'black', build: 'stocky', beard: 'short',
       gear: { weapon: 3, shield: 3, armor: 3, helm: 3, boots: 2, gloves: 1 },
     });
     const C = world.size;
-    for (const p of posts) {
+    const make = (post: Vec, face: Vec, patrol?: Patrol) => {
       const c = new Container();
       const sh = atlas.sprite('shadow');
       const s = new Sprite();
       const label = nameLabel(`Strażnik · poz. ${GUARD_LEVEL}`);
       c.addChild(sh, s, label);
       layer.addChild(c);
-      const post: Vec = [p.cx * C + p.u, p.cy * C + p.v];
-      this.guards.push({ label, post, pos: [post[0], post[1]], face: [p.fu, p.fv], target: null, cd: 0, atkT: -1, moving: false, c, s, frame: '' });
+      this.guards.push({ label, post, pos: [post[0], post[1]], face, target: null, cd: 0, atkT: -1, moving: false, c, s, frame: '', walk: 0, patrol });
+    };
+    for (const p of posts) make([p.cx * C + p.u, p.cy * C + p.v], [p.fu, p.fv]);
+    for (const p of patrols) {
+      if (!p.route.length) continue;
+      const [u, v] = p.route[0];
+      make([p.cx * C + u, p.cy * C + v], [1, 0], { cx: p.cx, cy: p.cy, route: p.route.map(([a, b]) => [a, b] as Vec), ri: 1 % p.route.length, path: [], wait: 0 });
+    }
+  }
+
+  /** patrol: idź po trasie (A* między kolejnymi punktami), tylko gdy komórka patrolu jest bieżącą */
+  private patrolStep(g: Guard, p: Patrol, dt: number) {
+    const w = this.world, C = w.size;
+    if (w.cx !== p.cx || w.cy !== p.cy) return;
+    if (p.wait > 0) { p.wait -= dt; return; }
+    if (!p.path.length) {
+      const lu = g.pos[0] - p.cx * C, lv = g.pos[1] - p.cy * C;
+      for (let k = 0; k < p.route.length && !p.path.length; k++) {
+        const [tu, tv] = p.route[p.ri];
+        p.ri = (p.ri + 1) % p.route.length;
+        const path = w.grid.pathTo(lu, lv, tu, tv);
+        if (path && path.length) p.path = path.map(([a, b]) => [p.cx * C + a, p.cy * C + b] as Vec);
+      }
+      if (!p.path.length) { p.wait = 2; return; }
+    }
+    let sp = PATROL_SPEED * dt;
+    while (sp > 0 && p.path.length) {
+      const [tu, tv] = p.path[0];
+      const du = tu - g.pos[0], dv = tv - g.pos[1], d = Math.hypot(du, dv);
+      if (d > 0.01) g.face = [du, dv];
+      if (d <= sp) { g.pos[0] = tu; g.pos[1] = tv; p.path.shift(); sp -= d; g.walk += d; }
+      else { g.pos[0] += (du / d) * sp; g.pos[1] += (dv / d) * sp; g.walk += sp; sp = 0; }
+      g.moving = true;
     }
   }
 
@@ -64,6 +100,7 @@ export class GuardManager {
       if (g.atkT >= 0) { g.atkT += dt; if (g.atkT > 0.35) g.atkT = -1; }
       g.moving = false;
       // cel: najbliższy żywy potwór w promieniu posterunku
+      if (g.patrol && g.target == null) g.post = [g.pos[0], g.pos[1]];
       let m = g.target != null ? this.mobs.mobs.get(g.target) : undefined;
       if (!m || m.state === 'dead' || dist(m.pos, g.post) > GUARD_RANGE * 1.3) {
         m = undefined;
@@ -72,6 +109,7 @@ export class GuardManager {
         for (const x of this.mobs.alive()) { const d = dist(x.pos, g.post); if (d < best) { best = d; m = x; } }
         if (m) g.target = m.id;
       }
+      if (!m && g.patrol) { this.patrolStep(g, g.patrol, dt); this.render(g); continue; }
       const goal: Vec = m ? m.pos : g.post;
       const d = dist(g.pos, goal);
       const reach = m ? 30 : 2;
@@ -80,6 +118,7 @@ export class GuardManager {
         g.pos[0] += ((goal[0] - g.pos[0]) / d) * step;
         g.pos[1] += ((goal[1] - g.pos[1]) / d) * step;
         g.moving = true;
+        g.walk += step;
         g.face = [goal[0] - g.pos[0], goal[1] - g.pos[1]];
       } else if (m) {
         g.face = [m.pos[0] - g.pos[0], m.pos[1] - g.pos[1]];
@@ -97,12 +136,12 @@ export class GuardManager {
 
   private render(g: Guard) {
     const [x, y] = this.world.toScreenGlobal(g.pos[0], g.pos[1]);
-    g.c.position.set(Math.round(x), Math.round(y));
+    g.c.position.set(x, y);
     const C = this.world.size;
     g.c.zIndex = Math.round(depthOf(g.pos[0] - this.world.cx * C, g.pos[1] - this.world.cy * C)) * 10 + 6;
     const [sdx, sdy] = screenDir(g.face[0], g.face[1]);
     const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
-    const act = g.atkT >= 0 ? (g.atkT < 0.14 ? 'atk0' : 'atk1') : g.moving ? `walk${Math.floor(this.t * 10) % 4}` : `idle${Math.floor(this.t * 1.5) % 2}`;
+    const act = g.atkT >= 0 ? (g.atkT < 0.14 ? 'atk0' : 'atk1') : g.moving ? `walk${Math.floor(g.walk / 7) % 4}` : `idle${Math.floor(this.t * 1.5) % 2}`;
     const name = `hero_${OCT_DIR[oct]}_${act}`;
     if (name !== g.frame) { this.sheet.setFrame(g.s, name); g.frame = name; }
     g.s.scale.x = oct >= 3 && oct <= 5 ? -1 : 1;

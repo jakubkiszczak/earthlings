@@ -8,10 +8,10 @@ test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu'
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await enterGame(page, 'Mieszczanin');
   await page.evaluate(() => window.__game!.peace(true));
-  expect(await page.evaluate(() => window.__game!.guards().length)).toBe(8);
+  expect(await page.evaluate(() => window.__game!.guards().length)).toBe(10);    // 8 przy bramach + 2 na patrolu
   // mieszkańcy: młoda kobieta i dziadek, kliknięcie → kwestia na czacie
   const folk = await page.evaluate(() => window.__game!.folk());
-  expect(folk.map((f) => f.name).sort()).toEqual(['Dziadek Ostromir', 'Liwia']);
+  expect(folk.map((f) => f.name).sort()).toEqual(['Liwia', 'Mitrandus']);
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/miasto_fontanna.png' });
 

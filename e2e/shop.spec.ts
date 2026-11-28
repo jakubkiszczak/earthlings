@@ -15,7 +15,7 @@ test('wejście do sklepu przez portal, kupiec, wyjście portalem; kontur za budy
   await page.screenshot({ path: 'test-results/kontur.png' });
   expect(await page.evaluate(() => window.__game!.outlines())).toBeGreaterThan(0);
   // na placu nic nie zasłania
-  await page.evaluate(([u, v]) => window.__game!.place(u, v), [shop.u + 90, shop.v + 60]);
+  await page.evaluate(([u, v]) => window.__game!.place(u, v), [shop.u + 90, shop.v + 88]);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.__game!.outlines())).toBe(0);
 

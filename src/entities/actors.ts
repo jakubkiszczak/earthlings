@@ -6,7 +6,7 @@ import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
 import type { WorldGrid } from '../world/grid';
 
-const HERO_SPEED = 96;   // jednostek świata na sekundę (+15%, +25%, potem ×1,3)
+export const HERO_SPEED = 96;   // jednostek świata na sekundę (+15%, +25%, potem ×1,3)
 const DOG_SPEED = 112;
 /** droga (jednostki świata) na jedną klatkę chodu – kroki zsynchronizowane z ruchem, bez ślizgania stóp */
 const WALK_STRIDE = 9;
@@ -66,6 +66,7 @@ export class Hero {
     [this.u, this.v] = to;
     this.path = [];
     this.trail.length = 0;
+    this.seat = null;
   }
 
   /** przesunięcie układu współrzędnych (wejście do sąsiedniej komórki) – ścieżka zostaje zachowana */
@@ -73,6 +74,7 @@ export class Hero {
     this.u += du;
     this.v += dv;
     this.path = this.path.map(([u, v]) => [u + du, v + dv]);
+    if (this.seat) this.seat.back = [this.seat.back[0] + du, this.seat.back[1] + dv];
     for (const p of this.trail) { p[0] += du; p[1] += dv; }
   }
 
@@ -81,6 +83,21 @@ export class Hero {
   dead = false;
   /** siedzi (odpoczynek) – nie chodzi */
   sitting = false;
+  /** siedzi na ławce: miejsce wstania (obok ławki) i uniesienie postaci na siedzisko (px) */
+  seat: { back: [number, number]; lift: number } | null = null;
+
+  /** usiądź na ławce w punkcie (u, v) twarzą do (fu, fv); back – gdzie stanąć po wstaniu */
+  takeSeat(u: number, v: number, fu: number, fv: number, back: [number, number], lift: number) {
+    this.u = u; this.v = v; this.path = [];
+    this.seat = { back, lift };
+    this.faceTo(u + fu * 10, v + fv * 10);
+  }
+
+  leaveSeat() {
+    if (!this.seat) return;
+    [this.u, this.v] = this.seat.back;
+    this.seat = null;
+  }
 
   /** obrót w stronę punktu (u, v) */
   faceTo(u: number, v: number) {
@@ -144,7 +161,9 @@ export class Hero {
     this.sx = x;
     this.sy = y;
     this.a.c.position.set(this.sx, this.sy);
-    this.a.c.zIndex = actorZ(this.u, this.v);
+    // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
+    this.a.c.zIndex = actorZ(this.u, this.v) + (this.seat && this.sitting ? 100 : 0);
+    this.a.s.y = this.seat && this.sitting ? -this.seat.lift : 0;
     this.headMark.position.set(0, -74 + Math.round(Math.sin(t * 4)));
   }
 }

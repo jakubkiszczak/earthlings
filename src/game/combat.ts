@@ -123,6 +123,14 @@ export class PlayerCombat {
     if (!this.sitting) return;
     this.sitting = false;
     this.d.hero.sitting = false;
+    this.d.hero.leaveSeat();
+  }
+
+  /** pełne HP i mana (rozmowa z Mitrandusem) */
+  restore() {
+    if (this.dead) return;
+    this.hp = this.hpMax;
+    this.mana = this.manaMax;
   }
 
   private sitBlock(): boolean {

@@ -1,0 +1,45 @@
+{
+ "strona1": {
+  "sheet": "fontanna_lwy_strona1_sheet.png",
+  "frame_w": 188,
+  "frame_h": 144,
+  "frames": 8,
+  "anchor_ground_center": [
+   94,
+   99
+  ]
+ },
+ "strona2": {
+  "sheet": "fontanna_lwy_strona2_sheet.png",
+  "frame_w": 188,
+  "frame_h": 143,
+  "frames": 8,
+  "anchor_ground_center": [
+   94,
+   98
+  ]
+ },
+ "strona3": {
+  "sheet": "fontanna_lwy_strona3_sheet.png",
+  "frame_w": 188,
+  "frame_h": 143,
+  "frames": 8,
+  "anchor_ground_center": [
+   94,
+   98
+  ]
+ },
+ "strona4": {
+  "sheet": "fontanna_lwy_strona4_sheet.png",
+  "frame_w": 188,
+  "frame_h": 143,
+  "frames": 8,
+  "anchor_ground_center": [
+   94,
+   98
+  ]
+ },
+ "fps": 9,
+ "loop": true,
+ "note": "frames are side by side in each sheet; anchor = centre of the basin on the ground (pixels inside a frame)"
+}

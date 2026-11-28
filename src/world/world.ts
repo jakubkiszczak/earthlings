@@ -120,6 +120,12 @@ export class World {
   }
 
   /** czy punkt globalny jest przechodni (komórka musi być wczytana) */
+  /** wysokość terenu w punkcie globalnym (0 poza wczytanymi komórkami / poza siatką chodzenia) */
+  heightGlobal = (gu: number, gv: number): number => {
+    const l = this.locate(gu, gv);
+    return l ? l.g.heightAt(l.u, l.v) : 0;
+  };
+
   walkableGlobal = (gu: number, gv: number): boolean => {
     const l = this.locate(gu, gv);
     return !!l && l.g.cellH(...l.g.cellOf(l.u, l.v)) > 0;

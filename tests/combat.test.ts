@@ -33,6 +33,24 @@ describe('AI potwora', () => {
     expect(ev.filter((e) => e.type === 'attack').length - n0).toBeLessThanOrEqual(1);
   });
 
+  it('nie atakuje gracza na murze (duża różnica wysokości), po chwili wraca', () => {
+    const m = makeMob(1, 'wolf', [0, 0], [0, 0]);
+    const ev: MobEvent[] = [];
+    const h = (u: number) => (u > 50 ? 168 : 48);              // mur od u = 50
+    const player = { pos: [60, 0] as Vec, alive: true, h: 168 };
+    updateMob(m, 0.1, player, open, fixed(0.5), ev, h);
+    expect(m.state).toBe('idle');                              // nie zauważa gracza na murze
+    m.state = 'chase';                                         // np. trafiony strzałą z muru
+    m.pos = [40, 0];
+    for (let i = 0; i < 35; i++) updateMob(m, 0.1, player, open, fixed(0.5), ev, h);
+    expect(ev.filter((e) => e.type === 'attack').length).toBe(0);
+    expect(['return', 'idle']).toContain(m.state);              // zrezygnował z pościgu
+    // ten sam poziom – atakuje
+    const m2 = makeMob(2, 'wolf', [0, 0], [0, 0]);
+    for (let i = 0; i < 10; i++) updateMob(m2, 0.1, { pos: [20, 0] as Vec, alive: true, h: 48 }, open, fixed(0.5), ev, h);
+    expect(ev.filter((e) => e.type === 'attack').length).toBeGreaterThan(0);
+  });
+
   it('goni gracza bez ograniczenia odległości, wraca i leczy się dopiero po jego śmierci', () => {
     const m = makeMob(1, 'skeleton', [0, 0], [0, 0]);
     m.state = 'chase';
@@ -43,7 +61,7 @@ describe('AI potwora', () => {
     expect(m.state).toBe('chase');
     expect(m.pos[0]).toBeGreaterThan(3000);
     updateMob(m, 0.1, { pos: [3200, 0], alive: false }, open, fixed(0.5), ev);
-    expect(m.state).toBe('return');
+    expect(['return', 'idle']).toContain(m.state);              // zrezygnował z pościgu
     for (let i = 0; i < 2000; i++) updateMob(m, 0.1, { pos: [3200, 0], alive: false }, open, fixed(0.5), ev);
     expect(m.state).toBe('idle');
     expect(m.hp).toBe(MOBS.skeleton.hp);

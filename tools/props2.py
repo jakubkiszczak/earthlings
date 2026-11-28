@@ -38,16 +38,17 @@ class Px:
 
 
 def lamp_big():
-    """latarnia o 50% większa (17×60): kuty słup z pierścieniami, ozdobny wspornik, klatka z szybkami, grzybek z kulką"""
-    p = Px(19, 62)
+    """latarnia (19×80, o 30% wyższa niż 19×62): kuty słup z pierścieniami, ozdobny wspornik, klatka z szybkami, grzybek z kulką"""
+    E = 18                                                    # wydłużenie słupa (62 → 80 px)
+    p = Px(19, 62 + E)
     # podstawa: dwa stopnie kamienia
-    p.put(3, 55, 16, 61, '#6c6a72'); p.put(3, 55, 6, 61, '#8a8890'); p.put(13, 55, 16, 61, '#4a4850'); p.put(3, 55, 16, 56, '#9a98a0')
-    p.put(5, 51, 14, 55, '#5c5a62'); p.put(5, 51, 7, 55, '#7a7880')
+    p.put(3, 55 + E, 16, 61 + E, '#6c6a72'); p.put(3, 55 + E, 6, 61 + E, '#8a8890'); p.put(13, 55 + E, 16, 61 + E, '#4a4850'); p.put(3, 55 + E, 16, 56 + E, '#9a98a0')
+    p.put(5, 51 + E, 14, 55 + E, '#5c5a62'); p.put(5, 51 + E, 7, 55 + E, '#7a7880')
     # słup z kanelurami
-    p.put(7, 17, 12, 51, '#3a3640'); p.put(7, 17, 8, 51, '#6a6672'); p.put(11, 17, 12, 51, '#24222a')
-    for y in range(20, 50, 4):
+    p.put(7, 17, 12, 51 + E, '#3a3640'); p.put(7, 17, 8, 51 + E, '#6a6672'); p.put(11, 17, 12, 51 + E, '#24222a')
+    for y in range(20, 50 + E, 4):
         p.px(9, y, '#4e4a56')
-    for y in (24, 36, 48):
+    for y in (24, 40, 54, 48 + E):
         p.put(6, y, 13, y + 2, '#4a4652'); p.put(6, y, 13, y + 1, '#6a6672')
     # ozdobne wąsy wspornika
     p.line(5, 18, 2, 14, '#3a3640'); p.line(13, 18, 16, 14, '#3a3640'); p.px(2, 13, '#6a6672'); p.px(16, 13, '#6a6672')
@@ -59,7 +60,7 @@ def lamp_big():
     p.put(3, 16, 16, 18, '#3a3640'); p.put(3, 16, 16, 17, '#5a5662')
     # daszek-grzybek z kulką
     p.put(3, 3, 16, 5, '#3a3640'); p.put(5, 1, 14, 3, '#4a4652'); p.put(8, 0, 11, 1, '#6a6672'); p.px(9, 0, '#9a98a0')
-    return p.done(), (9, 60)
+    return p.done(), (9, 60 + E)
 
 
 def shop_sign():

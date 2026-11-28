@@ -21,6 +21,9 @@ Kooperacyjne MMORPG w przeglądarce, izometria pixel art. Pełny opis gry: `docs
 - Ławki `BENCHES` (sprite `bench_r0/1`, blokują chodzenie): kliknięcie – postać podchodzi z bliższej strony i siada na siedzisku (`Hero.takeSeat`, uniesienie `BENCH_LIFT`); wstanie (X, kliknięcie w obiekt) stawia obok ławki. Kliknięcie w mapę w siadzie tylko obraca postać.
 - Patrole `PATROLS`: 2 strażnicy chodzą po ulicach (A* między punktami trasy, prędkość połowy chodu bohatera, `PATROL_SPEED` w `src/game/guards.ts`), tylko gdy miasto jest bieżącą komórką.
 - Mitrandus (mieszkaniec z `heal=True`): rozmowa przywraca całe HP i manę (`Combat.restore`).
+- Fontanna z lwami: sprite z `assets/art/props/fountain_lions/` (4 strony × 8 klatek, 9 kl./s; strona wg obrotu widoku `SIDE_OF_VIEW` w `src/render/fountain.ts`), kotwica = środek misy. Teren pod nią to bruk, przejście blokuje maska chodzenia (`FOUNTAIN_R` = 66). Skrzynia, donice, Mitrandus i ławki odsunięte od misy.
+- Latarnie 19×80 (o 30% wyższe). Wąskie chodniki (przecznice, ścieżka wzdłuż muru) usunięte – zostają główne ulice, plac i bruk przy domach; patrole chodzą głównymi ulicami.
+- Najechanie na ławkę: podpis „Sit on the bench”.
 - Przejścia: wejście do budynku odkłada komórki świata (ukryte, nie zwalniane) – wyjście bez wczytywania; przejście do wczytanego sąsiada bez ekranu wczytywania; obrót widoku – przenikanie zdjęcia starego widoku, pozostałe widoki bieżącej komórki pobierane w tle (`World.prefetchViews`). Ekran wczytywania tylko, gdy cel nie jest w pamięci.
 - Świat w grze: w pamięci tylko bieżąca komórka (`src/world/world.ts`), przejście przez krawędź wczytuje sąsiada (`src/logic/cells.ts`). Teren = `ground.webp` pod wszystkim + `bands.webp` (pasma głębi tylko dla murów, klifów i dachów).
 - Publikacja: push do `main` → GitHub Actions (`.github/workflows/pages.yml`) testuje i wystawia GitHub Pages.
@@ -38,6 +41,7 @@ Po każdej zmianie: `npm run build`, `npm test`, `npm run test:e2e` (zrzut w `te
 - Logika: `src/logic/combat.ts` (statystyki potworów, AI, obrażenia, umiejętności, exp) – czysta, testy w `tests/combat.test.ts`.
 - Gra: `src/game/mobs.ts` (30 potworów na komórkę poza miastem, deterministyczne rozmieszczenie, widoki), `src/game/combat.ts` (cel, auto-atak, strzały, umiejętności, śmierć).
 - Start: wojownik – Krótki miecz (+10 obrażeń), łowca – Krótki łuk (+10) i 200 strzał. Łowca strzela (atak i umiejętności) tylko z łukiem; bez łuku walczy wręcz pięściami (`Combat.ranged`). Po najechaniu na potwora: nazwa, HP liczbowo i pasek.
+- Potwór nie zauważa ani nie atakuje gracza, gdy różnica wysokości terenu przekracza `MOB_MAX_DH` (30; mur ma 120); goniąc gracza poza zasięgiem, po 3 s wraca (`updateMob`, wysokość z `World.heightGlobal`).
 - Współrzędne potworów są globalne (teksele świata); `World.toScreenGlobal/walkableGlobal` przeliczają na bieżącą komórkę.
 - Grafika potworów: szkielet i zombie z `chargen.ts` (`kind`), wilk z `wolfgen.ts`; o 20% większe od postaci – klatki rysowane natywnie w skali K × 1,2 (`withScale`, `MOB_SCALE` w `src/game/mobs.ts`).
 - Ruch postaci: ścieżka A* wygładzana (`smoothPath`), pozycja bez zaokrąglania do pikseli świata (roundPixels przyciąga do pikseli ekranu), klatki chodu wg przebytej drogi (`WALK_STRIDE`).

@@ -8007,6 +8007,92 @@
    },
    "status": "approved",
    "sha256": "939b0a01b291370c"
+  },
+  {
+   "path": "assets/art/props/fountain_lions/fontanna_lwy_strona1_sheet.png",
+   "role": "world-prop-animation",
+   "size": [
+    1504,
+    144
+   ],
+   "filter": "nearest",
+   "frames": 8,
+   "fps": 9,
+   "view": "strona1",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka fontanna_lwy.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "febf8e5bb3e8b402"
+  },
+  {
+   "path": "assets/art/props/fountain_lions/fontanna_lwy_strona2_sheet.png",
+   "role": "world-prop-animation",
+   "size": [
+    1504,
+    143
+   ],
+   "filter": "nearest",
+   "frames": 8,
+   "fps": 9,
+   "view": "strona2",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka fontanna_lwy.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c8d03aab3667a41a"
+  },
+  {
+   "path": "assets/art/props/fountain_lions/fontanna_lwy_strona3_sheet.png",
+   "role": "world-prop-animation",
+   "size": [
+    1504,
+    143
+   ],
+   "filter": "nearest",
+   "frames": 8,
+   "fps": 9,
+   "view": "strona3",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka fontanna_lwy.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3099fea85c5d1b12"
+  },
+  {
+   "path": "assets/art/props/fountain_lions/fontanna_lwy_strona4_sheet.png",
+   "role": "world-prop-animation",
+   "size": [
+    1504,
+    143
+   ],
+   "filter": "nearest",
+   "frames": 8,
+   "fps": 9,
+   "view": "strona4",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka fontanna_lwy.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "354e353a7f6f53ef"
+  },
+  {
+   "path": "assets/art/props/fountain_lions/fontanna_lwy.json",
+   "role": "metadata",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka fontanna_lwy.zip"
+   },
+   "status": "approved",
+   "sha256": "c7a7da7fd08b9c99"
   }
  ]
 }

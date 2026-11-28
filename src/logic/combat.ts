@@ -68,14 +68,20 @@ export interface Mob {
   /** kierunek patrzenia (ekranowo: dx = du - dv) */
   face: Vec;
   moving: boolean;
+  /** jak długo gracz jest poza zasięgiem (np. na murze) – po MOB_GIVE_UP potwór wraca */
+  unreachT: number;
 }
+
+/** największa różnica wysokości, przy której potwór może zaatakować (mur ma 120, poziom terenu 24) */
+export const MOB_MAX_DH = 30;
+const MOB_GIVE_UP = 3;
 
 export const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function makeMob(id: number, kind: MobKind, cell: [number, number], home: Vec): Mob {
   return {
     id, kind, cell, home: [home[0], home[1]], pos: [home[0], home[1]], hp: MOBS[kind].hp, state: 'idle',
-    stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, knock: null, face: [1, 0], moving: false,
+    stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, knock: null, face: [1, 0], moving: false, unreachT: 0,
   };
 }
 
@@ -95,10 +101,15 @@ export type MobEvent =
   | { type: 'attack'; mob: Mob; dmg: number }
   | { type: 'respawn'; mob: Mob };
 
-export interface PlayerSense { pos: Vec; alive: boolean }
+export interface PlayerSense {
+  pos: Vec; alive: boolean;
+  /** wysokość terenu pod graczem; razem z heightAt potwora – brak ataku przy dużej różnicy wysokości */
+  h?: number;
+}
 
 /** jeden krok AI potwora */
-export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: number, gv: number) => boolean, rng: Rng, out: MobEvent[]) {
+export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: number, gv: number) => boolean, rng: Rng, out: MobEvent[],
+  heightAt?: (gu: number, gv: number) => number) {
   const def = MOBS[m.kind];
   m.moving = false;
   if (m.atkT >= 0) { m.atkT += dt; if (m.atkT > ATTACK_ANIM) m.atkT = -1; }
@@ -121,6 +132,8 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   if (m.stun > 0) { m.stun = Math.max(0, m.stun - dt); return; }
   m.atkCd = Math.max(0, m.atkCd - dt);
   const dp = dist(m.pos, player.pos), dh = dist(m.pos, m.home);
+  // gracz na murze / skarpie: potwór na dole go nie dosięgnie
+  const reachable = player.h == null || !heightAt || Math.abs(heightAt(m.pos[0], m.pos[1]) - player.h) <= MOB_MAX_DH;
 
   if (m.state === 'return') {
     m.hp = Math.min(def.hp, m.hp + def.hp * 0.5 * dt);
@@ -133,6 +146,13 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   if (m.state === 'chase') {
     if (!player.alive) { m.state = 'return'; return; }      // bez smyczy: goni po całej mapie
     faceTo(m, player.pos);
+    if (!reachable && dp <= def.range * 4) {
+      // pod murem: nie atakuje; po chwili rezygnuje i wraca
+      m.unreachT += dt;
+      if (m.unreachT > MOB_GIVE_UP) { m.state = 'return'; m.unreachT = 0; }
+      return;
+    }
+    m.unreachT = 0;
     if (dp > def.range) {
       m.moving = stepToward(m.pos, player.pos, def.speed * dt, walk);
     } else if (m.atkCd <= 0) {
@@ -143,7 +163,7 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     return;
   }
   // idle: zauważa gracza albo krąży przy domu
-  if (player.alive && dp < def.aggro) { m.state = 'chase'; return; }
+  if (player.alive && dp < def.aggro && reachable) { m.state = 'chase'; return; }
   m.wanderT -= dt;
   if (m.wander) {
     m.moving = stepToward(m.pos, m.wander, def.speed * 0.4 * dt, walk);

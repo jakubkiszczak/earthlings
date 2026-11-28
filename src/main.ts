@@ -318,6 +318,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const BENCH_LIFT = 13;
   const benches = (info.benches ?? []).map((b) => ({ g: [b.cx * world.size + b.u, b.cy * world.size + b.v] as [number, number], axis: b.axis }));
   let wantBench: { g: [number, number]; n: [number, number] } | null = null;
+  const benchLabel = nameLabel('Sit on the bench', 0xffe6a0);
   const benchAt = (wx: number, wy: number) => {
     if (world.inInterior) return null;
     for (const b of benches) {
@@ -564,6 +565,15 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     for (const g of guards.guards) g.label.visible = g === guard;
     if (npc) npc.label.visible = !mob && Math.abs(wx - npc.view.x) <= 18 && wy <= npc.view.y + 2 && wy >= npc.view.y - 64;
     heroLabel.visible = !mob && !person && !guard && Math.abs(wx - hero.sx) <= 14 && wy <= hero.sy + 2 && wy >= hero.sy - 62;
+    // ławka: podpowiedź nad nią
+    const bench = mob || person || guard ? null : benchAt(wx, wy);
+    benchLabel.visible = !!bench;
+    if (bench) {
+      const [bx, by] = world.toScreenGlobalH(bench.g[0], bench.g[1], TOWN_FLOOR);
+      benchLabel.position.set(bx, by - 30);
+      benchLabel.zIndex = 1e7;
+      if (benchLabel.parent !== world.layer) world.layer.addChild(benchLabel);
+    }
   });
 
   window.__game = {
@@ -624,7 +634,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const C = world.size;
       const ppos: [number, number] = [world.cx * C + hero.u, world.cy * C + hero.v];
       mobEvents.length = 0;
-      mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.inInterior && !peaceful }, mobEvents);
+      mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.inInterior && !peaceful, h: grid.heightAt(hero.u, hero.v) }, mobEvents);
       for (const e of mobEvents) combat.onMobEvent(e);
       combat.update(dt);
       hero.update(grid, t, at, dt, bridge.speed);

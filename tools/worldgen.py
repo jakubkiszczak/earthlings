@@ -186,22 +186,22 @@ def town_lamps():
     return ok
 
 
-FOUNTAIN_R = 40                          # fontanna na środku placu
-STASH = (CTR + 60, CTR - 8)               # skrzynia gracza przy fontannie
+FOUNTAIN_R = 66                          # fontanna z lwami (sprite z assets/art/props/fountain_lions, misa ~180 px) – promień misy
+STASH = (CTR + 92, CTR - 28)              # skrzynia gracza przy fontannie
 STALLS = [((CTR - 104, CTR - 62), 0, 'v'), ((CTR - 62, CTR - 104), 1, 'u'), ((CTR + 66, CTR - 104), 2, 'u')]   # (pozycja, towar, oś frontu)
-PLANTERS = [(CTR + dx * 56, CTR + dy * 56) for dx in (-1, 1) for dy in (-1, 1)]
+PLANTERS = [(CTR + dx * 76, CTR + dy * 76) for dx in (-1, 1) for dy in (-1, 1)]
 TOWNFOLK = [
     dict(name='Liwia', kind='woman', u=CTR - 38, v=CTR - 86, face=(1, 1),
          lines=['Świeże jabłka! Prosto z sadu za murami.', 'Uważaj na wilki przy drodze na Łąki.', 'Mój brat strzeże wschodniej bramy.']),
-    dict(name='Mitrandus', kind='elder', u=CTR + 72, v=CTR + 22, face=(-1, 0), heal=True,
+    dict(name='Mitrandus', kind='elder', u=CTR + 98, v=CTR + 30, face=(-1, 0), heal=True,
          lines=['Niech światło cię uleczy, wędrowcze.', 'Za moich czasów smoki latały nad Ruinami…', 'Katedrę zbudowano, zanim przyszły szkielety.',
                 'Wracaj, gdy rany dadzą ci się we znaki.']),
 ]
  # ławki (u, v względem środka miasta, oś długości): przy fontannie, przed katedrą i karczmą
-BENCHES = [(105, 70, 'v'), (70, 105, 'u'), (-150, 60, 'v'), (-60, 150, 'u'), (105, -70, 'v'), (-140, 340, 'v'), (280, -36, 'u')]   # z dala od SPAWN
+BENCHES = [(128, 70, 'v'), (70, 128, 'u'), (-150, 60, 'v'), (-60, 150, 'u'), (128, -70, 'v'), (-140, 340, 'v'), (280, -36, 'u')]   # z dala od SPAWN
 # patrole strażników po ulicach (punkty trasy względem środka miasta; między nimi A*)
-PATROLS = [[(0, -300), (300, -300), (300, 300), (0, 300)],
-           [(-300, -300), (-300, 0), (-150, 160), (-150, 300), (0, 300), (0, -300)]]
+PATROLS = [[(16, -440), (16, 440)],                  # ulica północ–południe (przez plac, wokół fontanny)
+           [(-440, -16), (440, -16)]]                 # ulica zachód–wschód
 RING = 78                                # chodnik wokół miasta: odległość od osi muru
 
 
@@ -467,24 +467,15 @@ def layout(gu, gv):
     plaza = town & (np.abs(gu - CTR) < 200) & (np.abs(gv - CTR) < 200)
     MAT[plaza] = TR.PAVE
     street = town & ((np.abs(gu - CTR) < 34) | (np.abs(gv - CTR) < 34))          # główne ulice brukowane
-    street |= town & ((np.abs(np.abs(gu - CTR) - 300) < 12) | (np.abs(np.abs(gv - CTR) - 300) < 12))   # przecznice
     MAT[street] = TR.PAVE
     for b in town_buildings():                                                    # chodniki wokół domów
         side = (gu > b['u0'] - 20) & (gu < b['u1'] + 20) & (gv > b['v0'] - 20) & (gv < b['v1'] + 20)
         MAT[town & side] = TR.PAVE
     a0, a1 = TOWN_WALL
-    # chodnik dookoła miasta (wzdłuż muru, od środka) – łączy bramy
-    rjit = (vnoise(gu, gv, 30, 93) - 0.5) * 4
-    ringw = town & (((np.abs(gu - (a0 + RING)) < 7 + rjit) | (np.abs(gu - (a1 - RING)) < 7 + rjit)) & (gv > a0 + RING - 7) & (gv < a1 - RING + 7)
-                    | ((np.abs(gv - (a0 + RING)) < 7 + rjit) | (np.abs(gv - (a1 - RING)) < 7 + rjit)) & (gu > a0 + RING - 7) & (gu < a1 - RING + 7))
-    MAT[ringw] = TR.PAVE
-    # fontanna: kamienne obramowanie, woda, kolumna
+    # (wąskie chodniki – przecznice i ścieżka wzdłuż muru – usunięte; zostają główne ulice, plac i bruk przy domach)
+    # fontanna: rysuje ją gra (sprite z lwami); tu tylko bruk pod misą i wokół (przejście blokuje maska chodzenia)
     fr = np.hypot(gu - CTR, gv - CTR)
-    H[fr < FOUNTAIN_R] = BASE + 10; MAT[fr < FOUNTAIN_R] = TR.WALL
-    H[fr < FOUNTAIN_R - 6] = BASE + 3; MAT[fr < FOUNTAIN_R - 6] = TR.WATER
-    H[fr < 7] = BASE + 24; MAT[fr < 7] = TR.WALL
-    H[fr < 4] = BASE + 30
-    MAT[(fr >= FOUNTAIN_R) & (fr < FOUNTAIN_R + 10) & town] = TR.PAVE
+    MAT[(fr < FOUNTAIN_R + 10) & town] = TR.PAVE
     Hw, _, _ = town_wall(gu, gv)
     wm = Hw >= 0
     H[wm] = Hw[wm]
@@ -989,6 +980,7 @@ def gen_cell(ci, cj, sizes):
         for (u, v) in PLANTERS + [q[0] for q in STALLS]:
             cic, cjc = int((u - ou + M) // CELLW), int((v - ov + M) // CELLW)
             walk[cjc - 4:cjc + 5, cic - 4:cic + 5] = False
+        walk &= np.hypot(Gc[0] - CTR, Gc[1] - CTR) >= FOUNTAIN_R + 2      # misa fontanny
         for (bu, bv, ax_) in BENCHES:                                    # ława: 40 × 11 tekseli
             hu_, hv_ = (22, 7) if ax_ == 'u' else (7, 22)
             u0_, u1_ = int((CTR + bu - hu_ - ou + M) // CELLW), int((CTR + bu + hu_ - ou + M) // CELLW)

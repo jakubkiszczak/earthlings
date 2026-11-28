@@ -83,13 +83,13 @@ export class MobManager {
   }
 
   /** AI wszystkich aktywnych potworów; zdarzenia (ataki, odrodzenia) trafiają do out */
-  update(dt: number, player: { pos: Vec; alive: boolean }, out: MobEvent[]) {
+  update(dt: number, player: { pos: Vec; alive: boolean; h?: number }, out: MobEvent[]) {
     this.t += dt;
     this.seedLoaded();
     const n0 = out.length;
     for (const m of this.mobs.values()) {
       if (!this.active(m)) continue;
-      updateMob(m, dt, player, this.world.walkableGlobal, this.rng, out);
+      updateMob(m, dt, player, this.world.walkableGlobal, this.rng, out, this.world.heightGlobal);
     }
     // odrodzenie po 30 s w losowym miejscu swojej komórki
     for (let i = n0; i < out.length; i++) {

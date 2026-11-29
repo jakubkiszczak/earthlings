@@ -10448,6 +10448,684 @@
    },
    "status": "approved",
    "sha256": "d11f6d502d6fe7bd"
+  },
+  {
+   "path": "assets/art/hero_actions/axe_woodcutter.png",
+   "role": "hero-action",
+   "size": [
+    22,
+    11
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ff29dc793bbbc4c3"
+  },
+  {
+   "path": "assets/art/hero_actions/chop_chips_E.png",
+   "role": "hero-action",
+   "size": [
+    574,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "33bf8520d0265ab1"
+  },
+  {
+   "path": "assets/art/hero_actions/chop_chips_N.png",
+   "role": "hero-action",
+   "size": [
+    574,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "44e9b6fac43da256"
+  },
+  {
+   "path": "assets/art/hero_actions/chop_chips_NE.png",
+   "role": "hero-action",
+   "size": [
+    574,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "77e9837292bc45b1"
+  },
+  {
+   "path": "assets/art/hero_actions/chop_chips_NW.png",
+   "role": "hero-action",
+   "size": [
+    574,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ebb3eb0be95e315c"
+  },
+  {
+   "path": "assets/art/hero_actions/chop_chips_S.png",
+   "role": "hero-action",
+   "size": [
+    574,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "09862acd81c2ac0c"
+  },
+  {
+   "path": "assets/art/hero_actions/chop_chips_SE.png",
+   "role": "hero-action",
+   "size": [
+    574,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ac0567602f95943f"
+  },
+  {
+   "path": "assets/art/hero_actions/chop_chips_SW.png",
+   "role": "hero-action",
+   "size": [
+    574,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "06212c46f48cf9ef"
+  },
+  {
+   "path": "assets/art/hero_actions/chop_chips_W.png",
+   "role": "hero-action",
+   "size": [
+    574,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ca51c78afcfb5433"
+  },
+  {
+   "path": "assets/art/hero_actions/hero_actions.json",
+   "role": "hero-action",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6afa73904780c208"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_back_E.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3d6be871c0747b8a"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_back_N.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "88e6050d4102ba17"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_back_NE.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d358a15e18d5b2af"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_back_NW.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8b3abc9b09d650ab"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_back_S.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4b659163aeabf245"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_back_SE.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c570313a2936fe15"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_back_SW.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d358a15e18d5b2af"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_back_W.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "71501c3f477c5c33"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_front_E.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4c1b28d70d40f6da"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_front_N.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "59f41f2f6f256235"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_front_NE.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4efebf32fb6c2910"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_front_NW.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "03f2e3cf9ebad549"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_front_S.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f0caf5b895e5eb54"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_front_SE.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8feddc0f4fd3026a"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_front_SW.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4efebf32fb6c2910"
+  },
+  {
+   "path": "assets/art/hero_actions/swim_water_front_W.png",
+   "role": "hero-action",
+   "size": [
+    984,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka bohater_plywanie_scinanie.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ed43299709cce958"
+  },
+  {
+   "path": "assets/art/props/bridges/kladka_z_porecza_1.png",
+   "role": "world-prop",
+   "size": [
+    106,
+    70
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "aabf4bf6e769b189"
+  },
+  {
+   "path": "assets/art/props/bridges/kladka_z_porecza_2.png",
+   "role": "world-prop",
+   "size": [
+    106,
+    70
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0028ee4892a37904"
+  },
+  {
+   "path": "assets/art/props/bridges/kladka_z_porecza_3.png",
+   "role": "world-prop",
+   "size": [
+    106,
+    67
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "09e584b2cc9f933f"
+  },
+  {
+   "path": "assets/art/props/bridges/kladka_z_porecza_4.png",
+   "role": "world-prop",
+   "size": [
+    106,
+    67
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dfc2b04659bbd026"
+  },
+  {
+   "path": "assets/art/props/bridges/most_drewniany_1.png",
+   "role": "world-prop",
+   "size": [
+    102,
+    71
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d63541d7847702ee"
+  },
+  {
+   "path": "assets/art/props/bridges/most_drewniany_2.png",
+   "role": "world-prop",
+   "size": [
+    102,
+    71
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "35c1aa74a4a6cdda"
+  },
+  {
+   "path": "assets/art/props/bridges/most_drewniany_3.png",
+   "role": "world-prop",
+   "size": [
+    102,
+    71
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "29b865165b6190bc"
+  },
+  {
+   "path": "assets/art/props/bridges/most_drewniany_4.png",
+   "role": "world-prop",
+   "size": [
+    102,
+    71
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b7ed549960e331f6"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_1.png",
+   "role": "world-prop",
+   "size": [
+    114,
+    82
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "443f268e5c617fc8"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_2.png",
+   "role": "world-prop",
+   "size": [
+    114,
+    82
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "be9b22d5ab57e209"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_3.png",
+   "role": "world-prop",
+   "size": [
+    114,
+    82
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "552a73cdbe8bf680"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_4.png",
+   "role": "world-prop",
+   "size": [
+    114,
+    82
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1fb1a9d07cefc5c2"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_lukowy_1.png",
+   "role": "world-prop",
+   "size": [
+    122,
+    86
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b577e895812c4817"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_lukowy_2.png",
+   "role": "world-prop",
+   "size": [
+    122,
+    86
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "fd05d0673cec3e8c"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_lukowy_3.png",
+   "role": "world-prop",
+   "size": [
+    122,
+    85
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5290864adfc6d7c8"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_lukowy_4.png",
+   "role": "world-prop",
+   "size": [
+    122,
+    85
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "69bf391e9e2cb71a"
+  },
+  {
+   "path": "assets/art/props/bridges/mosty.json",
+   "role": "world-prop",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6a2b22e7a0dc74ab"
   }
  ]
 }

@@ -1,0 +1,251 @@
+{
+ "cell": [
+  82,
+  93
+ ],
+ "body_offset": [
+  20,
+  20
+ ],
+ "feet_anchor": [
+  41,
+  82
+ ],
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "swim": {
+  "how": "compose the hero normally for the listed body frame (no weapon, no shield; helmet allowed), mirror=true -> compose the MIRROR direction and flip horizontally (other arm stroke). Then draw the whole hero sink+bob px lower and hide every pixel at y >= waterline, except the first under_px rows which are tinted water_rgb at under_alpha. Draw swim_water_back_{dir} frame BEFORE the hero and swim_water_front_{dir} frame AFTER it.",
+  "waterline_y": 82,
+  "sink_px": 30,
+  "under_px": 4,
+  "water_rgb": [
+   70,
+   128,
+   170
+  ],
+  "under_alpha": [
+   150,
+   120,
+   90,
+   60
+  ],
+  "mirror_dir": {
+   "S": "S",
+   "N": "N",
+   "SE": "SW",
+   "SW": "SE",
+   "E": "W",
+   "W": "E",
+   "NE": "NW",
+   "NW": "NE"
+  },
+  "idle": {
+   "overlay_frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "body_frames": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "bob": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "mirror": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "fps": 4,
+   "loop": true
+  },
+  "stroke": {
+   "overlay_frames": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "body_frames": [
+    0,
+    6,
+    10,
+    0,
+    0,
+    6,
+    10,
+    0
+   ],
+   "bob": [
+    0,
+    -1,
+    -2,
+    0,
+    0,
+    -1,
+    -2,
+    0
+   ],
+   "mirror": [
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ],
+   "fps": 7,
+   "loop": true
+  }
+ },
+ "chop": {
+  "S": {
+   "hit_point": [
+    34,
+    77
+   ],
+   "axe_angle_impact": 90
+  },
+  "SE": {
+   "hit_point": [
+    48,
+    69
+   ],
+   "axe_angle_impact": 27
+  },
+  "E": {
+   "hit_point": [
+    54,
+    60
+   ],
+   "axe_angle_impact": 0
+  },
+  "NE": {
+   "hit_point": [
+    66,
+    54
+   ],
+   "axe_angle_impact": -27
+  },
+  "N": {
+   "hit_point": [
+    51,
+    43
+   ],
+   "axe_angle_impact": -90
+  },
+  "NW": {
+   "hit_point": [
+    38,
+    50
+   ],
+   "axe_angle_impact": -153
+  },
+  "W": {
+   "hit_point": [
+    30,
+    57
+   ],
+   "axe_angle_impact": 180
+  },
+  "SW": {
+   "hit_point": [
+    19,
+    66
+   ],
+   "axe_angle_impact": 153
+  },
+  "how": "axe_woodcutter.png is held in hand_r like the sword (pivot below), weapon angle overridden per frame: null = use the anchor angle of that body frame; a number = FACING[dir] + offset (offset mirrored for west-facing dirs). Directions N/NE/NW draw the axe behind the body on override frames. chop_chips_{dir} is an overlay drawn last; frame 4 shifts the hero 1 px back (recoil). hit_point = where the blade meets the trunk (cell coords) - place the tree so its trunk touches it.",
+  "axe": {
+   "file": "axe_woodcutter.png",
+   "pivot": [
+    4,
+    4
+   ],
+   "blade_point": [
+    20,
+    5
+   ]
+  },
+  "facing_deg": {
+   "E": 0,
+   "SE": 27,
+   "S": 90,
+   "SW": 153,
+   "W": 180,
+   "NW": -153,
+   "N": -90,
+   "NE": -27
+  },
+  "frames": [
+   {
+    "body": 0,
+    "axe_offset": null,
+    "chips": null
+   },
+   {
+    "body": 10,
+    "axe_offset": null,
+    "chips": null
+   },
+   {
+    "body": 13,
+    "axe_offset": 40,
+    "chips": null
+   },
+   {
+    "body": 13,
+    "axe_offset": 0,
+    "chips": 0
+   },
+   {
+    "body": 13,
+    "axe_offset": 0,
+    "chips": 1
+   },
+   {
+    "body": 13,
+    "axe_offset": 8,
+    "chips": 2
+   },
+   {
+    "body": 0,
+    "axe_offset": null,
+    "chips": null
+   }
+  ],
+  "durations_ms": [
+   300,
+   260,
+   90,
+   120,
+   120,
+   160,
+   260
+  ],
+  "loop": true,
+  "sound": "play a wood \"thock\" + leaves rustle on frame 3 (impact)"
+ }
+}

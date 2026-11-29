@@ -7,6 +7,10 @@ export class Portal {
   /** czy postać musi najpierw odejść od portalu, zanim znów zadziała (np. zaraz po przejściu) */
   armed = true;
 
+  /** przesunięcie poświaty względem punktu wejścia (np. głębiej, w otwarte drzwi budynku) */
+  du = 0;
+  dv = 0;
+
   constructor(readonly u: number, readonly v: number, readonly radius = 11) {
     this.g.blendMode = 'add';
     this.view.addChild(this.g);

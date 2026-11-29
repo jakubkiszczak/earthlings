@@ -6,7 +6,7 @@ import { ITEMS, MATERIALS, sanitizeInventory, type MaterialId } from './logic/it
 import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { loadArtManifest } from './ui/art';
-import { dollReady, loadDoll, playerSheet, prepareLook } from './chars/doll';
+import { dollReady, heroActionsReady, loadDoll, loadHeroActions, playerSheet, prepareLook } from './chars/doll';
 import { loadNpcPack, loadWolfPack } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
 import { faceOf } from './chars/face';
@@ -15,7 +15,7 @@ import { BALANCE } from './data/balance';
 import { isMaterial } from './logic/items';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
-import { Dog, Hero, Npc } from './entities/actors';
+import { Hero, Npc, HERO_SPEED } from './entities/actors';
 import { PointerInput } from './input';
 import { cellStep } from './logic/cells';
 import { Atlas } from './render/atlas';
@@ -68,7 +68,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -77,7 +77,6 @@ declare global {
 }
 
 const FADE = 0.25;   // s – wygaszenie przy przejściu między komórkami
-const DOG_OFFSET: [number, number] = [-22, 6];
 
 const AUTOSAVE = 10;  // s
 let loadingScreen: LoadingScreen;
@@ -104,7 +103,7 @@ function invGear(c: SavedChar) {
 async function main() {
   TextureStyle.defaultOptions.scaleMode = 'nearest';
   const app = new Application();
-  await app.init({ resizeTo: window, background: '#06081a', roundPixels: true, antialias: false });
+  await app.init({ resizeTo: window, background: '#06081a', roundPixels: true, antialias: false, preference: 'webgl' });   // woda: shader GLSL
   document.body.appendChild(app.canvas);
 
   // menu na tle nieba; dane świata wczytują się w tle
@@ -123,7 +122,7 @@ async function main() {
   document.body.classList.add('in-menu');
   loadingScreen = new LoadingScreen();
   let started = false;
-  await Promise.all([loadArtManifest(), loadDoll()]);
+  await Promise.all([loadArtManifest(), loadDoll(), loadHeroActions()]);
   await Promise.all([loadNpcPack(), loadWolfPack()]);
   const menu = createMenu(store, (c) => {
     if (started) return;
@@ -169,7 +168,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const heroSheet = (gear: ReturnType<typeof invGear>) => (dollReady() ? playerSheet(lookOf(char), gear) : new CharSheet({ ...legacyLook(char), gear }));
   const sheet = heroSheet(invGear(char));
   const hero = new Hero(atlas, world.layer, [pos.u, pos.v], sheet);
-  const dog = new Dog(atlas, world.layer, [pos.u + DOG_OFFSET[0], pos.v + DOG_OFFSET[1]]);
   const effects = new Effects(world.layer);
 
   // kontury zasłoniętych postaci (nad światem, pod chmurami nie – widoczne zawsze)
@@ -188,7 +186,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cell = world.interiorCell(key);
     const door = it.door ?? (key === 'shop' ? info.shop : undefined);
     if (!cell || !door) return [];
-    return [{ key, it, cell, door, back: it.back ?? [22, 6], enter: new Portal(door.u, door.v), exit: new Portal(it.exit[0], it.exit[1]) }];
+    // poświata wejścia głębiej – w otwartych drzwiach (sklep: drzwi od +u, karczma: od +v); punkt wejścia bez zmian
+    const enter = new Portal(door.u, door.v);
+    if (key === 'tavern') enter.dv = -13; else enter.du = -13;
+    return [{ key, it, cell, door, back: it.back ?? [22, 6], enter, exit: new Portal(it.exit[0], it.exit[1]) }];
   });
   const curDoor = () => doors.find((d) => d.cell.cx === world.cx && d.cell.cy === world.cy) ?? null;
   const exitPos = (d: Door) => ({ cx: d.door.cx, cy: d.door.cy, u: d.door.u + d.back[0], v: d.door.v + d.back[1] });
@@ -367,6 +368,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let wantChop: ReturnType<typeof trees.at> = null;
   let chopSwing = 0;
   let nearCrypt = false;
+  let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
   const hasAxe = () => invc.inv.bag.includes('axe');
   function goChop(tree: NonNullable<ReturnType<typeof trees.at>>) {
     trees.cancel();
@@ -414,6 +416,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   for (const g of guards.guards) xray.add({ view: g.c, body: g.s, frame: () => g.frame || 'hero_S_idle0', kind: 'npc', source: guards.sheet });
   const fountain = new Fountain(world, 1.5 * world.size, 1.5 * world.size);
   const folk = new Townfolk(world, atlas, world.layer, info.folk ?? []);
+  // spacery: Liwia bardzo powoli wokół fontanny, Mitrandus między fontanną a drzwiami katedry (15% szybkości bohatera)
+  {
+    const H = world.size / 2, slow = HERO_SPEED * 0.15;
+    const ring: [number, number][] = Array.from({ length: 8 }, (_, k) => [H + Math.cos(-Math.PI / 2 - k * Math.PI / 4) * 96, H + Math.sin(-Math.PI / 2 - k * Math.PI / 4) * 96]);
+    folk.stroll('Liwia', { route: ring, speed: slow, pause: 2.5 });
+    folk.stroll('Mitrandus', { route: [[H + 98, H + 30], [H - 150, H + 262]], speed: slow, pause: 8 });
+  }
   for (const f of folk.folk) xray.add({ view: f.c, body: f.s, frame: () => f.frame || 'hero_S_idle0', kind: 'npc', source: f.sheet });
   // znacznik zadania nad NPC: żółty „!” – zadanie do wzięcia, „?” – można oddać (pixel art, rysowany kodem)
   const questMark = (q: boolean) => {
@@ -478,7 +487,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       await world.center(nx, ny);
       const C = world.size;
       hero.shift(-dx * C, -dy * C);
-      dog.shift(-dx * C, -dy * C);
       const [sx, sy] = World.screenShift(dx, dy, C);
       camera.shift(-sx, -sy);
       floaters.shift(-sx, -sy);
@@ -504,7 +512,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     try {
       await world.rotate(dir);
       hero.teleport([hero.u, hero.v]);
-      dog.teleport([dog.u, dog.v]);
       effects.clearMark();
       hero.path = [];
       fitClouds();
@@ -543,7 +550,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       await world.center(cx, cy);
       if (moved) hud.zone(world.name);
       hero.teleport(pos);
-      dog.teleport([pos[0] + DOG_OFFSET[0], pos[1] + DOG_OFFSET[1]]);
       effects.clearMark();
       combat?.setTarget(null);
       combat?.clearShots();
@@ -716,7 +722,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     cell: () => ({ cx: world.cx, cy: world.cy, name: world.name }),
     hero: () => ({ u: hero.u, v: hero.v }),
     goTo: (u, v) => { combat?.setTarget(null); return goToWorld(u, v, true); },
-    place: (u, v) => { hero.teleport([u, v]); dog.teleport([u + DOG_OFFSET[0], v + DOG_OFFSET[1]]); snapCamera(); },
+    place: (u, v) => { hero.teleport([u, v]); snapCamera(); },
     warp: (cx, cy, u, v) => jump(cx, cy, [u, v]),
     busy: () => busy,
     outlines: () => (xray.isVisible(heroXray) ? 1 : 0),
@@ -797,7 +803,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         markOffer.y = markTurnIn.y = bob;
       }
       hero.swimming = !world.inInterior && world.seaGlobal(gx + hero.u, world.cy * gC + hero.v);
-      dog.swimming = !world.inInterior && world.seaGlobal(gx + dog.u, world.cy * gC + dog.v);
+      combat.swimming = hero.swimming;
+      if (hero.swimming && !wasSwimming) sfx.play('splash_big');
+      if (hero.swimming && hero.moving) { splashT -= dt; if (splashT <= 0) { splashT = 0.57; sfx.play('splash'); } } else splashT = 0.2;
+      wasSwimming = hero.swimming;
       hero.update(grid, t, at, dt, bridge.speed * (hero.swimming ? 0.6 : 1));
       // podnoszenie łupu
       if (!combat.dead) for (const d of loot.inReach([world.cx * C + hero.u, world.cy * C + hero.v])) {
@@ -815,7 +824,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         else if (d.item) { if (!invc.addItem(d.item)) { loot.wanted = null; continue; } hud.say(`You got: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
         loot.take(d);
       }
-      dog.update(grid, hero.trail, at, dt, bridge.speed);
       const step = world.inInterior ? null : cellStep(world.cx, world.cy, hero.u, hero.v, world.size, world.gridSize);
       if (step) void cross(step.dx, step.dy);
     }
@@ -832,7 +840,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (!inTown) d.enter.ghost.visible = false;
       if (inTown) {
         if (d.enter.view.parent !== world.layer) world.layer.addChild(d.enter.view);
-        d.enter.update(t, ...world.grid.toScreen(d.enter.u, d.enter.v), depthOf(d.enter.u, d.enter.v));
+        const pu = d.enter.u + d.enter.du, pv = d.enter.v + d.enter.dv;
+        d.enter.update(t, ...world.grid.toScreenAt(pu, pv, TOWN_FLOOR), depthOf(d.enter.u, d.enter.v));
         portalOccluded(d.enter);
         if (!busy && d.enter.check(hero.u, hero.v)) void jump(d.cell.cx, d.cell.cy, d.it.spawn);
       }
@@ -876,6 +885,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (stashWin.open && ds > 110) stashWin.hide();
     } else if (stashWin.open) stashWin.hide();
     trees.update(dt);
+    hero.chopping = !!trees.chopping && !hero.path.length;
     // wejście do krypty na cmentarzysku (wnętrze – wkrótce)
     if (info.crypt && !world.inInterior) {
       const C = world.size, d = Math.hypot(world.cx * C + hero.u - info.crypt.u, world.cy * C + hero.v - info.crypt.v);
@@ -890,11 +900,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (trees.chopping) {
       if (hero.path.length || combat.dead || combat.target != null || combat.sitting || world.inInterior) trees.cancel();
       else {
+        // animacja siekiery z paczki (bez niej – zwykły cios); dźwięk przy uderzeniu w pień
+        if (hero.chopHit) sfx.sample((['tree_chop_1', 'tree_chop_2', 'tree_chop_3'] as const)[Math.floor(Math.random() * 3)], 0.9);
         chopSwing -= dt;
-        if (chopSwing <= 0) { chopSwing = 0.75; hero.attack(); sfx.play('hit'); }
+        if (chopSwing <= 0 && !heroActionsReady()) { chopSwing = 0.75; hero.attack(); sfx.play('hit'); }
         const felled = trees.chop(dt);
         if (felled) {
-          sfx.play('die_skeleton');                 // trzask łamanego pnia
+          if (!sfx.sample('tree_fall', 1)) sfx.play('die_skeleton');
           loot.spawn([felled.gu, felled.gv], { gold: 0, hpPot: false, mpPot: false, item: 'wood' });
           if (lootRng() < BALANCE.lentilChance) loot.spawn([felled.gu + 6, felled.gv + 6], { gold: 0, hpPot: false, mpPot: false, item: 'lentil' });
           hud.say('The tree falls. It will grow back in a minute.');
@@ -920,7 +932,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     // muzyka wioski: w obrębie murów miasta (komórka 1,1; mur 120 tekseli od krawędzi komórki) i w budynkach
     {
       const C = world.size, m = 128;
-      music.setInTown(world.inInterior || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m));
+      const inTown = world.inInterior || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m);
+      const cem = info.cemetery, gu = world.cx * C + hero.u, gv = world.cy * C + hero.v;
+      const inCem = !!cem && gu > cem.u0 - 120 && gu < cem.u1 + 120 && gv > cem.v0 - 120 && gv < cem.v1 + 120;
+      music.setZone(inTown ? 'town' : inCem ? 'graveyard' : 'wild');
       music.update(dt);
     }
     mobs.render(world.layer);
@@ -944,8 +959,16 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     floaters.update(stage.x, stage.y, camera.zoom, dt);
     effects.update(dt, hero.sx, hero.sy);
     camera.update(stage, app.screen, hero.sx, hero.sy + 4, dt);
-    sky.resize(app.screen.width, app.screen.height);
-    sky.update(t, stage.x, stage.y, camera.zoom);
+    // rysowanie tylko obiektów blisko ekranu (10× na sekundę – kamera nie ucieka dalej niż margines)
+    cullT -= dt;
+    if (cullT <= 0) {
+      cullT = 0.1;
+      const z = camera.zoom;
+      world.cull(-stage.x / z, -stage.y / z, (app.screen.width - stage.x) / z, (app.screen.height - stage.y) / z);
+    }
+    // niebo (widać je tylko za krawędzią świata): migotanie gwiazd 10× na sekundę – bez przebudowy grafiki co klatkę
+    skyT -= dt;
+    if (skyT <= 0) { skyT = 0.1; sky.resize(app.screen.width, app.screen.height); sky.update(t, stage.x, stage.y, camera.zoom); }
     minimap.update(dt, () => {
       const G = world.grid, [x0, y0] = G.toScreenAt(hero.u, hero.v, 0), [xn, yn] = G.toScreenAt(hero.u, hero.v - 256, 0), [xe, ye] = G.toScreenAt(hero.u + 256, hero.v, 0);
       const markers: MinimapFrame['markers'] = [];
@@ -959,7 +982,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         north: [xn - x0, yn - y0], east: [xe - x0, ye - y0], ground: world.groundImages(), markers,
       };
     });
-    hud.update(stage.x + hero.sx * camera.zoom, stage.y + (hero.sy - 78) * camera.zoom, camera.zoom, dt);
+    hud.update(stage.x + hero.sx * camera.zoom, stage.y + (hero.sy - 78 + (hero.swimming ? 48 : 0)) * camera.zoom, camera.zoom, dt);
   });
 }
 

@@ -137,6 +137,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
     bwu, bwv = barr('wins_u', 0, np.int8), barr('wins_v', 0, np.int8)
     bwinz = barr('winz', 18)
     bdw, bdh = barr('doorw', 11), barr('doorh', 36)          # pół-szerokość i wysokość drzwi (do łuku)
+    bopen = np.array([bool(b.get('open_door', False)) for b in buildings] + [False])   # otwarte drzwi (budynki z wnętrzem)
     bww, bwh = barr('winw', 6), barr('winh', 16)            # pół-szerokość i wysokość okna (do łuku)
     bwgap = barr('wingap', 20)                                # odstęp między rzędami okien
     bst = np.array([b.get('stained', False) for b in buildings] + [False])   # witraże
@@ -337,6 +338,14 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         dcol = ramp(K.DR, np.where(plank | double, 0.6, 2.6 + 1.2 * (zb % 11 < 1) - 0.8 * (zb > dh)), True, xs, ys)
         knob = door & (np.abs(np.abs(ad) - np.where(dw > 11, 3, 5)) < 1.5) & (np.abs(zb - dh * 0.5) < 1.5)
         iron = door & (dw > 11) & ((np.abs(zb - dh * 0.25) < 0.8) | (np.abs(zb - dh * 0.7) < 0.8))   # okucia
+        # otwarte drzwi: skrzydło odchylone do środka (wąski pas desek przy zawiasie), za nim ciemne wnętrze z ciepłym światłem u dołu
+        op = bopen[bid] & door
+        leaf = op & (ad < -dw + 3)
+        dk = np.clip(zb / np.maximum(dh, 1), 0, 1)
+        dark = np.stack([22 + 26 * (1 - dk), 16 + 16 * (1 - dk), 14 + 6 * (1 - dk)], -1).astype(np.float32)
+        dcol = np.where((op & ~leaf)[:, None], dark, dcol)
+        knob &= ~op
+        iron &= ~op
         # okna: n na ścianę, równo rozłożone, z pominięciem miejsca na drzwi; drugi rząd przy wysokich ścianach
         nwin = np.where(fl, bwu[bid], bwv[bid]).astype(np.float32)
         f0 = np.where(fl, bu0[bid], bv0[bid]); f1 = np.where(fl, bu1[bid], bv1[bid])

@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pixelkit as K          # noqa: E402
 import props                  # noqa: E402
 import opengate               # noqa: E402
+import treebase               # noqa: E402
 import props2                 # noqa: E402
 import tavern2                # noqa: E402
 import terrain as TR          # noqa: E402
@@ -84,6 +85,27 @@ def river_v(gu):
 # most: drewniana kładka nad rzeką na drodze południowej (osobny sprite – pod nim płynie woda)
 BR_HALF_W, BR_HALF_L, BR_H = 18, 112, BASE + 2
 SEA = True                               # południe świata to morze (od dawnej rzeki) – most zbędny
+
+# strumień przez cały północny rząd komórek (wodospady na krawędziach świata) i mosty z paczki mosty.zip
+STREAM_H = BASE - 14                     # lustro wody w korycie (brzegi to niskie urwiska)
+STREAM_HALF = 28                         # pół szerokości koryta
+
+
+def stream_v(gu):
+    return 690 + 70 * np.sin(gu / 310.0 + 0.7) + 25 * np.sin(gu / 97.0)
+
+
+# (u środka mostu, rodzaj); mosty biegną wzdłuż v (w poprzek strumienia), pół-długość pomostu, pół-szerokość
+STREAM_BRIDGES = [(700, 'kladka_z_porecza'), (CTR, 'most_kamienny_lukowy'), (2520, 'most_kamienny'), (3150, 'most_drewniany')]
+SB_HALF_L, SB_HALF_W = 44, 10
+
+
+def on_stream_bridge(gu, gv, pad=0):
+    m = np.zeros(np.shape(gu), bool)
+    for (bu, _) in STREAM_BRIDGES:
+        bv = float(stream_v(np.array([bu]))[0])
+        m |= (np.abs(gu - bu) < SB_HALF_W + pad) & (np.abs(gv - bv) < SB_HALF_L + pad)
+    return m
 SEA_H = BASE - 4                         # poziom tafli morza (krok 4 od plaży – da się wejść)
 BRIDGE = dict(u0=int(CTR - BR_HALF_W), u1=int(CTR + BR_HALF_W), v0=int(river_v(CTR) - BR_HALF_L), v1=int(river_v(CTR) + BR_HALF_L))
 
@@ -467,12 +489,17 @@ DOOR_W, DOOR_H, WIN_W, WIN_H, WIN_Z, WIN_GAP = 11, 45, 8, 24, 27, 30     # drzwi
 
 def town_buildings():
     bs = []
+    a0_, a1_ = TOWN_WALL
     for (cu, cv, hu, hv, eave, roof, pal, walls, door, wu, wv, tag) in HOUSES:
         r = rect(cu, cv, hu, hv)
+        # domy tuż przy murze usunięte (zostają te dalej od muru)
+        if tag is None and min(r['u0'] - a0_, a1_ - r['u1'], r['v0'] - a0_, a1_ - r['v1']) <= 70:
+            continue
         bs.append(dict(r, base=BASE, eave=BASE + int(eave * BLD_HS), roof=roof, roofpal=TR.ROOF_PAL[pal], walls=walls, door=door,
                        lowh=60,
                        wins_u=wu, wins_v=wv, winz=WIN_Z, winw=WIN_W, winh=WIN_H, wingap=WIN_GAP, doorw=DOOR_W, doorh=DOOR_H,
-                       mat=TR.ROOF, tag=tag, pitch=0.9 if tag == 'tavern' else 1.3 if tag else 1.6))      # domy drewniane: strome dachy jak w paczce
+                       mat=TR.ROOF, tag=tag, pitch=0.9 if tag == 'tavern' else 1.3 if tag else 1.6,      # domy drewniane: strome dachy jak w paczce
+                       open_door=tag in ('shop', 'tavern')))                                              # do sklepu i karczmy da się wejść
     # katedra: wysoka nawa z dwuspadowym dachem, duże łukowe drzwi od strony placu, okna z witrażami; wieża z iglicą z tyłu
     # (rzut 4× większy niż dawne 128×68: każdy bok ×2; wysokość ścian i kalenicy jak dawniej)
     nave = rect(CHURCH[0], CHURCH[1], CHURCH[2], CHURCH[3])
@@ -623,6 +650,14 @@ def layout(gu, gv):
     MAT[coast & (rd < 80) & (vnoise(gu, gv, 13, 66) > 0.35) & (MAT == TR.GRASS)] = TR.DIRT
     H[sea] = SEA_H
     MAT[sea] = TR.WATER
+    # strumień (północny rząd komórek): koryto poniżej gruntu, brzegi z szumem
+    sd = np.abs(gv - stream_v(gu)) + (vnoise(gu, gv, 31, 91) - 0.5) * 10
+    sbank = sd < STREAM_HALF + 10
+    H[sbank & (H > BASE)] = BASE
+    swat = sd < STREAM_HALF
+    H[swat] = STREAM_H
+    MAT[swat] = TR.WATER
+    MAT[sbank & ~swat & (MAT == TR.PATH)] = TR.DIRT
     # miasto: wyrównany teren, plac, mur z bramami
     town = (gu > C + 40) & (gu < 2 * C - 40) & (gv > C + 40) & (gv < 2 * C - 40)
     H[town] = BASE
@@ -799,7 +834,10 @@ def build_sprites():
         for k in range(1, 5):
             a_ = np.array(Image.open(ROOT / 'assets' / 'art' / 'props' / 'trees' / f'{kind}_{k}.png').convert('RGBA'))
             h_, w_ = a_.shape[:2]
-            spr[f'ptree_{kind}_{k}'] = (a_, (w_ // 2, h_ - 1 - w_ // 4))
+            anc_ = (w_ // 2, h_ - 1 - w_ // 4)
+            # bez „wyspy” ziemi z paczki – drzewo stoi na terenie gry (cień rysuje generator)
+            a_ = treebase.strip_island_conifer(a_, anc_) if kind == 'sosna' else treebase.strip_island(a_, anc_)
+            spr[f'ptree_{kind}_{k}'] = (a_, anc_)
     # cmentarz (assets/art/props/cemetery): każdy obiekt w 4 wersjach (kolejne obroty widoku), latarnie i świece po 4 klatki
     CEMD = ROOT / 'assets' / 'art' / 'props' / 'cemetery'
     def cem_img(name):
@@ -821,6 +859,11 @@ def build_sprites():
             for f in range(A_['frames']):
                 a_ = np.ascontiguousarray(sh_[:fh, f * fw:(f + 1) * fw])
                 spr[f'{pre}{k}_{f}'] = (a_, (fw // 2, fh - 1 - fw // 4))
+    BRD = ROOT / 'assets' / 'art' / 'props' / 'bridges'
+    bmeta = json.load(open(BRD / 'mosty.json'))
+    for kind, mm in bmeta.items():
+        for k, vw in mm['views'].items():
+            spr[f'{kind}_{k}'] = (np.array(Image.open(BRD / vw['file']).convert('RGBA')), tuple(vw['anchor']))
     spr['wwin_u'] = props2.iso_face(*props2.wall_window(), along='u', depth=2)   # okienko w murze (ściana o normalnej +q)
     spr['wwin_v'] = props2.iso_face(*props2.wall_window(), along='v', depth=2)   # (ściana o normalnej +p)
     spr['tavernsign'] = props2.tavern_sign()
@@ -1020,6 +1063,10 @@ def gen_cell(ci, cj, sizes):
             continue
         if in_cemetery(u, v, 40):
             continue
+        if SEA and v > river_v(u) - 44 - 50:                 # morze i pas plaży: bez drzew, krzewów i kamieni
+            continue
+        if abs(v - float(stream_v(np.array([u]))[0])) < STREAM_HALF + 26:   # strumień i jego brzegi
+            continue
         placed.append((kind, idx, u, v, lu, lv))
     # skrzynia przy sklepie
     shop = next(b for b in buildings if b['tag'] == 'shop')
@@ -1064,6 +1111,10 @@ def gen_cell(ci, cj, sizes):
                 add('anim', lambda r, side0=side0: [f'candles{(side0 + r) % 4 + 1}_0'], u, v)
             else:
                 add('prop', lambda r, nm_=CEM_PROPS[kd_], side0=side0: [f'cem_{nm_}_{(side0 + r) % 4 + 1}'], u, v)
+    for (bu, kind) in STREAM_BRIDGES:
+        bv = float(stream_v(np.array([bu]))[0])
+        if ou - M <= bu < ou + C + M and ov - M <= bv < ov + C + M:
+            add('bridge', lambda r, kind=kind: [f'{kind}_{r % 4 + 1}'], bu, bv, h=STREAM_H, dz=-60)   # w poprzek strumienia
     if (ci, cj) == (1, 1):
         add('prop', ['chest'], *chest_uv, sh=(4, 0, 17, 5, 0.6))
         for (u, v) in town_lamps():
@@ -1134,7 +1185,8 @@ def gen_cell(ci, cj, sizes):
         ssign = sign(('shopsign', 'shopsign_m'))
         add('prop', lambda r: ssign(r, (1, 0)), shop['u1'] + 2, (shop['v0'] + shop['v1']) / 2 - 18, h=BASE + DOOR_H + 8, dz=2)
 
-    under_bridge = (np.abs(gu - CTR) < BR_HALF_W + 14) & (gv > BRIDGE['v0'] - 6) & (gv < BRIDGE['v1'] + 6)
+    under_bridge = (np.abs(gu - CTR) < BR_HALF_W + 14) & (gv > BRIDGE['v0'] - 6) & (gv < BRIDGE['v1'] + 6) & (not SEA)
+    under_bridge |= on_stream_bridge(gu, gv, 8)
     bcx, bcy = int(((BRIDGE['u0'] + BRIDGE['u1']) / 2) // C), int(((BRIDGE['v0'] + BRIDGE['v1']) / 2) // C)
     d = OUT / f'c{ci}{cj}'
     d.mkdir(parents=True, exist_ok=True)
@@ -1274,6 +1326,9 @@ def gen_cell(ci, cj, sizes):
     walk |= swim
     walk |= on_bridge
     Hc = np.where(on_bridge, BR_H, Hc)
+    on_sb = on_stream_bridge(Gc[0], Gc[1], -2)                 # pomosty mostów nad strumieniem
+    walk |= on_sb
+    Hc = np.where(on_sb, BASE, Hc)
     # usuń małe odcięte wysepki (np. wnętrza ruin)
     lab, nl = ndi.label(walk, structure=np.ones((3, 3)))
     if nl:

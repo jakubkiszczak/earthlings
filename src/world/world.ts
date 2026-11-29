@@ -89,6 +89,21 @@ export class World {
 
   /** bieżąca komórka (zawsze wczytana) */
   get current(): LoadedCell { return this.cells.get(key(this.cx, this.cy))!; }
+  /**
+   * pomijanie rysowania obiektów poza ekranem (prostokąt w pikselach warstwy świata + margines): tylko flaga `renderable`,
+   * więc widoczność logiczna (wnętrza, ścięte drzewa, zasłanianie) się nie zmienia. Wywoływane kilka razy na sekundę.
+   */
+  cull(x0: number, y0: number, x1: number, y1: number) {
+    const PAD = 160;
+    x0 -= PAD; y0 -= PAD; x1 += PAD; y1 += PAD;
+    for (const c of this.cells.values()) {
+      for (const it of c.items) {
+        const o = it.obj, x = o.x, y = o.y;
+        o.renderable = x + it.bx1 >= x0 && x + it.bx0 <= x1 && y + it.by1 >= y0 && y + it.by0 <= y1;
+      }
+    }
+  }
+
   /** nowe drzewa po zbudowaniu komórki (stan ścinania przywraca TreeManager) */
   onTrees?: (t: TreeRef[]) => void;
   /** drzewa wczytanych, widocznych komórek świata */

@@ -317,7 +317,10 @@ function drawBow(A: DollAssets, c: Img, bow: ItemDef, d: Dir8, f: AnchorFrame, s
 
 /** jedna klatka 82×93 (komórka 42×63 w (20, 20)), dokładnie jak frame() w tools/compose_preview.py;
  *  sheet = 'shoot' – klatka strzału z łuku (4 klatki, osobne arkusze) */
-export function composeFrame(A: DollAssets, look: Appearance, eq0: Equipment, d: Dir8, i: number, sheet: Sheet = 'anim'): Img {
+/** narzędzie w prawej ręce zamiast broni (siekiera przy ścinaniu): kąt null = kąt ręki z klatki; z: przed / za ciałem */
+export interface HandTool { img: Img; pivot: [number, number]; angle: number | null; z: ZOrder | null }
+
+export function composeFrame(A: DollAssets, look: Appearance, eq0: Equipment, d: Dir8, i: number, sheet: Sheet = 'anim', tool?: HandTool): Img {
   const reg = A.reg, B = look.gender === 'female' ? reg.body_female : reg.body;
   const shoot = sheet === 'shoot';
   const f = A.anchors[(shoot ? B.shoot.anchors : B.anchors)[d]].frames[i];
@@ -330,7 +333,10 @@ export function composeFrame(A: DollAssets, look: Appearance, eq0: Equipment, d:
   const layerAt = (img: Img, x: number, y: number) => { const l = blank(CANVAS_W, CANVAS_H); blit(l, img, x, y); return l; };
   let weaponL: Img | null = null, shieldL: Img | null = null;
   const weapon = itemOf(reg, eq.weapon), shield = itemOf(reg, eq.shield), helmet = itemOf(reg, eq.helmet), boots = itemOf(reg, eq.boots);
-  if (weapon && !isBow(weapon)) {
+  if (tool) {
+    const { img, c: pc } = rotated(tool.img, tool.pivot, tool.angle ?? f.hand_r.angle);
+    weaponL = layerAt(img, f.hand_r.x + PAD - pc, f.hand_r.y + PAD - pc);
+  } else if (weapon && !isBow(weapon)) {
     const { img, c: pc } = rotated(A.images[weapon.files[d]], weapon.pivot ?? [0, 0], f.hand_r.angle);
     weaponL = layerAt(img, f.hand_r.x + PAD - pc, f.hand_r.y + PAD - pc);
   }
@@ -341,8 +347,11 @@ export function composeFrame(A: DollAssets, look: Appearance, eq0: Equipment, d:
   }
   const cell = (img: Img) => blit(c, img, PAD, PAD, CELL_W * i, 0, CELL_W, CELL_H);
   const hairImg = (file: string, color: string) => prepared(A, file, color, () => recolor(A.images[file], A.pal, color));
+  // narzędzie z wymuszoną kolejnością: „za” – zaraz po tylnych włosach, „przed” – na końcu
+  const toolZ: ZOrder | null = tool ? (tool.z ?? f.z.weapon ?? 'front') : null;   // bez wymuszenia – jak broń w tej klatce
   for (const L of order) {
-    if (L === 'hair_back') cell(hairImg(F.hairBack, look.hairColor));
+    if (L === 'weapon' && toolZ) continue;
+    if (L === 'hair_back') { cell(hairImg(F.hairBack, look.hairColor)); if (toolZ === 'behind' && weaponL) blit(c, weaponL, 0, 0); }
     else if (L === 'shield' && shieldL) blit(c, shieldL, 0, 0);
     else if (L === 'weapon' && weaponL) blit(c, weaponL, 0, 0);
     else if (L === 'bow' && weapon) drawBow(A, c, weapon, d, f, shoot);
@@ -364,7 +373,75 @@ export function composeFrame(A: DollAssets, look: Appearance, eq0: Equipment, d:
       blit(c, clip, 0, 0);
     }
   }
+  if (toolZ === 'front' && weaponL) blit(c, weaponL, 0, 0);
   return c;
+}
+
+// ------------------------------------------------------------------ akcje bohatera z paczki bohater_plywanie_scinanie
+export interface HeroActionsMeta {
+  swim: { waterline_y: number; sink_px: number; under_px: number; water_rgb: number[]; under_alpha: number[]; mirror_dir: Record<string, Dir8>;
+    idle: { overlay_frames: number[]; body_frames: number[]; bob: number[]; mirror: boolean[] };
+    stroke: { overlay_frames: number[]; body_frames: number[]; bob: number[]; mirror: boolean[] } };
+  chop: { axe: { pivot: [number, number] }; facing_deg: Record<string, number>; frames: { body: number; axe_offset: number | null; chips: number | null }[] };
+}
+export interface HeroActionImages { back: Record<string, Img>; front: Record<string, Img>; chips: Record<string, Img>; axe: Img }
+
+const flipX = (img: Img): Img => {
+  const o = blank(img.w, img.h);
+  for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) {
+    const s = (y * img.w + x) * 4, t = (y * img.w + (img.w - 1 - x)) * 4;
+    o.px[t] = img.px[s]; o.px[t + 1] = img.px[s + 1]; o.px[t + 2] = img.px[s + 2]; o.px[t + 3] = img.px[s + 3];
+  }
+  return o;
+};
+const shifted = (img: Img, dx: number, dy: number): Img => { const o = blank(img.w, img.h); blit(o, img, dx, dy); return o; };
+
+/** zanurzenie: postać niżej o sink + bob, pod linią wody niewidoczna (oprócz under_px wierszy zabarwionych wodą) */
+function sinkInto(img: Img, S: HeroActionsMeta['swim'], bob: number): Img {
+  const o = shifted(img, 0, S.sink_px + bob), W = S.waterline_y;
+  for (let y = W; y < o.h; y++) for (let x = 0; x < o.w; x++) {
+    const k = (y * o.w + x) * 4;
+    if (!o.px[k + 3]) continue;
+    const r = y - W;
+    if (r < S.under_px) {
+      const m = 0.55 + 0.1 * r;
+      for (let ch = 0; ch < 3; ch++) o.px[k + ch] = Math.round(o.px[k + ch] * (1 - m) + S.water_rgb[ch] * m);
+      o.px[k + 3] = S.under_alpha[r] ?? 60;
+    } else o.px[k + 3] = 0;
+  }
+  return o;
+}
+
+/** klatka nakładki z paska (komórki 82×93) */
+const stripFrame = (strip: Img, k: number): Img => { const o = blank(CANVAS_W, CANVAS_H); blit(o, strip, 0, 0, k * CANVAS_W, 0, CANVAS_W, CANVAS_H); return o; };
+
+/** pływanie (hero_<DIR>_swimidle0..3, hero_<DIR>_swim0..7) i ścinanie (hero_<DIR>_chop0..6) – kotwica w stopach */
+export function buildActionFrames(A: DollAssets, look: Appearance, eq: Equipment, M: HeroActionsMeta, I: HeroActionImages, prefix = 'hero'): Map<string, FrameData> {
+  const out = new Map<string, FrameData>();
+  const bare: Equipment = { weapon: null, shield: null, helmet: eq.helmet, boots: eq.boots };
+  const S = M.swim;
+  for (const d of DIRS8) {
+    const cache = new Map<string, Img>();
+    const body = (dd: Dir8, i: number) => { const k = dd + i; let im = cache.get(k); if (!im) { im = composeFrame(A, look, bare, dd, i); cache.set(k, im); } return im; };
+    const swim = (set: HeroActionsMeta['swim']['idle'], name: string) => set.body_frames.forEach((bi, k) => {
+      const src = set.mirror[k] ? flipX(body(S.mirror_dir[d], bi)) : body(d, bi);
+      const c = stripFrame(I.back[d], set.overlay_frames[k]);
+      blit(c, sinkInto(src, S, set.bob[k]), 0, 0);
+      blit(c, stripFrame(I.front[d], set.overlay_frames[k]), 0, 0);
+      out.set(`${prefix}_${d}_${name}${k}`, trim(c, FEET[0] + PAD, FEET[1] + PAD));
+    });
+    swim(S.idle, 'swimidle');
+    swim(S.stroke, 'swim');
+    const fa = M.chop.facing_deg[d], fx = Math.round(Math.cos((fa * Math.PI) / 180)), back = d.startsWith('N');
+    M.chop.frames.forEach((fr, k) => {
+      const ang = fr.axe_offset == null ? null : fa + (fx >= 0 ? fr.axe_offset : -fr.axe_offset);
+      let c = composeFrame(A, look, bare, d, fr.body, 'anim', { img: I.axe, pivot: M.chop.axe.pivot, angle: ang, z: fr.axe_offset == null ? null : back ? 'behind' : 'front' });
+      if (fr.chips === 1) { const a = (fa * Math.PI) / 180; c = shifted(c, -Math.round(Math.cos(a)), -Math.round(Math.sin(a) * 0.5)); }
+      if (fr.chips != null) blit(c, stripFrame(I.chips[d], k), 0, 0);
+      out.set(`${prefix}_${d}_chop${k}`, trim(c, FEET[0] + PAD, FEET[1] + PAD));
+    });
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ klatki do gry

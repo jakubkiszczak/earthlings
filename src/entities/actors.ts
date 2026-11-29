@@ -20,6 +20,15 @@ const DIR8 = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'] as const;
 
 interface Actor { c: Container; s: Sprite }
 
+/** ścinanie: czasy klatek z paczki (ms), pętla */
+const CHOP_MS = [300, 260, 90, 120, 120, 160, 260];
+const CHOP_TOTAL = CHOP_MS.reduce((a, b) => a + b, 0) / 1000;
+function chopFrame(t: number): number {
+  let ms = (t % CHOP_TOTAL) * 1000;
+  for (let k = 0; k < CHOP_MS.length; k++) { if (ms < CHOP_MS[k]) return k; ms -= CHOP_MS[k]; }
+  return 0;
+}
+
 /** pływanie: postać zanurzona (widać górę ciała), fala wokół – do czasu animacji pływania */
 const SWIM_SINK = 20;
 class Swim {
@@ -76,6 +85,11 @@ export class Hero {
   private readonly swim: Swim;
   /** w morzu (ustawia gra co klatkę) */
   swimming = false;
+  /** rąbanie drzewa: cykl klatek siekiery; chopHit – właśnie uderzyła (dźwięk) */
+  chopping = false;
+  chopHit = false;
+  private chopT = 0;
+  private swimT = 0;
 
   /** atlas – cień (wspólny atlas świata), sheet – klatki tej postaci */
   constructor(atlas: Atlas, layer: Container, start: [number, number], public sheet: FrameSource) {
@@ -195,9 +209,27 @@ export class Hero {
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
     this.a.c.zIndex = actorZ(this.u, this.v) + (this.seat?.front && this.sitting ? 100 : 0);
     const swim = this.swimming && !this.dead;
-    this.swim.set(swim, t);
-    this.a.s.y = swim ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.seat && this.sitting ? -this.seat.lift : 0;
-    this.headMark.position.set(0, -74 + (swim ? SWIM_SINK : 0) + Math.round(Math.sin(t * 4)));
+    // klatki z paczki akcji (pływanie: unoszenie się 4 kl./s, kraul 7 kl./s; ścinanie: 7 klatek o różnym czasie)
+    const has = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);
+    const swimPack = swim && this.eightDir && has(`hero_${this.dir}_swim0`);
+    this.chopHit = false;
+    if (swimPack) {
+      this.swimT += dt;
+      this.frameName = this.moving ? `hero_${this.dir}_swim${Math.floor(this.swimT * 7) % 8}` : `hero_${this.dir}_swimidle${Math.floor(this.swimT * 4) % 4}`;
+      this.sheet.setFrame(this.a.s, this.frameName);
+      this.a.s.scale.x = 1;
+    } else if (this.chopping && !this.dead && this.eightDir && has(`hero_${this.dir}_chop0`)) {
+      const k0 = chopFrame(this.chopT);
+      this.chopT += dt;
+      const k = chopFrame(this.chopT);
+      if (k === 3 && k0 !== 3) this.chopHit = true;
+      this.frameName = `hero_${this.dir}_chop${k}`;
+      this.sheet.setFrame(this.a.s, this.frameName);
+    } else this.chopT = 0;
+    this.swim.set(swim && !swimPack, t);
+    (this.a.c.children[0] as Sprite).visible = !swim;              // cień – nie na wodzie
+    this.a.s.y = swim && !swimPack ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.seat && this.sitting ? -this.seat.lift : 0;
+    this.headMark.position.set(0, -74 + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
   }
 }
 

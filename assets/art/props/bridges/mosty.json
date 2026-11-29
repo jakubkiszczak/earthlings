@@ -1,0 +1,198 @@
+{
+ "most_drewniany": {
+  "views": {
+   "1": {
+    "file": "most_drewniany_1.png",
+    "size": [
+     102,
+     71
+    ],
+    "anchor": [
+     50,
+     46
+    ]
+   },
+   "2": {
+    "file": "most_drewniany_2.png",
+    "size": [
+     102,
+     71
+    ],
+    "anchor": [
+     50,
+     46
+    ]
+   },
+   "3": {
+    "file": "most_drewniany_3.png",
+    "size": [
+     102,
+     71
+    ],
+    "anchor": [
+     50,
+     46
+    ]
+   },
+   "4": {
+    "file": "most_drewniany_4.png",
+    "size": [
+     102,
+     71
+    ],
+    "anchor": [
+     50,
+     46
+    ]
+   }
+  },
+  "note": "anchor = pixel of the bridge centre at water level (z=0); views 1/3 span left-up to right-down, 2/4 the other diagonal"
+ },
+ "kladka_z_porecza": {
+  "views": {
+   "1": {
+    "file": "kladka_z_porecza_1.png",
+    "size": [
+     106,
+     70
+    ],
+    "anchor": [
+     54,
+     50
+    ]
+   },
+   "2": {
+    "file": "kladka_z_porecza_2.png",
+    "size": [
+     106,
+     70
+    ],
+    "anchor": [
+     52,
+     50
+    ]
+   },
+   "3": {
+    "file": "kladka_z_porecza_3.png",
+    "size": [
+     106,
+     67
+    ],
+    "anchor": [
+     52,
+     48
+    ]
+   },
+   "4": {
+    "file": "kladka_z_porecza_4.png",
+    "size": [
+     106,
+     67
+    ],
+    "anchor": [
+     54,
+     48
+    ]
+   }
+  },
+  "note": "anchor = pixel of the bridge centre at water level (z=0); views 1/3 span left-up to right-down, 2/4 the other diagonal"
+ },
+ "most_kamienny": {
+  "views": {
+   "1": {
+    "file": "most_kamienny_1.png",
+    "size": [
+     114,
+     82
+    ],
+    "anchor": [
+     56,
+     54
+    ]
+   },
+   "2": {
+    "file": "most_kamienny_2.png",
+    "size": [
+     114,
+     82
+    ],
+    "anchor": [
+     56,
+     54
+    ]
+   },
+   "3": {
+    "file": "most_kamienny_3.png",
+    "size": [
+     114,
+     82
+    ],
+    "anchor": [
+     56,
+     54
+    ]
+   },
+   "4": {
+    "file": "most_kamienny_4.png",
+    "size": [
+     114,
+     82
+    ],
+    "anchor": [
+     56,
+     54
+    ]
+   }
+  },
+  "note": "anchor = pixel of the bridge centre at water level (z=0); views 1/3 span left-up to right-down, 2/4 the other diagonal"
+ },
+ "most_kamienny_lukowy": {
+  "views": {
+   "1": {
+    "file": "most_kamienny_lukowy_1.png",
+    "size": [
+     122,
+     86
+    ],
+    "anchor": [
+     60,
+     56
+    ]
+   },
+   "2": {
+    "file": "most_kamienny_lukowy_2.png",
+    "size": [
+     122,
+     86
+    ],
+    "anchor": [
+     60,
+     56
+    ]
+   },
+   "3": {
+    "file": "most_kamienny_lukowy_3.png",
+    "size": [
+     122,
+     85
+    ],
+    "anchor": [
+     60,
+     54
+    ]
+   },
+   "4": {
+    "file": "most_kamienny_lukowy_4.png",
+    "size": [
+     122,
+     85
+    ],
+    "anchor": [
+     60,
+     54
+    ]
+   }
+  },
+  "note": "anchor = pixel of the bridge centre at water level (z=0); views 1/3 span left-up to right-down, 2/4 the other diagonal"
+ }
+}

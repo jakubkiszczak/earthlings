@@ -3,16 +3,17 @@
 
 export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash'
-  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie';
+  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'splash' | 'splash_big';
 
 import { assetUrl } from '../assets';
 
 /** nagrane efekty z paczki dzwieki_glastemia (assets/audio/sfx: ogg, dla Safari m4a) */
 export type SampleName =
   | 'miecz_zamach' | 'miecz_cios' | 'luk_strzal' | 'wilk_warczenie' | 'wilk_atak' | 'wilk_smierc'
-  | 'szkielet_krok' | 'szkielet_smierc' | 'zombie_jek' | 'zombie_smierc';
+  | 'szkielet_krok' | 'szkielet_smierc' | 'zombie_jek' | 'zombie_smierc'
+  | 'tree_chop_1' | 'tree_chop_2' | 'tree_chop_3' | 'tree_fall';
 const SAMPLES: SampleName[] = ['miecz_zamach', 'miecz_cios', 'luk_strzal', 'wilk_warczenie', 'wilk_atak', 'wilk_smierc',
-  'szkielet_krok', 'szkielet_smierc', 'zombie_jek', 'zombie_smierc'];
+  'szkielet_krok', 'szkielet_smierc', 'zombie_jek', 'zombie_smierc', 'tree_chop_1', 'tree_chop_2', 'tree_chop_3', 'tree_fall'];
 /** efekt syntetyczny → nagranie (gdy wczytane) */
 const SYNTH_TO_SAMPLE: Partial<Record<SfxName, SampleName>> = {
   swing: 'miecz_zamach', hit: 'miecz_cios', bow: 'luk_strzal', die_wolf: 'wilk_smierc', die_skeleton: 'szkielet_smierc', die_zombie: 'zombie_smierc',
@@ -180,6 +181,12 @@ class Sfx {
         for (let i = 0; i < 4; i++) { const f = 350 + Math.random() * 300; this.tone('sine', f, f * 1.8, 0.07, 0.12, i * 0.06); }
         break;
       case 'click': this.tone('square', 900, 700, 0.03, 0.05); break;
+      // pływanie: plusk ramienia (szum wody), wejście do wody – mocniejszy plusk z bulgotem
+      case 'splash': this.noise(1400 + Math.random() * 600, 380, 0.22, 0.13, 0, 0.9); this.noise(3200, 1800, 0.08, 0.05, 0.03, 2); break;
+      case 'splash_big':
+        this.noise(900, 220, 0.45, 0.28, 0, 0.7); this.noise(2600, 900, 0.25, 0.12, 0.05, 1.5);
+        for (let i = 0; i < 4; i++) this.tone('sine', 300 + Math.random() * 200, 700, 0.06, 0.05, 0.12 + i * 0.07);
+        break;
       case 'die_wolf': this.tone('sawtooth', 700, 220, 0.45, 0.12); this.noise(900, 300, 0.3, 0.08); break;
       case 'die_skeleton':
         for (let i = 0; i < 7; i++) this.noise(2500 + Math.random() * 2500, 1500, 0.04, 0.22, i * 0.045 + Math.random() * 0.02, 4);

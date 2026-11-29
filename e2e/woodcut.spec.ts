@@ -29,6 +29,9 @@ test('siekiera ze sklepu, ścinanie drzewa (pasek, przewrócenie, pieniek), drew
   await page.evaluate(() => window.__game!.warp(1, 2, 640, 1100));
   await page.waitForFunction(() => window.__game!.cell().cy === 2 && !window.__game!.busy(), null, { timeout: 60_000 });
   await page.waitForFunction(() => window.__game!.swimming(), null, { timeout: 20_000 });
+  // w wodzie: bez ataków i umiejętności
+  await page.evaluate(() => window.__game!.skill(0));
+  await expect(page.locator('.floats')).toContainText("You can't fight while swimming");
   await page.screenshot({ path: 'test-results/morze.png' });
   expect(errors).toEqual([]);
 });

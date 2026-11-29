@@ -17,6 +17,8 @@ import type { World } from '../world/world';
 import type { MobManager } from './mobs';
 import type { InventoryController } from './inventory';
 
+/** sekundy w wodzie bez utraty zdrowia */
+export const SWIM_SAFE = 20;
 export const START_ARROWS = BALANCE.startArrows;
 const ARROW_SPEED = 420;
 const DEATH_DELAY = 2.5;
@@ -44,6 +46,10 @@ export class PlayerCombat {
   private potCd = 0;
   target: number | null = null;
   dead = false;
+  /** w wodzie: bez ataków i umiejętności; po SWIM_SAFE s traci 1% zdrowia na sekundę */
+  swimming = false;
+  swimT = 0;
+  private drainT = 0;
   private deadT = 0;
   private atkCd = 0;
   private readonly cds: [number, number] = [0, 0];
@@ -142,9 +148,17 @@ export class PlayerCombat {
     return true;
   }
 
+  /** komunikat przy próbie walki w wodzie */
+  private swimBlock(): boolean {
+    if (!this.swimming) return false;
+    this.d.hud.float("You can't fight while swimming", '#9ad0ff');
+    return true;
+  }
+
   setTarget(m: Mob | null) {
     if (this.dead) return;
     if (m && this.sitBlock()) return;
+    if (m && this.swimBlock()) { this.target = null; return; }
     this.target = m ? m.id : null;
     this.d.mobs.target = this.target;
     if (!m) this.queued = null;
@@ -166,6 +180,7 @@ export class PlayerCombat {
       return;
     }
     if (i === 7) { this.d.hud.say(`Arrows: ${this.arrows}.`); return; }
+    if (i <= 3 && this.swimBlock()) return;
     if (i === 2) { this.d.hud.say('Dash: right mouse button, towards the cursor.'); return; }
     if (i === 3) { this.toggleSit(); return; }
     if (i > 1) return;
@@ -334,6 +349,19 @@ export class PlayerCombat {
       if (this.deadT > DEATH_DELAY) { this.deadT = -1e9; this.d.onDeath(); }
       return;
     }
+    // pływanie: po SWIM_SAFE sekundach w wodzie bohater opada z sił – 1% zdrowia na sekundę
+    if (this.swimming) {
+      const t0 = this.swimT;
+      this.swimT += dt;
+      if (t0 < SWIM_SAFE - 5 && this.swimT >= SWIM_SAFE - 5) this.d.hud.float('You are getting tired…', '#9ad0ff');
+      if (t0 < SWIM_SAFE && this.swimT >= SWIM_SAFE) this.d.hud.float('You are drowning! Swim to the shore', '#ff8a7a');
+      if (this.swimT >= SWIM_SAFE) {
+        this.drainT += dt;
+        while (this.drainT >= 1 && !this.dead) { this.drainT -= 1; this.takeDamage(Math.max(1, Math.round(this.hpMax * 0.01))); }
+      }
+      if (this.target != null) this.setTarget(null);
+      this.queued = null;
+    } else { this.swimT = 0; this.drainT = 0; }
     this.mana = Math.min(this.manaMax, this.mana + this.inv.stats.manaRegen * dt);
     this.hp = Math.min(this.hpMax, this.hp + (hpRegen(this.inv.stats.attrs.vit) + (this.sitting ? SIT_REGEN : 0)) * dt);
     // odskok: szybki ruch po prostej, bez obrażeń
@@ -393,6 +421,7 @@ export class PlayerCombat {
    */
   dodge(du: number, dv: number, walkable: (u: number, v: number) => boolean): boolean {
     if (this.dead || this.dashCd > 0 || this.dash) return false;
+    if (this.swimBlock()) return false;
     this.stand();
     const l = Math.hypot(du, dv);
     if (l < 0.01) return false;

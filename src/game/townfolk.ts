@@ -12,7 +12,10 @@ const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 const FLOOR = 48;
 
 export interface FolkDef { cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder'; lines: string[]; face: [number, number]; heal?: boolean }
-interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number }
+interface Walk { route: Vec[]; ri: number; path: Vec[]; wait: number; pause: number; speed: number; dist: number; moving: boolean }
+interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk }
+/** spacer: punkty trasy (lokalnie w komórce mieszkańca), szybkość (jednostki świata / s), postój w punktach (s) */
+export interface FolkStroll { route: [number, number][]; speed: number; pause: number }
 
 export class Townfolk {
   readonly folk: Folk[] = [];
@@ -37,7 +40,40 @@ export class Townfolk {
     }
   }
 
-  /** p – pozycja gracza (globalnie): mieszkańcy w pobliżu patrzą na niego */
+  /** spacer mieszkańca po trasie (np. Liwia wokół fontanny) */
+  stroll(name: string, s: FolkStroll) {
+    const f = this.folk.find((x) => x.def.name === name);
+    if (!f) return;
+    const C = this.world.size;
+    f.walk = { route: s.route.map(([u, v]) => [f.def.cx * C + u, f.def.cy * C + v] as Vec), ri: 0, path: [], wait: 1, pause: s.pause, speed: s.speed, dist: 0, moving: false };
+  }
+
+  /** krok spaceru: ścieżka do kolejnego punktu trasy (omija przeszkody), postój w punkcie */
+  private walkStep(f: Folk, w: Walk, dt: number) {
+    w.moving = false;
+    const W = this.world, C = W.size, cx = f.def.cx, cy = f.def.cy;
+    if (W.cx !== cx || W.cy !== cy) return;
+    if (w.wait > 0) { w.wait -= dt; return; }
+    if (!w.path.length) {
+      const [tu, tv] = w.route[w.ri];
+      w.ri = (w.ri + 1) % w.route.length;
+      const path = W.grid.pathTo(f.pos[0] - cx * C, f.pos[1] - cy * C, tu - cx * C, tv - cy * C);
+      if (path && path.length) w.path = path.map(([a, b]) => [cx * C + a, cy * C + b] as Vec);
+      else { w.wait = 2; return; }
+    }
+    let sp = w.speed * dt;
+    while (sp > 0 && w.path.length) {
+      const [tu, tv] = w.path[0];
+      const du = tu - f.pos[0], dv = tv - f.pos[1], d = Math.hypot(du, dv);
+      if (d > 0.01) f.face = [du, dv];
+      if (d <= sp) { f.pos = [tu, tv]; w.path.shift(); sp -= d; w.dist += d; }
+      else { f.pos = [f.pos[0] + (du / d) * sp, f.pos[1] + (dv / d) * sp]; w.dist += sp; sp = 0; }
+      w.moving = true;
+    }
+    if (!w.path.length) w.wait = w.pause;
+  }
+
+  /** p – pozycja gracza (globalnie): mieszkańcy w pobliżu stają i patrzą na niego */
   update(dt: number, p: Vec) {
     this.t += dt;
     const C = this.world.size;
@@ -46,13 +82,18 @@ export class Townfolk {
       f.c.visible = on;
       if (!on) continue;
       const dx = p[0] - f.pos[0], dy = p[1] - f.pos[1];
-      f.face = Math.hypot(dx, dy) < 90 ? [dx, dy] : [...f.def.face] as Vec;
+      const near = Math.hypot(dx, dy) < 90;
+      if (f.walk && !near) this.walkStep(f, f.walk, dt);
+      else if (f.walk) f.walk.moving = false;
+      if (near) f.face = [dx, dy];
+      else if (!f.walk) f.face = [...f.def.face] as Vec;
       const [x, y] = this.world.toScreenGlobalH(f.pos[0], f.pos[1], FLOOR);
       f.c.position.set(Math.round(x), Math.round(y));
       f.c.zIndex = Math.round(depthOf(f.pos[0] - this.world.cx * C, f.pos[1] - this.world.cy * C)) * 10 + 6;
       const [sdx, sdy] = screenDir(f.face[0], f.face[1]);
       const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
-      const name = `hero_${f.e8 ? OCT8[oct] : OCT_DIR[oct]}_idle${Math.floor(this.t * 1.3 + f.pos[0] * 0.01) % 2}`;
+      const dir = f.e8 ? OCT8[oct] : OCT_DIR[oct];
+      const name = f.walk?.moving ? `hero_${dir}_walk${Math.floor(f.walk.dist / 6) % 4}` : `hero_${dir}_idle${Math.floor(this.t * 1.3 + f.def.u * 0.01) % 2}`;
       if (name !== f.frame) { f.sheet.setFrame(f.s, name); f.frame = name; }
       f.s.scale.x = !f.e8 && oct >= 3 && oct <= 5 ? -1 : 1;
     }

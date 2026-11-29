@@ -4,8 +4,8 @@
 import { assetUrl, loadImage, readPixels } from '../assets';
 import { START_GEAR, type Gear } from './chargen';
 import {
-  buildFrames, commonFiles, equipmentFromGear, lookFiles, normalizeAppearance,
-  type Appearance, type DollAssets, type Palettes, type Registry,
+  buildActionFrames, buildFrames, commonFiles, DIRS8, equipmentFromGear, lookFiles, normalizeAppearance,
+  type Appearance, type DollAssets, type HeroActionImages, type HeroActionsMeta, type Img, type Palettes, type Registry,
 } from './paperdoll';
 import { CharSheet } from './sheet';
 
@@ -43,6 +43,24 @@ export async function loadDoll(): Promise<boolean> {
   }
 }
 
+// akcje bohatera (pływanie, ścinanie) z paczki – assets/art/hero_actions; bez nich bohater pływa i rąbie po staremu
+const ACT = 'art/hero_actions/';
+let actions: { meta: HeroActionsMeta; img: HeroActionImages } | null = null;
+export async function loadHeroActions(): Promise<void> {
+  try {
+    const meta = (await (await fetch(assetUrl(ACT + 'hero_actions.json'))).json()) as HeroActionsMeta;
+    const img = async (f: string): Promise<Img> => { const i = await loadImage(assetUrl(ACT + f)); return { w: i.width, h: i.height, px: readPixels(i) }; };
+    const I: HeroActionImages = { back: {}, front: {}, chips: {}, axe: await img('axe_woodcutter.png') };
+    await Promise.all(DIRS8.map(async (d) => {
+      [I.back[d], I.front[d], I.chips[d]] = await Promise.all([img(`swim_water_back_${d}.png`), img(`swim_water_front_${d}.png`), img(`chop_chips_${d}.png`)]);
+    }));
+    actions = { meta, img: I };
+  } catch (e) {
+    console.warn('Akcje bohatera (pływanie, ścinanie) niedostępne', e);
+  }
+}
+export const heroActionsReady = () => !!actions;
+
 export const dollReady = () => !!assets;
 export const dollRegistry = () => assets?.reg ?? null;
 /** dane do składania (strona testowa) */
@@ -71,5 +89,10 @@ export class PlayerSheet extends CharSheet { readonly eightDir = true; }
 export function playerSheet(look: Partial<Appearance> & { cls: string; gear?: Gear }, gear?: Gear): PlayerSheet {
   if (!assets) throw new Error('Character assets not loaded');
   const eq = equipmentFromGear(look.cls, gear ?? look.gear ?? START_GEAR);
-  return new PlayerSheet(buildFrames(assets, appearanceOf(look), eq));
+  const ap = appearanceOf(look);
+  const fr = buildFrames(assets, ap, eq);
+  if (actions) {
+    for (const [n, f] of buildActionFrames(assets, ap, eq, actions.meta, actions.img)) { fr.data.set(n, f); fr.names.push(n); }
+  }
+  return new PlayerSheet(fr);
 }

@@ -16,15 +16,15 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   await page.screenshot({ path: 'test-results/karczma_zewn.png' });
   // portal przed drzwiami → wnętrze
   await page.evaluate(([u, v]) => { window.__game!.place(u, v + 30); window.__game!.goTo(u, v); }, [door.u, door.v]);
-  await page.waitForFunction(() => window.__game!.cell().name.startsWith('Karczma') && !window.__game!.busy(), null, { timeout: 40_000 });
-  expect(await page.evaluate(() => window.__game!.npcName())).toBe('Karczmarz Bogumił');
+  await page.waitForFunction(() => window.__game!.cell().name.endsWith('Inn') && !window.__game!.busy(), null, { timeout: 40_000 });
+  expect(await page.evaluate(() => window.__game!.npcName())).toBe('Bogumił the Innkeeper');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/karczma.png' });
   // rozmowa z karczmarzem – dymek
   // stań przy barze (w wolnej przeglądarce CI przejście przez całą salę trwa długo) i porozmawiaj
   await page.evaluate(() => window.__game!.place(120, 140));
   await page.evaluate(() => window.__game!.talkToMerchant());
-  await expect(page.locator('.wbubble')).toContainText('Karczmarz', { timeout: 60_000 });
+  await expect(page.locator('.wbubble')).toContainText('Innkeeper', { timeout: 60_000 });
   await page.screenshot({ path: 'test-results/karczma_rozmowa.png' });
   // krzesło przy stole i hoker przy barze: postać podchodzi i siada; X – wstaje obok
   expect(await page.evaluate(() => window.__game!.seats())).toBeGreaterThan(40);
@@ -36,6 +36,6 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   expect(await page.evaluate(() => window.__game!.sitting())).toBe(false);
   // wyjście portalem → miasto
   expect(await page.evaluate(() => window.__game!.goTo(414, 370))).toBe(true);
-  await page.waitForFunction(() => window.__game!.cell().name === 'Miasto' && !window.__game!.busy(), null, { timeout: 40_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Town' && !window.__game!.busy(), null, { timeout: 40_000 });
   expect(errors).toEqual([]);
 });

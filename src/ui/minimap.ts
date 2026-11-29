@@ -40,13 +40,13 @@ export function createMinimap(host: HTMLElement) {
   // mapa
   const canvas = at(document.createElement('canvas'), CX - R, CY - R, D, D);
   canvas.className = 'mmcanvas hit';
-  canvas.setAttribute('aria-label', 'Minimapa');
+  canvas.setAttribute('aria-label', 'Minimap');
   const vig = at(img(hudArt('minimap_vignette')), CX - R, CY - R);
   const arrow = at(img(hudArt('minimap_player'), 'mmarrow'), CX - 4, CY - 5);
   const ring = at(img(hudArt('minimap_ring')), CX - 34, CY - 34);
   g.append(plate, label, coords, canvas, vig, arrow, ring);
   // kierunki świata
-  const NAMES: [string, string][] = [['N', 'północ'], ['E', 'wschód'], ['S', 'południe'], ['W', 'zachód']];
+  const NAMES: [string, string][] = [['N', 'north'], ['E', 'east'], ['S', 'south'], ['W', 'west']];
   const cards = NAMES.map(([l, full]) => {
     const d = document.createElement('div');
     d.className = 'mmcard hit' + (l === 'N' ? ' north' : '');
@@ -64,7 +64,7 @@ export function createMinimap(host: HTMLElement) {
   (['+', '−'] as const).forEach((sgn, i) => {
     const b = at(document.createElement('button'), W - 74, 72 + i * 10, 9, 9);
     b.className = 'mmzoom hit';
-    b.setAttribute('aria-label', i === 0 ? 'Przybliż minimapę' : 'Oddal minimapę');
+    b.setAttribute('aria-label', i === 0 ? 'Zoom in minimap' : 'Zoom out minimap');
     const bg = img(hudArt('zoom_btn_normal'));
     const t = document.createElement('span');
     t.className = 't c';

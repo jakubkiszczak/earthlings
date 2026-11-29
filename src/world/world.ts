@@ -288,7 +288,7 @@ export class World {
     let p = this.loading.get(k);
     if (!p) {
       const info = this.cellAt(cx, cy);
-      if (!info) return Promise.reject(new Error(`Brak komórki ${k}`));
+      if (!info) return Promise.reject(new Error(`No such cell ${k}`));
       const r = VIEW.r;
       p = loadCell(info, info.biome === 'interior' ? 0 : r).then((assets) => {
         this.loading.delete(k);

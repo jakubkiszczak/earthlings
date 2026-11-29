@@ -11,15 +11,15 @@ describe('skrzynia', () => {
     expect(s.items[0]).toBe('helm2');
     expect(withdraw(s, inv, 0)).toBeNull();
     expect(inv.bag[0]).toBe('helm2');
-    expect(deposit(s, inv, 5)).toMatch(/Puste/);
+    expect(deposit(s, inv, 5)).toMatch(/Empty slot/);
   });
 
   it('pełna skrzynia i pełny plecak', () => {
     const s = parseStash(JSON.stringify({ items: Array(STASH_SIZE).fill('ring1') })), inv = startInventory('hunter');
     inv.bag[0] = 'helm1';
-    expect(deposit(s, inv, 0)).toMatch(/pełna/);
+    expect(deposit(s, inv, 0)).toMatch(/chest is full/);
     inv.bag.fill('helm1');
-    expect(withdraw(s, inv, 0)).toMatch(/pełny/);
+    expect(withdraw(s, inv, 0)).toMatch(/backpack is full/);
   });
 
   it('wspólna dla wszystkich postaci: ten sam zapis w pamięci przeglądarki', () => {

@@ -45,7 +45,7 @@ export class GuardManager {
       const c = new Container();
       const sh = atlas.sprite('shadow');
       const s = new Sprite();
-      const label = nameLabel(`Strażnik · poz. ${GUARD_LEVEL}`);
+      const label = nameLabel(`Guard · lvl ${GUARD_LEVEL}`);
       c.addChild(sh, s, label);
       layer.addChild(c);
       this.guards.push({ label, post, pos: [post[0], post[1]], face, target: null, cd: 0, atkT: -1, moving: false, c, s, frame: '', walk: 0, patrol });

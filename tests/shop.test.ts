@@ -9,7 +9,7 @@ describe('sklep', () => {
     const w = wallet(25);
     expect(buy(w, 'arrows')).toBeNull();
     expect([w.gold, w.arrows]).toEqual([15, 100]);
-    expect(buy(wallet(100, 'warrior'), 'arrows')).toMatch(/łowcy/);
+    expect(buy(wallet(100, 'warrior'), 'arrows')).toMatch(/hunters only/);
   });
 
   it('kupno butów do plecaka, brak złota, pełny plecak', () => {
@@ -17,10 +17,10 @@ describe('sklep', () => {
     expect(buy(w, 'boots1')).toBeNull();
     expect(w.gold).toBe(10);
     expect(w.inv.bag).toContain('boots1');
-    expect(buy(w, 'boots2')).toMatch(/Brakuje 240/);
+    expect(buy(w, 'boots2')).toMatch(/need 240 more gold/);
     const full = wallet(500);
     full.inv.bag = Array(BAG_SIZE).fill('helm1');
-    expect(buy(full, 'boots1')).toMatch(/pełny/);
+    expect(buy(full, 'boots1')).toMatch(/backpack is full/);
     expect(full.gold).toBe(500);
   });
 

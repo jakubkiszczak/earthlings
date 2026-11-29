@@ -4,14 +4,14 @@ import { assetUrl } from '../assets';
 import './loading.css';
 
 const TIPS = [
-  'Prawy przycisk myszy to odskok – raz na 10 sekund chwilę nie otrzymujesz obrażeń.',
-  'Usiądź (X), żeby szybciej odzyskać zdrowie – ale potwór cię poderwie.',
-  'Strażnicy przy bramach miasta rozprawią się z każdym potworem, który podejdzie za blisko.',
-  'Skrzynia przy fontannie jest wspólna dla wszystkich twoich postaci.',
-  'Każde 10 punktów Zręczności powyżej 30 przyspiesza chód o 3%.',
-  'Łowca strzela tym dalej, im więcej ma Zręczności.',
-  'Kupiec Bronek kupi wszystko, co przyniesiesz z dziczy – za ćwierć ceny.',
-  'Szczęście z Pierścienia Fortuny zwiększa ilość złota i szansę na przedmioty.',
+  'The right mouse button is a dash – once every 10 seconds you take no damage for a moment.',
+  'Sit down (X) to regain health faster – but a monster will get you back on your feet.',
+  'The guards at the town gates will deal with any monster that comes too close.',
+  'The chest by the fountain is shared by all your characters.',
+  'Every 10 points of Dexterity above 30 makes you walk 3% faster.',
+  'The more Dexterity a hunter has, the farther they shoot.',
+  'Bronek the Merchant buys anything you bring back from the wilds – for a quarter of its value.',
+  'Luck from the Ring of Fortune increases the gold you find and your chance of finding items.',
 ];
 
 const MIN_TIME = 700;   // ms – żeby ekran nie mignął

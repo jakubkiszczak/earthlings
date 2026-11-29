@@ -213,7 +213,7 @@ export class Npc {
 
   /** h – wysokość podłogi (NPC może stać poza siatką chodzenia, np. za ladą); role – kupiec albo karczmarz */
   constructor(atlas: Atlas, layer: Container, public u: number, public v: number, private readonly h: number,
-    readonly role: 'shop' | 'inn' = 'shop', readonly name = 'Kupiec Bronek') {
+    readonly role: 'shop' | 'inn' = 'shop', readonly name = 'Bronek the Merchant') {
     const none = { weapon: 0, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0 };
     this.sheet = new CharSheet(role === 'inn'
       ? { race: 'human', cls: 'warrior', hair: 'bald', build: 'stocky', beard: 'long', gear: none }

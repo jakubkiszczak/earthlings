@@ -10,9 +10,9 @@ export const ARROW_PACK = BALANCE.arrowPack;
 export interface Offer { id: string; name: string; price: number; desc: string; item?: string; arrows?: number; cls?: ClassId }
 
 export const OFFERS: Offer[] = [
-  { id: 'arrows', name: `Strzały ×${ARROW_PACK}`, price: BALANCE.prices.arrows, desc: 'Łowca zużywa 1 strzałę na strzał.', arrows: ARROW_PACK, cls: 'hunter' },
-  { id: 'boots1', name: ITEMS.boots1.name, price: BALANCE.prices.boots1, desc: 'Pancerz 5, +5% szybkości ruchu.', item: 'boots1' },
-  { id: 'boots2', name: ITEMS.boots2.name, price: BALANCE.prices.boots2, desc: 'Pancerz 10, +10% szybkości ruchu. Wymagany poziom 3.', item: 'boots2' },
+  { id: 'arrows', name: `Arrows ×${ARROW_PACK}`, price: BALANCE.prices.arrows, desc: 'Hunters use 1 arrow per shot.', arrows: ARROW_PACK, cls: 'hunter' },
+  { id: 'boots1', name: ITEMS.boots1.name, price: BALANCE.prices.boots1, desc: 'Armor 5, +5% movement speed.', item: 'boots1' },
+  { id: 'boots2', name: ITEMS.boots2.name, price: BALANCE.prices.boots2, desc: 'Armor 10, +10% movement speed. Requires level 3.', item: 'boots2' },
 ];
 
 export interface Wallet { gold: number; arrows: number; inv: Inventory; cls: ClassId }
@@ -20,10 +20,10 @@ export interface Wallet { gold: number; arrows: number; inv: Inventory; cls: Cla
 /** kupno; zwraca błąd albo null (portfel zmieniony) */
 export function buy(w: Wallet, offerId: string): string | null {
   const o = OFFERS.find((x) => x.id === offerId);
-  if (!o) return 'Nie ma takiego towaru.';
-  if (o.cls && o.cls !== w.cls) return 'Tego towaru nie potrzebujesz (tylko dla łowcy).';
-  if (w.gold < o.price) return `Brakuje ${o.price - w.gold} zł.`;
-  if (o.item && !addToBag(w.inv, o.item)) return 'Plecak jest pełny.';
+  if (!o) return 'No such item for sale.';
+  if (o.cls && o.cls !== w.cls) return 'You don\'t need this (hunters only).';
+  if (w.gold < o.price) return `You need ${o.price - w.gold} more gold.`;
+  if (o.item && !addToBag(w.inv, o.item)) return 'Your backpack is full.';
   if (o.arrows) w.arrows += o.arrows;
   w.gold -= o.price;
   return null;

@@ -30,10 +30,10 @@ export class StashWindow {
     if (!this.open) return;
     const row = (r: StashRow) => `<button class="srow" data-move="${esc(r.key)}"><img class="px" src="${r.icon}" alt=""><span class="sname" style="color:${r.color}">${esc(r.name)}</span><b class="sprice">${r.key.startsWith('bag') ? '→' : '←'}</b></button>`;
     this.root.innerHTML =
-      `<div class="shead"><span>Twoja skrzynia</span><button class="sclose" aria-label="Zamknij">×</button></div>` +
-      `<div class="sgreet">Wspólna dla wszystkich twoich postaci. Kliknij przedmiot, aby go przenieść.</div>` +
-      `<div class="scols"><div class="scol"><h4>Plecak</h4>${s.bag.length ? s.bag.map(row).join('') : '<div class="sempty">Plecak jest pusty.</div>'}</div>` +
-      `<div class="scol"><h4>Skrzynia <small>(wolne: ${s.free})</small></h4>${s.stash.length ? s.stash.map(row).join('') : '<div class="sempty">Skrzynia jest pusta.</div>'}</div></div>` +
+      `<div class="shead"><span>Your chest</span><button class="sclose" aria-label="Close">×</button></div>` +
+      `<div class="sgreet">Shared by all your characters. Click an item to move it.</div>` +
+      `<div class="scols"><div class="scol"><h4>Backpack</h4>${s.bag.length ? s.bag.map(row).join('') : '<div class="sempty">Your backpack is empty.</div>'}</div>` +
+      `<div class="scol"><h4>Chest <small>(free: ${s.free})</small></h4>${s.stash.length ? s.stash.map(row).join('') : '<div class="sempty">The chest is empty.</div>'}</div></div>` +
       `<div class="sfoot"><span class="smsg">${esc(s.message ?? '')}</span><span></span></div>`;
   }
 }

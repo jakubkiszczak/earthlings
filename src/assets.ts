@@ -8,13 +8,13 @@ export const loadImage = (src: string): Promise<HTMLImageElement> =>
   new Promise((res, rej) => {
     const i = new Image();
     i.onload = () => res(i);
-    i.onerror = () => rej(new Error(`Nie udało się wczytać: ${src}`));
+    i.onerror = () => rej(new Error(`Failed to load: ${src}`));
     i.src = src;
   });
 
 const loadJson = async <T>(path: string): Promise<T> => {
   const r = await fetch(assetUrl(path));
-  if (!r.ok) throw new Error(`Nie udało się wczytać: ${path} (${r.status})`);
+  if (!r.ok) throw new Error(`Failed to load: ${path} (${r.status})`);
   return r.json() as Promise<T>;
 };
 

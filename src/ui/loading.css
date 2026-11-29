@@ -11,4 +11,4 @@
 .ls-barbox { width: min(520px, 70%); height: 16px; background: #110e14; box-shadow: 0 0 0 3px #432914, 0 0 0 5px #0a0706, inset 0 2px 0 #000; }
 .ls-bar { display: block; height: 100%; width: 0; background: linear-gradient(#ffe48a 0 40%, #d8a83a 40%); box-shadow: 0 0 12px #c48e3e; }
 .ls-tip { max-width: 560px; text-align: center; color: #c8bca4; font-size: clamp(16px, 1.5vw, 22px); }
-.ls-tip::before { content: 'Rada: '; color: #f2d27a; }
+.ls-tip::before { content: 'Tip: '; color: #f2d27a; }

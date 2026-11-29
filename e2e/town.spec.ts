@@ -19,8 +19,8 @@ test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu'
   await page.evaluate(() => window.__game!.give('helm2'));
   await page.evaluate(() => window.__game!.openStash());
   await page.waitForFunction(() => window.__game!.stashOpen(), null, { timeout: 60_000 });
-  await page.locator('.stash [data-move^="bag:"]').filter({ hasText: 'Żelazny hełm' }).click();
-  await expect(page.locator('.stash [data-move^="stash:"]')).toContainText('Żelazny hełm');
+  await page.locator('.stash [data-move^="bag:"]').filter({ hasText: 'Iron Helmet' }).click();
+  await expect(page.locator('.stash [data-move^="stash:"]')).toContainText('Iron Helmet');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('glastemia.stash')!).items)).toContain('helm2');
   await page.screenshot({ path: 'test-results/skrzynia.png' });
   await page.keyboard.press('Escape');
@@ -45,7 +45,7 @@ test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu'
   await page.waitForFunction(() => window.__game!.cell().cx === 1 && !window.__game!.busy(), null, { timeout: 60_000 });
   sawLoading = false;
   await page.evaluate(() => { void window.__game!.warp(100, 100, 200, 140); });
-  await page.waitForFunction(() => window.__game!.cell().name === 'Sklep' && !window.__game!.busy(), null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Shop' && !window.__game!.busy(), null, { timeout: 60_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: 'test-results/sklep_wnetrze.png' });
   const t0 = Date.now();

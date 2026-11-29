@@ -23,9 +23,9 @@ export function parseStash(text: string | null): Stash {
 /** z plecaka do skrzyni; zwraca błąd albo null */
 export function deposit(s: Stash, inv: Inventory, bagIndex: number): string | null {
   const id = inv.bag[bagIndex];
-  if (!id) return 'Puste miejsce.';
+  if (!id) return 'Empty slot.';
   const i = s.items.indexOf(null);
-  if (i < 0) return 'Skrzynia jest pełna.';
+  if (i < 0) return 'The chest is full.';
   s.items[i] = id;
   inv.bag[bagIndex] = null;
   return null;
@@ -34,9 +34,9 @@ export function deposit(s: Stash, inv: Inventory, bagIndex: number): string | nu
 /** ze skrzyni do plecaka */
 export function withdraw(s: Stash, inv: Inventory, stashIndex: number): string | null {
   const id = s.items[stashIndex];
-  if (!id) return 'Puste miejsce.';
+  if (!id) return 'Empty slot.';
   const i = inv.bag.indexOf(null);
-  if (i < 0) return 'Plecak jest pełny.';
+  if (i < 0) return 'Your backpack is full.';
   inv.bag[i] = id;
   s.items[stashIndex] = null;
   return null;

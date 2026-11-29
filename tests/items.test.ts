@@ -14,8 +14,8 @@ describe('przedmioty', () => {
   });
 
   it('wymagania klasy i poziomu', () => {
-    expect(equipError(ITEMS.bow1, 1, 'warrior')).toMatch(/łowca/);
-    expect(equipError(ITEMS.sword3, 3, 'warrior')).toMatch(/poziom 5/);
+    expect(equipError(ITEMS.bow1, 1, 'warrior')).toMatch(/Hunters only/);
+    expect(equipError(ITEMS.sword3, 3, 'warrior')).toMatch(/level 5/);
     expect(equipError(ITEMS.helm1, 1, 'hunter')).toBeNull();
   });
 });
@@ -42,7 +42,7 @@ describe('ekwipunek', () => {
     const inv = startInventory('warrior');
     for (let i = 0; i < BAG_SIZE; i++) expect(addToBag(inv, 'helm1')).toBe(true);
     expect(addToBag(inv, 'helm1')).toBe(false);
-    expect(unequip(inv, 'weapon')).toMatch(/pełny/);
+    expect(unequip(inv, 'weapon')).toMatch(/backpack is full/);
   });
 
   it('statystyki: pancerz, Zręczność z rękawic, Szczęście, +10% HP, szybkość z butów, broń', () => {

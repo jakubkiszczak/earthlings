@@ -86,12 +86,12 @@ export class PlayerCombat {
     const sk = (s: typeof a, key: string): SlotDef => ({ key, icon: icon(s.id), hud: hudIc(s.id), name: s.name, desc: s.desc, mana: s.mana, cd: s.cd });
     return [
       sk(a, '1'), sk(b, '2'),
-      { key: 'PPM', icon: ICONS.dash, hud: 'charge', name: 'Odskok', desc: 'Prawy przycisk myszy: odskok o 2 kafle w stronę kursora. Przez chwilę nie otrzymujesz obrażeń.', cd: DASH_CD },
-      { key: 'X', icon: ICON_SIT, name: 'Siedzenie', desc: 'Odpoczynek: +100 zdrowia na minutę. W siadzie nie atakujesz – wstań (X), kliknij w ziemię albo wstaniesz sam, gdy zaatakuje cię potwór.' },
+      { key: 'RMB', icon: ICONS.dash, hud: 'charge', name: 'Dash', desc: 'Right mouse button: dash 2 tiles towards the cursor. You take no damage for a moment.', cd: DASH_CD },
+      { key: 'X', icon: ICON_SIT, name: 'Sit', desc: 'Rest: +100 health per minute. You cannot attack while sitting – stand up (X), click the ground, or you will stand up when a monster attacks you.' },
       null,
-      { key: 'Q', icon: ic.icon_hp, hud: 'potion_hp', name: 'Mikstura zdrowia', desc: 'Przywraca 15% zdrowia. Wypada z potworów.', count: 0 },
-      { key: 'E', icon: ic.icon_mp, hud: 'potion_sp', name: 'Mikstura many', desc: 'Przywraca 15% many. Wypada z potworów.', count: 0 },
-      this.cls === 'hunter' ? { key: '·', icon: ICONS.arrows, name: 'Strzały', desc: 'Łowca zużywa 1 strzałę na strzał. Kupisz je w sklepie.', count: this.arrows } : null,
+      { key: 'Q', icon: ic.icon_hp, hud: 'potion_hp', name: 'Health Potion', desc: 'Restores 15% health. Dropped by monsters.', count: 0 },
+      { key: 'E', icon: ic.icon_mp, hud: 'potion_sp', name: 'Mana Potion', desc: 'Restores 15% mana. Dropped by monsters.', count: 0 },
+      this.cls === 'hunter' ? { key: '·', icon: ICONS.arrows, name: 'Arrows', desc: 'Hunters use 1 arrow per shot. You can buy them at the shop.', count: this.arrows } : null,
     ];
   }
 
@@ -119,7 +119,7 @@ export class PlayerCombat {
     this.sitting = true;
     this.d.hero.sitting = true;
     this.d.hero.path = [];
-    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 34, 'odpoczynek', '#8ae07a');
+    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 34, 'resting', '#8ae07a');
   }
 
   stand() {
@@ -138,7 +138,7 @@ export class PlayerCombat {
 
   private sitBlock(): boolean {
     if (!this.sitting) return false;
-    this.d.hud.float('Wstań, aby atakować (X)', '#c8bca4');
+    this.d.hud.float('Stand up to attack (X)', '#c8bca4');
     return true;
   }
 
@@ -158,28 +158,28 @@ export class PlayerCombat {
       if (this.potCd > 0) return;
       const kind = i === 5 ? 'hp' : 'mp';
       const n = this.inv.drink(kind);
-      if (!n) { this.d.hud.float('Brak mikstur', '#c8bca4'); return; }
+      if (!n) { this.d.hud.float('No potions', '#c8bca4'); return; }
       this.potCd = 1;
       sfx.play('potion');
       if (kind === 'hp') { this.hp = Math.min(this.hpMax, this.hp + n); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${n}`, '#8ae07a'); }
       else { this.mana = Math.min(this.manaMax, this.mana + n); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${n}`, '#8ab0ff'); }
       return;
     }
-    if (i === 7) { this.d.hud.say(`Strzały: ${this.arrows}.`); return; }
-    if (i === 2) { this.d.hud.say('Odskok: prawy przycisk myszy w stronę kursora.'); return; }
+    if (i === 7) { this.d.hud.say(`Arrows: ${this.arrows}.`); return; }
+    if (i === 2) { this.d.hud.say('Dash: right mouse button, towards the cursor.'); return; }
     if (i === 3) { this.toggleSit(); return; }
     if (i > 1) return;
     if (this.sitBlock()) return;
     const s = SKILLS[this.cls][i];
     if (this.cds[i] > 0) return;
-    if (this.mana < s.mana) { this.d.hud.float('Za mało many', '#8ab0ff'); return; }
-    if (this.cls === 'hunter' && !this.ranged) { this.d.hud.float('Załóż łuk', '#ffb08a'); return; }
-    if (this.cls === 'hunter' && this.arrows < (s.id === 'double' ? 2 : 1)) { this.d.hud.float('Brak strzał', '#ffb08a'); return; }
+    if (this.mana < s.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return; }
+    if (this.cls === 'hunter' && !this.ranged) { this.d.hud.float('Equip a bow', '#ffb08a'); return; }
+    if (this.cls === 'hunter' && this.arrows < (s.id === 'double' ? 2 : 1)) { this.d.hud.float('No arrows', '#ffb08a'); return; }
     if (!this.mob()) {
       // bez celu: najbliższy żywy potwór w zasięgu
       const p = this.heroPos();
       const near = this.d.mobs.alive().filter((m) => dist(m.pos, p) < this.range + 64).sort((x, y) => dist(x.pos, p) - dist(y.pos, p))[0];
-      if (!near) { this.d.hud.float('Brak celu', '#c8bca4'); return; }
+      if (!near) { this.d.hud.float('No target', '#c8bca4'); return; }
       this.setTarget(near);
     }
     this.queued = s.id;
@@ -187,9 +187,9 @@ export class PlayerCombat {
 
   onMobEvent(e: MobEvent) {
     if (e.type !== 'attack' || this.dead) return;
-    if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'wstajesz!', '#ffd84a'); }
+    if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'you stand up!', '#ffd84a'); }
     if (this.invuln > 0 || this.rng() * 100 < this.inv.stats.dodge) {
-      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, 'unik', '#c8f0ff');
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, 'dodge', '#c8f0ff');
       sfx.play('dodge');
       return;
     }
@@ -216,7 +216,7 @@ export class PlayerCombat {
     this.d.hero.dead = true;
     this.setTarget(null);
     this.d.mobs.calmDown();
-    this.d.hud.say('<span style="color:#ff8a7a">Zginąłeś.</span> Odrodzisz się w mieście.');
+    this.d.hud.say('<span style="color:#ff8a7a">You died.</span> You will respawn in town.');
   }
 
   /** po przeniesieniu do miasta */
@@ -246,15 +246,15 @@ export class PlayerCombat {
     this.progress.points = 0;
     this.d.onKill(m);
     sfx.play(`die_${m.kind}`);
-    if (before < MAX_LEVEL) this.d.floaters.add(x, y - 30, `+${def.exp} PD`, '#ffe48a');
+    if (before < MAX_LEVEL) this.d.floaters.add(x, y - 30, `+${def.exp} XP`, '#ffe48a');
     this.d.hud.setExp(this.progress.exp, this.expMax());
     if (this.target === m.id) this.setTarget(null);
     if (ups) {
       this.hp = this.hpMax; this.mana = this.manaMax;
       this.d.effects.ring(0xffe27a);
       sfx.play('levelup');
-      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, `Poziom ${this.progress.level}!`, '#ffe27a', true);
-      this.d.hud.say(`Awans na poziom <span style="color:#ffe27a">${this.progress.level}</span>. Punkty atrybutów do rozdzielenia: ${this.inv.points} (ekwipunek, klawisz I).`);
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, `Level ${this.progress.level}!`, '#ffe27a', true);
+      this.d.hud.say(`Level up! You reached level <span style="color:#ffe27a">${this.progress.level}</span>. Attribute points to spend: ${this.inv.points} (inventory, key I).`);
       this.d.onLevelUp();
     }
   }
@@ -265,7 +265,7 @@ export class PlayerCombat {
     sfx.play('hit');
     this.d.floaters.add(x, y - (m.kind === 'wolf' ? 26 : 53), String(dmg), opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30);
     if (damageMob(m, dmg)) { this.kill(m); return; }
-    if (opts.stun) { m.stun = STUN_TIME; this.d.floaters.add(x, y - 56, 'powalony!', '#b0b0ff'); }
+    if (opts.stun) { m.stun = STUN_TIME; this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
     if (opts.push) {
       const p = this.heroPos(), dx = m.pos[0] - p[0], dy = m.pos[1] - p[1], l = Math.hypot(dx, dy) || 1;
       m.knock = { dir: [dx / l, dy / l], left: KNOCKBACK };
@@ -294,8 +294,8 @@ export class PlayerCombat {
     const idx = q ? SKILLS[this.cls].findIndex((s) => s.id === q) : -1;
     if (q && idx >= 0) {
       const s = SKILLS[this.cls][idx];
-      if ((q === 'double' || q === 'push') && !this.ranged) { this.queued = null; this.d.hud.float('Załóż łuk', '#ffb08a'); return; }
-      if (this.mana < s.mana) { this.queued = null; this.d.hud.float('Za mało many', '#8ab0ff'); return; }
+      if ((q === 'double' || q === 'push') && !this.ranged) { this.queued = null; this.d.hud.float('Equip a bow', '#ffb08a'); return; }
+      if (this.mana < s.mana) { this.queued = null; this.d.hud.float('Not enough mana', '#8ab0ff'); return; }
       this.mana -= s.mana;
       this.cds[idx] = s.cd;
       this.queued = null;
@@ -312,7 +312,7 @@ export class PlayerCombat {
       return;
     }
     if (this.atkCd > 0) return;
-    if (this.ranged && this.arrows <= 0) { this.d.hud.float('Brak strzał', '#ffb08a'); this.setTarget(null); return; }
+    if (this.ranged && this.arrows <= 0) { this.d.hud.float('No arrows', '#ffb08a'); this.setTarget(null); return; }
     hero.attack();
     this.atkCd = PLAYER_ATTACK_EVERY;
     if (this.ranged) this.shoot(m, roll(), false);
@@ -352,7 +352,7 @@ export class PlayerCombat {
       if (this.repath <= 0 || !this.d.hero.path.length) {
         this.repath = 0.25;
         const C = this.d.world.size;
-        if (!this.d.moveTo(m.pos[0] - this.d.world.cx * C, m.pos[1] - this.d.world.cy * C)) { this.setTarget(null); this.d.hud.float('Nie dojdę tam', '#c8bca4'); }
+        if (!this.d.moveTo(m.pos[0] - this.d.world.cx * C, m.pos[1] - this.d.world.cy * C)) { this.setTarget(null); this.d.hud.float('Can\'t get there', '#c8bca4'); }
       }
       return;
     }
@@ -401,13 +401,13 @@ export class PlayerCombat {
       if (!walkable(p[0], p[1])) break;
       to = p;
     }
-    if (to === from) { this.d.hud.float('Nie ma miejsca', '#c8bca4'); return false; }
+    if (to === from) { this.d.hud.float('No room', '#c8bca4'); return false; }
     this.dash = { from, to, t: 0 };
     this.dashCd = DASH_CD;
     this.invuln = DASH_IFRAMES;
     h.path = [];
     h.faceTo(to[0], to[1]);
-    this.d.floaters.add(h.sx, h.sy - 70, 'odskok', '#c8f0ff');
+    this.d.floaters.add(h.sx, h.sy - 70, 'dash', '#c8f0ff');
     sfx.play('dash');
     return true;
   }

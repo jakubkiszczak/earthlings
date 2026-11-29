@@ -10,7 +10,7 @@ test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybut�
 
   // zabij wilka na Łąkach
   await page.evaluate(() => window.__game!.warp(1, 0, 640, 640));
-  await page.waitForFunction(() => window.__game!.cell().name === 'Łąki' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
   const w = await page.evaluate(() => window.__game!.mobs().filter((m) => m.kind === 'wolf').sort((a, b) => Math.hypot(a.u - 640, a.v - 640) - Math.hypot(b.u - 640, b.v - 640))[0]);
   await page.evaluate(([u, v, id]) => { window.__game!.place(u - 24, v); window.__game!.attack(id); }, [w.u, w.v, w.id]);
   await page.waitForFunction(() => window.__game!.player().kills >= 1, null, { timeout: 90_000 });
@@ -46,7 +46,7 @@ test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybut�
   await page.evaluate(() => window.__game!.exp(1000));
   await expect.poll(async () => (await page.evaluate(() => window.__game!.inv())).points).toBe(5);
   const str0 = (await page.evaluate(() => window.__game!.inv())).str;
-  await page.getByRole('button', { name: 'Siła plus' }).click();
+  await page.getByRole('button', { name: 'Strength plus' }).click();
   expect((await page.evaluate(() => window.__game!.inv())).str).toBe(str0 + 1);
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'test-results/ekwipunek.png' });

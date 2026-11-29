@@ -19,20 +19,20 @@ export type ChatChannel = 'general' | 'party' | 'trade' | 'guild' | 'whisper' | 
 interface ChatLine { ch: ChatChannel; author?: string; color?: string; html: string }
 
 const CHANNEL_LABEL: Record<ChatChannel, string> = {
-  general: 'Ogólny', party: 'Drużyna', trade: 'Handel', guild: 'Gildia', whisper: 'Szept', system: 'System',
+  general: 'General', party: 'Party', trade: 'Trade', guild: 'Guild', whisper: 'Whisper', system: 'System',
 };
 const TABS: { label: string; filter: ChatChannel[] }[] = [
-  { label: 'Ogólny', filter: ['general', 'party', 'trade', 'guild', 'whisper', 'system'] },
-  { label: 'Drużyna', filter: ['party', 'whisper', 'system'] },
-  { label: 'Handel', filter: ['trade'] },
-  { label: 'Gildia', filter: ['guild', 'system'] },
+  { label: 'General', filter: ['general', 'party', 'trade', 'guild', 'whisper', 'system'] },
+  { label: 'Party', filter: ['party', 'whisper', 'system'] },
+  { label: 'Trade', filter: ['trade'] },
+  { label: 'Guild', filter: ['guild', 'system'] },
 ];
 
 type ShortcutId = 'inventory' | 'attributes' | 'skills' | 'friends' | 'chat' | 'settings';
 const SHORTCUTS: { id: ShortcutId; key: string; name: string }[] = [
-  { id: 'inventory', key: 'I', name: 'Ekwipunek' }, { id: 'attributes', key: 'C', name: 'Atrybuty' },
-  { id: 'skills', key: 'K', name: 'Umiejętności' }, { id: 'friends', key: 'F', name: 'Znajomi' },
-  { id: 'chat', key: 'H', name: 'Czat' }, { id: 'settings', key: 'Esc', name: 'Ustawienia' },
+  { id: 'inventory', key: 'I', name: 'Inventory' }, { id: 'attributes', key: 'C', name: 'Attributes' },
+  { id: 'skills', key: 'K', name: 'Skills' }, { id: 'friends', key: 'F', name: 'Friends' },
+  { id: 'chat', key: 'H', name: 'Chat' }, { id: 'settings', key: 'Esc', name: 'Settings' },
 ];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
@@ -107,12 +107,12 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   const hpT = at(el('div', 't c bt'), 40, 13, 108), spT = at(el('div', 't c bt'), 40, 21, 108);
   const expT = at(el('div', 't r expp'), 100, 36, 47);
   gTL.append(plate, avatar, ring, pill, levelT, nameRow, coin, goldT, hpB.b, spB.b, expB.b, hpT, spT, expT);
-  tip(avatar, () => `<b>${esc(st.name)}</b><br>${esc(st.title)} · poziom ${st.level}`);
-  tip(hpB.b, () => `<b style="color:#ff6a6a">Zdrowie</b><br>${Math.round(st.hp)} / ${st.hpMax}`);
+  tip(avatar, () => `<b>${esc(st.name)}</b><br>${esc(st.title)} · level ${st.level}`);
+  tip(hpB.b, () => `<b style="color:#ff6a6a">Health</b><br>${Math.round(st.hp)} / ${st.hpMax}`);
   tip(spB.b, () => `<b style="color:#6aa8ff">Mana</b><br>${Math.round(st.mp)} / ${st.mpMax}`);
-  tip(expB.b, () => `Doświadczenie: ${fmtInt(st.xp)} / ${fmtInt(st.xpMax)} PD`);
-  tip(expT, () => `Doświadczenie: ${fmtInt(st.xp)} / ${fmtInt(st.xpMax)} PD`);
-  tip(goldT, () => `Złoto: ${fmtInt(st.gold)}`);
+  tip(expB.b, () => `Experience: ${fmtInt(st.xp)} / ${fmtInt(st.xpMax)} XP`);
+  tip(expT, () => `Experience: ${fmtInt(st.xp)} / ${fmtInt(st.xpMax)} XP`);
+  tip(goldT, () => `Gold: ${fmtInt(st.gold)}`);
 
   // przyciski skrótów
   const btns = new Map<ShortcutId, { b: HTMLButtonElement; bg: HTMLImageElement; badge: HTMLImageElement; base: string }>();
@@ -172,13 +172,13 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   const cPlate = at(el('div', 'plate9 hit cplate'), 3, cy(-74), 166, 72);
   const tabsEl = at(el('div', 'ctabs'), 6, cy(-71));
   const collapse = at(el('button', 't ccol hit', '−'), 158, cy(-75), 10, 10);
-  collapse.setAttribute('aria-label', 'Zwiń czat (H)');
+  collapse.setAttribute('aria-label', 'Hide chat (H)');
   const sep = at(el('div', 'csep'), 6, cy(-61), 160, 1);
   const log = at(el('div', 'clog hit'), 7, cy(-60), 159, 45);
   const inp = at(el('input', 'chatin hit'), 6, cy(-13), 160, 9) as HTMLInputElement;
   inp.maxLength = 120;
-  inp.placeholder = 'Napisz wiadomość… (Enter)';
-  inp.setAttribute('aria-label', 'Wiadomość na czacie');
+  inp.placeholder = 'Type a message… (Enter)';
+  inp.setAttribute('aria-label', 'Chat message');
   chatBox.append(cPlate, tabsEl, collapse, sep, log, inp);
   gBL.append(chatBox);
   const lines: ChatLine[] = [];
@@ -215,13 +215,13 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   log.addEventListener('scroll', () => { stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 2; });
   const sys = (msg: string) => addLine({ ch: 'system', html: msg });
   const demo: [ChatChannel, string, string][] = [
-    ['party', 'Eryk', 'czekam przy wieży'], ['trade', 'Thrain', 'sprzedam rudę żelaza x40'], ['general', 'Lysa', 'ktoś widział krakena przy klifach?'],
+    ['party', 'Eryk', 'waiting by the tower'], ['trade', 'Thrain', 'selling iron ore x40'], ['general', 'Lysa', 'anyone seen the kraken by the cliffs?'],
   ];
   demo.forEach(([ch, a, t]) => addLine({ ch, author: a, html: t }));
-  sys('Witaj w Glastemii. Przytrzymaj mysz, aby iść.');
+  sys('Welcome to Glastemia. Hold the mouse button to walk.');
   const NPCS: [ChatChannel, string, string][] = [
-    ['general', 'Grom', 'gdzie jest kowal?'], ['trade', 'Mira', 'kupię skóry wilka'],
-    ['party', 'Eryk', 'idę do ruin, dołączysz?'], ['guild', 'Borin', 'rajd o 20:00'], ['general', 'Thrain', 'piękna pogoda nad wodą'],
+    ['general', 'Grom', 'where is the blacksmith?'], ['trade', 'Mira', 'buying wolf pelts'],
+    ['party', 'Eryk', 'heading to the ruins, want to join?'], ['guild', 'Borin', 'raid at 8 pm'], ['general', 'Thrain', 'lovely weather by the water'],
   ];
   let npcT = 0, npcI = 0;
   function setChatOpen(open: boolean) {
@@ -264,14 +264,14 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     b.addEventListener('mouseenter', () => { if (!sk.active) frame.src = hudArt('slot_hover'); });
     b.addEventListener('mouseleave', () => { frame.src = hudArt(sk.active ? 'slot_selected' : 'slot_normal'); });
     b.addEventListener('click', () => use(i));
-    tip(b, () => sk.n ? `<b class="t-rare">${sk.n}</b> <span class="t-dim">[${sk.k}]</span><br>${sk.mp ? `Mana: ${sk.mp} · ` : ''}${sk.cd ? `Odnowienie: ${sk.cd} s` : ''}<br><span class="t-dim">${sk.d}</span>` : '<span class="t-dim">Puste miejsce</span>');
+    tip(b, () => sk.n ? `<b class="t-rare">${sk.n}</b> <span class="t-dim">[${sk.k}]</span><br>${sk.mp ? `Mana: ${sk.mp} · ` : ''}${sk.cd ? `Cooldown: ${sk.cd} s` : ''}<br><span class="t-dim">${sk.d}</span>` : '<span class="t-dim">Empty slot</span>');
     trayEl.append(b);
     SK.push(sk);
   }
   const pagerX = x0 + TRAY_W + TRAY.pagerGap;
   const pager = at(el('div', 'pager hit'), pagerX, ty(TRAY.y) - TRAY.backPad, 9, 20);
   pager.append(img(hudArt('tray_pager')), el('span', 't c pg', '1'));
-  tip(pager, () => '<b>Strona tacy 1</b><br><span class="t-dim">Kolejne strony – wkrótce</span>');
+  tip(pager, () => '<b>Tray page 1</b><br><span class="t-dim">More pages – coming soon</span>');
   trayEl.append(pager);
   gBC.append(trayEl);
   const BC_W = pagerX + 9 + TRAY.backPad;
@@ -302,7 +302,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   const USED = ['sword', 'shield', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet'];
   for (const k in J.eq) {
     const d = addSlot(J.eq[k], USED.includes(k) ? () => game.invClick('eq', k) : null);
-    if (USED.includes(k)) eqCells[k] = d; else { d.classList.add('locked'); cellTip.set(d, '<span class="t-dim">Miejsce niedostępne w prototypie</span>'); }
+    if (USED.includes(k)) eqCells[k] = d; else { d.classList.add('locked'); cellTip.set(d, '<span class="t-dim">Slot not available in the prototype</span>'); }
   }
   J.bag.forEach((r, i) => { bagCells.push(addSlot([r[0], r[1], r[2], r[2]], () => game.invClick('bag', i))); });
   const fillCell = (d: HTMLElement, c: InvCell | null, empty: string) => {
@@ -312,14 +312,14 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     if (c) d.style.setProperty('--rc', c.color);
     cellTip.set(d, c ? c.tip : `<span class="t-dim">${empty}</span>`);
   };
-  const ttl = el('div', 'ititle', 'Ekwipunek'), close = el('button', 'iclose', '×');
-  close.setAttribute('aria-label', 'Zamknij ekwipunek');
+  const ttl = el('div', 'ititle', 'Inventory'), close = el('button', 'iclose', '×');
+  close.setAttribute('aria-label', 'Close inventory');
   const stats = el('div', 'istats', '');
   stats.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest('[data-a]') as HTMLElement | null;
     if (a) game.addPoint(a.dataset.a!);
   });
-  const gold = el('div', 'igold', `<span>Złoto</span><b>0</b>`);
+  const gold = el('div', 'igold', `<span>Gold</span><b>0</b>`);
   inv.append(ttl, close, stats, gold);
   hud.append(inv);
   const invOpen = (on?: boolean) => {
@@ -331,7 +331,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
 
   // ================= ustawienia (Esc)
   const sets = el('div', 'hsettings panel9');
-  sets.innerHTML = '<div class="hs-t">Ustawienia</div>';
+  sets.innerHTML = '<div class="hs-t">Settings</div>';
   const slider = (label: string, get: () => number, set: (v: number) => void) => {
     const l = el('label', 'hs-row', `<span>${label}</span>`);
     const r = document.createElement('input');
@@ -342,14 +342,14 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     return l;
   };
   const muteBtn = el('button', 'mbtn hs-mute');
-  const syncMute = () => { muteBtn.textContent = sfx.isMuted ? 'Włącz dźwięk (M)' : 'Wycisz wszystko (M)'; };
+  const syncMute = () => { muteBtn.textContent = sfx.isMuted ? 'Unmute (M)' : 'Mute everything (M)'; };
   muteBtn.addEventListener('click', () => { sfx.toggleMute(); syncMute(); });
-  const closeSets = el('button', 'mbtn', 'Zamknij');
+  const closeSets = el('button', 'mbtn', 'Close');
   closeSets.addEventListener('click', () => setsOpen(false));
   sets.append(
-    slider('Głośność muzyki', () => music.volume, (v) => music.setVolume(v)),
-    slider('Głośność efektów', () => sfx.volume, (v) => sfx.setVolume(v)),
-    muteBtn, el('div', 'hs-note', 'Skróty: I ekwipunek · C atrybuty · H czat · , . obrót widoku · M wycisz'), closeSets,
+    slider('Music volume', () => music.volume, (v) => music.setVolume(v)),
+    slider('Sound effects volume', () => sfx.volume, (v) => sfx.setVolume(v)),
+    muteBtn, el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · H chat · , . rotate view · M mute'), closeSets,
   );
   hud.append(sets);
   const setsOpen = (on: boolean) => { syncMute(); sets.classList.toggle('open', on); setBase('settings', on ? 'btn_active' : 'btn_normal'); };
@@ -359,8 +359,8 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     if (id === 'inventory' || id === 'attributes') invOpen();
     else if (id === 'chat') setChatOpen(!chatOpen);
     else if (id === 'settings') setsOpen(!sets.classList.contains('open'));
-    else if (id === 'skills') { setChatOpen(true); sys('Księga umiejętności — wkrótce.'); }
-    else if (id === 'friends') { setChatOpen(true); sys('Lista znajomych — wkrótce.'); }
+    else if (id === 'skills') { setChatOpen(true); sys('Skill book – coming soon.'); }
+    else if (id === 'friends') { setChatOpen(true); sys('Friends list – coming soon.'); }
   }
 
   hud.append(tipEl);
@@ -437,9 +437,9 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   return {
     setInventory(v) {
       for (const k of USED) fillCell(eqCells[k], v.eq[k] ?? null, v.eqNames[k] ?? '');
-      v.bag.forEach((c, i) => bagCells[i] && fillCell(bagCells[i], c, 'Puste miejsce w plecaku'));
+      v.bag.forEach((c, i) => bagCells[i] && fillCell(bagCells[i], c, 'Empty backpack slot'));
       stats.innerHTML = v.statsHtml;
-      ttl.innerHTML = v.points > 0 ? `Ekwipunek <span class="tpts">+${v.points} pkt</span>` : 'Ekwipunek';
+      ttl.innerHTML = v.points > 0 ? `Inventory <span class="tpts">+${v.points} pts</span>` : 'Inventory';
       st.points = v.points;
       btns.get('attributes')!.badge.hidden = v.points <= 0;
       st.gold = v.gold;
@@ -478,7 +478,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       sk.frame.src = hudArt(on ? 'slot_selected' : 'slot_normal');
       sk.el.classList.toggle('active', on);
       // siedzenie = odpoczynek: buff regeneracji
-      if (sk.k === 'X') { restT = 0; setBuffs(on ? [{ icon: 'regen', name: 'Odpoczynek: +100 zdrowia na minutę', time: '' }] : []); }
+      if (sk.k === 'X') { restT = 0; setBuffs(on ? [{ icon: 'regen', name: 'Resting: +100 health per minute', time: '' }] : []); }
     },
     setVitals(hp, hpMax, mp, mpMax) { st.hp = hp; st.hpMax = hpMax; st.mp = mp; st.mpMax = mpMax; },
     setExp(exp, expMax) { st.xp = exp; st.xpMax = expMax; },
@@ -501,7 +501,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       gold.querySelector('b')!.textContent = fmtInt(c.gold);
       lastHp = -1;
     },
-    zone(name) { sys(`Wchodzisz: <span style="color:#f2d27a">${name}</span>`); },
+    zone(name) { sys(`Entering: <span style="color:#f2d27a">${name}</span>`); },
     update(x, y, _zoom, dt) {
       if (st.hpGhost > st.hp / st.hpMax) st.hpGhost = Math.max(st.hp / st.hpMax, st.hpGhost - dt * 0.4);
       drawVitals();

@@ -125,7 +125,7 @@ async function main() {
     if (started) return;
     started = true;
     menu.hide();
-    loadingScreen.show('Wczytywanie świata');
+    loadingScreen.show('Loading the world');
     void (async () => {
       try {
         const assets = await assetsP;
@@ -136,7 +136,7 @@ async function main() {
         window.__ready = true;          // gra gotowa dopiero po zniknięciu ekranu wczytywania
       } catch (err) {
         console.error(err);
-        document.body.insertAdjacentHTML('beforeend', `<pre class="fatal">Błąd uruchomienia gry:\n${String(err)}</pre>`);
+        document.body.insertAdjacentHTML('beforeend', `<pre class="fatal">The game failed to start:\n${String(err)}</pre>`);
       } finally {
         await loadingScreen.hide();
       }
@@ -247,7 +247,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       hud.setGold(combat!.gold);
       void jump(start.cx, start.cy, [start.u, start.v]).then(() => {
         combat!.revive();
-        hud.say(lost ? `Odradzasz się w mieście. Tracisz ${lost} złota.` : 'Odradzasz się w mieście.');
+        hud.say(lost ? `You respawn in town. You lose ${lost} gold.` : 'You respawn in town.');
       });
     },
     onLevelUp: () => { showChar(); hud.setInventory(invc.view()); savePos(); },
@@ -294,14 +294,14 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const buy = OFFERS.map((o) => {
       const wrongCls = !!o.cls && o.cls !== char.cls;
       return {
-        key: o.id, name: o.name, price: o.price, note: wrongCls ? 'Tylko dla łowcy' : o.desc,
+        key: o.id, name: o.name, price: o.price, note: wrongCls ? 'Hunters only' : o.desc,
         icon: o.arrows ? ICONS.arrows : itemIcon(o.item!, assets.icons), color: o.item ? RARITY_COLOR(ITEMS[o.item]) : undefined,
         disabled: wrongCls || invc.gold < o.price, count: o.arrows && char.cls === 'hunter' ? c.arrows : undefined,
       };
     });
     const sell: ShopRow[] = invc.inv.bag.flatMap((id, i) => (id ? [{ key: `bag:${i}`, name: ITEMS[id].name, price: sellPrice(id), icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]) }] : []));
-    if (invc.inv.hpPot) sell.push({ key: 'pot:hp', name: 'Mikstura zdrowia', price: potionSellPrice(), icon: assets.icons.icon_hp, color: '#ff8a8a', count: invc.inv.hpPot });
-    if (invc.inv.mpPot) sell.push({ key: 'pot:mp', name: 'Mikstura many', price: potionSellPrice(), icon: assets.icons.icon_mp, color: '#8ab0ff', count: invc.inv.mpPot });
+    if (invc.inv.hpPot) sell.push({ key: 'pot:hp', name: 'Health Potion', price: potionSellPrice(), icon: assets.icons.icon_hp, color: '#ff8a8a', count: invc.inv.hpPot });
+    if (invc.inv.mpPot) sell.push({ key: 'pot:mp', name: 'Mana Potion', price: potionSellPrice(), icon: assets.icons.icon_mp, color: '#8ab0ff', count: invc.inv.mpPot });
     return { gold: invc.gold, buy, sell, message: shopMsg };
   };
   const trade = (fn: (w: { gold: number; arrows: number; inv: typeof invc.inv; cls: typeof char.cls }) => string | null) => {
@@ -320,7 +320,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     (key) => trade((w) => {
       const [k, v] = key.split(':');
       const got = k === 'bag' ? sellBag(w, Number(v)) : sellPotion(w, v as 'hp' | 'mp');
-      return got ? null : 'Nie ma czego sprzedać.';
+      return got ? null : 'Nothing to sell.';
     }),
     () => shop.hide());
   let wantShop = false;
@@ -470,7 +470,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       hero.path = [];
       fitClouds();
       snapCamera();
-      hud.say(`Widok obrócony (${['północ', 'wschód', 'południe', 'zachód'][world.rot]}).`);
+      hud.say(`View rotated (${['north', 'east', 'south', 'west'][world.rot]}).`);
     } catch (err) {
       console.error(err);
     } finally {
@@ -489,7 +489,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
     if (e.key === ',') void rotateView(-1);
     else if (e.key === '.') void rotateView(1);
-    else if (e.key === 'm' || e.key === 'M') hud.float(sfx.toggleMute() ? 'Dźwięk wyłączony (M)' : 'Dźwięk włączony (M)', '#c8bca4');
+    else if (e.key === 'm' || e.key === 'M') hud.float(sfx.toggleMute() ? 'Sound off (M)' : 'Sound on (M)', '#c8bca4');
   });
 
   /** skok (np. zwój powrotu): wygaszenie, wczytanie, ustawienie postaci */
@@ -514,7 +514,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (npc) { xray.remove(npcTarget!); npc.destroy(); npc = null; npcTarget = null; }
       const here = curDoor();
       if (here) {
-        const n = new Npc(atlas, world.layer, here.it.npc[0], here.it.npc[1], here.it.floor ?? 48, here.it.role ?? 'shop', here.it.npcName ?? 'Kupiec Bronek');
+        const n = new Npc(atlas, world.layer, here.it.npc[0], here.it.npc[1], here.it.floor ?? 48, here.it.role ?? 'shop', here.it.npcName ?? 'Bronek the Merchant');
         npc = n;
         npcTarget = { view: n.view, body: n.body, frame: () => n.frameName || 'hero_SE_idle0', kind: 'npc', source: n.sheet };
         xray.add(npcTarget);
@@ -546,7 +546,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (person.def.heal && !combat!.dead) {
       combat!.restore();
       sfx.play('heal');
-      floaters.add(hero.sx, hero.sy - 40, 'pełne HP i mana', '#8ae07a');
+      floaters.add(hero.sx, hero.sy - 40, 'full health and mana', '#8ae07a');
     }
   }
 
@@ -731,8 +731,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       // podnoszenie łupu
       if (!combat.dead) for (const d of loot.inReach([world.cx * C + hero.u, world.cy * C + hero.v])) {
         sfx.play(d.kind === 'gold' ? 'coin' : 'pickup');
-        if (d.kind === 'gold') { invc.gold += d.amount; floaters.add(hero.sx, hero.sy - 44, `+${d.amount} zł`, '#ffd84a'); invc.onChange(false); }
-        else if (d.kind === 'hp' || d.kind === 'mp') { invc.addPotion(d.kind); floaters.add(hero.sx, hero.sy - 44, d.kind === 'hp' ? '+ mikstura zdrowia' : '+ mikstura many', d.kind === 'hp' ? '#ff8a8a' : '#8ab0ff'); }
+        if (d.kind === 'gold') { invc.gold += d.amount; floaters.add(hero.sx, hero.sy - 44, `+${d.amount} gold`, '#ffd84a'); invc.onChange(false); }
+        else if (d.kind === 'hp' || d.kind === 'mp') { invc.addPotion(d.kind); floaters.add(hero.sx, hero.sy - 44, d.kind === 'hp' ? '+ health potion' : '+ mana potion', d.kind === 'hp' ? '#ff8a8a' : '#8ab0ff'); }
         else if (d.kind === 'quest') {
           quest.stage = 'book';
           floaters.add(hero.sx, hero.sy - 44, "Liwia's Magic Book", '#c89aff');
@@ -740,7 +740,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
           questUi.renderTracker();
           savePos();
         }
-        else if (d.item) { if (!invc.addItem(d.item)) { loot.wanted = null; continue; } hud.say(`Zdobyto: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
+        else if (d.item) { if (!invc.addItem(d.item)) { loot.wanted = null; continue; } hud.say(`You got: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
         loot.take(d);
       }
       dog.update(grid, hero.trail, at, dt, bridge.speed);
@@ -784,15 +784,15 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         const n = npc;
         if (n.role === 'inn') {
           // karczmarz: kolejna kwestia w dymku i na czacie
-          const lines = inside?.it.lines ?? ['Witaj w karczmie!'];
+          const lines = inside?.it.lines ?? ['Welcome to the tavern!'];
           const line = lines[innLine++ % lines.length];
           floaters.say(() => [n.view.x, n.view.y - 66], n.name, line);
           hud.say(line, n.name);
         } else {
           shopMsg = '';
           shop.show(shopState());
-          floaters.say(() => [n.view.x, n.view.y - 66], n.name, 'Witaj, wędrowcze! Czego ci trzeba?');
-          hud.say('Witaj, wędrowcze! Czego ci trzeba?', n.name);
+          floaters.say(() => [n.view.x, n.view.y - 66], n.name, 'Welcome, traveller! What do you need?');
+          hud.say('Welcome, traveller! What do you need?', n.name);
         }
       }
       if (shop.open && dn > 140) shop.hide();
@@ -867,5 +867,5 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
 main().catch((err) => {
   console.error(err);
-  document.body.insertAdjacentHTML('beforeend', `<pre class="fatal">Błąd uruchomienia gry:\n${String(err)}</pre>`);
+  document.body.insertAdjacentHTML('beforeend', `<pre class="fatal">The game failed to start:\n${String(err)}</pre>`);
 });

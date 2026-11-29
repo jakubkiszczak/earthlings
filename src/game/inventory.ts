@@ -43,7 +43,7 @@ export class InventoryController {
   }
 
   addItem(id: string): boolean {
-    if (!addToBag(this.inv, id)) { this.onMessage('Plecak jest pełny.'); return false; }
+    if (!addToBag(this.inv, id)) { this.onMessage('Your backpack is full.'); return false; }
     this.onChange(false);
     return true;
   }
@@ -86,32 +86,32 @@ export class InventoryController {
     if (!id) return null;
     const d = ITEMS[id];
     const usable = !equipError(d, this.level(), this.cls);
-    return { icon: itemIcon(id, this.icons), color: RARITY_COLOR(d), tip: describe(d, this.level(), this.cls) + '<br><span class="t-dim">Kliknij, aby założyć</span>', dim: !usable };
+    return { icon: itemIcon(id, this.icons), color: RARITY_COLOR(d), tip: describe(d, this.level(), this.cls) + '<br><span class="t-dim">Click to equip</span>', dim: !usable };
   }
 
   view(): InvView {
     const eq: Record<string, InvCell | null> = {}, eqNames: Record<string, string> = {};
     for (const s of SLOTS) {
       const c = this.cell(this.inv.eq[s]);
-      if (c) c.tip = c.tip.replace('Kliknij, aby założyć', 'Kliknij, aby zdjąć');
+      if (c) c.tip = c.tip.replace('Click to equip', 'Click to unequip');
       eq[PANEL[s]] = c;
       eqNames[PANEL[s]] = SLOT_NAMES[s];
     }
     const bag = this.inv.bag.map((id) => {
       const c = this.cell(id);
-      if (c) c.tip = c.tip.replace('Kliknij, aby zdjąć', 'Kliknij, aby założyć');
+      if (c) c.tip = c.tip.replace('Click to unequip', 'Click to equip');
       return c;
     });
     const s = this.stats, a = s.attrs;
     const [dmin, dmax] = damageRange(this.cls, a, s.weapon);
     const plus = (id: AttrId) => (this.points > 0 ? `<button class="ip" data-a="${id}" aria-label="${ATTRS.find((x) => x.id === id)!.name} plus">+</button>` : '');
     const statsHtml =
-      `<span>Siła</span><b>${a.str}${plus('str')}</b><span>Zręczność</span><b>${a.dex}${plus('dex')}</b>` +
-      `<span>Witalność</span><b>${a.vit}${plus('vit')}</b><span>Energia</span><b>${a.ene}${plus('ene')}</b>` +
-      `<span>Pancerz</span><b>${s.armor}</b><span>Obrażenia</span><b>${dmin}–${dmax}</b>` +
-      `<span>Szczęście</span><b>${s.luck}</b><span>Regeneracja</span><b>${Math.round(hpRegen(a.vit) * 60)}/min</b>` +
-      `<span>Szybkość</span><b>${Math.round(s.speed * 100)}%</b>` +
-      (this.cls === 'hunter' ? `<span>Zasięg</span><b>${bowRange(a.dex) / TILE} kafli</b>` : '');
+      `<span>Strength</span><b>${a.str}${plus('str')}</b><span>Dexterity</span><b>${a.dex}${plus('dex')}</b>` +
+      `<span>Vitality</span><b>${a.vit}${plus('vit')}</b><span>Energy</span><b>${a.ene}${plus('ene')}</b>` +
+      `<span>Armor</span><b>${s.armor}</b><span>Damage</span><b>${dmin}–${dmax}</b>` +
+      `<span>Luck</span><b>${s.luck}</b><span>Regen</span><b>${Math.round(hpRegen(a.vit) * 60)}/min</b>` +
+      `<span>Speed</span><b>${Math.round(s.speed * 100)}%</b>` +
+      (this.cls === 'hunter' ? `<span>Range</span><b>${(bowRange(a.dex) / TILE).toFixed(1).replace(/\.0$/, '')} tiles</b>` : '');
     return { eq, eqNames, bag, statsHtml, gold: this.gold, points: this.points };
   }
 }

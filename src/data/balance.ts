@@ -4,8 +4,8 @@
 export const BALANCE = {
   /** potwory: HP, obrażenia, doświadczenie, prędkość (teksele/s), zasięg zauważenia, odstęp ataków, zasięg ataku */
   mobs: {
-    wolf: { name: 'Wilk', hp: 80, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
-    skeleton: { name: 'Szkielet', hp: 100, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
+    wolf: { name: 'Wolf', hp: 80, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
+    skeleton: { name: 'Skeleton', hp: 100, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
     zombie: { name: 'Zombie', hp: 150, dmg: 70, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
   },
   mobsPerCell: 15,

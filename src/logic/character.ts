@@ -15,40 +15,40 @@ export type Gender = 'male' | 'female';
 export interface Look { gender: Gender; skin: Skin; hair: string; hairColor: HairColor; beard: string; beardColor: HairColor }
 
 export const RACES: Record<Race, { name: string; bonus: Partial<Attributes> }> = {
-  human: { name: 'Człowiek', bonus: { str: 2, vit: 2 } },
+  human: { name: 'Human', bonus: { str: 2, vit: 2 } },
   elf: { name: 'Elf', bonus: { dex: 2, ene: 2 } },
 };
 
 export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
-  warrior: { name: 'Wojownik', base: { str: 20, dex: 10, vit: 20, ene: 10 } },
-  hunter: { name: 'Łowca', base: { str: 10, dex: 20, vit: 15, ene: 15 } },
+  warrior: { name: 'Warrior', base: { str: 20, dex: 10, vit: 20, ene: 10 } },
+  hunter: { name: 'Hunter', base: { str: 10, dex: 20, vit: 15, ene: 15 } },
 };
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
-  { id: 'str', name: 'Siła', hint: 'obrażenia wręcz' },
-  { id: 'dex', name: 'Zręczność', hint: 'obrażenia z łuku, unik' },
-  { id: 'vit', name: 'Witalność', hint: 'punkty zdrowia' },
-  { id: 'ene', name: 'Energia', hint: 'mana i jej odnawianie' },
+  { id: 'str', name: 'Strength', hint: 'melee damage' },
+  { id: 'dex', name: 'Dexterity', hint: 'bow damage, dodge' },
+  { id: 'vit', name: 'Vitality', hint: 'health points' },
+  { id: 'ene', name: 'Energy', hint: 'mana and its regeneration' },
 ];
 
-export const GENDERS: { id: Gender; name: string }[] = [{ id: 'male', name: 'Mężczyzna' }, { id: 'female', name: 'Kobieta' }];
+export const GENDERS: { id: Gender; name: string }[] = [{ id: 'male', name: 'Male' }, { id: 'female', name: 'Female' }];
 export const SKINS: { id: Skin; name: string; swatch: string }[] = [
-  { id: 'warm', name: 'Śniada', swatch: '#da945c' }, { id: 'fair', name: 'Jasna', swatch: '#f6d4aa' },
+  { id: 'warm', name: 'Tanned', swatch: '#da945c' }, { id: 'fair', name: 'Fair', swatch: '#f6d4aa' },
 ];
 /** fryzury z paczki (kolejność i nazwy plików jak w items.json → appearance.hair_styles) */
 export const HAIR_STYLES: Record<Gender, { id: string; name: string }[]> = {
-  male: [{ id: 'short', name: 'Krótkie' }, { id: 'buzz', name: 'Na jeża' }, { id: 'long', name: 'Długie' }, { id: 'ponytail', name: 'Kucyk' }],
-  female: [{ id: 'long', name: 'Długie' }, { id: 'ponytail', name: 'Kucyk' }, { id: 'bob', name: 'Bob' }, { id: 'bun', name: 'Kok' }],
+  male: [{ id: 'short', name: 'Short' }, { id: 'buzz', name: 'Buzz cut' }, { id: 'long', name: 'Long' }, { id: 'ponytail', name: 'Ponytail' }],
+  female: [{ id: 'long', name: 'Long' }, { id: 'ponytail', name: 'Ponytail' }, { id: 'bob', name: 'Bob' }, { id: 'bun', name: 'Bun' }],
 };
 export const HAIR_COLORS: { id: HairColor; name: string; swatch: string }[] = [
-  { id: 'brown', name: 'Brązowe', swatch: '#a5532a' }, { id: 'black', name: 'Czarne', swatch: '#444254' },
-  { id: 'blond', name: 'Blond', swatch: '#deb460' }, { id: 'red', name: 'Rude', swatch: '#c65a28' },
-  { id: 'platinum', name: 'Platynowe', swatch: '#d4ceb6' }, { id: 'gray', name: 'Siwe', swatch: '#a2a2a8' },
+  { id: 'brown', name: 'Brown', swatch: '#a5532a' }, { id: 'black', name: 'Black', swatch: '#444254' },
+  { id: 'blond', name: 'Blond', swatch: '#deb460' }, { id: 'red', name: 'Red', swatch: '#c65a28' },
+  { id: 'platinum', name: 'Platinum', swatch: '#d4ceb6' }, { id: 'gray', name: 'Grey', swatch: '#a2a2a8' },
 ];
 /** brody (tylko człowiek-mężczyzna) */
 export const BEARDS: { id: string; name: string }[] = [
-  { id: 'none', name: 'Bez brody' }, { id: 'stubble', name: 'Zarost' }, { id: 'medium', name: 'Średnia' },
-  { id: 'long', name: 'Długa' }, { id: 'mustache', name: 'Wąsy' },
+  { id: 'none', name: 'No beard' }, { id: 'stubble', name: 'Stubble' }, { id: 'medium', name: 'Medium' },
+  { id: 'long', name: 'Long beard' }, { id: 'mustache', name: 'Moustache' },
 ];
 
 /** punkty do rozdzielenia przy tworzeniu postaci */
@@ -91,10 +91,10 @@ export function validAllocation(alloc: Attributes, available: number): boolean {
 /** nazwa: 3–16 znaków, litery (także polskie), cyfry i pojedyncze spacje; zwraca błąd albo null */
 export function nameError(name: string, taken: string[] = []): string | null {
   const n = name.trim();
-  if (n.length < 3) return 'Nazwa musi mieć co najmniej 3 znaki.';
-  if (n.length > 16) return 'Nazwa może mieć najwyżej 16 znaków.';
-  if (!/^[\p{L}\d]+( [\p{L}\d]+)*$/u.test(n)) return 'Dozwolone są litery, cyfry i pojedyncze spacje.';
-  if (taken.some((t) => t.toLowerCase() === n.toLowerCase())) return 'Masz już postać o tej nazwie.';
+  if (n.length < 3) return 'The name must be at least 3 characters long.';
+  if (n.length > 16) return 'The name can be at most 16 characters long.';
+  if (!/^[\p{L}\d]+( [\p{L}\d]+)*$/u.test(n)) return 'Only letters, digits and single spaces are allowed.';
+  if (taken.some((t) => t.toLowerCase() === n.toLowerCase())) return 'You already have a character with this name.';
   return null;
 }
 

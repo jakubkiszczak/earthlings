@@ -196,8 +196,8 @@ export function damageMob(m: Mob, dmg: number): boolean {
 // ------------------------------------------------------------------ gracz: obrażenia, umiejętności, exp
 export interface Weapon { name: string; min: number; max: number }
 export const START_WEAPON: Record<ClassId, Weapon> = {
-  warrior: { name: 'Krótki miecz', min: 10, max: 10 },
-  hunter: { name: 'Krótki łuk', min: 10, max: 10 },
+  warrior: { name: 'Short Sword', min: 10, max: 10 },
+  hunter: { name: 'Short Bow', min: 10, max: 10 },
 };
 
 /** obrażenia jednego ciosu/strzału: broń + Siła/2 (wręcz) albo Zręczność/2 (łuk) */
@@ -219,12 +219,12 @@ export interface SkillDef { id: SkillId; name: string; mana: number; cd: number;
 
 export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
   warrior: [
-    { id: 'power', name: 'Super uderzenie', mana: 10, cd: 5, desc: 'Cios za podwójne obrażenia.' },
-    { id: 'knockdown', name: 'Powalenie', mana: 15, cd: 10, desc: 'Powala cel na 3 s.' },
+    { id: 'power', name: 'Power Strike', mana: 10, cd: 5, desc: 'A blow that deals double damage.' },
+    { id: 'knockdown', name: 'Knockdown', mana: 15, cd: 10, desc: 'Knocks the target down for 3 s.' },
   ],
   hunter: [
-    { id: 'double', name: 'Podwójny strzał', mana: 10, cd: 5, desc: 'Dwie strzały naraz (zużywa 2 strzały).' },
-    { id: 'push', name: 'Odpychająca strzała', mana: 15, cd: 10, desc: 'Odrzuca cel o 10 kafli.' },
+    { id: 'double', name: 'Double Shot', mana: 10, cd: 5, desc: 'Two arrows at once (uses 2 arrows).' },
+    { id: 'push', name: 'Repelling Arrow', mana: 15, cd: 10, desc: 'Knocks the target back 10 tiles.' },
   ],
 };
 

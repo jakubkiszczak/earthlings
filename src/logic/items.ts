@@ -6,7 +6,7 @@ import type { MobKind, Rng, Weapon } from './combat';
 export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'gloves' | 'boots' | 'ring' | 'amulet';
 export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'gloves', 'boots', 'ring', 'amulet'];
 export const SLOT_NAMES: Record<Slot, string> = {
-  weapon: 'Broń', shield: 'Tarcza', helm: 'Hełm', armor: 'Zbroja', gloves: 'Rękawice', boots: 'Buty', ring: 'Pierścień', amulet: 'Amulet',
+  weapon: 'Weapon', shield: 'Shield', helm: 'Helmet', armor: 'Armor', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet',
 };
 export const BAG_SIZE = 16;
 
@@ -35,45 +35,45 @@ export interface ItemDef {
 
 const I = (d: ItemDef) => d;
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
-  I({ id: 'sword1', name: 'Krótki miecz', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', min: 10, max: 10, value: 40 }),
-  I({ id: 'sword2', name: 'Miecz żołnierski', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', min: 14, max: 20, value: 160 }),
-  I({ id: 'sword3', name: 'Ostrze Świtu', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', min: 22, max: 30, value: 480 }),
-  I({ id: 'bow1', name: 'Krótki łuk', slot: 'weapon', tier: 1, level: 1, cls: 'hunter', bow: true, min: 10, max: 10, value: 40 }),
-  I({ id: 'bow2', name: 'Łuk myśliwski', slot: 'weapon', tier: 2, level: 3, cls: 'hunter', bow: true, min: 14, max: 20, value: 160 }),
-  I({ id: 'bow3', name: 'Łuk elficki', slot: 'weapon', tier: 3, level: 5, cls: 'hunter', bow: true, min: 22, max: 30, value: 480 }),
-  I({ id: 'shield1', name: 'Drewniana tarcza', slot: 'shield', tier: 1, level: 1, cls: 'warrior', armor: 5, value: 30 }),
-  I({ id: 'shield2', name: 'Okuta tarcza', slot: 'shield', tier: 2, level: 3, cls: 'warrior', armor: 12, value: 120 }),
-  I({ id: 'shield3', name: 'Tarcza Wieży', slot: 'shield', tier: 3, level: 5, cls: 'warrior', armor: 20, value: 360 }),
-  I({ id: 'helm1', name: 'Skórzany kaptur', slot: 'helm', tier: 1, level: 1, armor: 5, value: 30 }),
-  I({ id: 'helm2', name: 'Żelazny hełm', slot: 'helm', tier: 2, level: 3, armor: 12, value: 120 }),
-  I({ id: 'helm3', name: 'Hełm Świtu', slot: 'helm', tier: 3, level: 5, armor: 20, value: 360 }),
-  I({ id: 'armor1', name: 'Skórznia', slot: 'armor', tier: 1, level: 1, armor: 15, value: 50 }),
-  I({ id: 'armor2', name: 'Kolczuga', slot: 'armor', tier: 2, level: 3, armor: 35, value: 200 }),
-  I({ id: 'armor3', name: 'Zbroja płytowa', slot: 'armor', tier: 3, level: 5, armor: 60, value: 600 }),
-  I({ id: 'boots1', name: 'Skórzane buty', slot: 'boots', tier: 1, level: 1, armor: 5, speed: 0.05, value: 50 }),
-  I({ id: 'boots2', name: 'Buty wędrowca', slot: 'boots', tier: 2, level: 3, armor: 10, speed: 0.1, value: 250 }),
-  I({ id: 'ring1', name: 'Pierścień Fortuny', slot: 'ring', tier: 2, level: 2, luck: 5, value: 200, special: true }),
+  I({ id: 'sword1', name: 'Short Sword', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', min: 10, max: 10, value: 40 }),
+  I({ id: 'sword2', name: 'Soldier\'s Sword', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', min: 14, max: 20, value: 160 }),
+  I({ id: 'sword3', name: 'Blade of Dawn', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', min: 22, max: 30, value: 480 }),
+  I({ id: 'bow1', name: 'Short Bow', slot: 'weapon', tier: 1, level: 1, cls: 'hunter', bow: true, min: 10, max: 10, value: 40 }),
+  I({ id: 'bow2', name: 'Hunting Bow', slot: 'weapon', tier: 2, level: 3, cls: 'hunter', bow: true, min: 14, max: 20, value: 160 }),
+  I({ id: 'bow3', name: 'Elven Bow', slot: 'weapon', tier: 3, level: 5, cls: 'hunter', bow: true, min: 22, max: 30, value: 480 }),
+  I({ id: 'shield1', name: 'Wooden Shield', slot: 'shield', tier: 1, level: 1, cls: 'warrior', armor: 5, value: 30 }),
+  I({ id: 'shield2', name: 'Iron-bound Shield', slot: 'shield', tier: 2, level: 3, cls: 'warrior', armor: 12, value: 120 }),
+  I({ id: 'shield3', name: 'Tower Shield', slot: 'shield', tier: 3, level: 5, cls: 'warrior', armor: 20, value: 360 }),
+  I({ id: 'helm1', name: 'Leather Hood', slot: 'helm', tier: 1, level: 1, armor: 5, value: 30 }),
+  I({ id: 'helm2', name: 'Iron Helmet', slot: 'helm', tier: 2, level: 3, armor: 12, value: 120 }),
+  I({ id: 'helm3', name: 'Helm of Dawn', slot: 'helm', tier: 3, level: 5, armor: 20, value: 360 }),
+  I({ id: 'armor1', name: 'Leather Armor', slot: 'armor', tier: 1, level: 1, armor: 15, value: 50 }),
+  I({ id: 'armor2', name: 'Chainmail', slot: 'armor', tier: 2, level: 3, armor: 35, value: 200 }),
+  I({ id: 'armor3', name: 'Plate Armor', slot: 'armor', tier: 3, level: 5, armor: 60, value: 600 }),
+  I({ id: 'boots1', name: 'Leather Boots', slot: 'boots', tier: 1, level: 1, armor: 5, speed: 0.05, value: 50 }),
+  I({ id: 'boots2', name: 'Wanderer\'s Boots', slot: 'boots', tier: 2, level: 3, armor: 10, speed: 0.1, value: 250 }),
+  I({ id: 'ring1', name: 'Ring of Fortune', slot: 'ring', tier: 2, level: 2, luck: 5, value: 200, special: true }),
   // nagroda za zadanie Liwii (nie wypada z potworów)
   I({ id: 'ring2', name: "Liwia's Ring", slot: 'ring', tier: 2, level: 1, luck: 3, value: 150, special: true, quest: true }),
-  I({ id: 'gloves1', name: 'Rękawice łucznika', slot: 'gloves', tier: 2, level: 2, dex: 5, value: 180, special: true }),
-  I({ id: 'amulet1', name: 'Amulet Wieży', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
+  I({ id: 'gloves1', name: 'Archer\'s Gloves', slot: 'gloves', tier: 2, level: 2, dex: 5, value: 180, special: true }),
+  I({ id: 'amulet1', name: 'Tower Amulet', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
 ].map((d) => [d.id, d]));
 
 export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 3 ? '#4a8af0' : d.tier === 2 ? '#4ac04a' : '#b8b0a0');
 
 /** opis przedmiotu do podpowiedzi (HTML) */
 export function describe(d: ItemDef, level: number, cls: ClassId): string {
-  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${SLOT_NAMES[d.slot]}${d.bow ? ' (łuk)' : ''}</span>`];
-  if (d.min != null) lines.push(d.min === d.max ? `+${d.min} obrażeń` : `Obrażenia ${d.min}–${d.max}`);
-  if (d.armor) lines.push(`Pancerz ${d.armor}`);
-  if (d.speed) lines.push(`+${Math.round(d.speed * 100)}% szybkości ruchu`);
-  if (d.dex) lines.push(`+${d.dex} Zręczność`);
-  if (d.luck) lines.push(`+${d.luck} Szczęście`);
-  if (d.hpPct) lines.push(`+${Math.round(d.hpPct * 100)}% maks. zdrowia`);
+  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${SLOT_NAMES[d.slot]}${d.bow ? ' (bow)' : ''}</span>`];
+  if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
+  if (d.armor) lines.push(`Armor ${d.armor}`);
+  if (d.speed) lines.push(`+${Math.round(d.speed * 100)}% movement speed`);
+  if (d.dex) lines.push(`+${d.dex} Dexterity`);
+  if (d.luck) lines.push(`+${d.luck} Luck`);
+  if (d.hpPct) lines.push(`+${Math.round(d.hpPct * 100)}% max health`);
   const req: string[] = [];
-  if (d.level > 1) req.push(`<span style="color:${level >= d.level ? '#c8bca4' : '#ff8a7a'}">Wymagany poziom ${d.level}</span>`);
-  if (d.cls) req.push(`<span style="color:${cls === d.cls ? '#c8bca4' : '#ff8a7a'}">Tylko ${d.cls === 'warrior' ? 'wojownik' : 'łowca'}</span>`);
-  return [...lines, ...req, `<span class="t-dim">Wartość: ${d.value} zł</span>`].join('<br>');
+  if (d.level > 1) req.push(`<span style="color:${level >= d.level ? '#c8bca4' : '#ff8a7a'}">Requires level ${d.level}</span>`);
+  if (d.cls) req.push(`<span style="color:${cls === d.cls ? '#c8bca4' : '#ff8a7a'}">${d.cls === 'warrior' ? 'Warriors' : 'Hunters'} only</span>`);
+  return [...lines, ...req, `<span class="t-dim">Value: ${d.value} gold</span>`].join('<br>');
 }
 
 // ------------------------------------------------------------------ ekwipunek
@@ -92,8 +92,8 @@ export function startInventory(cls: ClassId): Inventory {
 
 /** powód, dla którego nie można założyć przedmiotu, albo null */
 export function equipError(d: ItemDef, level: number, cls: ClassId): string | null {
-  if (d.cls && d.cls !== cls) return `Tylko dla klasy ${d.cls === 'warrior' ? 'wojownik' : 'łowca'}.`;
-  if (level < d.level) return `Wymagany poziom ${d.level}.`;
+  if (d.cls && d.cls !== cls) return `${d.cls === 'warrior' ? 'Warriors' : 'Hunters'} only.`;
+  if (level < d.level) return `Requires level ${d.level}.`;
   return null;
 }
 
@@ -108,7 +108,7 @@ export function addToBag(inv: Inventory, id: string): boolean {
 export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cls: ClassId): string | null {
   const id = inv.bag[bagIndex];
   const d = id ? ITEMS[id] : undefined;
-  if (!d) return 'Puste miejsce.';
+  if (!d) return 'Empty slot.';
   const e = equipError(d, level, cls);
   if (e) return e;
   inv.bag[bagIndex] = inv.eq[d.slot];
@@ -119,7 +119,7 @@ export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cl
 /** zdejmij przedmiot do plecaka */
 export function unequip(inv: Inventory, slot: Slot): string | null {
   if (!inv.eq[slot]) return null;
-  if (!addToBag(inv, inv.eq[slot]!)) return 'Plecak jest pełny.';
+  if (!addToBag(inv, inv.eq[slot]!)) return 'Your backpack is full.';
   inv.eq[slot] = null;
   return null;
 }
@@ -154,7 +154,7 @@ export interface Stats {
   speed: number;
 }
 
-const FISTS: Weapon = { name: 'Pięści', min: 1, max: 3 };
+const FISTS: Weapon = { name: 'Fists', min: 1, max: 3 };
 
 /** szybkość ruchu ze Zręczności: do 30 bez zmian, potem +3% za każde pełne 10 punktów */
 export const dexSpeed = (dex: number) => Math.floor(Math.max(0, dex - 30) / 10) * 0.03;

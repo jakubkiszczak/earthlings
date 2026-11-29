@@ -32,12 +32,12 @@ export class ShopWindow {
     const row = (r: ShopRow, attr: 'buy' | 'sell') =>
       `<button class="srow" data-${attr}="${esc(r.key)}"${r.disabled ? ' disabled' : ''} title="${esc(r.note ?? '')}">` +
       `<img class="px" src="${r.icon}" alt=""><span class="sname" style="color:${r.color ?? '#e8e2d4'}">${esc(r.name)}${r.count != null ? ` <small>×${r.count}</small>` : ''}</span>` +
-      `<b class="sprice">${attr === 'buy' ? '' : '+'}${r.price} zł</b></button>`;
+      `<b class="sprice">${attr === 'buy' ? '' : '+'}${r.price} gold</b></button>`;
     this.root.innerHTML =
-      `<div class="shead"><span>Kupiec Bronek</span><button class="sclose" aria-label="Zamknij">×</button></div>` +
-      `<div class="sgreet">„Strzały, buty na drogę… a i chętnie kupię to, co przyniesiesz z dziczy.”</div>` +
-      `<div class="scols"><div class="scol"><h4>Kupno</h4>${s.buy.map((r) => row(r, 'buy')).join('')}</div>` +
-      `<div class="scol"><h4>Sprzedaż <small>(25% wartości)</small></h4>${s.sell.length ? s.sell.map((r) => row(r, 'sell')).join('') : '<div class="sempty">Nie masz nic na sprzedaż.</div>'}</div></div>` +
-      `<div class="sfoot"><span class="smsg">${esc(s.message ?? '')}</span><span>Złoto: <b>${s.gold.toLocaleString('pl-PL')}</b></span></div>`;
+      `<div class="shead"><span>Bronek the Merchant</span><button class="sclose" aria-label="Close">×</button></div>` +
+      `<div class="sgreet">“Arrows, boots for the road… and I’ll gladly buy whatever you bring back from the wilds.”</div>` +
+      `<div class="scols"><div class="scol"><h4>Buy</h4>${s.buy.map((r) => row(r, 'buy')).join('')}</div>` +
+      `<div class="scol"><h4>Sell <small>(25% of value)</small></h4>${s.sell.length ? s.sell.map((r) => row(r, 'sell')).join('') : '<div class="sempty">You have nothing to sell.</div>'}</div></div>` +
+      `<div class="sfoot"><span class="smsg">${esc(s.message ?? '')}</span><span>Gold: <b>${s.gold.toLocaleString('en-US')}</b></span></div>`;
   }
 }

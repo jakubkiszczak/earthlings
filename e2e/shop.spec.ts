@@ -21,7 +21,7 @@ test('wejście do sklepu przez portal, kupiec, wyjście portalem; kontur za budy
 
   // portal przed drzwiami → wnętrze sklepu
   await page.evaluate(([u, v]) => { window.__game!.place(u + 30, v); window.__game!.goTo(u, v); }, [shop.u, shop.v]);
-  await page.waitForFunction(() => window.__game!.cell().name === 'Sklep' && !window.__game!.busy(), null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Shop' && !window.__game!.busy(), null, { timeout: 30_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: 'test-results/sklep.png' });
   // kupiec stoi za ladą, ale nic go nie zasłania; bohater przy wejściu też nie
@@ -30,7 +30,7 @@ test('wejście do sklepu przez portal, kupiec, wyjście portalem; kontur za budy
   // wyjście portalem → miasto
   const ok = await page.evaluate(() => window.__game!.goTo(290, 222));
   expect(ok).toBe(true);
-  await page.waitForFunction(() => window.__game!.cell().name === 'Miasto' && !window.__game!.busy(), null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Town' && !window.__game!.busy(), null, { timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/po_wyjsciu.png' });
   expect(errors).toEqual([]);

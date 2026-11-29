@@ -28,12 +28,12 @@ describe('atrybuty', () => {
 
 describe('nazwa i wygląd', () => {
   it('waliduje nazwę', () => {
-    expect(nameError('Bo')).toMatch(/3 znaki/);
+    expect(nameError('Bo')).toMatch(/3 characters/);
     expect(nameError('Łucja z Lasu')).toBeNull();
     expect(nameError('a'.repeat(17))).toMatch(/16/);
-    expect(nameError('zły<script>')).toMatch(/Dozwolone/);
-    expect(nameError('dwie  spacje')).toMatch(/Dozwolone/);
-    expect(nameError('Aren', ['aren'])).toMatch(/już/);
+    expect(nameError('zły<script>')).toMatch(/Only letters/);
+    expect(nameError('dwie  spacje')).toMatch(/Only letters/);
+    expect(nameError('Aren', ['aren'])).toMatch(/already/);
   });
 
   it('elfy i kobiety nie mają brody; fryzura z listy danej płci', () => {

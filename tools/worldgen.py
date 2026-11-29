@@ -55,9 +55,9 @@ BIOMES = {
 }
 PALS = [K.G, K.GD, K.GN]
 CELLS = {
-    (0, 0): ('Ruiny', 'ruins'), (1, 0): ('Łąki', 'meadow'), (2, 0): ('Ciemny las', 'darkforest'),
-    (0, 1): ('Las', 'forest'), (1, 1): ('Miasto', 'town'), (2, 1): ('Wzgórza', 'hills'),
-    (0, 2): ('Cmentarz', 'cemetery'), (1, 2): ('Brzeg rzeki', 'river'), (2, 2): ('Urwiska', 'crags'),
+    (0, 0): ('Ruins', 'ruins'), (1, 0): ('Meadows', 'meadow'), (2, 0): ('Dark Forest', 'darkforest'),
+    (0, 1): ('Forest', 'forest'), (1, 1): ('Town', 'town'), (2, 1): ('Hills', 'hills'),
+    (0, 2): ('Graveyard', 'cemetery'), (1, 2): ('Riverbank', 'river'), (2, 2): ('Crags', 'crags'),
 }
 
 
@@ -194,10 +194,10 @@ STALLS = [((CTR - 104, CTR - 62), 0, 'v'), ((CTR - 62, CTR - 104), 1, 'u'), ((CT
 PLANTERS = [(CTR - 76, CTR + 76), (CTR + 76, CTR + 76), (CTR - 124, CTR - 124), (CTR + 124, CTR - 124)]
 TOWNFOLK = [
     dict(name='Liwia', kind='woman', u=CTR - 38, v=CTR - 86, face=(1, 1),
-         lines=['Świeże jabłka! Prosto z sadu za murami.', 'Uważaj na wilki przy drodze na Łąki.', 'Mój brat strzeże wschodniej bramy.']),
+         lines=['Fresh apples! Straight from the orchard outside the walls.', 'Watch out for wolves on the road to the Meadows.', 'My brother guards the east gate.']),
     dict(name='Mitrandus', kind='elder', u=CTR + 98, v=CTR + 30, face=(-1, 0), heal=True,
-         lines=['Niech światło cię uleczy, wędrowcze.', 'Za moich czasów smoki latały nad Ruinami…', 'Katedrę zbudowano, zanim przyszły szkielety.',
-                'Wracaj, gdy rany dadzą ci się we znaki.']),
+         lines=['May the light heal you, traveller.', 'In my day, dragons flew over the Ruins…', 'The cathedral was built before the skeletons came.',
+                'Come back when your wounds start to trouble you.']),
 ]
  # przy katedrze: donice z kwiatami wzdłuż ściany +v i przy drzwiach; mały ogród na południe od nawy
 CHURCH_PLANTERS = [(CTR + du, CTR + 344) for du in (-400, -340, -280, -220)] + [(CTR - 150, CTR + 214), (CTR - 150, CTR + 306)]
@@ -1316,13 +1316,13 @@ def gen_interior():
     for (cu, cv_) in [(2, 62), (2, 200), (96, 2), (270, 2)]:
         x, y = scrh(cu, cv_, BASE + 62)
         ents.append(dict(k='torch', s=['torch0'], x=x, y=y, z=int(cu + cv_)))
-    meta = dict(cx=-1, cy=-1, name='Sklep', biome='interior', W=W_, H=HS_, X0=NI, Y0=HI_MAX + MI, OFF=MI, N=NI, CELL=CELLW, NC=NC,
+    meta = dict(cx=-1, cy=-1, name='Shop', biome='interior', W=W_, H=HS_, X0=NI, Y0=HI_MAX + MI, OFF=MI, N=NI, CELL=CELLW, NC=NC,
                 size=max(RU, RV), bands=bands, ents=ents)
     json.dump(meta, open(d / 'meta.json', 'w'), separators=(',', ':'))
     (ROOT / 'build_tmp').mkdir(exist_ok=True)
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(ROOT / 'build_tmp' / 'preview_shop.png')
     print('wnętrze sklepu zapisane', flush=True)
-    return dict(dir='shop', name='Sklep', spawn=[262.0, 196.0], exit=[290.0, 222.0], npc=[22.0, 130.0], floor=BASE)
+    return dict(dir='shop', name='Shop', spawn=[262.0, 196.0], exit=[290.0, 222.0], npc=[22.0, 130.0], floor=BASE)
 
 
 # ------------------------------------------------------------------ wnętrze karczmy „Pod Złotym Kuflem”
@@ -1421,17 +1421,17 @@ def gen_tavern():
     put('painting2_v', 0, 240, BASE + 104)
     for (cu, cv_) in [(80, 0), (222, 0), (0, 40), (0, 212), (0, 300)]:
         put('torch0', cu, cv_, BASE + 80, k='torch')
-    meta = dict(cx=-1, cy=-1, name='Karczma', biome='interior', W=W_, H=HS_, X0=NT, Y0=HT + MI, OFF=MI, N=NT, CELL=CELLW, NC=NC,
+    meta = dict(cx=-1, cy=-1, name='Tavern', biome='interior', W=W_, H=HS_, X0=NT, Y0=HT + MI, OFF=MI, N=NT, CELL=CELLW, NC=NC,
                 size=max(TU, TV), bands=bands, ents=ents)
     json.dump(meta, open(d / 'meta.json', 'w'), separators=(',', ':'))
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(ROOT / 'build_tmp' / 'preview_tavern.png')
     print('wnętrze karczmy zapisane', flush=True)
-    return dict(dir='tavern', name='Karczma „Pod Złotym Kuflem”', spawn=[380.0, 344.0], exit=[414.0, 370.0], npc=[38.0, 150.0], floor=BASE,
-                role='inn', npcName='Karczmarz Bogumił', seats=tavern_seats(),
-                lines=['Siadaj, wędrowcze! Piwo z naszej warzelni najlepsze w Glastemii.',
-                       'Tę głowę niedźwiedzia przyniósł strażnik spod Urwisk. Twierdzi, że gołymi rękami…',
-                       'Smoki? Widziano jednego nad Ruinami. Stąd te obrazy – ku przestrodze.',
-                       'Przy kominku najlepiej się odpoczywa. Usiądź, zdrowie samo wraca.'])
+    return dict(dir='tavern', name='The Golden Tankard Inn', spawn=[380.0, 344.0], exit=[414.0, 370.0], npc=[38.0, 150.0], floor=BASE,
+                role='inn', npcName='Bogumił the Innkeeper', seats=tavern_seats(),
+                lines=['Have a seat, traveller! Our brewery makes the best beer in Glastemia.',
+                       'A guard brought that bear head back from the Crags. Says he did it with his bare hands…',
+                       'Dragons? One was seen over the Ruins. Hence the paintings – as a warning.',
+                       'Nothing beats resting by the fireplace. Sit down and your health comes back.'])
 
 
 def _job(args):
@@ -1472,7 +1472,7 @@ def main():
     ints = world.get('interiors', {})
     keep = lambda k: {x: ints.get(k, {})[x] for x in ('door', 'back') if x in ints.get(k, {})}   # drzwi z poprzedniego miasta
     if shop_int:
-        ints['shop'] = dict(shop_int, role='shop', npcName='Kupiec Bronek', **keep('shop'))
+        ints['shop'] = dict(shop_int, role='shop', npcName='Bronek the Merchant', **keep('shop'))
     if tav_int:
         ints['tavern'] = dict(tav_int, **keep('tavern'))
     if town:

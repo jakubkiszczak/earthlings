@@ -16,7 +16,7 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
   await expect(page.locator('#hud .skill')).toHaveCount(10);
   // HUD: ramka postaci, minimapa, czat, taca
   await expect(page.locator('.pname')).toContainText('Tester');
-  await expect(page.getByLabel('Minimapa')).toBeVisible();
+  await expect(page.getByLabel('Minimap', { exact: true })).toBeVisible();
   await page.keyboard.press('h');
   await expect(page.locator('.chatbox')).toBeHidden();
   await page.keyboard.press('h');
@@ -25,8 +25,8 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
   await expect(page.locator('.hsettings')).toHaveClass(/open/);
   await page.keyboard.press('Escape');
   await expect(page.locator('.hsettings')).not.toHaveClass(/open/);
-  expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 1, cy: 1, name: 'Miasto' });
-  await expect(page.locator('.mmlabel')).toHaveText('Miasto');
+  expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 1, cy: 1, name: 'Town' });
+  await expect(page.locator('.mmlabel')).toHaveText('Town');
 
   // klik obok bohatera → bohater rusza
   const before = await page.evaluate(() => window.__game!.hero());
@@ -44,11 +44,11 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
   await page.evaluate(() => { window.__game!.place(1250, 640); });
   expect(await page.evaluate(() => window.__game!.goTo(1300, 640))).toBe(true);
   await page.waitForFunction(() => window.__game!.cell().cx === 2 && !window.__game!.busy(), null, { timeout: 30_000 });
-  expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 2, cy: 1, name: 'Wzgórza' });
+  expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 2, cy: 1, name: 'Hills' });
   const h = await page.evaluate(() => window.__game!.hero());
   expect(h.u).toBeGreaterThanOrEqual(0);
   expect(h.u).toBeLessThan(120);
-  await expect(page.locator('.mmlabel')).toHaveText('Wzgórza');
+  await expect(page.locator('.mmlabel')).toHaveText('Hills');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/wzgorza.png' });
 

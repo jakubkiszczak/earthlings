@@ -11,14 +11,14 @@ test('sklep: kupiec, kupno strzał i butów, sprzedaż przedmiotu', async ({ pag
   // złoto ze sprzedaży: dajemy zbroję płytową (wartość 600 → 150 zł) i sprzedajemy ją
   await page.evaluate(() => window.__game!.give('armor3'));
   await page.evaluate(() => window.__game!.warp(100, 100, 200, 160));
-  await page.waitForFunction(() => window.__game!.cell().name === 'Sklep' && !window.__game!.busy(), null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Shop' && !window.__game!.busy(), null, { timeout: 60_000 });
   await page.evaluate(() => window.__game!.talkToMerchant());
   await page.waitForFunction(() => window.__game!.shopOpen(), null, { timeout: 60_000 });
-  await expect(page.locator('.shop .shead')).toContainText('Kupiec');
+  await expect(page.locator('.shop .shead')).toContainText('Merchant');
   await page.screenshot({ path: 'test-results/sklep_handel.png' });
 
   const gold0 = (await page.evaluate(() => window.__game!.player())).gold;
-  await page.locator('.shop [data-sell^="bag:"]').filter({ hasText: 'Zbroja płytowa' }).click();
+  await page.locator('.shop [data-sell^="bag:"]').filter({ hasText: 'Plate Armor' }).click();
   await expect.poll(async () => (await page.evaluate(() => window.__game!.player())).gold).toBe(gold0 + 150);
 
   // strzały: +100 za 10 zł

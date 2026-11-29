@@ -50,7 +50,7 @@ export const dollAssets = () => assets;
 
 /** wygląd postaci z gry (Look + rasa) → poprawny wygląd paper doll */
 export function appearanceOf(look: Partial<Appearance>): Appearance {
-  if (!assets) throw new Error('Postać nie została wczytana');
+  if (!assets) throw new Error('Character assets not loaded');
   return normalizeAppearance(assets.reg.appearance, look);
 }
 
@@ -69,7 +69,7 @@ export class PlayerSheet extends CharSheet { readonly eightDir = true; }
 
 /** klatki bohatera dla wyglądu i ekwipunku z gry (warstwy wyglądu muszą być wczytane – prepareLook) */
 export function playerSheet(look: Partial<Appearance> & { cls: string; gear?: Gear }, gear?: Gear): PlayerSheet {
-  if (!assets) throw new Error('Postać nie została wczytana');
+  if (!assets) throw new Error('Character assets not loaded');
   const eq = equipmentFromGear(look.cls, gear ?? look.gear ?? START_GEAR);
   return new PlayerSheet(buildFrames(assets, appearanceOf(look), eq));
 }

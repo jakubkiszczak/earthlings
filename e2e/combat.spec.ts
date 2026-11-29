@@ -4,7 +4,7 @@ import { enterGame } from './helpers';
 /** wejście na Łąki (wilki), bohater obok najbliższego wilka; zwraca id wilka */
 async function nearWolf(page: Page): Promise<number> {
   await page.evaluate(() => window.__game!.warp(1, 0, 640, 640));
-  await page.waitForFunction(() => window.__game!.cell().name === 'Łąki' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
   const wolf = await page.evaluate(() => {
     const g = window.__game!;
     const w = g.mobs().filter((m) => m.kind === 'wolf').sort((a, b) => Math.hypot(a.u - 640, a.v - 640) - Math.hypot(b.u - 640, b.v - 640))[0];
@@ -34,7 +34,7 @@ test('wojownik zabija wilka: obrażenia, exp, odrodzenie po śmierci w mieście'
   // śmierć → odrodzenie w mieście z pełnym zdrowiem
   await page.evaluate(() => window.__game!.hurt(99999));
   expect((await page.evaluate(() => window.__game!.player())).dead).toBe(true);
-  await page.waitForFunction(() => window.__game!.cell().name === 'Miasto' && !window.__game!.player().dead, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Town' && !window.__game!.player().dead, null, { timeout: 60_000 });
   const after = await page.evaluate(() => window.__game!.player());
   expect(after.hp).toBe(after.hpMax);
   expect(errors).toEqual([]);
@@ -108,7 +108,7 @@ test('siedzenie: szybsza regeneracja, bez ataku, wstawanie po ataku potwora i kl
   await page.waitForFunction((h) => window.__game!.player().hp > h + 5, hp0, { timeout: 30_000 });
   // umiejętność w siadzie nie działa
   await page.keyboard.press('1');
-  await expect(page.locator('.floats')).toContainText('Wstań');
+  await expect(page.locator('.floats')).toContainText('Stand up');
   // X – wstaje
   await page.keyboard.press('x');
   expect(await page.evaluate(() => window.__game!.sitting())).toBe(false);

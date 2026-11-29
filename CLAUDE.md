@@ -1,7 +1,7 @@
 # Instrukcje dla Claude Code – Glastemia
 
 ## O projekcie
-Kooperacyjne MMORPG w przeglądarce, izometria pixel art. Pełny opis gry: `docs/GDD_*.docx` (tylko lokalnie, poza repozytorium; wersja online w claude.ai). Rozmawiamy po polsku.
+Kooperacyjne MMORPG w przeglądarce, izometria pixel art. Pełny opis gry: `docs/GDD_*.docx` (tylko lokalnie, poza repozytorium; wersja online w claude.ai). Rozmawiamy po polsku, ale cała gra (menu, HUD, przedmioty, NPC, nazwy miejsc w `tools/worldgen.py`, komunikaty) jest po angielsku – nowe teksty też po angielsku. Kod i komentarze po polsku.
 
 ## Zasady grafiki (nie łamać)
 - Jedna siatka pikseli: kafel 64×32 (izometria 2:1), poziom terenu co 24 px, postać 42×63 (rysowana w skali 1,5 względem dawnych 28×42, twarz i detale w pełnej rozdzielczości) z kotwicą w środku stóp (21, 62), ikony 14×14.

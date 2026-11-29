@@ -1,22 +1,39 @@
-// HUD v2: obudowa ekranu (kamień, brąz, bluszcz, latarnie), kule HP/many, taca umiejętności, panel ekwipunku, czat.
-// Grafiki w pikselach natywnych, skalowane całkowicie przez --s (2 lub 3), tekst pisany kodem (Jersey 15).
-// Uwaga: dane postaci, umiejętności i przedmiotów to na razie atrapa – zastąpią je systemy z etapów 2–4.
+// HUD v3 (paczka hud_v2): ramka postaci (lewy górny róg), czat (lewy dolny), taca umiejętności (środek dołu).
+// Minimapa – osobny moduł (minimap.ts). Grafiki 1x z assets/art/ui/hud, każda grupa powiększana całkowicie (CSS zoom = skala),
+// pozycje w pikselach natywnych jak w makiecie (640×300). Tekst pisany kodem (Jersey 15).
+// Panel ekwipunku, dymki, napisy nad postacią – jak dotąd.
 import type { Assets } from '../assets';
 import type { GameBridge, HudApi, InvCell } from '../types';
+import { COLORS, hudArt, hudScale } from './hudscale';
+import { sfx } from '../audio/sfx';
+import { music } from '../audio/music';
 import './hud.css';
 
-type RGB = [number, number, number];
-
 interface Skill {
-  k: string; ic: string; n: string; cd: number; mp: number; d: string; fx: number;
-  heal?: number; mana?: number; count?: number; buff?: 'shield'; mount?: boolean;
-  el?: HTMLButtonElement; num?: HTMLElement; left: number;
+  k: string; n: string; cd: number; mp: number; d: string; left: number; off: boolean;
+  el: HTMLButtonElement; frame: HTMLImageElement; icon: HTMLImageElement; key: HTMLElement; cdEl: HTMLElement; cdn: HTMLElement; cnt: HTMLElement;
+  active: boolean; empty: boolean;
 }
 
+export type ChatChannel = 'general' | 'party' | 'trade' | 'guild' | 'whisper' | 'system';
+interface ChatLine { ch: ChatChannel; author?: string; color?: string; html: string }
 
-interface Orb {
-  w: HTMLElement; c: HTMLCanvasElement; ctx: CanvasRenderingContext2D; id: ImageData | null; pal: RGB[]; t: HTMLElement;
-}
+const CHANNEL_LABEL: Record<ChatChannel, string> = {
+  general: 'Ogólny', party: 'Drużyna', trade: 'Handel', guild: 'Gildia', whisper: 'Szept', system: 'System',
+};
+const TABS: { label: string; filter: ChatChannel[] }[] = [
+  { label: 'Ogólny', filter: ['general', 'party', 'trade', 'guild', 'whisper', 'system'] },
+  { label: 'Drużyna', filter: ['party', 'whisper', 'system'] },
+  { label: 'Handel', filter: ['trade'] },
+  { label: 'Gildia', filter: ['guild', 'system'] },
+];
+
+type ShortcutId = 'inventory' | 'attributes' | 'skills' | 'friends' | 'chat' | 'settings';
+const SHORTCUTS: { id: ShortcutId; key: string; name: string }[] = [
+  { id: 'inventory', key: 'I', name: 'Ekwipunek' }, { id: 'attributes', key: 'C', name: 'Atrybuty' },
+  { id: 'skills', key: 'K', name: 'Umiejętności' }, { id: 'friends', key: 'F', name: 'Znajomi' },
+  { id: 'chat', key: 'H', name: 'Czat' }, { id: 'settings', key: 'Esc', name: 'Ustawienia' },
+];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -29,24 +46,34 @@ const img = (src: string, cls?: string) => {
   i.src = src;
   i.className = 'px ' + (cls ?? '');
   i.draggable = false;
+  i.alt = '';
   return i;
 };
+/** element w pikselach natywnych grupy */
+const at = <T extends HTMLElement>(e: T, x: number, y: number, w?: number, h?: number): T => {
+  e.style.left = x + 'px';
+  e.style.top = y + 'px';
+  if (w != null) e.style.width = w + 'px';
+  if (h != null) e.style.height = h + 'px';
+  return e;
+};
+const fmtInt = (n: number) => Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-const RED: RGB[] = [[24, 4, 6], [58, 10, 14], [100, 18, 26], [150, 30, 40], [204, 48, 56], [240, 96, 90]];
-const BLUE: RGB[] = [[4, 8, 30], [10, 26, 80], [18, 50, 140], [36, 90, 200], [70, 136, 236], [130, 190, 255]];
-const BAY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+/** ikony z paczki HUD dla miejsc tacy (zamiast ikon 14 px gry, gdy pasują) */
+const TRAY = { slots: 10, size: 20, gap: 2, y: 3, backPad: 3, pagerGap: 4 };
+const TRAY_W = TRAY.slots * TRAY.size + (TRAY.slots - 1) * TRAY.gap;
 
 export function createHud(assets: Assets, game: GameBridge): HudApi {
-  const U = assets.ui2, J = assets.ui2meta, IC = assets.icons;
-  const st = { hp: 1240, hpMax: 1510, mp: 412, mpMax: 640, xp: 8840, xpMax: 13000, gold: 12480, mounted: false, name: 'Aldric', level: 24 };
-  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const U = assets.ui2, J = assets.ui2meta;
+  const st = { hp: 1, hpMax: 1, mp: 1, mpMax: 1, xp: 0, xpMax: 1, gold: 0, name: '', title: '', level: 1, hpGhost: 0, points: 0 };
   const hud = document.querySelector<HTMLElement>('#hud')!;
-  let s = 3;
+  let s = hudScale();
 
   // ---------------- podpowiedzi
   const tipEl = el('div', 'tip panel9');
   function tip(node: HTMLElement, fn: () => string) {
-    node.addEventListener('mouseenter', () => { tipEl.innerHTML = fn(); tipEl.style.display = 'block'; });
+    node.addEventListener('mouseenter', () => { const h = fn(); if (!h) return; tipEl.innerHTML = h; tipEl.style.display = 'block'; });
     node.addEventListener('mousemove', (e) => {
       const r = tipEl.getBoundingClientRect();
       tipEl.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 16) + 'px';
@@ -55,72 +82,79 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     node.addEventListener('mouseleave', () => { tipEl.style.display = 'none'; });
   }
 
-  // ---------------- obudowa
-  const fr = el('div', 'frame');
-  const eTop = el('div', 'edge top'), eL = el('div', 'edge left'), eR = el('div', 'edge right');
-  eTop.style.backgroundImage = `url(${U.edge_top})`;
-  eL.style.backgroundImage = `url(${U.edge_left})`;
-  eR.style.backgroundImage = `url(${U.edge_right})`;
-  const cTL = img(U.corner_tl, 'abs'), cTR = img(U.corner_tr, 'abs'), crest = img(U.crest, 'abs');
-  const portrait = img(U.portrait, 'abs portrait');
-  const pname = el('div', 'pname abs', 'Aldric <span>Paladyn · poz. 24</span>');
-  const buffsEl = el('div', 'buffs abs');
-  fr.append(eTop, eL, eR, cTL, portrait, cTR, crest, pname, buffsEl);
-  // konsola
-  const con = el('div', 'console');
-  const fill = el('div', 'fill');
-  fill.style.backgroundImage = `url(${U.console_fill})`;
-  const capL = el('div', 'cap left'), capR = el('div', 'cap right');
-  capL.append(img(U.cap_left));
-  capR.append(img(U.cap_right));
-  const tray = el('div', 'tray');
-  tray.append(img(U.tray));
-  con.append(fill, capL, capR, tray);
-  fr.append(con);
-  hud.append(fr);
+  // ---------------- grupy (zoom = skala)
+  const gTL = el('div', 'hg tl'), gBL = el('div', 'hg bl'), gBC = el('div', 'hg bc');
+  hud.append(gTL, gBL, gBC);
 
-  // kule
-  const mkOrb = (cap: HTMLElement, pal: RGB[]): Orb => {
-    const w = el('div', 'orb');
-    const c = el('canvas', 'px');
-    c.width = c.height = 42;
-    const t = el('div', 'orbtxt');
-    w.append(c, img(U.orb_glass), t);
-    cap.append(w);
-    return { w, c, ctx: c.getContext('2d')!, id: null, pal, t };
+  // ================= ramka postaci (lewy górny róg)
+  const plate = at(el('div', 'plate9 hit'), 3, 3, 148, 50);
+  const avatar = at(img('', 'avatar'), 6, 7, 29, 29);
+  const ring = at(img(hudArt('portrait_ring'), 'ring'), 4, 5);
+  const pill = at(img(hudArt('level_pill')), 13, 33);
+  const levelT = at(el('div', 't c lvl', '1'), 13, 32, 15);
+  const nameRow = at(el('div', 't pname'), 40, 3);
+  const nameT = el('span', 'pn'), classT = el('span', 'pc');
+  nameRow.append(nameT, classT);
+  const coin = at(img(hudArt('icons/gold')), 110, 6);
+  const goldT = at(el('div', 't r gold', '0'), 60, 3, 87);
+  const bar = (x: number, y: number, w: number, h: number, cls: string) => {
+    const b = at(el('div', 'bar ' + cls), x, y, w, h);
+    const ghost = el('i', 'ghost'), fill = el('i', 'fill');
+    b.append(ghost, fill);
+    return { b, ghost, fill };
   };
-  const orbHP = mkOrb(capL, RED), orbMP = mkOrb(capR, BLUE);
-  function drawOrb(o: Orb, frac: number, t: number) {
-    const im = o.id ?? (o.id = o.ctx.createImageData(42, 42));
-    const d = im.data;
-    const lvl = 42 - frac * 40 - 1;
-    for (let y = 0; y < 42; y++) for (let x = 0; x < 42; x++) {
-      const i = (y * 42 + x) * 4, dx = x - 20.5, dy = y - 20.5;
-      if (dx * dx + dy * dy > 20.6 * 20.6) { d[i + 3] = 0; continue; }
-      const wave = Math.sin(x * 0.4 + t * 3.2) * 0.9;
-      const b = BAY[y & 3][x & 3] / 16 - 0.47;
-      let c: RGB;
-      if (y >= lvl + wave) {
-        const v = Math.sin(x * 0.28 + t * 1.2) + Math.sin(y * 0.22 - t * 0.9) + Math.sin((x + y) * 0.17 + t * 0.6);
-        let k = 2.3 + v * 0.45 - ((dx + dy) / 40) * 1.2 + b;
-        if (y < lvl + wave + 1.5) k = 4.6;
-        if ((x * 7 + y * 13 + Math.floor(t * 4)) % 97 === 0) k = 5; // pęcherzyki
-        c = o.pal[Math.max(0, Math.min(5, Math.round(k)))];
-      } else {
-        const k = 0.6 + (dx + dy < -10 ? 0.6 : 0) + b;
-        c = k > 0.8 ? [26, 22, 30] : [14, 12, 18];
-      }
-      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
-    }
-    o.ctx.putImageData(im, 0, 0);
+  const hpB = bar(40, 14, 108, 7, 'hp'), spB = bar(40, 22, 108, 7, 'sp'), expB = bar(40, 30, 108, 3, 'exp');
+  const hpT = at(el('div', 't c bt'), 40, 13, 108), spT = at(el('div', 't c bt'), 40, 21, 108);
+  const expT = at(el('div', 't r expp'), 100, 36, 47);
+  gTL.append(plate, avatar, ring, pill, levelT, nameRow, coin, goldT, hpB.b, spB.b, expB.b, hpT, spT, expT);
+  tip(avatar, () => `<b>${esc(st.name)}</b><br>${esc(st.title)} · poziom ${st.level}`);
+  tip(hpB.b, () => `<b style="color:#ff6a6a">Zdrowie</b><br>${Math.round(st.hp)} / ${st.hpMax}`);
+  tip(spB.b, () => `<b style="color:#6aa8ff">Mana</b><br>${Math.round(st.mp)} / ${st.mpMax}`);
+  tip(expB.b, () => `Doświadczenie: ${fmtInt(st.xp)} / ${fmtInt(st.xpMax)} PD`);
+  tip(expT, () => `Doświadczenie: ${fmtInt(st.xp)} / ${fmtInt(st.xpMax)} PD`);
+  tip(goldT, () => `Złoto: ${fmtInt(st.gold)}`);
+
+  // przyciski skrótów
+  const btns = new Map<ShortcutId, { b: HTMLButtonElement; bg: HTMLImageElement; badge: HTMLImageElement; base: string }>();
+  SHORTCUTS.forEach(({ id, key, name }, i) => {
+    const x = 40 + i * 14, y = 35;
+    const b = at(el('button', 'sbtn hit'), x, y, 14, 14);
+    b.setAttribute('aria-label', `${name} (${key})`);
+    const bg = img(hudArt('btn_normal'), 'bg'), ic = img(hudArt(`icons/${id}`), 'ic'), badge = img(hudArt('badge'), 'badge');
+    badge.hidden = true;
+    b.append(bg, ic, badge);
+    const o = { b, bg, badge, base: 'btn_normal' };
+    b.addEventListener('mouseenter', () => { bg.src = hudArt('btn_hover'); });
+    b.addEventListener('mouseleave', () => { bg.src = hudArt(o.base); });
+    b.addEventListener('pointerdown', () => { bg.src = hudArt('btn_pressed'); });
+    b.addEventListener('click', () => { bg.src = hudArt('btn_hover'); shortcut(id); });
+    tip(b, () => `<b>${name}</b> <span class="t-dim">[${key}]</span>`);
+    gTL.append(b);
+    btns.set(id, o);
+  });
+  const setBase = (id: ShortcutId, base: string) => { const o = btns.get(id)!; o.base = base; o.bg.src = hudArt(base); };
+
+  // buffy (pod ramką): na razie odpoczynek w siadzie
+  const buffsEl = at(el('div', 'buffs'), 0, 0);
+  gTL.append(buffsEl);
+  let buffKey = '';
+  function setBuffs(list: { icon: string; name: string; time?: string; debuff?: boolean }[]) {
+    const k = list.map((b) => b.icon + b.time).join();
+    if (k === buffKey) return;
+    buffKey = k;
+    buffsEl.innerHTML = '';
+    list.slice(0, 9).forEach((bf, i) => {
+      const x = 4 + i * 16, y = 56;
+      const d = at(el('div', 'buff hit'), x, y, 11, 11);
+      d.append(img(hudArt(bf.debuff ? 'buff_frame_debuff' : 'buff_frame_buff'), 'bf'), img(hudArt(`buffs/${bf.icon}`), 'bi'));
+      if (bf.time) d.append(el('div', 't c btime' + (bf.debuff ? ' deb' : ''), bf.time));
+      tip(d, () => `<b>${bf.name}</b>`);
+      buffsEl.append(d);
+    });
   }
-  // płomienie latarni
-  const flames = [img(U.flame0, 'abs'), img(U.flame0, 'abs')];
-  capL.append(flames[0]);
-  capR.append(flames[1]);
 
   // ---------------- tabliczka nad postacią, dymek, teksty
-  const np = el('div', 'nameplate', `<div class="npn">Aldric <span>24</span></div><div class="mini hp"><i></i></div><div class="mini mp"><i></i></div>`);
+  const np = el('div', 'nameplate', `<div class="npn"></div><div class="mini hp"><i></i></div><div class="mini mp"><i></i></div>`);
   const npHp = np.querySelector<HTMLElement>('.mini.hp i')!, npMp = np.querySelector<HTMLElement>('.mini.mp i')!;
   const bubble = el('div', 'bubble'), floats = el('div', 'floats');
   hud.append(np, bubble, floats);
@@ -132,38 +166,78 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     floats.append(f);
   };
 
-  // ---------------- czat
-  const chat = el('div', 'chat panel9');
-  chat.innerHTML = `<div class="tabs"><button class="tab on">Ogólny</button><button class="tab">Drużyna</button><button class="tab">Handel</button><button class="tab">Gildia</button></div>
-    <div class="log"></div><input class="chatin" maxlength="120" placeholder="Napisz wiadomość… (Enter)">`;
-  hud.append(chat);
-  const log = chat.querySelector<HTMLElement>('.log')!, inp = chat.querySelector<HTMLInputElement>('.chatin')!;
-  const line = (ch: string, who: string, col: string, msg: string) => {
-    log.append(el('div', 'ln', `<span style="color:${col}">[${ch}] ${who}</span> ${msg}`));
-    while (log.children.length > 40) log.firstChild!.remove();
-    log.scrollTop = 1e9;
+  // ================= czat (lewy dolny róg; grupa 172×76, y od dołu)
+  const CH = 76, cy = (y: number) => CH + y;
+  const chatBox = el('div', 'chatbox');
+  const cPlate = at(el('div', 'plate9 hit cplate'), 3, cy(-74), 166, 72);
+  const tabsEl = at(el('div', 'ctabs'), 6, cy(-71));
+  const collapse = at(el('button', 't ccol hit', '−'), 158, cy(-75), 10, 10);
+  collapse.setAttribute('aria-label', 'Zwiń czat (H)');
+  const sep = at(el('div', 'csep'), 6, cy(-61), 160, 1);
+  const log = at(el('div', 'clog hit'), 7, cy(-60), 159, 45);
+  const inp = at(el('input', 'chatin hit'), 6, cy(-13), 160, 9) as HTMLInputElement;
+  inp.maxLength = 120;
+  inp.placeholder = 'Napisz wiadomość… (Enter)';
+  inp.setAttribute('aria-label', 'Wiadomość na czacie');
+  chatBox.append(cPlate, tabsEl, collapse, sep, log, inp);
+  gBL.append(chatBox);
+  const lines: ChatLine[] = [];
+  let tab = 0, chatOpen = true;
+  const lineHtml = (l: ChatLine) => {
+    const head = `[${CHANNEL_LABEL[l.ch]}]` + (l.author ? ` ${esc(l.author)}:` : '');
+    return `<div class="cl"><span style="color:${l.color ?? COLORS.chat[l.ch]}">${head}</span> ${l.html}</div>`;
   };
-  const sys = (msg: string) => { log.append(el('div', 'ln', `<span style="color:#8ae07a">[System]</span> ${msg}`)); log.scrollTop = 1e9; };
-  const demoLines: [string, string, string, string][] = [
-    ['Drużyna', 'Eryk:', '#8ecbff', 'czekam przy wieży'], ['Handel', 'Thrain:', '#f0b060', 'sprzedam rudę żelaza x40'],
-    ['Ogólny', 'Lysa:', '#e8e2d4', 'ktoś widział krakena przy klifach?'],
+  function renderTabs() {
+    tabsEl.innerHTML = '';
+    TABS.forEach((t, i) => {
+      const b = el('button', 't ctab hit' + (i === tab ? ' on' : ''), t.label);
+      b.addEventListener('click', () => { tab = i; renderTabs(); renderChat(); });
+      tabsEl.append(b);
+    });
+  }
+  function renderChat() {
+    const f = TABS[tab].filter;
+    log.innerHTML = lines.filter((l) => f.includes(l.ch)).slice(-60).map(lineHtml).join('');
+    log.scrollTop = 1e9;
+  }
+  function addLine(l: ChatLine) {
+    lines.push(l);
+    if (lines.length > 200) lines.shift();
+    if (TABS[tab].filter.includes(l.ch)) {
+      log.insertAdjacentHTML('beforeend', lineHtml(l));
+      while (log.children.length > 60) log.firstChild!.remove();
+      log.scrollTop = 1e9;
+    }
+  }
+  renderTabs();
+  // czat trzyma się dołu, chyba że gracz przewinął wyżej (dopisywane linie, czcionka i ukryty HUD zmieniają wysokość)
+  let stick = true, stickT = 0;
+  log.addEventListener('scroll', () => { stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 2; });
+  const sys = (msg: string) => addLine({ ch: 'system', html: msg });
+  const demo: [ChatChannel, string, string][] = [
+    ['party', 'Eryk', 'czekam przy wieży'], ['trade', 'Thrain', 'sprzedam rudę żelaza x40'], ['general', 'Lysa', 'ktoś widział krakena przy klifach?'],
   ];
-  demoLines.forEach((a) => line(...a));
-  sys('Witaj w Glastemii. Przytrzymaj mysz, aby iść. Mapa świata: róg ekranu.');
-  const NPCS: [string, string, string, string][] = [
-    ['Ogólny', 'Grom:', '#e8e2d4', 'gdzie jest kowal?'], ['Handel', 'Mira:', '#f0b060', 'kupię skóry wilka'],
-    ['Drużyna', 'Eryk:', '#8ecbff', 'idę do ruin, dołączysz?'], ['Ogólny', 'Thrain:', '#e8e2d4', 'piękna pogoda nad wodą'],
+  demo.forEach(([ch, a, t]) => addLine({ ch, author: a, html: t }));
+  sys('Witaj w Glastemii. Przytrzymaj mysz, aby iść.');
+  const NPCS: [ChatChannel, string, string][] = [
+    ['general', 'Grom', 'gdzie jest kowal?'], ['trade', 'Mira', 'kupię skóry wilka'],
+    ['party', 'Eryk', 'idę do ruin, dołączysz?'], ['guild', 'Borin', 'rajd o 20:00'], ['general', 'Thrain', 'piękna pogoda nad wodą'],
   ];
   let npcT = 0, npcI = 0;
-  const tabs = chat.querySelectorAll<HTMLElement>('.tab');
-  tabs.forEach((t) => t.addEventListener('click', () => { tabs.forEach((x) => x.classList.remove('on')); t.classList.add('on'); }));
+  function setChatOpen(open: boolean) {
+    chatOpen = open;
+    chatBox.hidden = !open;
+    setBase('chat', open ? 'btn_active' : 'btn_normal');
+    if (!open) inp.blur();
+  }
+  setChatOpen(true);
+  collapse.addEventListener('click', () => setChatOpen(false));
   inp.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Enter') {
       const v = inp.value.trim();
       if (v) {
-        const safe = v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        line('Ogólny', `${esc(st.name)}:`, '#f2d27a', safe);
+        addLine({ ch: 'general', author: st.name, color: '#f2d27a', html: esc(v) });
         bubble.textContent = v;
         bubble.style.display = 'block';
         bubbleT = 4;
@@ -173,28 +247,46 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     } else if (e.key === 'Escape') inp.blur();
   });
 
-  // ---------------- umiejętności
-  // 8 miejsc na tacy – treść ustawia gra (setSlots), stan odnowienia co klatkę (setSlotState)
-  const SK: Skill[] = Array.from({ length: 8 }, (_, i) => ({ k: String(i + 1), ic: '', n: '', cd: 0, mp: 0, d: '', fx: 0xffffff, left: 0 }));
-  SK.forEach((sk, i) => {
-    const b = el('button', 'skill', `<img class="px ic" alt=""><span class="cd"></span><span class="cdn"></span><span class="cnt"></span>`);
-    const num = el('span', 'num', sk.k);
-    sk.el = b;
-    sk.num = num;
+  // ================= taca umiejętności (środek dołu)
+  const TH = 30, ty = (y: number) => TH - 27 + y;   // grupa: tło od y=0, miejsca od y=3
+  const trayEl = el('div', 'tray');
+  const x0 = TRAY.backPad;
+  trayEl.append(at(el('div', 'tback hit'), 0, ty(0) - TRAY.backPad, TRAY_W + TRAY.backPad * 2, TRAY.size + TRAY.backPad * 2));
+  const SK: Skill[] = [];
+  for (let i = 0; i < TRAY.slots; i++) {
+    const x = x0 + i * (TRAY.size + TRAY.gap);
+    const b = at(el('button', 'skill hit'), x, ty(TRAY.y) - TRAY.backPad, TRAY.size, TRAY.size);
+    const frame = img(hudArt('slot_normal'), 'frame'), icon = img('', 'ic');
+    icon.hidden = true;
+    const cdEl = el('span', 'cd'), cdn = el('span', 't cdn'), cnt = el('span', 't cnt'), key = el('span', 't key');
+    b.append(frame, icon, cdEl, cdn, cnt, key);
+    const sk: Skill = { k: '', n: '', cd: 0, mp: 0, d: '', left: 0, off: false, el: b, frame, icon, key, cdEl, cdn, cnt, active: false, empty: true };
+    b.addEventListener('mouseenter', () => { if (!sk.active) frame.src = hudArt('slot_hover'); });
+    b.addEventListener('mouseleave', () => { frame.src = hudArt(sk.active ? 'slot_selected' : 'slot_normal'); });
     b.addEventListener('click', () => use(i));
     tip(b, () => sk.n ? `<b class="t-rare">${sk.n}</b> <span class="t-dim">[${sk.k}]</span><br>${sk.mp ? `Mana: ${sk.mp} · ` : ''}${sk.cd ? `Odnowienie: ${sk.cd} s` : ''}<br><span class="t-dim">${sk.d}</span>` : '<span class="t-dim">Puste miejsce</span>');
-    tray.append(b, num);
-  });
-  const xp = el('div', 'xp', '<i></i>');
-  const xpBar = xp.firstChild as HTMLElement;
-  tray.append(xp);
-  tip(xp, () => `Doświadczenie: ${Math.floor(st.xp).toLocaleString('pl-PL')} / ${st.xpMax.toLocaleString('pl-PL')} PD`);
+    trayEl.append(b);
+    SK.push(sk);
+  }
+  const pagerX = x0 + TRAY_W + TRAY.pagerGap;
+  const pager = at(el('div', 'pager hit'), pagerX, ty(TRAY.y) - TRAY.backPad, 9, 20);
+  pager.append(img(hudArt('tray_pager')), el('span', 't c pg', '1'));
+  tip(pager, () => '<b>Strona tacy 1</b><br><span class="t-dim">Kolejne strony – wkrótce</span>');
+  trayEl.append(pager);
+  gBC.append(trayEl);
+  const BC_W = pagerX + 9 + TRAY.backPad;
+  function use(i: number) {
+    const sk = SK[i];
+    if (!sk || !sk.n) return;
+    game.useSlot(i);
+    sk.el.classList.add('press');
+    setTimeout(() => sk.el.classList.remove('press'), 120);
+  }
 
-  // ---------------- ekwipunek
+  // ================= ekwipunek (jak dotąd)
   const inv = el('div', 'inv');
   const invBg = img(U.inv_bg, 'bg');
   inv.append(invBg);
-  // miejsca panelu: 8 używanych przez grę, pozostałe (peleryna, pas, nogawice, naramienniki, drugi pierścień) zablokowane
   const invSlots: { d: HTMLElement; r: [number, number, number, number] }[] = [];
   const eqCells: Record<string, HTMLElement> = {};
   const bagCells: HTMLElement[] = [];
@@ -221,111 +313,78 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     cellTip.set(d, c ? c.tip : `<span class="t-dim">${empty}</span>`);
   };
   const ttl = el('div', 'ititle', 'Ekwipunek'), close = el('button', 'iclose', '×');
+  close.setAttribute('aria-label', 'Zamknij ekwipunek');
   const stats = el('div', 'istats', '');
   stats.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest('[data-a]') as HTMLElement | null;
     if (a) game.addPoint(a.dataset.a!);
   });
-  const gold = el('div', 'igold', `<span>Złoto</span><b>${st.gold.toLocaleString('pl-PL')}</b>`);
+  const gold = el('div', 'igold', `<span>Złoto</span><b>0</b>`);
   inv.append(ttl, close, stats, gold);
   hud.append(inv);
-  const toggleInv = () => inv.classList.toggle('open');
-  close.addEventListener('click', toggleInv);
+  const invOpen = (on?: boolean) => {
+    const o = inv.classList.toggle('open', on);
+    setBase('inventory', o ? 'btn_active' : 'btn_normal');
+    setBase('attributes', o ? 'btn_active' : 'btn_normal');
+  };
+  close.addEventListener('click', () => invOpen(false));
 
-  // przyciski okrągłe
-  const RB: [string, () => unknown, string][] = [
-    ['chest', toggleInv, 'Ekwipunek (I)'], ['scroll', () => sys('Księga umiejętności — wkrótce.'), 'Umiejętności (K)'],
-    ['amulet', () => sys('Mapa świata — wkrótce.'), 'Mapa (M)'], ['ring', () => chat.classList.toggle('hidden'), 'Czat (C)'],
-  ];
-  const rbs = RB.map(([ic, fn, n]) => {
-    const b = el('button', 'rbtn', `<img class="px bg" src="${U.rbtn}"><img class="px ic" src="${IC['icon_' + ic]}">`);
-    b.addEventListener('click', fn);
-    tip(b, () => `<b>${n}</b>`);
-    con.append(b);
-    return b;
-  });
+  // ================= ustawienia (Esc)
+  const sets = el('div', 'hsettings panel9');
+  sets.innerHTML = '<div class="hs-t">Ustawienia</div>';
+  const slider = (label: string, get: () => number, set: (v: number) => void) => {
+    const l = el('label', 'hs-row', `<span>${label}</span>`);
+    const r = document.createElement('input');
+    r.type = 'range'; r.min = '0'; r.max = '100'; r.value = String(Math.round(get() * 100));
+    r.setAttribute('aria-label', label);
+    r.addEventListener('input', () => set(Number(r.value) / 100));
+    l.append(r);
+    return l;
+  };
+  const muteBtn = el('button', 'mbtn hs-mute');
+  const syncMute = () => { muteBtn.textContent = sfx.isMuted ? 'Włącz dźwięk (M)' : 'Wycisz wszystko (M)'; };
+  muteBtn.addEventListener('click', () => { sfx.toggleMute(); syncMute(); });
+  const closeSets = el('button', 'mbtn', 'Zamknij');
+  closeSets.addEventListener('click', () => setsOpen(false));
+  sets.append(
+    slider('Głośność muzyki', () => music.volume, (v) => music.setVolume(v)),
+    slider('Głośność efektów', () => sfx.volume, (v) => sfx.setVolume(v)),
+    muteBtn, el('div', 'hs-note', 'Skróty: I ekwipunek · C atrybuty · H czat · , . obrót widoku · M wycisz'), closeSets,
+  );
+  hud.append(sets);
+  const setsOpen = (on: boolean) => { syncMute(); sets.classList.toggle('open', on); setBase('settings', on ? 'btn_active' : 'btn_normal'); };
+
+  function shortcut(id: ShortcutId) {
+    sfx.play('click');
+    if (id === 'inventory' || id === 'attributes') invOpen();
+    else if (id === 'chat') setChatOpen(!chatOpen);
+    else if (id === 'settings') setsOpen(!sets.classList.contains('open'));
+    else if (id === 'skills') { setChatOpen(true); sys('Księga umiejętności — wkrótce.'); }
+    else if (id === 'friends') { setChatOpen(true); sys('Lista znajomych — wkrótce.'); }
+  }
 
   hud.append(tipEl);
-  tip(orbHP.w, () => `<b style="color:#ff6a6a">Zdrowie</b><br>${Math.round(st.hp)} / ${st.hpMax}`);
-  tip(orbMP.w, () => `<b style="color:#6aa8ff">Mana</b><br>${Math.round(st.mp)} / ${st.mpMax}`);
-
-  // ---------------- użycie umiejętności
-  const buffs = { shield: 0 };
-  function renderBuffs() {
-    buffsEl.innerHTML = '';
-    if (st.mounted) buffsEl.append(el('span', 'buff', `<img class="px" src="${IC.icon_horse}">`));
-    if (buffs.shield > 0) buffsEl.append(el('span', 'buff', `<img class="px" src="${IC.icon_shield}"><em>${Math.ceil(buffs.shield)}</em>`));
-  }
-  function use(i: number) {
-    const sk = SK[i];
-    if (!sk || !sk.n) return;
-    game.useSlot(i);
-    sk.el!.classList.add('press');
-    setTimeout(() => sk.el!.classList.remove('press'), 120);
-  }
-  void renderBuffs;
 
   // ---------------- układ (skala całkowita)
-  const P = (e: HTMLElement, x: number, y: number, w?: number, h?: number) => {
-    e.style.left = x * s + 'px';
-    e.style.top = y * s + 'px';
-    if (w != null) e.style.width = w * s + 'px';
-    if (h != null) e.style.height = h * s + 'px';
-  };
   function layout() {
-    s = innerHeight >= 860 && innerWidth >= 1250 ? 3 : 2;
+    s = hudScale();
     hud.style.setProperty('--s', String(s));
-    const C = J.console, O = J.orb, T = J.tray;
-    eTop.style.height = 8 * s + 'px';
-    eTop.style.backgroundSize = `${64 * s}px ${8 * s}px`;
-    for (const e of [eL, eR]) {
-      e.style.width = 8 * s + 'px';
-      e.style.bottom = C.h * s + 'px';
-      e.style.backgroundSize = `${8 * s}px ${64 * s}px`;
-    }
-    for (const [e, w] of [[cTL, 48], [cTR, 40], [crest, 72]] as const) e.style.width = w * s + 'px';
-    cTL.style.left = cTL.style.top = '0px';
-    cTR.style.right = '0px';
-    cTR.style.top = '0px';
-    crest.style.left = `calc(50% - ${36 * s}px)`;
-    crest.style.top = '0px';
-    const pr = J.portrait;
-    P(portrait, pr.cx - 17, pr.cy - 17, 34, 34);
-    pname.style.left = 52 * s + 'px';
-    pname.style.top = 9 * s + 'px';
-    buffsEl.style.left = 52 * s + 'px';
-    buffsEl.style.top = 22 * s + 'px';
-    con.style.height = C.oh * s + 'px';
-    fill.style.height = C.h * s + 'px';
-    fill.style.backgroundSize = `${64 * s}px ${C.h * s}px`;
-    for (const c of [capL, capR]) {
-      c.style.width = C.ow * s + 'px';
-      c.style.height = C.oh * s + 'px';
-      (c.firstChild as HTMLElement).style.width = C.ow * s + 'px';
-    }
-    // kule (prawa: lustro)
-    P(orbHP.w, O.ocx - 21, O.ocy - 21, 42, 42);
-    P(orbMP.w, C.ow - O.ocx - 21, O.ocy - 21, 42, 42);
-    P(flames[0], O.lx - 3, O.ly, 7, 9);
-    P(flames[1], C.ow - O.lx - 4, O.ly, 7, 9);
-    tray.style.width = T.w * s + 'px';
-    tray.style.height = T.h * s + 'px';
-    (tray.firstChild as HTMLElement).style.width = T.w * s + 'px';
-    SK.forEach((sk, i) => { const [x, y, w] = T.slots[i]; P(sk.el!, x, y, w, w); P(sk.num!, x, T.numy, w, 7); });
-    P(xp, 8, 7, T.w - 16, 3);
-    // przyciski okrągłe: po dwa po bokach tacy
-    const half = innerWidth / s / 2, tl = half - T.w / 2, trr = half + T.w / 2;
-    rbs.forEach((b, i) => { const x = i < 2 ? tl - 26 * (i + 1) : trr + 4 + 26 * (i - 2); P(b, x, C.oh - C.h + 14, 22, 22); });
-    // czat i ekwipunek
-    chat.style.left = 10 * s + 'px';
-    chat.style.bottom = (C.oh + 2) * s + 'px';
-    chat.style.width = 150 * s + 'px';
-    chat.style.height = 76 * s + 'px';
+    for (const g of [gTL, gBL, gBC]) { g.style.zoom = String(s); g.style.setProperty('--ol', `${2 / s}px`); }
+    gBC.style.left = Math.round((innerWidth / s - BC_W) / 2) + 'px';
+    gBC.style.width = BC_W + 'px';
+    gBC.style.height = TH + 'px';
+    gBL.style.height = CH + 'px';
+    // ekwipunek: pod minimapą, przy prawej krawędzi
     const I = J.inv;
+    const P = (e: HTMLElement, x: number, y: number, w?: number, h?: number) => {
+      e.style.left = x * s + 'px'; e.style.top = y * s + 'px';
+      if (w != null) e.style.width = w * s + 'px';
+      if (h != null) e.style.height = h * s + 'px';
+    };
     inv.style.width = I.w * s + 'px';
     inv.style.height = I.h * s + 'px';
-    inv.style.right = 12 * s + 'px';
-    inv.style.top = 8 * s + 'px';
+    inv.style.right = 6 * s + 'px';
+    inv.style.top = Math.max(4 * s, Math.min(96 * s, innerHeight - (I.h + 34) * s)) + 'px';
     invBg.style.width = I.w * s + 'px';
     invSlots.forEach(({ d, r }) => P(d, r[0], r[1], r[2], r[3]));
     P(ttl, ...I.title);
@@ -336,86 +395,117 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   layout();
   addEventListener('resize', layout);
 
+  // ---------------- paski
+  const setBar = (b: { fill: HTMLElement; ghost: HTMLElement }, f: number, ghost = 0) => {
+    b.fill.style.width = `${Math.max(0, Math.min(1, f)) * 100}%`;
+    b.ghost.style.width = `${Math.max(0, Math.min(1, ghost)) * 100}%`;
+  };
+  let lastHp = -1, lastMp = -1, lastXp = -1;
+  function drawVitals() {
+    const f = st.hp / st.hpMax;
+    if (f !== lastHp) { hpT.textContent = `${Math.ceil(st.hp)} / ${st.hpMax}`; }
+    if (st.mp / st.mpMax !== lastMp) { lastMp = st.mp / st.mpMax; setBar(spB, lastMp); spT.textContent = `${Math.ceil(st.mp)} / ${st.mpMax}`; }
+    const xf = st.xp / st.xpMax;
+    if (xf !== lastXp) { lastXp = xf; setBar(expB, xf); expT.textContent = `${(xf * 100).toFixed(1).replace('.', ',')}%`; }
+    if (f < lastHp) st.hpGhost = Math.max(st.hpGhost, lastHp);    // blady pasek „utraconego” zdrowia
+    lastHp = f;
+    setBar(hpB, f, st.hpGhost > f ? st.hpGhost : 0);
+  }
+
   // ---------------- klawiatura
   addEventListener('keydown', (e) => {
     if (document.activeElement === inp) return;
-    if (e.key === 'Enter') { chat.classList.remove('hidden'); inp.focus(); e.preventDefault(); return; }
+    if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+    if (e.key === 'Enter') { setChatOpen(true); inp.focus(); e.preventDefault(); return; }
+    if (e.key === 'Escape') {
+      if (inv.classList.contains('open')) invOpen(false);
+      else setsOpen(!sets.classList.contains('open'));
+      return;
+    }
     const k = e.key.toLowerCase();
-    if (k === 'i') { toggleInv(); return; }
-    if (k === 'c') { chat.classList.toggle('hidden'); return; }
-    if (e.key === 'Escape') { inv.classList.remove('open'); return; }
-    const i = SK.findIndex((x) => x.n && x.k.toLowerCase() === e.key.toLowerCase());
+    if (k === 'i') { shortcut('inventory'); return; }
+    if (k === 'c') { shortcut('attributes'); return; }
+    if (k === 'h') { shortcut('chat'); return; }
+    if (k === 'k') { shortcut('skills'); return; }
+    if (k === 'f') { shortcut('friends'); return; }
+    const i = SK.findIndex((x) => x.n && x.k.toLowerCase() === k);
     if (i >= 0) use(i);
   });
 
   // ---------------- pętla HUD
-  let T_ = 0, orbT = 0, flameF = 0;
+  let restT = 0;
   return {
     setInventory(v) {
       for (const k of USED) fillCell(eqCells[k], v.eq[k] ?? null, v.eqNames[k] ?? '');
       v.bag.forEach((c, i) => bagCells[i] && fillCell(bagCells[i], c, 'Puste miejsce w plecaku'));
       stats.innerHTML = v.statsHtml;
       ttl.innerHTML = v.points > 0 ? `Ekwipunek <span class="tpts">+${v.points} pkt</span>` : 'Ekwipunek';
+      st.points = v.points;
+      btns.get('attributes')!.badge.hidden = v.points <= 0;
       st.gold = v.gold;
-      gold.querySelector('b')!.textContent = v.gold.toLocaleString('pl-PL');
+      gold.querySelector('b')!.textContent = fmtInt(v.gold);
+      goldT.textContent = fmtInt(v.gold);
     },
-    toggleInventory() { toggleInv(); },
+    toggleInventory() { invOpen(); },
     setSlots(defs) {
       SK.forEach((sk, i) => {
         const d = defs[i];
-        Object.assign(sk, { k: d?.key ?? String(i + 1), ic: d?.icon ?? '', n: d?.name ?? '', d: d?.desc ?? '', mp: d?.mana ?? 0, cd: d?.cd ?? 0, left: 0 });
-        const im = sk.el!.querySelector('img')!;
-        if (d) { im.src = d.icon; im.style.visibility = ''; } else im.style.visibility = 'hidden';
-        sk.num!.textContent = sk.k;
-        sk.el!.querySelector('.cnt')!.textContent = d?.count != null ? String(d.count) : '';
+        Object.assign(sk, { k: d?.key ?? '', n: d?.name ?? '', d: d?.desc ?? '', mp: d?.mana ?? 0, cd: d?.cd ?? 0, left: 0, empty: !d });
+        const src = d ? (d.hud ? hudArt(`skills/${d.hud}`) : d.icon) : '';
+        sk.icon.hidden = !d;
+        if (d) sk.icon.src = src;
+        sk.icon.classList.toggle('big', !!d?.hud);
+        sk.key.textContent = d?.key ?? '';
+        sk.cnt.textContent = d?.count != null ? String(d.count) : '';
       });
     },
     setSlotState(i, left, cd, count, off) {
       const sk = SK[i];
-      if (!sk?.el) return;
+      if (!sk) return;
       if (left !== sk.left) {
         sk.left = left;
-        (sk.el.querySelector('.cd') as HTMLElement).style.background = left > 0 && cd > 0 ? `conic-gradient(rgba(0,0,0,.66) ${(left / cd) * 360}deg, transparent 0)` : 'none';
-        sk.el.querySelector('.cdn')!.textContent = left > 0 ? String(Math.ceil(left)) : '';
+        sk.cdEl.style.background = left > 0 && cd > 0 ? `conic-gradient(rgba(0,0,0,.65) ${(left / cd) * 360}deg, transparent 0)` : 'none';
+        sk.cdn.textContent = left > 0 ? String(Math.ceil(left)) : '';
       }
-      const c = sk.el.querySelector('.cnt')!, cs = count != null ? String(count) : '';
-      if (c.textContent !== cs) c.textContent = cs;
-      sk.el.classList.toggle('off', off);
+      const cs = count != null ? String(count) : '';
+      if (sk.cnt.textContent !== cs) sk.cnt.textContent = cs;
+      if (off !== sk.off) { sk.off = off; sk.el.classList.toggle('off', off); }
     },
-    setSlotActive(i, on) { SK[i]?.el?.classList.toggle('active', on); },
+    setSlotActive(i, on) {
+      const sk = SK[i];
+      if (!sk || sk.active === on) return;
+      sk.active = on;
+      sk.frame.src = hudArt(on ? 'slot_selected' : 'slot_normal');
+      sk.el.classList.toggle('active', on);
+      // siedzenie = odpoczynek: buff regeneracji
+      if (sk.k === 'X') { restT = 0; setBuffs(on ? [{ icon: 'regen', name: 'Odpoczynek: +100 zdrowia na minutę', time: '' }] : []); }
+    },
     setVitals(hp, hpMax, mp, mpMax) { st.hp = hp; st.hpMax = hpMax; st.mp = mp; st.mpMax = mpMax; },
     setExp(exp, expMax) { st.xp = exp; st.xpMax = expMax; },
-    setGold(g) { st.gold = g; gold.querySelector('b')!.textContent = g.toLocaleString('pl-PL'); },
+    setGold(g) { st.gold = g; gold.querySelector('b')!.textContent = fmtInt(g); goldT.textContent = fmtInt(g); },
     float(text, color) { floatText(text, color); },
-    say(msg) { sys(msg); },
+    say(msg, author) {
+      if (author) addLine({ ch: 'general', author, color: '#8af59a', html: msg });
+      else sys(msg);
+    },
     setCharacter(c) {
-      st.name = c.name; st.level = c.level;
+      st.name = c.name; st.level = c.level; st.title = c.title;
       st.hpMax = c.hpMax; st.hp = c.hpMax; st.mpMax = c.mpMax; st.mp = c.mpMax;
       st.xp = c.exp; st.xpMax = c.expMax; st.gold = c.gold;
-      pname.innerHTML = `${esc(c.name)} <span>${esc(c.title)} · poz. ${c.level}</span>`;
+      nameT.textContent = c.name;
+      classT.textContent = c.className;
+      levelT.textContent = String(c.level);
       np.querySelector('.npn')!.innerHTML = `${esc(c.name)} <span>${c.level}</span>`;
-      portrait.src = c.portrait;
-      gold.querySelector('b')!.textContent = c.gold.toLocaleString('pl-PL');
+      avatar.src = c.portrait;
+      goldT.textContent = fmtInt(c.gold);
+      gold.querySelector('b')!.textContent = fmtInt(c.gold);
+      lastHp = -1;
     },
     zone(name) { sys(`Wchodzisz: <span style="color:#f2d27a">${name}</span>`); },
     update(x, y, _zoom, dt) {
-      T_ += dt;
-      orbT += dt;
-      if (orbT > 0.08) { orbT = 0; drawOrb(orbHP, st.hp / st.hpMax, T_); drawOrb(orbMP, st.mp / st.mpMax, T_ + 7); }
-      orbHP.t.textContent = String(Math.round(st.hp));
-      orbMP.t.textContent = String(Math.round(st.mp));
-      const f = Math.floor(T_ * 6) % 2;
-      if (f !== flameF) {
-        flameF = f;
-        flames[0].src = f ? U.flame1 : U.flame0;
-        flames[1].src = f ? U.flame0 : U.flame1;
-      }
-      if (buffs.shield > 0) {
-        const b0 = Math.ceil(buffs.shield);
-        buffs.shield -= dt;
-        if (Math.ceil(buffs.shield) !== b0) renderBuffs();
-      }
-      xpBar.style.width = (st.xp / st.xpMax) * 100 + '%';
+      if (st.hpGhost > st.hp / st.hpMax) st.hpGhost = Math.max(st.hp / st.hpMax, st.hpGhost - dt * 0.4);
+      drawVitals();
+      restT += dt;
       npHp.style.width = (st.hp / st.hpMax) * 100 + '%';
       npMp.style.width = (st.mp / st.mpMax) * 100 + '%';
       np.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - 10)}px) translate(-50%, -100%)`;
@@ -424,7 +514,6 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
         bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - 62)}px) translate(-50%, -100%)`;
         if (bubbleT <= 0) bubble.style.display = 'none';
       }
-
       for (const fl of Array.from(floats.children) as HTMLElement[]) {
         const t = +fl.dataset.t! + dt;
         fl.dataset.t = String(t);
@@ -433,8 +522,10 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
         fl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - 30 - k * 50)}px) translate(-50%, -100%)`;
         fl.style.opacity = String(t > 0.8 ? (1.2 - t) / 0.4 : 1);
       }
+      stickT += dt;
+      if (stickT > 0.3) { stickT = 0; if (stick && chatOpen && log.scrollTop + log.clientHeight < log.scrollHeight - 1) log.scrollTop = 1e9; }
       npcT += dt;
-      if (npcT > 14) { npcT = 0; line(...NPCS[npcI++ % NPCS.length]); }
+      if (npcT > 14) { npcT = 0; const [ch, a, t] = NPCS[npcI++ % NPCS.length]; addLine({ ch, author: a, html: t }); }
     },
   };
 }

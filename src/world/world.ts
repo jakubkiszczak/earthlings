@@ -86,6 +86,16 @@ export class World {
 
   /** bieżąca komórka (zawsze wczytana) */
   get current(): LoadedCell { return this.cells.get(key(this.cx, this.cy))!; }
+  /** obrazy terenu wczytanych (widocznych) komórek z pozycją w układzie warstwy świata – do minimapy */
+  groundImages(): { img: CanvasImageSource; x: number; y: number; w: number; h: number }[] {
+    const out: { img: CanvasImageSource; x: number; y: number; w: number; h: number }[] = [];
+    for (const c of this.cells.values()) {
+      if (!c.ground.visible || c.ground.destroyed) continue;
+      const src = c.ground.texture.source;
+      out.push({ img: src.resource as CanvasImageSource, x: c.ground.x, y: c.ground.y, w: src.width, h: src.height });
+    }
+    return out;
+  }
   get meta(): CellMeta { return this.current.meta; }
   get name(): string { return this.current.info.name; }
 

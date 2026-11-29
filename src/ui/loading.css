@@ -1,8 +1,8 @@
 .loading-screen { position: fixed; inset: 0; z-index: 80; display: grid; align-items: end; background: #07060c;
   opacity: 0; pointer-events: none; transition: opacity .25s ease; font-family: 'Jersey', monospace; color: #e8e2d4; text-shadow: 2px 2px 0 #0a0706; }
 .loading-screen.on { opacity: 1; pointer-events: auto; }
-/* ilustracja 480×270 (16:9) na cały ekran, piksele bez rozmycia */
-.ls-art { position: absolute; inset: 0; background-size: cover; background-position: center 35%; image-rendering: pixelated; }
+/* ilustracja 2560×1440 (16:9) na cały ekran, w pełnej rozdzielczości (wygładzana przy skalowaniu) */
+.ls-art { position: absolute; inset: 0; background-size: cover; background-position: center 35%; image-rendering: auto; }
 .ls-panel { position: relative; display: grid; justify-items: center; gap: 14px; padding: 80px 24px 36px;
   background: linear-gradient(to bottom, transparent, rgba(7, 6, 12, .82) 45%, #07060c); }
 .ls-logo { margin: 0; font-weight: normal; font-size: clamp(40px, 6vw, 88px); line-height: 1; color: #f2d27a; letter-spacing: .06em;

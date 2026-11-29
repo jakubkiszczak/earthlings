@@ -82,14 +82,15 @@ export class PlayerCombat {
     const [a, b] = SKILLS[this.cls];
     const ic = this.d.icons;
     const icon = (id: SkillId) => (id === 'power' ? ic.icon_sword : id === 'knockdown' ? ic.icon_bash : id === 'double' ? ICONS.double : ICONS.push);
-    const sk = (s: typeof a, key: string): SlotDef => ({ key, icon: icon(s.id), name: s.name, desc: s.desc, mana: s.mana, cd: s.cd });
+    const hudIc = (id: SkillId) => (id === 'power' ? 'slash' : id === 'knockdown' ? 'shield_bash' : undefined);
+    const sk = (s: typeof a, key: string): SlotDef => ({ key, icon: icon(s.id), hud: hudIc(s.id), name: s.name, desc: s.desc, mana: s.mana, cd: s.cd });
     return [
       sk(a, '1'), sk(b, '2'),
-      { key: 'PPM', icon: ICONS.dash, name: 'Odskok', desc: 'Prawy przycisk myszy: odskok o 2 kafle w stronę kursora. Przez chwilę nie otrzymujesz obrażeń.', cd: DASH_CD },
+      { key: 'PPM', icon: ICONS.dash, hud: 'charge', name: 'Odskok', desc: 'Prawy przycisk myszy: odskok o 2 kafle w stronę kursora. Przez chwilę nie otrzymujesz obrażeń.', cd: DASH_CD },
       { key: 'X', icon: ICON_SIT, name: 'Siedzenie', desc: 'Odpoczynek: +100 zdrowia na minutę. W siadzie nie atakujesz – wstań (X), kliknij w ziemię albo wstaniesz sam, gdy zaatakuje cię potwór.' },
       null,
-      { key: 'Q', icon: ic.icon_hp, name: 'Mikstura zdrowia', desc: 'Przywraca 15% zdrowia. Wypada z potworów.', count: 0 },
-      { key: 'E', icon: ic.icon_mp, name: 'Mikstura many', desc: 'Przywraca 15% many. Wypada z potworów.', count: 0 },
+      { key: 'Q', icon: ic.icon_hp, hud: 'potion_hp', name: 'Mikstura zdrowia', desc: 'Przywraca 15% zdrowia. Wypada z potworów.', count: 0 },
+      { key: 'E', icon: ic.icon_mp, hud: 'potion_sp', name: 'Mikstura many', desc: 'Przywraca 15% many. Wypada z potworów.', count: 0 },
       this.cls === 'hunter' ? { key: '·', icon: ICONS.arrows, name: 'Strzały', desc: 'Łowca zużywa 1 strzałę na strzał. Kupisz je w sklepie.', count: this.arrows } : null,
     ];
   }

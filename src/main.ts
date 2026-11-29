@@ -3,7 +3,7 @@ import { Application, Container, Rectangle, Sprite, TextureStyle } from 'pixi.js
 import { loadAssets, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
 import { ITEMS, sanitizeInventory } from './logic/items';
-import { EXP_TO_NEXT } from './logic/character';
+import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { loadArtManifest } from './ui/art';
 import { dollReady, loadDoll, playerSheet, prepareLook } from './chars/doll';
@@ -22,7 +22,7 @@ import { Sky } from './render/sky';
 import { Xray } from './render/xray';
 import type { CellPos, GameBridge, InteriorInfo } from './types';
 import { createHud } from './ui/hud';
-import { createMinimap } from './ui/minimap';
+import { createMinimap, type MinimapFrame } from './ui/minimap';
 import { Floaters } from './ui/floaters';
 import { MobManager } from './game/mobs';
 import { PlayerCombat } from './game/combat';
@@ -140,7 +140,7 @@ async function main() {
         await loadingScreen.hide();
       }
     })();
-  });
+  }, invGear);
   window.__menu = menu;
   menu.show();
 }
@@ -209,7 +209,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     assets.icons, () => (combat ? combat.progress.level : char.level),
   );
   const showChar = () => hud.setCharacter({
-    name: char.name, title: titleOf(char), level: combat ? combat.progress.level : char.level, hpMax: invc.stats.hpMax, mpMax: invc.stats.manaMax,
+    name: char.name, title: titleOf(char), className: CLASSES[char.cls].name, level: combat ? combat.progress.level : char.level, hpMax: invc.stats.hpMax, mpMax: invc.stats.manaMax,
     exp: combat ? combat.progress.exp : char.exp, expMax: combat ? combat.expMax() : EXP_TO_NEXT[char.level] || 1,
     gold: invc.gold, portrait,
   });
@@ -380,7 +380,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
   let saveT = 0;
-  const minimap = createMinimap(document.querySelector<HTMLElement>('#hud')!, info);
+  const minimap = createMinimap(document.querySelector<HTMLElement>('#hud')!);
 
   const camera = new Camera();
 
@@ -512,7 +512,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   function talk(person: NonNullable<ReturnType<typeof folk.at>>) {
     combat!.setTarget(null);
     const line = folk.speak(person);
-    hud.say(`<span style="color:#8af59a">${person.def.name}:</span> ${line}`);
+    hud.say(line, person.def.name);
     floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, line);
     if (person.def.heal && !combat!.dead) {
       combat!.restore();
@@ -748,12 +748,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
           const lines = inside?.it.lines ?? ['Witaj w karczmie!'];
           const line = lines[innLine++ % lines.length];
           floaters.say(() => [n.view.x, n.view.y - 66], n.name, line);
-          hud.say(`<span style="color:#8ae07a">${n.name}:</span> ${line}`);
+          hud.say(line, n.name);
         } else {
           shopMsg = '';
           shop.show(shopState());
           floaters.say(() => [n.view.x, n.view.y - 66], n.name, 'Witaj, wędrowcze! Czego ci trzeba?');
-          hud.say(`<span style="color:#8ae07a">${n.name}:</span> Witaj, wędrowcze! Czego ci trzeba?`);
+          hud.say('Witaj, wędrowcze! Czego ci trzeba?', n.name);
         }
       }
       if (shop.open && dn > 140) shop.hide();
@@ -809,8 +809,19 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     camera.update(stage, app.screen, hero.sx, hero.sy + 4, dt);
     sky.resize(app.screen.width, app.screen.height);
     sky.update(t, stage.x, stage.y, camera.zoom);
-    minimap.set(world.cx, world.cy, hero.u / world.size, hero.v / world.size, world.name);
-    minimap.update(dt);
+    minimap.update(dt, () => {
+      const G = world.grid, [x0, y0] = G.toScreenAt(hero.u, hero.v, 0), [xn, yn] = G.toScreenAt(hero.u, hero.v - 256, 0), [xe, ye] = G.toScreenAt(hero.u + 256, hero.v, 0);
+      const markers: MinimapFrame['markers'] = [];
+      for (const f of folk.folk) if (f.c.visible) markers.push({ kind: 'npc', x: f.c.x, y: f.c.y });
+      for (const g of guards.guards) if (g.c.visible) markers.push({ kind: 'party', x: g.c.x, y: g.c.y });
+      if (npc) markers.push({ kind: 'npc', x: npc.view.x, y: npc.view.y });
+      for (const id of mobs.mobs.keys()) { const v = mobs.view(id); if (v?.c.visible) markers.push({ kind: 'enemy', x: v.c.x, y: v.c.y }); }
+      return {
+        zone: world.name, tileX: Math.floor((world.cx * world.size + hero.u) / 32), tileY: Math.floor((world.cy * world.size + hero.v) / 32),
+        heroX: hero.sx, heroY: hero.sy, dir: hero.dir, flip: hero.flip,
+        north: [xn - x0, yn - y0], east: [xe - x0, ye - y0], ground: world.groundImages(), markers,
+      };
+    });
     hud.update(stage.x + hero.sx * camera.zoom, stage.y + (hero.sy - 78) * camera.zoom, camera.zoom, dt);
   });
 }

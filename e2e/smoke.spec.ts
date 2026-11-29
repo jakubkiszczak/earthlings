@@ -13,7 +13,18 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
 
   await enterGame(page);
   await expect(page.locator('.fatal')).toHaveCount(0);
-  await expect(page.locator('#hud .skill')).toHaveCount(8);
+  await expect(page.locator('#hud .skill')).toHaveCount(10);
+  // HUD: ramka postaci, minimapa, czat, taca
+  await expect(page.locator('.pname')).toContainText('Tester');
+  await expect(page.getByLabel('Minimapa')).toBeVisible();
+  await page.keyboard.press('h');
+  await expect(page.locator('.chatbox')).toBeHidden();
+  await page.keyboard.press('h');
+  await expect(page.locator('.chatbox')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.hsettings')).toHaveClass(/open/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.hsettings')).not.toHaveClass(/open/);
   expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 1, cy: 1, name: 'Miasto' });
   await expect(page.locator('.mmlabel')).toHaveText('Miasto');
 

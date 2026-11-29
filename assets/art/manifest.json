@@ -8851,6 +8851,839 @@
    },
    "status": "approved",
    "sha256": "aa72d8d3fe3e601a"
+  },
+  {
+   "path": "assets/art/ui/hud/badge.png",
+   "role": "ui-hud",
+   "size": [
+    5,
+    5
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d125684de1b430f7"
+  },
+  {
+   "path": "assets/art/ui/hud/btn_active.png",
+   "role": "ui-hud",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a3934ff2b5e96a24"
+  },
+  {
+   "path": "assets/art/ui/hud/btn_hover.png",
+   "role": "ui-hud",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a6b5db19be09a6f9"
+  },
+  {
+   "path": "assets/art/ui/hud/btn_normal.png",
+   "role": "ui-hud",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7fa888c029761fbb"
+  },
+  {
+   "path": "assets/art/ui/hud/btn_pressed.png",
+   "role": "ui-hud",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d71b997c083dbfec"
+  },
+  {
+   "path": "assets/art/ui/hud/buff_frame_buff.png",
+   "role": "ui-hud",
+   "size": [
+    11,
+    11
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "038584143cc03c87"
+  },
+  {
+   "path": "assets/art/ui/hud/buff_frame_debuff.png",
+   "role": "ui-hud",
+   "size": [
+    11,
+    11
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9771000159f2bf64"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/air.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c92d7f6bc47e4e31"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/armor.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3f62fe0c8c58d5d4"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/curse.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dde5c9802a970c8c"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/earth.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "30a09095cc5397fb"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/fire.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a269b3db308615a8"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/mana.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f1d724d11f2a12fd"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/mind.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "74215a74f51a308b"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/regen.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f908a9c2d9879531"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/strength.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "895b155dda9433f7"
+  },
+  {
+   "path": "assets/art/ui/hud/buffs/water.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "61f98df31a61dddb"
+  },
+  {
+   "path": "assets/art/ui/hud/cardinal_plate.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b97f2239dfdbd821"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/attributes.png",
+   "role": "ui-hud",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "800f43e8cf3f1c1f"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/chat.png",
+   "role": "ui-hud",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5546acaa4a7e8f3a"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/friends.png",
+   "role": "ui-hud",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b1d7fc7be1362e49"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/gold.png",
+   "role": "ui-hud",
+   "size": [
+    7,
+    7
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b46fab3d3d78100f"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/inventory.png",
+   "role": "ui-hud",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cb300f8c5e603d5a"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/settings.png",
+   "role": "ui-hud",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ad9ab8108ddb4c6e"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/skills.png",
+   "role": "ui-hud",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c7e5aabe3334da4a"
+  },
+  {
+   "path": "assets/art/ui/hud/level_pill.png",
+   "role": "ui-hud",
+   "size": [
+    15,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cb2c8c4a9aa6f74d"
+  },
+  {
+   "path": "assets/art/ui/hud/minimap_dot_enemy.png",
+   "role": "ui-hud",
+   "size": [
+    4,
+    4
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "eb2b3f2d2f9a93a8"
+  },
+  {
+   "path": "assets/art/ui/hud/minimap_dot_npc.png",
+   "role": "ui-hud",
+   "size": [
+    4,
+    4
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "228b36eed75230ab"
+  },
+  {
+   "path": "assets/art/ui/hud/minimap_dot_party.png",
+   "role": "ui-hud",
+   "size": [
+    4,
+    4
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d62e141d19dd57d3"
+  },
+  {
+   "path": "assets/art/ui/hud/minimap_player.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    11
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2087dcef1d77ef3b"
+  },
+  {
+   "path": "assets/art/ui/hud/minimap_quest.png",
+   "role": "ui-hud",
+   "size": [
+    5,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c3cb77dac65f5acb"
+  },
+  {
+   "path": "assets/art/ui/hud/minimap_ring.png",
+   "role": "ui-hud",
+   "size": [
+    69,
+    69
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2f54d613140a905e"
+  },
+  {
+   "path": "assets/art/ui/hud/minimap_vignette.png",
+   "role": "ui-hud",
+   "size": [
+    65,
+    65
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1222af63ae511ee6"
+  },
+  {
+   "path": "assets/art/ui/hud/plate_9slice.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "69c3189ea0854aeb"
+  },
+  {
+   "path": "assets/art/ui/hud/portrait_ring.png",
+   "role": "ui-hud",
+   "size": [
+    33,
+    33
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "043f5c0373f1e3cb"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/charge.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "221b6358479aeeb5"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/heal.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7b103c19aa66534d"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/potion_hp.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5643e62ba1700dc5"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/potion_sp.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "560159f37c6fb3e3"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/scroll.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d0ce9561bd1deafe"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/shield_bash.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7d369d42aa6c7dda"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/slash.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1669a8d56d635e56"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/stun.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "33790c86508333db"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/war_cry.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c21d789de20293a1"
+  },
+  {
+   "path": "assets/art/ui/hud/skills/whirlwind.png",
+   "role": "ui-hud",
+   "size": [
+    18,
+    18
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0e23b3bcda3cfe43"
+  },
+  {
+   "path": "assets/art/ui/hud/slot_hover.png",
+   "role": "ui-hud",
+   "size": [
+    20,
+    20
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1422fb5c7a82e85d"
+  },
+  {
+   "path": "assets/art/ui/hud/slot_normal.png",
+   "role": "ui-hud",
+   "size": [
+    20,
+    20
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b143971fded44d34"
+  },
+  {
+   "path": "assets/art/ui/hud/slot_selected.png",
+   "role": "ui-hud",
+   "size": [
+    20,
+    20
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f26cd4857c640795"
+  },
+  {
+   "path": "assets/art/ui/hud/tray_pager.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    20
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3819c9482fe1b3c4"
+  },
+  {
+   "path": "assets/art/ui/hud/zoom_btn_hover.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "86fe1426ad4a1a63"
+  },
+  {
+   "path": "assets/art/ui/hud/zoom_btn_normal.png",
+   "role": "ui-hud",
+   "size": [
+    9,
+    9
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka hud_v2_claude_code.zip – grafika ze skryptów tools/hud2.py, icons.py (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "27e5e57322977755"
+  },
+  {
+   "path": "assets/art/loading/loading_dragon_2560x1440.webp",
+   "role": "loading_screen",
+   "size": [
+    2560,
+    1440
+   ],
+   "filter": "linear",
+   "source": {
+    "kind": "ai-generated",
+    "tool": "CellCog (cellcog.ai)",
+    "post": "original output re-encoded to WebP (q88), smooth scaling"
+   },
+   "logo_overlay": null,
+   "status": "approved-draft",
+   "sha256": "003b4b9c04dbe776"
   }
  ]
 }

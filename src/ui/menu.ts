@@ -1,6 +1,9 @@
-// Menu: ekran startowy → wybór postaci (do 3) → kreator (nazwa, rasa, klasa, wygląd, atrybuty).
-// DOM nad płótnem z niebem; grafiki ramek z HUD, tekst fontem Jersey 15, skala całkowita (--s).
+// Menu: logowanie (na razie bez kont) → menu główne (Graj / Ustawienia gry / Wesprzyj / Ustawienia konta) →
+// wybór postaci (do 3, podgląd jak w grze) → kreator (nazwa, rasa, klasa, wygląd, atrybuty).
+// DOM nad tłem z ilustracją ekranu wczytywania; grafiki ramek z HUD, tekst fontem Jersey 15, skala całkowita (--s).
 import { sfx } from '../audio/sfx';
+import { music } from '../audio/music';
+import { assetUrl } from '../assets';
 import { CharSheet } from '../chars/sheet';
 import { drawPortrait } from '../chars/portrait';
 import { CH, CW, type CharLook, type Gear } from '../chars/chargen';
@@ -33,11 +36,9 @@ export const legacyLook = (c: Pick<SavedChar, 'race' | 'cls' | 'look'>): CharLoo
   hair: ({ black: 'black', platinum: 'white', gray: 'white', blond: 'blond' } as const)[c.look.hairColor as 'black'] ?? 'brown',
   beard: ({ stubble: 'short', medium: 'short', long: 'long', mustache: 'mustache' } as const)[c.look.beard as 'long'] ?? 'none',
 });
-type PreviewLook = ReturnType<typeof lookOf>;
+type PreviewLook = ReturnType<typeof lookOf> & { gear?: Gear };
 export const titleOf = (c: Pick<SavedChar, 'race' | 'cls'>) => `${RACES[c.race].name} · ${CLASSES[c.cls].name}`;
 
-/** malowany portret rasy i klasy (gdy jest w assets/art/) */
-const artImg = (src: string) => { const i = el('img', 'pvart'); if (src) i.src = src; else i.hidden = true; i.alt = ''; return i; };
 
 /** animowany podgląd postaci na płótnie (obrót strzałkami / automatycznie) */
 const DIRS8_ORDER: [string, boolean][] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'].map((d) => [d, false]);
@@ -105,7 +106,7 @@ export interface MenuApi {
   quickPlay(name?: string, race?: Race, cls?: ClassId): void;
 }
 
-export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): MenuApi {
+export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gearOf?: (c: SavedChar) => Gear): MenuApi {
   const root = el('div', 'menu');
   document.body.append(root);
   const previews: Preview[] = [];
@@ -118,38 +119,133 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
   };
   const clearPreviews = () => { for (const p of previews.splice(0)) p.destroy(); };
 
-  function layout() { root.style.setProperty('--s', String(Math.max(2, Math.min(4, Math.floor(Math.min(innerWidth / 380, innerHeight / 250)))))); }
+  const scale = () => Math.max(2, Math.min(4, Math.floor(Math.min(innerWidth / 380, innerHeight / 250))));
+  function layout() {
+    root.style.setProperty('--s', String(scale()));
+    // logo: powiększenie całkowite, ok. 40% wysokości ekranu
+    root.style.setProperty('--L', String(Math.max(1, Math.min(6, Math.floor(Math.min((innerWidth * 0.5) / 120, (innerHeight * 0.46) / 108))))));
+  }
   layout();
   addEventListener('resize', layout);
 
-  // ---------------------------------------------------------------- ekran startowy
-  function startScreen() {
+  // ---------------------------------------------------------------- logowanie (na razie bez kont: „Zaloguj” wpuszcza zawsze)
+  const logo = () => { const i = el('img', 'mlogo'); i.src = assetUrl('art/logo/logo_stacked_native.png'); i.alt = 'Glastemia'; return i; };
+  const version = () => el('div', 'sub mver', `prototyp · wersja ${__APP_VERSION__}`);
+  const field = (label: string, type: string, auto: string) => {
+    const l = el('label', 'mfield', `<span>${label}</span>`);
+    const i = document.createElement('input');
+    i.type = type; i.setAttribute('autocomplete', auto); i.className = 'cname'; i.setAttribute('aria-label', label);
+    i.addEventListener('keydown', (e) => e.stopPropagation());
+    l.append(i);
+    return { l, i };
+  };
+  function screen(cls: string, ...kids: HTMLElement[]) {
     clearPreviews();
     root.innerHTML = '';
+    root.className = 'menu ' + cls;
     const box = el('div', 'mstart');
-    box.append(
-      el('h1', 'logo', 'Glastemia'),
-      el('div', 'sub', `prototyp · wersja ${__APP_VERSION__}`),
-    );
-    const play = el('button', 'mbtn big', 'Graj');
-    play.addEventListener('click', selectScreen);
-    // ustawienia dźwięku: głośność (zapisywana w przeglądarce); w grze M – wycisz
-    const vol = el('label', 'mvol', 'Dźwięk');
-    const range = document.createElement('input');
-    range.type = 'range'; range.min = '0'; range.max = '100'; range.value = String(Math.round(sfx.volume * 100));
-    range.setAttribute('aria-label', 'Głośność');
-    range.addEventListener('input', () => sfx.setVolume(Number(range.value) / 100));
-    range.addEventListener('change', () => sfx.play('coin'));
-    vol.append(range);
-    box.append(play, vol, el('div', 'note', 'Bez logowania. Postacie zapisują się w tej przeglądarce. W grze: M – wycisz dźwięk.'));
-    root.append(box);
+    box.append(logo(), ...kids);
+    root.append(box, version());
+    return box;
+  }
+
+  function loginScreen() {
+    const panel = el('form', 'mpanel panel9 mlogin');
+    const user = field('Login lub e-mail', 'text', 'username'), pass = field('Hasło', 'password', 'current-password');
+    const go = el('button', 'mbtn big', 'Zaloguj');
+    go.type = 'submit';
+    const forgot = el('button', 'mlink', 'Nie pamiętasz hasła?');
+    forgot.type = 'button';
+    forgot.addEventListener('click', forgotScreen);
+    panel.append(user.l, pass.l, go, forgot, el('div', 'note', 'Konta jeszcze nie działają – kliknij „Zaloguj”, aby grać. Postacie zapisują się w tej przeglądarce.'));
+    // nic nie wysyłamy ani nie zapisujemy (hasło znika razem z formularzem)
+    panel.addEventListener('submit', (e) => { e.preventDefault(); pass.i.value = ''; sfx.play('click'); mainMenu(); });
+    screen('m-login', panel);
+    user.i.focus();
+  }
+
+  function forgotScreen() {
+    const panel = el('form', 'mpanel panel9 mlogin');
+    panel.append(el('h2', '', 'Przypomnienie hasła'));
+    const mail = field('E-mail', 'email', 'email');
+    const send = el('button', 'mbtn', 'Wyślij link');
+    send.type = 'submit';
+    const msg = el('div', 'note', '');
+    const back = el('button', 'mbtn ghost', 'Wróć');
+    back.type = 'button';
+    back.addEventListener('click', loginScreen);
+    panel.addEventListener('submit', (e) => { e.preventDefault(); msg.textContent = 'Przypominanie hasła zadziała po uruchomieniu kont. Na razie wystarczy kliknąć „Zaloguj”.'; });
+    const row = el('div', 'mrow'); row.append(back, send);
+    panel.append(mail.l, row, msg);
+    screen('m-login', panel);
+    mail.i.focus();
+  }
+
+  function mainMenu() {
+    const box = el('div', 'mpanel panel9 mmain');
+    const btn = (label: string, fn: () => void, cls = 'mbtn big') => { const b = el('button', cls, label); b.addEventListener('click', () => { sfx.play('click'); fn(); }); return b; };
+    const play = btn('Graj', selectScreen);
+    const support = el('a', 'mbtn big', 'Wesprzyj');
+    support.href = 'https://www.patreon.com/cw/glastemia';
+    support.target = '_blank';
+    support.rel = 'noopener noreferrer';
+    box.append(play, btn('Ustawienia gry', settingsScreen), support, btn('Ustawienia konta', accountScreen), btn('Wyloguj', loginScreen, 'mbtn ghost'));
+    screen('m-main', box);
     play.focus();
+  }
+
+  function settingsScreen() {
+    const box = el('div', 'mpanel panel9 msettings');
+    box.append(el('h2', '', 'Ustawienia gry'));
+    const slider = (label: string, get: () => number, set: (v: number) => void, test: () => void) => {
+      const l = el('label', 'mvol', `<span>${label}</span>`);
+      const r = document.createElement('input');
+      r.type = 'range'; r.min = '0'; r.max = '100'; r.value = String(Math.round(get() * 100));
+      r.setAttribute('aria-label', label);
+      r.addEventListener('input', () => set(Number(r.value) / 100));
+      r.addEventListener('change', test);
+      const v = el('b', 'mval', r.value);
+      r.addEventListener('input', () => { v.textContent = r.value; });
+      l.append(r, v);
+      return l;
+    };
+    box.append(
+      slider('Głośność muzyki', () => music.volume, (v) => music.setVolume(v), () => undefined),
+      slider('Głośność efektów', () => sfx.volume, (v) => sfx.setVolume(v), () => sfx.play('coin')),
+      el('div', 'note', 'W grze: M – wycisz wszystko, Esc – ustawienia.'),
+    );
+    const back = el('button', 'mbtn ghost', 'Wróć');
+    back.addEventListener('click', mainMenu);
+    const row = el('div', 'mrow'); row.append(back);
+    box.append(row);
+    screen('m-sub', box);
+  }
+
+  function accountScreen() {
+    const box = el('form', 'mpanel panel9 mlogin');
+    box.append(el('h2', '', 'Ustawienia konta'), el('div', 'clabel', 'Zmiana hasła'));
+    const cur = field('Obecne hasło', 'password', 'current-password'), nw = field('Nowe hasło', 'password', 'new-password'), rep = field('Powtórz nowe hasło', 'password', 'new-password');
+    const msg = el('div', 'note', '');
+    const save = el('button', 'mbtn', 'Zmień hasło');
+    save.type = 'submit';
+    const back = el('button', 'mbtn ghost', 'Wróć');
+    back.type = 'button';
+    back.addEventListener('click', mainMenu);
+    box.addEventListener('submit', (e) => {
+      e.preventDefault();
+      msg.textContent = nw.i.value !== rep.i.value ? 'Nowe hasła się różnią.' : 'Konta jeszcze nie działają – zmiana hasła będzie możliwa po ich uruchomieniu.';
+      cur.i.value = nw.i.value = rep.i.value = '';
+    });
+    const row = el('div', 'mrow'); row.append(back, save);
+    box.append(cur.l, nw.l, rep.l, row, msg);
+    screen('m-sub', box);
   }
 
   // ---------------------------------------------------------------- wybór postaci
   function selectScreen() {
     clearPreviews();
     root.innerHTML = '';
+    root.className = 'menu m-sub';
     const chars = store.list();
     let sel = chars[0]?.id ?? null;
     const box = el('div', 'mpanel panel9 mselect');
@@ -168,11 +264,11 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
       const slot = el('button', 'slot' + (c ? '' : ' empty'));
       if (c) {
         slot.dataset.id = c.id;
-        const pv = new Preview(2);
-        pv.set(lookOf(c));
+        // podgląd: postać tak, jak wygląda w grze (wygląd + założony ekwipunek)
+        const pv = new Preview(scale());
+        pv.set({ ...lookOf(c), gear: gearOf?.(c) });
         previews.push(pv);
-        const art = portraitArt(c.race, c.cls, c.look.gender);
-        slot.append(art ? artImg(art) : pv.canvas, el('div', 'sname', esc(c.name)), el('div', 'sinfo', `${titleOf(c)}<br>poziom ${c.level}`));
+        slot.append(pv.canvas, el('div', 'sname', esc(c.name)), el('div', 'sinfo', `${titleOf(c)}<br>poziom ${c.level}`));
         slot.addEventListener('click', () => { sel = c.id; render(); });
         slot.addEventListener('dblclick', () => onPlay(c));
       } else {
@@ -195,7 +291,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
       confirm.append(yes, no);
     });
     const back = el('button', 'mbtn ghost', 'Wróć');
-    back.addEventListener('click', startScreen);
+    back.addEventListener('click', mainMenu);
     const row = el('div', 'mrow');
     row.append(back, del, create, enter);
     box.append(slots, confirm, row);
@@ -208,6 +304,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
   function createScreen() {
     clearPreviews();
     root.innerHTML = '';
+    root.className = 'menu m-sub';
     const taken = store.list().map((c) => c.name);
     let race: Race = 'human', cls: ClassId = 'warrior';
     let look: Look = defaultLook('human');
@@ -217,8 +314,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
     const cols = el('div', 'ccols');
     // podgląd
     const left = el('div', 'cleft');
-    const pv = new Preview(3);
-    const art = artImg('');
+    const pv = new Preview(scale() + 1);
     previews.push(pv);
     const turnL = el('button', 'mbtn small ghost', '◀'), turnR = el('button', 'mbtn small ghost', '▶');
     turnL.title = 'Obróć'; turnR.title = 'Obróć';
@@ -226,7 +322,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
     turnR.addEventListener('click', () => pv.turn(-1));
     const turn = el('div', 'turn'); turn.append(turnL, turnR);
     const summary = el('div', 'csum');
-    left.append(art, pv.canvas, turn, summary);
+    left.append(pv.canvas, turn, summary);
     // formularz
     const right = el('div', 'cright');
     const nameIn = el('input', 'cname') as HTMLInputElement;
@@ -316,9 +412,6 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
       pointsEl.innerHTML = `Do rozdzielenia: <b>${left_()}</b> z ${START_POINTS}`;
       summary.innerHTML = `<b>${RACES[race].name} · ${CLASSES[cls].name}</b><br>Zdrowie <b>${dv.hp}</b> · Mana <b>${dv.mana}</b>`;
       pv.set({ race, cls, ...look });
-      const au = portraitArt(race, cls, look.gender);
-      art.hidden = !au;
-      if (au) art.src = au;
       err.textContent = '';
     }
     createBtn.addEventListener('click', () => {
@@ -337,7 +430,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void): Me
   }
 
   return {
-    show() { root.style.display = ''; startScreen(); if (!raf) raf = requestAnimationFrame(loop); },
+    show() { root.style.display = ''; loginScreen(); if (!raf) raf = requestAnimationFrame(loop); },
     hide() { root.style.display = 'none'; clearPreviews(); cancelAnimationFrame(raf); raf = 0; root.innerHTML = ''; },
     quickPlay(name = 'Tester', race: Race = 'human', cls: ClassId = 'warrior') {
       const existing = store.list().find((c) => c.name === name);

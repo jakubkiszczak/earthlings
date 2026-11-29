@@ -105,7 +105,7 @@ export interface GameBridge {
   addPoint(attr: string): void;
 }
 
-export interface HudCharacter { name: string; title: string; level: number; hpMax: number; mpMax: number; exp: number; expMax: number; gold: number; portrait: string }
+export interface HudCharacter { name: string; title: string; className: string; level: number; hpMax: number; mpMax: number; exp: number; expMax: number; gold: number; portrait: string }
 
 /** komórka panelu ekwipunku */
 export interface InvCell { icon: string; color: string; tip: string; dim?: boolean }
@@ -120,7 +120,7 @@ export interface InvView {
   points: number;
 }
 
-export interface SlotDef { key: string; icon: string; name: string; desc: string; mana?: number; cd?: number; count?: number }
+export interface SlotDef { key: string; icon: string; name: string; desc: string; mana?: number; cd?: number; count?: number; /** ikona 18 px z paczki HUD (assets/art/ui/hud/skills) */ hud?: string }
 
 export interface HudApi {
   setInventory(v: InvView): void;
@@ -135,8 +135,8 @@ export interface HudApi {
   setGold(gold: number): void;
   /** krótki napis nad postacią */
   float(text: string, color: string): void;
-  /** komunikat systemowy na czacie */
-  say(msg: string): void;
+  /** komunikat na czacie: systemowy albo (author) wypowiedź postaci */
+  say(msg: string, author?: string): void;
   /** dane wybranej postaci (nazwa, poziom, HP/mana, portret) */
   setCharacter(c: HudCharacter): void;
   /** komunikat o wejściu do strefy (komórki świata) */

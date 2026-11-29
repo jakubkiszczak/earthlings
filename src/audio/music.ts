@@ -1,6 +1,6 @@
 // Muzyka w wiosce: gra, gdy postać jest w obrębie murów miasta (albo w budynku), po wyjściu cichnie przez 5 s
 // i zatrzymuje się (przy powrocie gra dalej od tego miejsca). Po końcu utworu 15 s przerwy i od początku.
-// Głośność i wyciszenie wspólne z efektami (sfx).
+// Głośność osobna (ustawienia gry, localStorage „glastemia.music”), wyciszenie (M) wspólne z efektami.
 import { assetUrl } from '../assets';
 import { sfx } from './sfx';
 
@@ -8,6 +8,7 @@ const FADE_OUT = 5;          // s wyciszania po wyjściu z wioski
 const FADE_IN = 2;           // s narastania po wejściu
 const GAP = 15;              // s przerwy po końcu utworu
 const LEVEL = 0.55;          // muzyka ciszej niż efekty
+const KEY = 'glastemia.music';
 
 class Music {
   private el: HTMLAudioElement | null = null;
@@ -16,6 +17,21 @@ class Music {
   private restart = false;   // po przerwie zacznij od początku
   private inTown = false;
   private retry = 0;
+  private vol = 0.6;
+
+  constructor() {
+    try {
+      const v = localStorage.getItem(KEY);
+      if (v != null && !Number.isNaN(Number(v))) this.vol = Math.min(1, Math.max(0, Number(v)));
+    } catch { /* bez pamięci – domyślna głośność */ }
+  }
+
+  /** głośność muzyki 0–1 (osobno od efektów; M wycisza oba) */
+  get volume() { return this.vol; }
+  setVolume(v: number) {
+    this.vol = Math.min(1, Math.max(0, v));
+    try { localStorage.setItem(KEY, String(this.vol)); } catch { /* bez zapisu */ }
+  }
 
   private ensure(): HTMLAudioElement | null {
     if (this.el) return this.el;
@@ -59,7 +75,7 @@ class Music {
       this.fade = Math.max(0, this.fade - dt / FADE_OUT);
       if (this.fade <= 0 && !a.paused) a.pause();
     }
-    a.volume = Math.max(0, Math.min(1, (sfx.isMuted ? 0 : sfx.volume) * LEVEL * this.fade));
+    a.volume = Math.max(0, Math.min(1, (sfx.isMuted ? 0 : this.vol) * LEVEL * this.fade));
   }
 }
 

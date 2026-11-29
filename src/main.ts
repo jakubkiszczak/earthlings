@@ -1,14 +1,18 @@
 // Glastemia – punkt wejścia: wczytanie danych, świat 3×3 (bieżąca komórka), pętla gry.
-import { Application, Container, Rectangle, Sprite, TextureStyle } from 'pixi.js';
+import { Application, Graphics, Container, Rectangle, Sprite, TextureStyle } from 'pixi.js';
 import { loadAssets, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
-import { ITEMS, sanitizeInventory } from './logic/items';
+import { ITEMS, MATERIALS, sanitizeInventory, type MaterialId } from './logic/items';
 import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { loadArtManifest } from './ui/art';
 import { dollReady, loadDoll, playerSheet, prepareLook } from './chars/doll';
 import { loadNpcPack, loadWolfPack } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
+import { faceOf } from './chars/face';
+import { TreeManager } from './game/trees';
+import { BALANCE } from './data/balance';
+import { isMaterial } from './logic/items';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
 import { Dog, Hero, Npc } from './entities/actors';
@@ -41,7 +45,7 @@ import { sfx } from './audio/sfx';
 import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
-import { OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellPotion, sellPrice } from './logic/shop';
+import { OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial, sellPotion, sellPrice } from './logic/shop';
 import { RARITY_COLOR } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { deathPenalty, dist, seeded, type MobEvent } from './logic/combat';
@@ -64,7 +68,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean }; useSeat(i: number): void; talkTo(name: string): void; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -222,7 +226,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     },
     onChange: () => savePos(),
   });
-  let portrait = portraitOf(char, invGear(char));
+  // portret: przybliżona twarz z klatki bohatera (bez ilustracji); bez paper doll – portret z generatora
+  let portrait = dollReady() ? faceOf(sheet as CharSheet) || portraitOf(char, invGear(char)) : portraitOf(char, invGear(char));
   let combat: PlayerCombat | null = null;
   const invc = new InventoryController(
     { race: char.race, cls: char.cls, alloc: char.alloc, level: char.level, points: char.points ?? 0, gold: char.gold, inv: char.inv },
@@ -253,8 +258,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     onLevelUp: () => { showChar(); hud.setInventory(invc.view()); savePos(); },
     onKill: (m) => {
       // zadanie Liwii: zombie zabite na cmentarzysku; z 10. wypada księga (raz – dopóki leży na ziemi, nie wypada druga)
-      const cem = info.cemetery, C = world.size;
-      const onCem = !!cem && m.kind === 'zombie' && Math.floor(m.pos[0] / C) === cem.cx && Math.floor(m.pos[1] / C) === cem.cy;
+      const cem = info.cemetery;
+      const onCem = !!cem && m.kind === 'zombie' && m.pos[0] > cem.u0 - 80 && m.pos[0] < cem.u1 + 80 && m.pos[1] > cem.v0 - 80 && m.pos[1] < cem.v1 + 80;
       const book = onCem && questKill(quest) && !loot.drops.some((d) => d.kind === 'quest');
       if (onCem) questUi.renderTracker();
       loot.spawn(m.pos, { ...rollLoot(m.kind, invc.stats.luck, lootRng), quest: book ? "Liwia's Magic Book" : undefined });
@@ -279,9 +284,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const old = hero.sheet as CharSheet;
       const ns = heroSheet(invc.gear());
       hero.sheet = ns;
+      hud.setHeroSheet(ns);
       heroXray.source = ns;
       old.destroy();
-      portrait = portraitOf(char, invc.gear());          // hełm widać też na portrecie
+      portrait = dollReady() ? faceOf(ns) || portraitOf(char, invc.gear()) : portraitOf(char, invc.gear());          // hełm widać też na portrecie
       showChar();
     }
   };
@@ -302,6 +308,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const sell: ShopRow[] = invc.inv.bag.flatMap((id, i) => (id ? [{ key: `bag:${i}`, name: ITEMS[id].name, price: sellPrice(id), icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]) }] : []));
     if (invc.inv.hpPot) sell.push({ key: 'pot:hp', name: 'Health Potion', price: potionSellPrice(), icon: assets.icons.icon_hp, color: '#ff8a8a', count: invc.inv.hpPot });
     if (invc.inv.mpPot) sell.push({ key: 'pot:mp', name: 'Mana Potion', price: potionSellPrice(), icon: assets.icons.icon_mp, color: '#8ab0ff', count: invc.inv.mpPot });
+    for (const m of MATERIALS) if (invc.inv.mats[m]) sell.push({ key: `mat:${m}`, name: ITEMS[m].name, price: sellPrice(m), icon: itemIcon(m, assets.icons), color: '#d8c8a8', count: invc.inv.mats[m] });
     return { gold: invc.gold, buy, sell, message: shopMsg };
   };
   const trade = (fn: (w: { gold: number; arrows: number; inv: typeof invc.inv; cls: typeof char.cls }) => string | null) => {
@@ -319,7 +326,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     (key) => trade((w) => shopBuy(w, key)),
     (key) => trade((w) => {
       const [k, v] = key.split(':');
-      const got = k === 'bag' ? sellBag(w, Number(v)) : sellPotion(w, v as 'hp' | 'mp');
+      const got = k === 'bag' ? sellBag(w, Number(v)) : k === 'mat' ? sellMaterial(w, v as MaterialId) : sellPotion(w, v as 'hp' | 'mp');
       return got ? null : 'Nothing to sell.';
     }),
     () => shop.hide());
@@ -355,6 +362,22 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // off – przesunięcie postaci od środka siedziska wzdłuż face, h – wysokość siedziska, front – postać przed sprite'em
   interface SeatGoal { g: [number, number]; side: [number, number]; face: [number, number]; off: number; h: number; front: boolean; dist: number }
   let wantBench: SeatGoal | null = null;
+  // ścinanie drzew (siekiera w plecaku)
+  const trees = new TreeManager(world, world.layer);
+  let wantChop: ReturnType<typeof trees.at> = null;
+  let chopSwing = 0;
+  let nearCrypt = false;
+  const hasAxe = () => invc.inv.bag.includes('axe');
+  function goChop(tree: NonNullable<ReturnType<typeof trees.at>>) {
+    trees.cancel();
+    if (!hasAxe()) { hud.float('You need an axe – buy one at the shop', '#ffb08a'); return; }
+    combat!.stand();
+    combat!.setTarget(null);
+    const C = world.size, tu = tree.gu - world.cx * C, tv = tree.gv - world.cy * C;
+    const du = hero.u - tu, dv = hero.v - tv, l = Math.hypot(du, dv) || 1;
+    wantChop = tree;
+    goToWorld(tu + (du / l) * 20, tv + (dv / l) * 20, true);
+  }
   const benchLabel = nameLabel('Sit on the bench', 0xffe6a0);
   const benchAt = (wx: number, wy: number) => {
     if (world.inInterior) return null;
@@ -385,12 +408,28 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   invc.onChange = (g) => { prevChange(g); if (shop.open) shop.render(shopState()); };
   bridge.speed = invc.stats.speed;
   hud.setInventory(invc.view());
+  hud.setHeroSheet(hero.sheet as CharSheet);
   const mobEvents: MobEvent[] = [];
   const guards = new GuardManager(world, atlas, world.layer, mobs, floaters, info.guards ?? [], info.patrols ?? []);
   for (const g of guards.guards) xray.add({ view: g.c, body: g.s, frame: () => g.frame || 'hero_S_idle0', kind: 'npc', source: guards.sheet });
   const fountain = new Fountain(world, 1.5 * world.size, 1.5 * world.size);
   const folk = new Townfolk(world, atlas, world.layer, info.folk ?? []);
   for (const f of folk.folk) xray.add({ view: f.c, body: f.s, frame: () => f.frame || 'hero_S_idle0', kind: 'npc', source: f.sheet });
+  // znacznik zadania nad NPC: żółty „!” – zadanie do wzięcia, „?” – można oddać (pixel art, rysowany kodem)
+  const questMark = (q: boolean) => {
+    const g = new Graphics();
+    const px = (x: number, y: number, w: number, h: number, c: number) => g.rect(x, y, w, h).fill(c);
+    if (!q) { px(-3, -14, 6, 12, 0x2a1a08); px(-3, 0, 6, 5, 0x2a1a08); px(-2, -13, 4, 10, 0xffd84a); px(-2, 1, 4, 3, 0xffd84a); px(-2, -13, 1, 10, 0xfff3b0); }
+    else {
+      for (const [x, y, w, h] of [[-5, -15, 10, 4], [3, -13, 4, 7], [-1, -8, 5, 4], [-2, -5, 4, 4], [-2, 0, 4, 5]]) px(x - 1, y - 1, w + 2, h + 2, 0x2a1a08);
+      for (const [x, y, w, h] of [[-4, -14, 8, 2], [3, -12, 2, 5], [0, -7, 3, 2], [-1, -5, 2, 3], [-1, 1, 2, 3]]) px(x, y, w, h, 0xffd84a);
+    }
+    g.visible = false;
+    return g;
+  };
+  const liwia = folk.folk.find((f) => f.def.name === 'Liwia');
+  const markOffer = questMark(false), markTurnIn = questMark(true);
+  if (liwia) liwia.c.addChild(markOffer, markTurnIn);
   world.layer.addChild(fountain.g);
   const sh0 = info.stoneHead;
   const stoneHead = sh0 ? new StoneHead(world, sh0.cx * world.size + sh0.u, sh0.cy * world.size + sh0.v, sh0.h) : null;
@@ -606,6 +645,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (person) { talk(person); return; }
     const m = mobs.at(wx, wy);
     if (m) { combat!.setTarget(m); loot.wanted = null; return; }
+    const tree = showMark ? trees.at(wx, wy) : null;
+    if (tree && trees.chopping?.tree === tree) return;
+    if (showMark) { trees.cancel(); wantChop = null; }
+    if (tree) { goChop(tree); return; }
     const drop = loot.at(wx, wy);
     if (drop && showMark) {
       combat!.setTarget(null);
@@ -643,7 +686,16 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     // ławka: podpowiedź nad nią
     const bench = mob || person || guard ? null : benchAt(wx, wy);
     const chair = mob || bench ? null : chairAt(wx, wy);
-    benchLabel.visible = !!bench || !!chair;
+    const tree = mob || person || guard || bench || chair || loot.at(wx, wy) ? null : trees.at(wx, wy);
+    benchLabel.visible = !!bench || !!chair || !!tree;
+    if (tree) {
+      app.stage.cursor = 'pointer';
+      const t = hasAxe() ? 'Chop the tree' : 'Chop the tree (needs an axe)';
+      if (benchLabel.text !== t) benchLabel.text = t;
+      benchLabel.position.set(tree.obj.x, tree.obj.y + Math.max(-150, tree.by0) - 18);
+      benchLabel.zIndex = 1e7;
+      if (benchLabel.parent !== world.layer) world.layer.addChild(benchLabel);
+    }
     if (chair) {
       const [bx, by] = world.toScreenGlobalH(chair.g[0], chair.g[1], curDoor()?.it.floor ?? TOWN_FLOOR);
       const t = chair.front ? 'Sit on the stool' : 'Sit on the chair';
@@ -697,6 +749,17 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     quest: () => ({ ...quest, dialog: questUi.open }),
     questSetKills: (n: number) => { quest.kills = n; questUi.renderTracker(); },
     questDropBook: () => loot.spawn([world.cx * world.size + hero.u, world.cy * world.size + hero.v], { gold: 0, hpPot: false, mpPot: false, item: null, quest: "Liwia's Magic Book" }),
+    trees: () => trees.downCount,
+    swimming: () => hero.swimming,
+    chopState: () => ({ p: trees.chopping?.p ?? -1, want: wantChop ? [wantChop.gu - world.cx * world.size, wantChop.gv - world.cy * world.size] : null, path: hero.path.length, sit: combat!.sitting, target: combat!.target }),
+    mats: () => ({ ...invc.inv.mats }),
+    chopNearest: () => {
+      const C = world.size, h: [number, number] = [world.cx * C + hero.u, world.cy * C + hero.v];
+      const t = world.treeRefs().filter((x) => !trees.isDown(x) && x.obj.visible).sort((a, b) => Math.hypot(a.gu - h[0], a.gv - h[1]) - Math.hypot(b.gu - h[0], b.gv - h[1]))[0];
+      if (!t) return false;
+      goChop(t);
+      return true;
+    },
     talkTo: (name: string) => { const p = folk.folk.find((f) => f.def.name === name); if (p) talk(p); },
     onBench: () => !!hero.seat && combat!.sitting,
     heroDir: () => hero.dir,
@@ -727,7 +790,15 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.inInterior && !peaceful, h: grid.heightAt(hero.u, hero.v) }, mobEvents);
       for (const e of mobEvents) combat.onMobEvent(e);
       combat.update(dt);
-      hero.update(grid, t, at, dt, bridge.speed);
+      const gC = world.size, gx = world.cx * gC;
+      if (liwia) {
+        const bob = -84 + Math.round(Math.sin(t * 3) * 2);
+        markOffer.visible = quest.stage === 'none'; markTurnIn.visible = quest.stage === 'book';
+        markOffer.y = markTurnIn.y = bob;
+      }
+      hero.swimming = !world.inInterior && world.seaGlobal(gx + hero.u, world.cy * gC + hero.v);
+      dog.swimming = !world.inInterior && world.seaGlobal(gx + dog.u, world.cy * gC + dog.v);
+      hero.update(grid, t, at, dt, bridge.speed * (hero.swimming ? 0.6 : 1));
       // podnoszenie łupu
       if (!combat.dead) for (const d of loot.inReach([world.cx * C + hero.u, world.cy * C + hero.v])) {
         sfx.play(d.kind === 'gold' ? 'coin' : 'pickup');
@@ -740,6 +811,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
           questUi.renderTracker();
           savePos();
         }
+        else if (d.item && isMaterial(d.item)) { invc.addMaterial(d.item); floaters.add(hero.sx, hero.sy - 44, `+1 ${ITEMS[d.item].name}`, '#e8d0a0'); }
         else if (d.item) { if (!invc.addItem(d.item)) { loot.wanted = null; continue; } hud.say(`You got: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
         loot.take(d);
       }
@@ -803,6 +875,32 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (wantStash && ds < 56) { wantStash = false; hero.path = []; stashMsg = ''; stashWin.show(stashState()); }
       if (stashWin.open && ds > 110) stashWin.hide();
     } else if (stashWin.open) stashWin.hide();
+    trees.update(dt);
+    // wejście do krypty na cmentarzysku (wnętrze – wkrótce)
+    if (info.crypt && !world.inInterior) {
+      const C = world.size, d = Math.hypot(world.cx * C + hero.u - info.crypt.u, world.cy * C + hero.v - info.crypt.v);
+      if (d < 30 && !nearCrypt) { nearCrypt = true; hud.say('<span style="color:#c8b8ff">The crypt</span>: the heavy door is sealed. Something stirs below… (coming soon)'); floaters.add(hero.sx, hero.sy - 80, 'The crypt is sealed', '#c8b8ff'); }
+      else if (d > 60) nearCrypt = false;
+    }
+    if (wantChop && !hero.path.length && !combat.dead) {
+      const C = world.size, tu = wantChop.gu - world.cx * C, tv = wantChop.gv - world.cy * C;
+      if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop); chopSwing = 0; }
+      wantChop = null;
+    }
+    if (trees.chopping) {
+      if (hero.path.length || combat.dead || combat.target != null || combat.sitting || world.inInterior) trees.cancel();
+      else {
+        chopSwing -= dt;
+        if (chopSwing <= 0) { chopSwing = 0.75; hero.attack(); sfx.play('hit'); }
+        const felled = trees.chop(dt);
+        if (felled) {
+          sfx.play('die_skeleton');                 // trzask łamanego pnia
+          loot.spawn([felled.gu, felled.gv], { gold: 0, hpPot: false, mpPot: false, item: 'wood' });
+          if (lootRng() < BALANCE.lentilChance) loot.spawn([felled.gu + 6, felled.gv + 6], { gold: 0, hpPot: false, mpPot: false, item: 'lentil' });
+          hud.say('The tree falls. It will grow back in a minute.');
+        }
+      }
+    }
     if (wantBench) {
       const C = world.size, b = wantBench;
       const au = b.g[0] + b.side[0] * b.dist - world.cx * C, av = b.g[1] + b.side[1] * b.dist - world.cy * C;

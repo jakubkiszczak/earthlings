@@ -1,7 +1,7 @@
 // Sklep w mieście: kupno strzał i butów, skup przedmiotów i mikstur za 25% wartości. Czysta logika.
 import { BALANCE } from '../data/balance';
 import type { ClassId } from './character';
-import { ITEMS, addToBag, type Inventory } from './items';
+import { ITEMS, addToBag, type Inventory, type MaterialId } from './items';
 
 export const SELL_RATE = BALANCE.sellRate;
 export const POTION_VALUE = BALANCE.potionValue;
@@ -13,6 +13,7 @@ export const OFFERS: Offer[] = [
   { id: 'arrows', name: `Arrows ×${ARROW_PACK}`, price: BALANCE.prices.arrows, desc: 'Hunters use 1 arrow per shot.', arrows: ARROW_PACK, cls: 'hunter' },
   { id: 'boots1', name: ITEMS.boots1.name, price: BALANCE.prices.boots1, desc: 'Armor 5, +5% movement speed.', item: 'boots1' },
   { id: 'boots2', name: ITEMS.boots2.name, price: BALANCE.prices.boots2, desc: 'Armor 10, +10% movement speed. Requires level 3.', item: 'boots2' },
+  { id: 'axe', name: ITEMS.axe.name, price: BALANCE.prices.axe, desc: 'Lets you chop down trees for wood (keep it in your backpack).', item: 'axe' },
 ];
 
 export interface Wallet { gold: number; arrows: number; inv: Inventory; cls: ClassId }
@@ -47,6 +48,15 @@ export function sellPotion(w: Wallet, kind: 'hp' | 'mp'): number {
   if (kind === 'hp' ? w.inv.hpPot <= 0 : w.inv.mpPot <= 0) return 0;
   if (kind === 'hp') w.inv.hpPot--; else w.inv.mpPot--;
   const p = potionSellPrice();
+  w.gold += p;
+  return p;
+}
+
+/** sprzedaż jednej sztuki materiału (drewno, soczewica) */
+export function sellMaterial(w: Wallet, id: MaterialId): number {
+  if (!(w.inv.mats[id] > 0)) return 0;
+  w.inv.mats[id]--;
+  const p = sellPrice(id);
   w.gold += p;
   return p;
 }

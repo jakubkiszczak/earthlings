@@ -10421,6 +10421,33 @@
    },
    "status": "approved",
    "sha256": "eba285a968b46fc1"
+  },
+  {
+   "path": "assets/art/ui/inventory/inventory_bg.png",
+   "role": "ui-inventory",
+   "size": [
+    680,
+    470
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated-by-script",
+    "tool": "tools/hud_v2/inventory_bg.py (projekt B2 z paczki hud_v2_claude_code.zip – pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "36dde555093b0e5e"
+  },
+  {
+   "path": "assets/art/ui/inventory/inventory.json",
+   "role": "ui-inventory",
+   "source": {
+    "kind": "generated-by-script",
+    "tool": "tools/hud_v2/inventory_bg.py (projekt B2 z paczki hud_v2_claude_code.zip – pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d11f6d502d6fe7bd"
   }
  ]
 }

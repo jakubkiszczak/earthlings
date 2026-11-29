@@ -1,7 +1,7 @@
 // Łup na ziemi: złoto, mikstury, przedmioty. Złoto i mikstury podnoszą się same po wejściu na nie,
 // przedmioty – po kliknięciu (postać podchodzi). Znikają po 2 minutach.
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { ITEMS, RARITY_COLOR, type LootRoll } from '../logic/items';
+import { ITEMS, RARITY_COLOR, isMaterial, type LootRoll } from '../logic/items';
 import type { Vec } from '../logic/combat';
 import type { World } from '../world/world';
 import { depthOf } from '../world/view';
@@ -53,7 +53,7 @@ export class LootManager {
     parts.forEach(([kind, amount, item], i) => {
       const a = (i / parts.length) * Math.PI * 2 + Math.random() * 0.6, r = parts.length > 1 ? 10 : 0;
       let pos: Vec = [at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r];
-      if (!this.world.walkableGlobal(pos[0], pos[1])) pos = [at[0], at[1]];
+      if (!this.world.landGlobal(pos[0], pos[1])) pos = [at[0], at[1]];
       const view = new Container();
       const glow = new Graphics();
       const color = item ? parseInt(RARITY_COLOR(ITEMS[item]).slice(1), 16) : kind === 'quest' ? 0xa86af0 : kind === 'gold' ? 0xffd84a : kind === 'hp' ? 0xff5a6a : 0x5a9aff;
@@ -120,7 +120,7 @@ export class LootManager {
 
   /** łup w zasięgu podniesienia (auto: złoto i mikstury; przedmiot – tylko wskazany) */
   inReach(p: Vec): Drop[] {
-    return this.drops.filter((d) => d.view.visible && Math.hypot(d.pos[0] - p[0], d.pos[1] - p[1]) < PICK_RADIUS && (d.kind !== 'item' || d.id === this.wanted));
+    return this.drops.filter((d) => d.view.visible && Math.hypot(d.pos[0] - p[0], d.pos[1] - p[1]) < PICK_RADIUS && (d.kind !== 'item' || d.id === this.wanted || (!!d.item && isMaterial(d.item))));
   }
 
   take(d: Drop) {

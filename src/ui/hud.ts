@@ -3,10 +3,11 @@
 // pozycje w pikselach natywnych jak w makiecie (640×300). Tekst pisany kodem (Jersey 15).
 // Panel ekwipunku, dymki, napisy nad postacią – jak dotąd.
 import type { Assets } from '../assets';
-import type { GameBridge, HudApi, InvCell } from '../types';
+import type { GameBridge, HudApi } from '../types';
 import { COLORS, hudArt, hudScale } from './hudscale';
 import { sfx } from '../audio/sfx';
 import { music } from '../audio/music';
+import { InventoryWindow } from './inventory';
 import './hud.css';
 
 interface Skill {
@@ -65,7 +66,7 @@ const TRAY = { slots: 10, size: 20, gap: 2, y: 3, backPad: 3, pagerGap: 4 };
 const TRAY_W = TRAY.slots * TRAY.size + (TRAY.slots - 1) * TRAY.gap;
 
 export function createHud(assets: Assets, game: GameBridge): HudApi {
-  const U = assets.ui2, J = assets.ui2meta;
+  void assets;
   const st = { hp: 1, hpMax: 1, mp: 1, mpMax: 1, xp: 0, xpMax: 1, gold: 0, name: '', title: '', level: 1, hpGhost: 0, points: 0 };
   const hud = document.querySelector<HTMLElement>('#hud')!;
   let s = hudScale();
@@ -283,51 +284,16 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     setTimeout(() => sk.el.classList.remove('press'), 120);
   }
 
-  // ================= ekwipunek (jak dotąd)
-  const inv = el('div', 'inv');
-  const invBg = img(U.inv_bg, 'bg');
-  inv.append(invBg);
-  const invSlots: { d: HTMLElement; r: [number, number, number, number] }[] = [];
-  const eqCells: Record<string, HTMLElement> = {};
-  const bagCells: HTMLElement[] = [];
-  const cellTip = new Map<HTMLElement, string>();
-  const addSlot = (r: [number, number, number, number], onClick: (() => void) | null) => {
-    const d = el('div', 'islot');
-    inv.append(d);
-    invSlots.push({ d, r });
-    tip(d, () => cellTip.get(d) ?? '');
-    if (onClick) d.addEventListener('click', onClick);
-    return d;
-  };
-  const USED = ['sword', 'shield', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet'];
-  for (const k in J.eq) {
-    const d = addSlot(J.eq[k], USED.includes(k) ? () => game.invClick('eq', k) : null);
-    if (USED.includes(k)) eqCells[k] = d; else { d.classList.add('locked'); cellTip.set(d, '<span class="t-dim">Slot not available in the prototype</span>'); }
-  }
-  J.bag.forEach((r, i) => { bagCells.push(addSlot([r[0], r[1], r[2], r[2]], () => game.invClick('bag', i))); });
-  const fillCell = (d: HTMLElement, c: InvCell | null, empty: string) => {
-    d.innerHTML = c ? `<img class="px ic" src="${c.icon}">` : '';
-    d.classList.toggle('rar', !!c);
-    d.classList.toggle('dim', !!c?.dim);
-    if (c) d.style.setProperty('--rc', c.color);
-    cellTip.set(d, c ? c.tip : `<span class="t-dim">${empty}</span>`);
-  };
-  const ttl = el('div', 'ititle', 'Inventory'), close = el('button', 'iclose', '×');
-  close.setAttribute('aria-label', 'Close inventory');
-  const stats = el('div', 'istats', '');
-  stats.addEventListener('click', (e) => {
-    const a = (e.target as HTMLElement).closest('[data-a]') as HTMLElement | null;
-    if (a) game.addPoint(a.dataset.a!);
-  });
-  const gold = el('div', 'igold', `<span>Gold</span><b>0</b>`);
-  inv.append(ttl, close, stats, gold);
-  hud.append(inv);
-  const invOpen = (on?: boolean) => {
-    const o = inv.classList.toggle('open', on);
+  // ================= ekwipunek (okno wg projektu B2 – src/ui/inventory.ts)
+  const invWin = new InventoryWindow(hud, game, tip);
+  const inv = invWin.root;
+  const invOpen = (on?: boolean) => invWin.toggle(on);
+  invWin.onToggle = (o) => {
     setBase('inventory', o ? 'btn_active' : 'btn_normal');
     setBase('attributes', o ? 'btn_active' : 'btn_normal');
+    if (o) syncInvPlayer();
   };
-  close.addEventListener('click', () => invOpen(false));
+  const syncInvPlayer = () => invWin.setPlayer({ name: st.name, level: st.level, xp: st.xp, xpMax: st.xpMax, hp: st.hp, hpMax: st.hpMax, mp: st.mp, mpMax: st.mpMax });
 
   // ================= ustawienia (Esc)
   const sets = el('div', 'hsettings panel9');
@@ -374,23 +340,6 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     gBC.style.width = BC_W + 'px';
     gBC.style.height = TH + 'px';
     gBL.style.height = CH + 'px';
-    // ekwipunek: pod minimapą, przy prawej krawędzi
-    const I = J.inv;
-    const P = (e: HTMLElement, x: number, y: number, w?: number, h?: number) => {
-      e.style.left = x * s + 'px'; e.style.top = y * s + 'px';
-      if (w != null) e.style.width = w * s + 'px';
-      if (h != null) e.style.height = h * s + 'px';
-    };
-    inv.style.width = I.w * s + 'px';
-    inv.style.height = I.h * s + 'px';
-    inv.style.right = 6 * s + 'px';
-    inv.style.top = Math.max(4 * s, Math.min(96 * s, innerHeight - (I.h + 34) * s)) + 'px';
-    invBg.style.width = I.w * s + 'px';
-    invSlots.forEach(({ d, r }) => P(d, r[0], r[1], r[2], r[3]));
-    P(ttl, ...I.title);
-    P(close, ...I.close);
-    P(stats, J.stats[0] + 3, J.stats[1] + 2, J.stats[2] - 6, J.stats[3] - 4);
-    P(gold, J.gold[0] + 3, J.gold[1], J.gold[2] - 6, J.gold[3]);
   }
   layout();
   addEventListener('resize', layout);
@@ -436,16 +385,13 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   let restT = 0;
   return {
     setInventory(v) {
-      for (const k of USED) fillCell(eqCells[k], v.eq[k] ?? null, v.eqNames[k] ?? '');
-      v.bag.forEach((c, i) => bagCells[i] && fillCell(bagCells[i], c, 'Empty backpack slot'));
-      stats.innerHTML = v.statsHtml;
-      ttl.innerHTML = v.points > 0 ? `Inventory <span class="tpts">+${v.points} pts</span>` : 'Inventory';
+      invWin.set(v);
       st.points = v.points;
       btns.get('attributes')!.badge.hidden = v.points <= 0;
       st.gold = v.gold;
-      gold.querySelector('b')!.textContent = fmtInt(v.gold);
       goldT.textContent = fmtInt(v.gold);
     },
+    setHeroSheet(sheet) { invWin.setSheet(sheet); },
     toggleInventory() { invOpen(); },
     setSlots(defs) {
       SK.forEach((sk, i) => {
@@ -478,11 +424,15 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       sk.frame.src = hudArt(on ? 'slot_selected' : 'slot_normal');
       sk.el.classList.toggle('active', on);
       // siedzenie = odpoczynek: buff regeneracji
-      if (sk.k === 'X') { restT = 0; setBuffs(on ? [{ icon: 'regen', name: 'Resting: +100 health per minute', time: '' }] : []); }
+      if (sk.k === 'X') {
+        restT = 0;
+        setBuffs(on ? [{ icon: 'regen', name: 'Resting: +100 health per minute', time: '' }] : []);
+        invWin.setBuffs(on ? [{ icon: hudArt('buffs/regen'), name: 'Resting: +100 health per minute' }] : []);
+      }
     },
     setVitals(hp, hpMax, mp, mpMax) { st.hp = hp; st.hpMax = hpMax; st.mp = mp; st.mpMax = mpMax; },
     setExp(exp, expMax) { st.xp = exp; st.xpMax = expMax; },
-    setGold(g) { st.gold = g; gold.querySelector('b')!.textContent = fmtInt(g); goldT.textContent = fmtInt(g); },
+    setGold(g) { st.gold = g; goldT.textContent = fmtInt(g); },
     float(text, color) { floatText(text, color); },
     say(msg, author) {
       if (author) addLine({ ch: 'general', author, color: '#8af59a', html: msg });
@@ -498,11 +448,11 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       np.querySelector('.npn')!.innerHTML = `${esc(c.name)} <span>${c.level}</span>`;
       avatar.src = c.portrait;
       goldT.textContent = fmtInt(c.gold);
-      gold.querySelector('b')!.textContent = fmtInt(c.gold);
       lastHp = -1;
     },
     zone(name) { sys(`Entering: <span style="color:#f2d27a">${name}</span>`); },
     update(x, y, _zoom, dt) {
+      if (invWin.open) { invWin.update(dt); syncInvPlayer(); }
       if (st.hpGhost > st.hp / st.hpMax) st.hpGhost = Math.max(st.hp / st.hpMax, st.hpGhost - dt * 0.4);
       drawVitals();
       restT += dt;

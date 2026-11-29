@@ -8,10 +8,17 @@ export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'gloves', 'bo
 export const SLOT_NAMES: Record<Slot, string> = {
   weapon: 'Weapon', shield: 'Shield', helm: 'Helmet', armor: 'Armor', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet',
 };
-export const BAG_SIZE = 16;
+export const BAG_SIZE = 60;
+/** rodzaj przedmiotu poza ekwipunkiem: narzędzie (siekiera – w plecaku) i materiał (drewno, soczewica – licznik jak mikstury) */
+export type ItemKind = Slot | 'tool' | 'material';
+export const KIND_NAMES: Record<'tool' | 'material', string> = { tool: 'Tool', material: 'Material' };
+export const MATERIALS = ['wood', 'lentil'] as const;
+export type MaterialId = (typeof MATERIALS)[number];
+export const isMaterial = (id: string): id is MaterialId => (MATERIALS as readonly string[]).includes(id);
+export const isEquip = (d: ItemDef): d is ItemDef & { slot: Slot } => (SLOTS as string[]).includes(d.slot);
 
 export interface ItemDef {
-  id: string; name: string; slot: Slot; tier: 1 | 2 | 3;
+  id: string; name: string; slot: ItemKind; tier: 1 | 2 | 3;
   /** wymagany poziom */
   level: number;
   /** tylko dla klasy (broń, tarcza) */
@@ -31,6 +38,8 @@ export interface ItemDef {
   special?: boolean;
   /** przedmiot z zadania – nie wypada z potworów i nie ma go w sklepie */
   quest?: boolean;
+  /** opis (narzędzia, materiały) */
+  desc?: string;
 }
 
 const I = (d: ItemDef) => d;
@@ -55,6 +64,10 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'ring1', name: 'Ring of Fortune', slot: 'ring', tier: 2, level: 2, luck: 5, value: 200, special: true }),
   // nagroda za zadanie Liwii (nie wypada z potworów)
   I({ id: 'ring2', name: "Liwia's Ring", slot: 'ring', tier: 2, level: 1, luck: 3, value: 150, special: true, quest: true }),
+  // narzędzia i materiały (ścinanie drzew)
+  I({ id: 'axe', name: 'Woodcutter\'s Axe', slot: 'tool', tier: 1, level: 1, value: 60, desc: 'Lets you chop down trees. Keep it in your backpack.', quest: true }),
+  I({ id: 'wood', name: 'Wood', slot: 'material', tier: 1, level: 1, value: 4, desc: 'A log from a felled tree.', quest: true }),
+  I({ id: 'lentil', name: 'Lentils', slot: 'material', tier: 1, level: 1, value: 10, desc: 'A handful of lentils found by a tree.', quest: true }),
   I({ id: 'gloves1', name: 'Archer\'s Gloves', slot: 'gloves', tier: 2, level: 2, dex: 5, value: 180, special: true }),
   I({ id: 'amulet1', name: 'Tower Amulet', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
 ].map((d) => [d.id, d]));
@@ -63,7 +76,8 @@ export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 
 
 /** opis przedmiotu do podpowiedzi (HTML) */
 export function describe(d: ItemDef, level: number, cls: ClassId): string {
-  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${SLOT_NAMES[d.slot]}${d.bow ? ' (bow)' : ''}</span>`];
+  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : ''}</span>`];
+  if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
   if (d.armor) lines.push(`Armor ${d.armor}`);
   if (d.speed) lines.push(`+${Math.round(d.speed * 100)}% movement speed`);
@@ -82,12 +96,14 @@ export interface Inventory {
   bag: (string | null)[];
   hpPot: number;
   mpPot: number;
+  /** materiały (licznik, jak mikstury) */
+  mats: Record<MaterialId, number>;
 }
 
 export function startInventory(cls: ClassId): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
   eq.weapon = cls === 'warrior' ? 'sword1' : 'bow1';
-  return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0 };
+  return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: { wood: 0, lentil: 0 } };
 }
 
 /** powód, dla którego nie można założyć przedmiotu, albo null */
@@ -109,6 +125,7 @@ export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cl
   const id = inv.bag[bagIndex];
   const d = id ? ITEMS[id] : undefined;
   if (!d) return 'Empty slot.';
+  if (!isEquip(d)) return d.slot === 'tool' ? 'Tools work from your backpack – no need to equip them.' : 'This cannot be equipped.';
   const e = equipError(d, level, cls);
   if (e) return e;
   inv.bag[bagIndex] = inv.eq[d.slot];
@@ -137,6 +154,9 @@ export function sanitizeInventory(raw: unknown, cls: ClassId): Inventory {
   if (Array.isArray(r.bag)) for (let i = 0; i < BAG_SIZE; i++) inv.bag[i] = ok(r.bag[i]) ? r.bag[i] : null;
   inv.hpPot = Number.isInteger(r.hpPot) && r.hpPot! >= 0 ? r.hpPot! : 0;
   inv.mpPot = Number.isInteger(r.mpPot) && r.mpPot! >= 0 ? r.mpPot! : 0;
+  const m = (r.mats ?? {}) as Record<string, unknown>;
+  for (const k of MATERIALS) inv.mats[k] = Number.isInteger(m[k]) && (m[k] as number) >= 0 ? (m[k] as number) : 0;
+  for (let i = 0; i < BAG_SIZE; i++) if (inv.bag[i] && isMaterial(inv.bag[i]!)) inv.bag[i] = null;
   return inv;
 }
 

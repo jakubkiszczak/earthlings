@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+import { enterGame } from './helpers';
+
+test('siekiera ze sklepu, ścinanie drzewa (pasek, przewrócenie, pieniek), drewno; morze – pływanie', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await enterGame(page, 'Drwal');
+  // bez siekiery – komunikat
+  await page.evaluate(() => window.__game!.peace(true));
+  await page.evaluate(() => window.__game!.warp(0, 1, 640, 640));
+  await page.waitForFunction(() => window.__game!.cell().name === 'Forest' && !window.__game!.busy(), null, { timeout: 60_000 });
+  expect(await page.evaluate(() => window.__game!.chopNearest())).toBe(true);
+  await expect(page.locator('.floats')).toContainText('You need an axe');
+  // z siekierą: rąbanie 10 s czasu gry, drzewo leży, wypada drewno
+  expect(await page.evaluate(() => window.__game!.give('axe'))).toBe(true);
+  expect(await page.evaluate(() => window.__game!.chopNearest())).toBe(true);
+  await page.waitForFunction(() => (window.__game!.chopState() as { p: number }).p > 0.05, null, { timeout: 60_000 });
+  await page.screenshot({ path: 'test-results/scinanie.png' });
+  await page.waitForFunction(() => window.__game!.trees() === 1, null, { timeout: 150_000 });
+  const wood = await page.evaluate(() => window.__game!.drops().find((d) => d.item === 'wood'));
+  expect(wood, 'z drzewa wypada drewno').toBeTruthy();
+  await page.evaluate(([u, v]) => window.__game!.place(u, v), [wood!.u, wood!.v]);
+  await page.waitForFunction(() => window.__game!.mats().wood >= 1, null, { timeout: 30_000 });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/pieniek.png' });
+
+  // morze na południu: bohater wchodzi do wody i pływa
+  await page.evaluate(() => window.__game!.warp(1, 2, 640, 1100));
+  await page.waitForFunction(() => window.__game!.cell().cy === 2 && !window.__game!.busy(), null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.swimming(), null, { timeout: 20_000 });
+  await page.screenshot({ path: 'test-results/morze.png' });
+  expect(errors).toEqual([]);
+});

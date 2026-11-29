@@ -1,8 +1,8 @@
 // Ekwipunek gracza w grze: przedmioty, mikstury, złoto, punkty atrybutów → statystyki i widok panelu.
-import { ATTRS, addAttrs, baseAttributes, type AttrId, type Attributes, type ClassId, type Race } from '../logic/character';
+import { CLASSES, RACES, addAttrs, baseAttributes, type AttrId, type Attributes, type ClassId, type Race } from '../logic/character';
 import {
-  ITEMS, POTION_PCT, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
-  type Inventory, type Slot, type Stats,
+  ITEMS, MATERIALS, POTION_PCT, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
+  type Inventory, type MaterialId, type Slot, type Stats,
 } from '../logic/items';
 import { TILE, bowRange, damageRange, hpRegen } from '../logic/combat';
 import type { InvCell, InvView } from '../types';
@@ -48,6 +48,8 @@ export class InventoryController {
     return true;
   }
 
+  addMaterial(id: MaterialId) { this.inv.mats[id]++; this.onChange(false); }
+
   addPotion(kind: 'hp' | 'mp') { if (kind === 'hp') this.inv.hpPot++; else this.inv.mpPot++; this.onChange(false); }
 
   /** wypicie mikstury: zwraca ile przywraca (15% maksimum) albo 0 */
@@ -86,7 +88,9 @@ export class InventoryController {
     if (!id) return null;
     const d = ITEMS[id];
     const usable = !equipError(d, this.level(), this.cls);
-    return { icon: itemIcon(id, this.icons), color: RARITY_COLOR(d), tip: describe(d, this.level(), this.cls) + '<br><span class="t-dim">Click to equip</span>', dim: !usable };
+    const tab = d.slot === 'weapon' || d.slot === 'shield' ? 'weapons' : ['helm', 'armor', 'gloves', 'boots'].includes(d.slot) ? 'armor' : 'other';
+    const hint = d.slot === 'tool' ? 'Used from the backpack' : 'Click to equip';
+    return { icon: itemIcon(id, this.icons), color: RARITY_COLOR(d), tip: describe(d, this.level(), this.cls) + `<br><span class="t-dim">${hint}</span>`, dim: !usable && d.slot !== 'tool', tab };
   }
 
   view(): InvView {
@@ -97,21 +101,25 @@ export class InventoryController {
       eq[PANEL[s]] = c;
       eqNames[PANEL[s]] = SLOT_NAMES[s];
     }
-    const bag = this.inv.bag.map((id) => {
-      const c = this.cell(id);
-      if (c) c.tip = c.tip.replace('Click to unequip', 'Click to equip');
-      return c;
-    });
-    const s = this.stats, a = s.attrs;
-    const [dmin, dmax] = damageRange(this.cls, a, s.weapon);
-    const plus = (id: AttrId) => (this.points > 0 ? `<button class="ip" data-a="${id}" aria-label="${ATTRS.find((x) => x.id === id)!.name} plus">+</button>` : '');
-    const statsHtml =
-      `<span>Strength</span><b>${a.str}${plus('str')}</b><span>Dexterity</span><b>${a.dex}${plus('dex')}</b>` +
-      `<span>Vitality</span><b>${a.vit}${plus('vit')}</b><span>Energy</span><b>${a.ene}${plus('ene')}</b>` +
-      `<span>Armor</span><b>${s.armor}</b><span>Damage</span><b>${dmin}–${dmax}</b>` +
-      `<span>Luck</span><b>${s.luck}</b><span>Regen</span><b>${Math.round(hpRegen(a.vit) * 60)}/min</b>` +
-      `<span>Speed</span><b>${Math.round(s.speed * 100)}%</b>` +
-      (this.cls === 'hunter' ? `<span>Range</span><b>${(bowRange(a.dex) / TILE).toFixed(1).replace(/\.0$/, '')} tiles</b>` : '');
-    return { eq, eqNames, bag, statsHtml, gold: this.gold, points: this.points };
+    const bag = this.inv.bag.map((id) => this.cell(id));
+    const st = this.stats, a = st.attrs;
+    const [dmin, dmax] = damageRange(this.cls, a, st.weapon);
+    // stosy: mikstury i materiały (liczniki)
+    const stacks: InvView['stacks'] = [];
+    const pot = (key: 'hp' | 'mp', n: number) => {
+      if (n > 0) stacks.push({ key: `pot:${key}`, count: n, icon: this.icons[key === 'hp' ? 'icon_hp' : 'icon_mp'], color: key === 'hp' ? '#ff8a8a' : '#8ab0ff', tab: 'potions',
+        tip: `<b style="color:${key === 'hp' ? '#ff8a8a' : '#8ab0ff'}">${key === 'hp' ? 'Health Potion' : 'Mana Potion'}</b> ×${n}<br><span class="t-dim">Restores 15% ${key === 'hp' ? 'health' : 'mana'} (${key === 'hp' ? 'Q' : 'E'}).</span>` });
+    };
+    pot('hp', this.inv.hpPot); pot('mp', this.inv.mpPot);
+    for (const m of MATERIALS) {
+      const n = this.inv.mats[m];
+      if (n > 0) stacks.push({ key: `mat:${m}`, count: n, icon: itemIcon(m, this.icons), color: '#d8c8a8', tab: 'other', tip: describe(ITEMS[m], this.level(), this.cls).replace('</b>', `</b> ×${n}`) });
+    }
+    const stats: InvView['stats'] = {
+      attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: this.cls === 'hunter' && st.bow ? Math.round((bowRange(a.dex) / TILE) * 10) / 10 : null,
+      speed: Math.round(st.speed * 100), dodge: Math.round(st.dodge), luck: st.luck, hpMax: st.hpMax, manaMax: st.manaMax,
+      hpRegen: Math.round(hpRegen(a.vit) * 60), manaRegen: Math.round(st.manaRegen * 60), race: RACES[this.o.race].name, cls: CLASSES[this.o.cls].name,
+    };
+    return { eq, eqNames, bag, stacks, stats, gold: this.gold, points: this.points };
   }
 }

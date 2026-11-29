@@ -17,6 +17,7 @@ from scipy import ndimage as ndi
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pixelkit as K          # noqa: E402
 import props                  # noqa: E402
+import opengate               # noqa: E402
 import props2                 # noqa: E402
 import tavern2                # noqa: E402
 import terrain as TR          # noqa: E402
@@ -82,6 +83,8 @@ def river_v(gu):
 
 # most: drewniana kładka nad rzeką na drodze południowej (osobny sprite – pod nim płynie woda)
 BR_HALF_W, BR_HALF_L, BR_H = 18, 112, BASE + 2
+SEA = True                               # południe świata to morze (od dawnej rzeki) – most zbędny
+SEA_H = BASE - 4                         # poziom tafli morza (krok 4 od plaży – da się wejść)
 BRIDGE = dict(u0=int(CTR - BR_HALF_W), u1=int(CTR + BR_HALF_W), v0=int(river_v(CTR) - BR_HALF_L), v1=int(river_v(CTR) + BR_HALF_L))
 
 
@@ -350,7 +353,7 @@ def gate_torches():
 
 def house_chimney(b):
     """komin domu: (u0, u1, v0, v1, wysokość szczytu) na kalenicy, bliżej jednego końca; None dla wież, katedry i karczmy"""
-    if b.get('roof', 'flat') == 'flat' or b['tag'] in ('tavern', 'church', 'church_tower', 'tower'):
+    if b.get('roof', 'flat') == 'flat' or b['tag'] in ('tavern', 'church', 'church_tower', 'tower', 'crypt'):
         return None
     cu, cv = (b['u0'] + b['u1']) / 2, (b['v0'] + b['v1']) / 2
     hu, hv = (b['u1'] - b['u0']) / 2, (b['v1'] - b['v0']) / 2
@@ -488,13 +491,23 @@ def town_buildings():
 
 # cmentarzysko w komórce (0,2): ogrodzony prostokąt (płot i brama z paczki cmentarz_dodatki), aleja z bramy na wschodzie,
 # nagrobki z terenu, otwarte groby, krzyże, przewrócone nagrobki, świece i latarnie (animowane); tu pojawiają się zombie
-CEM = dict(u0=180, u1=756, v0=2 * C + 150, v1=2 * C + 150 + 48 * 7)
+CEM = dict(u0=60, u1=1116, v0=2 * C - 214, v1=2 * C - 214 + 48 * 15)        # ok. 4× dawna powierzchnia; na granicy Lasu i Cmentarza
+CRYPT = dict(u0=CEM['u0'] + 70, u1=CEM['u0'] + 176, v0=int(CEM['v0'] + 24 * 15 - 46), v1=int(CEM['v0'] + 24 * 15 + 46))   # krypta na końcu alei
+CRYPT_DOOR = (CRYPT['u1'] + 10, (CRYPT['v0'] + CRYPT['v1']) / 2)
+CROSS_U = (CEM['u0'] + CEM['u1']) / 2 + 40                                   # aleja poprzeczna (północ–południe)
 CEM_MID = (CEM['v0'] + CEM['v1']) / 2
 CEM_PROPS = dict(grob='otwarty_grob', krzyz='przechylony_krzyz', nagrobek='przewrocony_nagrobek')
 
 
 def in_cemetery(u, v, pad=0):
     return (u > CEM['u0'] - pad) & (u < CEM['u1'] + pad) & (v > CEM['v0'] - pad) & (v < CEM['v1'] + pad)
+
+
+def crypt_building():
+    """krypta: kamienny grobowiec z dwuspadowym dachem, wejście od alei (+u)"""
+    return dict(CRYPT, base=BASE, eave=BASE + 54, roof='gable_v', roofpal=TR.ROOF_PAL['slate'] if 'slate' in TR.ROOF_PAL else 2,
+                walls='stone', door='u', lowh=60, wins_u=0, wins_v=0, winz=WIN_Z, winw=WIN_W, winh=WIN_H, wingap=WIN_GAP,
+                doorw=15, doorh=40, mat=TR.ROOF, tag='crypt', pitch=1.0)
 
 
 def cemetery_plan():
@@ -509,16 +522,27 @@ def cemetery_plan():
     for k in range(nv):
         out.append(('plot_v', u0, v0 + 24 + 48 * k, 0))
         out.append(('brama' if k == nv // 2 else 'plot_v', u1, v0 + 24 + 48 * k, 0))
-    # latarnie: przy bramie (na zewnątrz), w rogach i przy alei
-    for (u, v) in [(u1 + 22, CEM_MID - 52), (u1 + 22, CEM_MID + 52), (u0 + 22, v0 + 22), (u0 + 22, v1 - 22),
-                   (u1 - 22, v0 + 22), (u1 - 22, v1 - 22), ((u0 + u1) / 2, CEM_MID - 34), (u0 + 70, CEM_MID + 34)]:
+    # latarnie: przy bramie (na zewnątrz), w rogach, wzdłuż alei i przy krypcie
+    lamps = [(u1 + 22, CEM_MID - 52), (u1 + 22, CEM_MID + 52), (u0 + 22, v0 + 22), (u0 + 22, v1 - 22),
+             (u1 - 22, v0 + 22), (u1 - 22, v1 - 22), (CRYPT_DOOR[0] + 16, CEM_MID - 40), (CRYPT_DOOR[0] + 16, CEM_MID + 40)]
+    lamps += [(uu, CEM_MID + sgn * 30) for uu in range(int(CRYPT['u1']) + 160, int(u1) - 60, 170) for sgn in (-1, 1)]
+    lamps += [(CROSS_U + sgn * 30, vv) for vv in (v0 + 120, v1 - 120) for sgn in (-1, 1)]
+    for (u, v) in lamps:
         out.append(('latarnia', u, v, int(hsh(u, v, 31) * 4)))
-    # groby w rzędach po obu stronach alei
-    for j in range(6):
-        for i in range(9):
+    # kamienne płyty (ścieżka z paczki) na alei głównej i poprzecznej
+    for uu in range(int(CRYPT['u1']) + 20, int(u1) + 30, 34):
+        out.append(('sciezka', uu, CEM_MID, 0))
+    for vv in range(int(v0) + 30, int(v1) - 20, 34):
+        if abs(vv - CEM_MID) > 20:
+            out.append(('sciezka', CROSS_U, vv, 0))
+    # groby w rzędach po obu stronach alei (bez alei poprzecznej i placu przed kryptą)
+    for j in range(15):
+        for i in range(17):
             u = u0 + 62 + i * 58 + 8 * hsh(i, j, 3)
             v = v0 + 46 + j * 46 + 6 * hsh(i, j, 4)
-            if abs(v - CEM_MID) < 34 or v > v1 - 30:
+            if abs(v - CEM_MID) < 34 or v > v1 - 30 or u > u1 - 40 or abs(u - CROSS_U) < 34:
+                continue
+            if u < CRYPT['u1'] + 70 and abs(v - CEM_MID) < 90:
                 continue
             x = hsh(i, j, 5)
             kind = ('stone' if x < 0.38 else 'grob' if x < 0.52 else 'krzyz' if x < 0.70 else 'nagrobek' if x < 0.84
@@ -590,6 +614,15 @@ def layout(gu, gv):
     water = rd < 44
     H[water] = 0
     MAT[water] = TR.WATER
+    # morze: od północnego brzegu dawnej rzeki na południe; tafla tuż pod gruntem (SEA_H), żeby dało się wejść i pływać.
+    # Dawny niski brzeg rzeki znika – plaża na poziomie gruntu (piasek i trawa)
+    sea = (gv - river_v(gu) + rn) > -44
+    coast = (rd < 110) & ~sea
+    H[coast & (H < BASE)] = BASE
+    MAT[coast & (MAT == TR.WATER)] = TR.DIRT
+    MAT[coast & (rd < 80) & (vnoise(gu, gv, 13, 66) > 0.35) & (MAT == TR.GRASS)] = TR.DIRT
+    H[sea] = SEA_H
+    MAT[sea] = TR.WATER
     # miasto: wyrównany teren, plac, mur z bramami
     town = (gu > C + 40) & (gu < 2 * C - 40) & (gv > C + 40) & (gv < 2 * C - 40)
     H[town] = BASE
@@ -610,7 +643,7 @@ def layout(gu, gv):
     wm = Hw >= 0
     H[wm] = Hw[wm]
     MAT[wm] = TR.WALL
-    buildings = town_buildings()
+    buildings = town_buildings() + [crypt_building()]
     for b in buildings:
         pl = b.get('plinth', 0)
         if pl:
@@ -669,7 +702,9 @@ def layout(gu, gv):
     H[cem] = BASE
     MAT[cem & (MAT == TR.PATH)] = TR.GRASS
     MAT[in_cemetery(gu, gv) & (vnoise(gu, gv, 19, 71) > 0.62) & (MAT == TR.GRASS)] = TR.DIRT
-    alley = (gu > CEM['u0'] + 10) & (gu < CEM['u1'] + 60) & (np.abs(gv - CEM_MID) < 14)
+    alley = (gu > CRYPT['u1'] - 4) & (gu < CEM['u1'] + 60) & (np.abs(gv - CEM_MID) < 14)
+    alley |= in_cemetery(gu, gv, -10) & (np.abs(gu - CROSS_U) < 12)
+    alley |= (gu > CRYPT['u1'] - 4) & (gu < CRYPT['u1'] + 50) & (np.abs(gv - CEM_MID) < 50)       # plac przed kryptą
     MAT[alley] = TR.PAVE
     for (u, v) in cemetery_graves():
         m = (np.abs(gu - u) < 5) & (np.abs(gv - v) < 3)
@@ -771,10 +806,13 @@ def build_sprites():
         a_ = np.array(Image.open(CEMD / name).convert('RGBA'))
         return a_
     for k in range(1, 5):
-        for nm in ('ogrodzenie', 'brama', 'otwarty_grob', 'przechylony_krzyz', 'przewrocony_nagrobek'):
+        for nm in ('ogrodzenie', 'brama', 'otwarty_grob', 'przechylony_krzyz', 'przewrocony_nagrobek', 'sciezka'):
             a_ = cem_img(f'{nm}_{k}.png')
             h_, w_ = a_.shape[:2]
             spr[f'cem_{nm}_{k}'] = (a_, (w_ // 2, h_ - 1 - w_ // 4))
+        a_ = opengate.open_gate(CEMD / f'brama_{k}.png', k)          # brama otwarta (skrzydła odsunięte do środka)
+        h_, w_ = a_.shape[:2]
+        spr[f'cem_brama_open_{k}'] = (a_, (w_ // 2, h_ - 1 - w_ // 4))
         anim = json.load(open(CEMD / 'animacje.json'))
         for nm, pre in (('latarnia', 'cemlamp'), ('swiece', 'candles')):
             A_ = anim[f'{nm}_{k}']
@@ -1010,14 +1048,16 @@ def gen_cell(ci, cj, sizes):
             add('bush', [f'bush{idx}'], u, v, ph=round(float(rr.random() * 6.28), 3), sh=(R_ * 0.4, 1, R_, R_ * 0.4, 0.65))
         else:
             add('prop', [f'rock{idx}'], u, v)
-    if (ci, cj) == (0, 2):
+    if in_cemetery(np.array([ou - M, ou + C + M]), np.array([ov - M, ov + C + M]), 0).any() or (ci == 0 and cj in (1, 2)):
         for (kd_, u, v, side0) in cemetery_plan():
-            if kd_ == 'stone':
+            if kd_ == 'stone' or not (ou - M + 8 <= u < ou + C + M - 8 and ov - M + 8 <= v < ov + C + M - 8):
                 continue
             if kd_ in ('plot_u', 'plot_v', 'brama'):
                 s0 = 0 if kd_ == 'plot_u' else 1
-                nm_ = 'brama' if kd_ == 'brama' else 'ogrodzenie'
+                nm_ = 'brama_open' if kd_ == 'brama' else 'ogrodzenie'
                 add('prop', lambda r, nm_=nm_, s0=s0: [f'cem_{nm_}_{(s0 + r) % 4 + 1}'], u, v)
+            elif kd_ == 'sciezka':                                     # płaska – zawsze pod postaciami i obiektami
+                add('prop', lambda r: [f'cem_sciezka_{r % 4 + 1}'], u, v, dz=-300)
             elif kd_ == 'latarnia':
                 add('anim', lambda r, side0=side0: [f'cemlamp{(side0 + r) % 4 + 1}_0'], u, v)
             elif kd_ == 'swiece':
@@ -1152,7 +1192,7 @@ def gen_cell(ci, cj, sizes):
             if sp['ph'] is not None:
                 e['ph'] = sp['ph']
             ents.append(e)
-        if (ci, cj) == (bcx, bcy):
+        if (ci, cj) == (bcx, bcy) and not SEA:
             (pa, qa), (pb, qb) = loc(BRIDGE['u0'], BRIDGE['v0']), loc(BRIDGE['u1'] - 1, BRIDGE['v1'] - 1)
             lp, lq = min(pa, pb), min(qa, qb)
             ents.append(dict(k='bridge', s=['bridge_t' if r % 2 else 'bridge'], x=int(lp - lq + X0), y=int((lp + lq) // 2 - BR_H + Y0), z=int(lp + lq - 2 * M) - 8))
@@ -1189,10 +1229,12 @@ def gen_cell(ci, cj, sizes):
         r = 2 if kd_ == 'tree' else 1
         cic, cjc = lu // CELLW, lv // CELLW
         walk[max(0, cjc - r):cjc + r + 1, max(0, cic - r):cic + r + 1] = False
-    if (ci, cj) == (0, 2):
+    if ci == 0 and cj in (1, 2):
         def block(u0_, u1_, v0_, v1_):
             a_, b_ = int((u0_ - ou + M) // CELLW), int((u1_ - ou + M) // CELLW)
             c_, d_ = int((v0_ - ov + M) // CELLW), int((v1_ - ov + M) // CELLW)
+            if b_ < 0 or d_ < 0:
+                return
             walk[max(0, c_):d_ + 1, max(0, a_):b_ + 1] = False
         for (kd_, u, v, _) in cemetery_plan():
             if kd_ == 'plot_u':
@@ -1226,7 +1268,10 @@ def gen_cell(ci, cj, sizes):
             v0_, v1_ = int((CTR + bv - hv_ - ov + M) // CELLW), int((CTR + bv + hv_ - ov + M) // CELLW)
             walk[v0_:v1_ + 1, u0_:u1_ + 1] = False
     # most: przechodni pomost nad wodą (wysokość pomostu)
-    on_bridge = (np.abs(Gc[0] - CTR) < BR_HALF_W - 4) & (Gc[1] > BRIDGE['v0'] + 2) & (Gc[1] < BRIDGE['v1'] - 2)
+    on_bridge = (np.abs(Gc[0] - CTR) < BR_HALF_W - 4) & (Gc[1] > BRIDGE['v0'] + 2) & (Gc[1] < BRIDGE['v1'] - 2) & (not SEA)
+    # morze (i rzeka, która do niego uchodzi): można wejść i pływać – w siatce chodzenia wysokość 0 (wartość 1)
+    swim = (Mc == TR.WATER) & (Hc == SEA_H) & (Gc[0] >= 0) & (Gc[1] < GRID * C) & (Gc[0] < GRID * C)
+    walk |= swim
     walk |= on_bridge
     Hc = np.where(on_bridge, BR_H, Hc)
     # usuń małe odcięte wysepki (np. wnętrza ruin)
@@ -1467,7 +1512,9 @@ def main():
         world['benches'] = [dict(cx=1, cy=1, **b) for b in town['benches']]
         world['patrols'] = [dict(cx=1, cy=1, **p) for p in town['patrols']]
     hv_ = float(north_cliff_v(np.array([HEAD_U]))[0])
-    world['cemetery'] = dict(cx=0, cy=2, u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'] - 2 * C, v1=CEM['v1'] - 2 * C)
+    world['cemetery'] = dict(u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'], v1=CEM['v1'])         # globalne
+    world['seaH'] = SEA_H
+    world['crypt'] = dict(u=float(CRYPT_DOOR[0]), v=float(CRYPT_DOOR[1]))
     world['stoneHead'] = dict(cx=int(HEAD_U // C), cy=0, u=float(HEAD_U - (HEAD_U // C) * C), v=hv_, h=BASE)
     ints = world.get('interiors', {})
     keep = lambda k: {x: ints.get(k, {})[x] for x in ('door', 'back') if x in ints.get(k, {})}   # drzwi z poprzedniego miasta

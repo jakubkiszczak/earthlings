@@ -20,6 +20,33 @@ const DIR8 = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'] as const;
 
 interface Actor { c: Container; s: Sprite }
 
+/** pływanie: postać zanurzona (widać górę ciała), fala wokół – do czasu animacji pływania */
+const SWIM_SINK = 20;
+class Swim {
+  private readonly mask = new Graphics().rect(-70, -220, 140, 219).fill(0xffffff);
+  private readonly ripple = new Graphics();
+  on = false;
+  constructor(private readonly a: Actor, private readonly w: number) {
+    a.c.addChild(this.ripple, this.mask);
+    this.mask.visible = false;
+    this.ripple.visible = false;
+  }
+  set(on: boolean, t: number) {
+    if (on !== this.on) {
+      this.on = on;
+      this.a.s.mask = on ? this.mask : null;
+      this.mask.visible = on;
+      this.ripple.visible = on;
+      (this.a.c.children[0] as Sprite).visible = !on;      // cień
+    }
+    if (!on) return;
+    const p = (t * 1.4) % 1;
+    this.ripple.clear()
+      .ellipse(0, -1, this.w + p * 6, 3 + p * 2).stroke({ width: 1, color: 0xe8f6ff, alpha: 0.7 * (1 - p) })
+      .ellipse(0, -1, this.w, 3).stroke({ width: 1, color: 0xffffff, alpha: 0.85 });
+  }
+}
+
 function makeActor(atlas: Atlas, layer: Container, shadowW: number): Actor {
   const c = new Container();
   const shadow = atlas.sprite('shadow');
@@ -46,6 +73,9 @@ export class Hero {
   readonly trail: [number, number][] = [];
   private readonly a: Actor;
   private readonly headMark: Graphics;
+  private readonly swim: Swim;
+  /** w morzu (ustawia gra co klatkę) */
+  swimming = false;
 
   /** atlas – cień (wspólny atlas świata), sheet – klatki tej postaci */
   constructor(atlas: Atlas, layer: Container, start: [number, number], public sheet: FrameSource) {
@@ -53,6 +83,7 @@ export class Hero {
     this.a = makeActor(atlas, layer, 1);
     this.headMark = new Graphics().poly([-3, 0, 3, 0, 0, 4]).fill(0xffd84a).stroke({ width: 1, color: 0x1a1210 });
     this.a.c.addChild(this.headMark);
+    this.swim = new Swim(this.a, 12);
   }
 
   /** bieżąca klatka (do konturu zasłoniętej postaci) */
@@ -163,8 +194,10 @@ export class Hero {
     this.a.c.position.set(this.sx, this.sy);
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
     this.a.c.zIndex = actorZ(this.u, this.v) + (this.seat?.front && this.sitting ? 100 : 0);
-    this.a.s.y = this.seat && this.sitting ? -this.seat.lift : 0;
-    this.headMark.position.set(0, -74 + Math.round(Math.sin(t * 4)));
+    const swim = this.swimming && !this.dead;
+    this.swim.set(swim, t);
+    this.a.s.y = swim ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.seat && this.sitting ? -this.seat.lift : 0;
+    this.headMark.position.set(0, -74 + (swim ? SWIM_SINK : 0) + Math.round(Math.sin(t * 4)));
   }
 }
 
@@ -172,10 +205,13 @@ export class Dog {
   u: number;
   v: number;
   private readonly a: Actor;
+  private readonly swim: Swim;
+  swimming = false;
 
   constructor(private readonly atlas: Atlas, layer: Container, start: [number, number]) {
     [this.u, this.v] = start;
     this.a = makeActor(atlas, layer, 0.7);
+    this.swim = new Swim(this.a, 7);
   }
 
   get view(): Container { return this.a.c; }
@@ -201,6 +237,8 @@ export class Dog {
     const [x, y] = grid.toScreen(this.u, this.v, true);
     this.a.c.position.set(x, y);
     this.a.c.zIndex = actorZ(this.u, this.v);
+    this.swim.set(this.swimming, at);
+    this.a.s.y = this.swimming ? 6 : 0;
   }
 }
 

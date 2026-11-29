@@ -10,7 +10,7 @@ const fixed = (x: number) => () => x;
 describe('potwory – statystyki z planu', () => {
   it('HP, obrażenia i exp', () => {
     expect([MOBS.skeleton.hp, MOBS.skeleton.dmg, MOBS.skeleton.exp]).toEqual([100, 50, 100]);
-    expect([MOBS.zombie.hp, MOBS.zombie.dmg, MOBS.zombie.exp]).toEqual([150, 70, 150]);
+    expect([MOBS.zombie.hp, MOBS.zombie.dmg, MOBS.zombie.exp]).toEqual([300, 140, 150]);
     expect([MOBS.wolf.hp, MOBS.wolf.dmg, MOBS.wolf.exp]).toEqual([80, 30, 50]);
   });
 });

@@ -5,6 +5,21 @@ export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash'
   | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie';
 
+import { assetUrl } from '../assets';
+
+/** nagrane efekty z paczki dzwieki_glastemia (assets/audio/sfx: ogg, dla Safari m4a) */
+export type SampleName =
+  | 'miecz_zamach' | 'miecz_cios' | 'luk_strzal' | 'wilk_warczenie' | 'wilk_atak' | 'wilk_smierc'
+  | 'szkielet_krok' | 'szkielet_smierc' | 'zombie_jek' | 'zombie_smierc';
+const SAMPLES: SampleName[] = ['miecz_zamach', 'miecz_cios', 'luk_strzal', 'wilk_warczenie', 'wilk_atak', 'wilk_smierc',
+  'szkielet_krok', 'szkielet_smierc', 'zombie_jek', 'zombie_smierc'];
+/** efekt syntetyczny → nagranie (gdy wczytane) */
+const SYNTH_TO_SAMPLE: Partial<Record<SfxName, SampleName>> = {
+  swing: 'miecz_zamach', hit: 'miecz_cios', bow: 'luk_strzal', die_wolf: 'wilk_smierc', die_skeleton: 'szkielet_smierc', die_zombie: 'zombie_smierc',
+};
+/** zasięg słyszalności dźwięków potworów (jednostki świata) */
+const HEAR = 420;
+
 const KEY = 'glastemia.volume';
 const MIN_GAP = 0.035;           // ten sam dźwięk nie częściej niż co 35 ms (np. podwójny strzał, wiele trafień)
 
@@ -15,6 +30,8 @@ class Sfx {
   private last = new Map<string, number>();
   private vol = 0.6;
   private muted = false;
+  private readonly buffers = new Map<SampleName, AudioBuffer>();
+  private loading = false;
 
   constructor() {
     try {
@@ -55,12 +72,53 @@ class Sfx {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : this.vol;
       this.master.connect(this.ctx.destination);
+      void this.loadSamples();
       const n = this.ctx.sampleRate;
       this.noiseBuf = this.ctx.createBuffer(1, n, n);
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     } catch { this.ctx = null; }
     return this.ctx;
+  }
+
+  /** wczytanie nagrań (raz, po utworzeniu kontekstu audio); ogg, a gdy przeglądarka go nie dekoduje – m4a */
+  private async loadSamples() {
+    if (this.loading || !this.ctx) return;
+    this.loading = true;
+    const c = this.ctx;
+    await Promise.all(SAMPLES.map(async (n) => {
+      for (const ext of ['ogg', 'm4a']) {
+        try {
+          const r = await fetch(assetUrl(`audio/sfx/${n}.${ext}`));
+          if (!r.ok) continue;
+          this.buffers.set(n, await c.decodeAudioData(await r.arrayBuffer()));
+          return;
+        } catch { /* następny format */ }
+      }
+    }));
+  }
+
+  /** czy nagranie jest gotowe (do testów) */
+  hasSample(n: SampleName) { return this.buffers.has(n); }
+
+  /**
+   * nagranie z losową wysokością (0,92–1,08) i głośnością (0,85–1); dist – odległość źródła od gracza (ciszej z dala,
+   * poza zasięgiem nic). Zwraca false, gdy nagranie nie jest wczytane.
+   */
+  sample(n: SampleName, gain = 1, dist = 0): boolean {
+    const c = this.ensure(), b = this.buffers.get(n);
+    if (!c || !b || !this.master || this.muted || this.vol <= 0 || c.state !== 'running') return !!b;
+    if (dist > HEAR) return true;
+    const now = c.currentTime, l = this.last.get(n) ?? -1;
+    if (now - l < MIN_GAP) return true;
+    this.last.set(n, now);
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = b;
+    src.playbackRate.value = 0.92 + Math.random() * 0.16;
+    g.gain.value = gain * (0.85 + Math.random() * 0.15) * Math.max(0, 1 - dist / HEAR) ** 1.5;
+    src.connect(g).connect(this.master);
+    src.start();
+    return true;
   }
 
   /** ton: kształt fali, częstotliwość od–do, czas, głośność, opóźnienie */
@@ -92,7 +150,9 @@ class Sfx {
     s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
 
-  play(name: SfxName) {
+  play(name: SfxName, dist = 0) {
+    const smp = SYNTH_TO_SAMPLE[name];
+    if (smp && this.buffers.has(smp)) { this.sample(smp, name === 'swing' ? 0.7 : 0.9, dist); return; }
     const c = this.ensure();
     if (!c || !this.master || this.muted || this.vol <= 0 || c.state !== 'running') return;
     const now = c.currentTime, l = this.last.get(name) ?? -1;

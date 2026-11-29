@@ -1,0 +1,289 @@
+// Okno ekwipunku (projekt B2 z paczki hud_v2): tło z assets/art/ui/inventory/inventory_bg.png (tools/hud_v2/inventory_bg.py),
+// na nim tekst, przedmioty, statystyki i podgląd postaci rysowane kodem. Pozycje z inventory.json (piksele natywne 680×470),
+// okno powiększane całkowicie (CSS zoom). Klik w przedmiot w plecaku – załóż, w założony – zdejmij; „+” – punkt atrybutu.
+import { assetUrl } from '../assets';
+import type { CharSheet } from '../chars/sheet';
+import type { GameBridge, InvCell, InvView } from '../types';
+
+interface Layout {
+  size: [number, number];
+  title: number[]; close: number[]; left: number[]; xp: number[]; hero: [number, number];
+  rotL: number[]; rotR: number[]; rotLabel: [number, number];
+  eq: Record<string, { r: number[]; label: [number, number]; anchor: 'l' | 'r' | 'm'; locked: boolean }>;
+  gold: [number, number]; leftInfo: [number, number];
+  stats: { cols: number[]; colW: number; top: number; lh: number; attr: number[]; free: number; combatHead: number; combat: number[];
+    det: number[]; reg: number[]; bars: number[][]; charHead: number; char: number[] };
+  buffs: { label: [number, number]; slots: number[][] };
+  bag: { box: number[]; grid: [number, number]; cell: number; cols: number; rows: number; tabs: [number, number]; count: [number, number] };
+}
+
+const EQ_NAMES: Record<string, string> = {
+  helm: 'Helmet', cape: 'Cape', chest: 'Armor', gloves: 'Gloves', boots: 'Boots', amulet: 'Amulet', ring: 'Ring', ring2: 'Ring',
+  belt: 'Accessory', talisman: 'Accessory', sword: 'Weapon', shield: 'Shield',
+};
+const TABS: { id: 'all' | 'weapons' | 'armor' | 'potions' | 'other'; label: string }[] = [
+  { id: 'all', label: 'All' }, { id: 'weapons', label: 'Weapons' }, { id: 'armor', label: 'Armor' }, { id: 'potions', label: 'Potions' }, { id: 'other', label: 'Other' },
+];
+const DIRS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+const HW = 164, HH = 190;          // płótno podglądu (piksele natywne okna) – klatka 82×93 ×2
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+};
+const at = <T extends HTMLElement>(e: T, x: number, y: number, w?: number, h?: number): T => {
+  e.style.left = x + 'px'; e.style.top = y + 'px';
+  if (w != null) e.style.width = w + 'px';
+  if (h != null) e.style.height = h + 'px';
+  return e;
+};
+const fmt = (n: number) => Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+export class InventoryWindow {
+  readonly root = el('div', 'inv inv2');
+  private L: Layout | null = null;
+  private view: InvView | null = null;
+  private tab: (typeof TABS)[number]['id'] = 'all';
+  private sheet: CharSheet | null = null;
+  private dir = 0;
+  private t = 0;
+  private readonly hero = el('canvas', 'ihero');
+  private readonly parts: Record<string, HTMLElement> = {};
+  private player = { name: '', level: 1, xp: 0, xpMax: 1, hp: 1, hpMax: 1, mp: 1, mpMax: 1 };
+  private buffs: { icon: string; name: string }[] = [];
+  onToggle?: (open: boolean) => void;
+
+  constructor(host: HTMLElement, private readonly game: GameBridge, private readonly tip: (n: HTMLElement, f: () => string) => void) {
+    host.append(this.root);
+    void this.load();
+    addEventListener('resize', () => this.layout());
+  }
+
+  get open() { return this.root.classList.contains('open'); }
+  toggle(on?: boolean) {
+    const o = this.root.classList.toggle('open', on ?? !this.open);
+    this.onToggle?.(o);
+    if (o) this.render();
+  }
+
+  private async load() {
+    try {
+      this.L = (await (await fetch(assetUrl('art/ui/inventory/inventory.json'))).json()) as Layout;
+    } catch { return; }
+    this.build();
+    this.layout();
+    this.render();
+  }
+
+  private layout() {
+    const L = this.L;
+    if (!L) return;
+    const [w, h] = L.size;
+    const s = Math.max(1, Math.floor(Math.min(innerWidth / (w + 20), innerHeight / (h + 20))));
+    this.root.style.zoom = String(s);
+    this.root.style.left = Math.round((innerWidth / s - w) / 2) + 'px';
+    this.root.style.top = Math.round((innerHeight / s - h) / 2) + 'px';
+    this.root.style.setProperty('--ol', `${1 / s}px`);
+  }
+
+  private build() {
+    const L = this.L!, r = this.root, P = this.parts;
+    r.style.width = L.size[0] + 'px'; r.style.height = L.size[1] + 'px';
+    const bg = el('img', 'ibg');
+    bg.src = assetUrl('art/ui/inventory/inventory_bg.png'); bg.alt = ''; bg.draggable = false;
+    r.append(bg);
+    r.append(at(el('div', 'it ititle2', 'INVENTORY'), L.title[0], L.title[1] + 4, L.title[2]));
+    const close = at(el('button', 'ibtn iclose', ''), L.close[0], L.close[1], L.close[2], L.close[3]);
+    close.setAttribute('aria-label', 'Close inventory');
+    close.addEventListener('click', () => this.toggle(false));
+    r.append(close);
+    // panel postaci
+    const lx = L.left[0], lw = L.left[2];
+    P.name = r.appendChild(at(el('div', 'it c iname'), lx, L.left[1] + 3, lw));
+    P.cls = r.appendChild(at(el('div', 'it c iclass'), lx, L.left[1] + 20, lw));
+    P.xp = r.appendChild(at(el('div', 'ibar xp'), L.xp[0], L.xp[1], 0, L.xp[3]));
+    P.xpT = r.appendChild(at(el('div', 'it c ibart'), L.xp[0], L.xp[1] - 3, L.xp[2]));
+    const [hx, hy] = L.hero;
+    r.append(at(this.hero, hx - HW / 2, hy + 4 - HH, HW, HH));        // postać ×2, stopy na kręgu
+    const rot = (b: number[], d: number, label: string) => {
+      const e = at(el('button', 'ibtn irot'), b[0], b[1], b[2], b[3]);
+      e.setAttribute('aria-label', label);
+      e.addEventListener('click', () => { this.dir = (this.dir + d + 8) % 8; this.drawHero(); });
+      r.append(e);
+    };
+    rot(L.rotL, -1, 'Rotate left'); rot(L.rotR, 1, 'Rotate right');
+    r.append(at(el('div', 'it c ismall', 'Rotate'), L.rotLabel[0] - 40, L.rotLabel[1], 80));
+    for (const [key, s] of Object.entries(L.eq)) {
+      const cell = at(el('div', 'islot ieq' + (s.locked ? ' locked' : '')), s.r[0], s.r[1], s.r[2], s.r[3]);
+      cell.dataset.key = key;
+      if (!s.locked) cell.addEventListener('click', () => this.game.invClick('eq', key));
+      this.tip(cell, () => s.locked ? '<span class="t-dim">Slot not available in the prototype</span>' : (cell.dataset.tip || `<span class="t-dim">${EQ_NAMES[key]}: empty</span>`));
+      r.append(cell);
+      const lab = el('div', 'it ismall ilab', EQ_NAMES[key]);
+      const lw2 = 60;
+      at(lab, s.anchor === 'l' ? s.label[0] : s.anchor === 'r' ? s.label[0] - lw2 : s.label[0] - lw2 / 2, s.label[1], lw2);
+      lab.style.textAlign = s.anchor === 'l' ? 'left' : s.anchor === 'r' ? 'right' : 'center';
+      r.append(lab);
+      P['eq_' + key] = cell;
+    }
+    P.gold = r.appendChild(at(el('div', 'it igoldt'), L.gold[0], L.gold[1]));
+    P.leftInfo = r.appendChild(at(el('div', 'it r'), L.leftInfo[0] - 120, L.leftInfo[1], 120));
+    // statystyki
+    const S = L.stats, [c0, c1, c2] = S.cols, cw = S.colW;
+    const head = (x: number, y: number, t: string) => r.append(at(el('div', 'it ihead', t), x, y));
+    const row = (x: number, y: number, key: string, name: string, plus?: string) => {
+      r.append(at(el('div', 'it ink', name), x + 12, y - 1));
+      P[key] = r.appendChild(at(el('div', 'it ink val r'), x, y - 1, cw - (plus ? 13 : 0)));
+      if (plus) {
+        const b = at(el('button', 'ibtn iplus', '+'), x + cw - 10, y + 2, 10, 10);
+        b.setAttribute('aria-label', `${name} plus`);
+        b.dataset.a = plus;
+        b.addEventListener('click', () => this.game.addPoint(plus));
+        r.append(b);
+        P['plus_' + plus] = b;
+      }
+    };
+    head(c0, S.top, 'ATTRIBUTES');
+    (['str', 'vit', 'dex', 'ene'] as const).forEach((a, i) => row(c0, S.attr[i], 'a_' + a, { str: 'Strength', vit: 'Vitality', dex: 'Dexterity', ene: 'Energy' }[a], a));
+    P.free = r.appendChild(at(el('div', 'it ifree'), c0, S.free));
+    head(c0, S.combatHead, 'COMBAT');
+    row(c0, S.combat[0], 's_dmg', 'Damage'); row(c0, S.combat[1], 's_armor', 'Armor'); row(c0, S.combat[2], 's_range', 'Bow range');
+    head(c1, S.top, 'DETAILS');
+    row(c1, S.det[0], 's_speed', 'Speed'); row(c1, S.det[1], 's_dodge', 'Dodge'); row(c1, S.det[2], 's_luck', 'Luck');
+    row(c1, S.det[3], 's_hpmax', 'Max health'); row(c1, S.det[4], 's_mpmax', 'Max mana');
+    head(c2, S.top, 'REGENERATION');
+    row(c2, S.reg[0], 's_hpreg', 'Health'); row(c2, S.reg[1], 's_mpreg', 'Mana');
+    S.bars.forEach((b, i) => {
+      P['bar' + i] = r.appendChild(at(el('div', 'ibar ' + (i ? 'mp' : 'hp')), b[0], b[1], 0, b[3]));
+      P['barT' + i] = r.appendChild(at(el('div', 'it c ibart'), b[0], b[1] - 3, b[2]));
+    });
+    head(c2, S.charHead, 'CHARACTER');
+    P.race = r.appendChild(at(el('div', 'it ink'), c2, S.char[0]));
+    P.cls2 = r.appendChild(at(el('div', 'it ink'), c2, S.char[1]));
+    // efekty
+    r.append(at(el('div', 'it ihead light', 'ACTIVE<br>EFFECTS'), L.buffs.label[0], L.buffs.label[1]));
+    P.buffs = r.appendChild(el('div', 'ibuffs'));
+    // plecak
+    P.tabs = r.appendChild(at(el('div', 'itabs'), L.bag.tabs[0], L.bag.tabs[1]));
+    TABS.forEach((t) => {
+      const b = el('button', 'itab', t.label);
+      b.dataset.tab = t.id;
+      b.addEventListener('click', () => { this.tab = t.id; this.render(); });
+      P.tabs.append(b);
+    });
+    P.count = r.appendChild(at(el('div', 'it r ihead light small'), L.bag.count[0] - 160, L.bag.count[1], 160));
+    P.grid = r.appendChild(el('div', 'igrid'));
+  }
+
+  /** dane z gry */
+  set(v: InvView) { this.view = v; if (this.open) this.render(); else this.renderFree(); }
+  setPlayer(p: Partial<InventoryWindow['player']>) { Object.assign(this.player, p); if (this.open) this.renderPlayer(); }
+  setBuffs(b: { icon: string; name: string }[]) { this.buffs = b; if (this.open) this.renderBuffs(); }
+  setSheet(s: CharSheet) { this.sheet = s; this.drawHero(); }
+
+  /** ramka atrybutów pokazuje „+ pkt”, także przy zamkniętym oknie (odznaka w HUD robi to osobno) */
+  private renderFree() { /* nic – okno zamknięte */ }
+
+  private fill(cell: HTMLElement, c: InvCell | null, count?: number) {
+    cell.innerHTML = c ? `<img class="px ic" src="${c.icon}" alt="">${count != null ? `<span class="it icnt">${count}</span>` : ''}` : '';
+    cell.classList.toggle('rar', !!c);
+    cell.classList.toggle('dim', !!c?.dim);
+    if (c) cell.style.setProperty('--rc', c.color); else cell.style.removeProperty('--rc');
+    cell.dataset.tip = c ? c.tip : '';
+  }
+
+  private renderPlayer() {
+    const P = this.parts, p = this.player, L = this.L;
+    if (!L) return;
+    P.name.textContent = p.name;
+    P.cls.textContent = `${this.view?.stats.cls ?? ''} · level ${p.level}`;
+    const xf = Math.max(0, Math.min(1, p.xp / p.xpMax));
+    P.xp.style.width = Math.round(L.xp[2] * xf) + 'px';
+    P.xpT.textContent = `XP ${Math.round(xf * 100)}%`;
+    const bars = [[p.hp, p.hpMax, 'HP'], [p.mp, p.mpMax, 'Mana']] as const;
+    bars.forEach(([v, m, n], i) => {
+      P['bar' + i].style.width = Math.round(L.stats.bars[i][2] * Math.max(0, Math.min(1, v / m))) + 'px';
+      P['barT' + i].textContent = `${n} ${Math.ceil(v)} / ${m}`;
+    });
+  }
+
+  private renderBuffs() {
+    const L = this.L!, box = this.parts.buffs;
+    box.innerHTML = '';
+    this.buffs.slice(0, L.buffs.slots.length).forEach((b, i) => {
+      const s = L.buffs.slots[i];
+      const d = at(el('div', 'ibuff'), s[0], s[1], s[2], s[3]);
+      d.innerHTML = `<img class="px" src="${b.icon}" alt="">`;
+      this.tip(d, () => `<b>${b.name}</b>`);
+      box.append(d);
+    });
+  }
+
+  render() {
+    const v = this.view, L = this.L, P = this.parts;
+    if (!v || !L) return;
+    for (const key of Object.keys(L.eq)) if (!L.eq[key].locked) this.fill(P['eq_' + key], v.eq[key] ?? null);
+    const s = v.stats;
+    P.a_str.textContent = String(s.attrs.str); P.a_vit.textContent = String(s.attrs.vit);
+    P.a_dex.textContent = String(s.attrs.dex); P.a_ene.textContent = String(s.attrs.ene);
+    for (const a of ['str', 'vit', 'dex', 'ene']) P['plus_' + a].hidden = v.points <= 0;
+    P.free.textContent = v.points > 0 ? `Free points: ${v.points}` : '';
+    P.s_dmg.textContent = `${s.dmg[0]}–${s.dmg[1]}`;
+    P.s_armor.textContent = String(s.armor);
+    P.s_range.textContent = s.range != null ? `${s.range} tiles` : '—';
+    P.s_speed.textContent = `${s.speed}%`; P.s_dodge.textContent = `${s.dodge}%`; P.s_luck.textContent = String(s.luck);
+    P.s_hpmax.textContent = String(s.hpMax); P.s_mpmax.textContent = String(s.manaMax);
+    P.s_hpreg.textContent = `${s.hpRegen}/min`; P.s_mpreg.textContent = `${s.manaRegen}/min`;
+    P.race.textContent = `Race: ${s.race}`; P.cls2.textContent = `Class: ${s.cls}`;
+    P.gold.textContent = fmt(v.gold);
+    P.leftInfo.textContent = `Armor ${s.armor}`;
+    for (const b of Array.from(P.tabs.children) as HTMLElement[]) b.classList.toggle('on', b.dataset.tab === this.tab);
+    // plecak: przedmioty, potem stosy; filtr zakładki
+    const items = v.bag.map((c, i) => ({ c, i })).filter((x) => x.c && (this.tab === 'all' || x.c.tab === this.tab));
+    const stacks = v.stacks.filter((x) => this.tab === 'all' || x.tab === this.tab);
+    const used = v.bag.filter(Boolean).length;
+    P.count.textContent = `Backpack ${used} / ${v.bag.length}`;
+    const g = P.grid, B = L.bag, n = B.cols * B.rows;
+    g.innerHTML = '';
+    for (let k = 0; k < n; k++) {
+      const cell = at(el('div', 'islot ibag'), B.grid[0] + (k % B.cols) * B.cell, B.grid[1] + Math.floor(k / B.cols) * B.cell, B.cell - 1, B.cell - 1);
+      if (k < items.length) {
+        const { c, i } = items[k];
+        this.fill(cell, c);
+        cell.addEventListener('click', () => this.game.invClick('bag', i));
+      } else if (k - items.length < stacks.length) {
+        const st = stacks[k - items.length];
+        this.fill(cell, st, st.count);
+        cell.classList.add('stack');
+      }
+      this.tip(cell, () => cell.dataset.tip || '');
+      g.append(cell);
+    }
+    this.renderPlayer();
+    this.renderBuffs();
+    this.drawHero();
+  }
+
+  /** podgląd postaci (jak w grze, ×2), obrót przyciskami; oddech w spoczynku */
+  private drawHero() {
+    const sh = this.sheet, c = this.hero;
+    if (!sh || !this.open) return;
+    c.width = HW; c.height = HH;
+    const ctx = c.getContext('2d')!;
+    ctx.clearRect(0, 0, HW, HH);
+    const d = DIRS[this.dir], k = Math.floor(this.t * 1.6) % 2;
+    const name = sh.has(`hero_${d}_idle${k}`) ? `hero_${d}_idle${k}` : 'hero_S_idle0';
+    if (!sh.has(name)) return;
+    const [, , , , ax, ay] = sh.frame(name);
+    sh.drawTo(ctx, name, HW / 2 - ax * 2, HH - 2 - ay * 2, 2);
+  }
+
+  update(dt: number) {
+    if (!this.open) return;
+    const k0 = Math.floor(this.t * 1.6);
+    this.t += dt;
+    if (Math.floor(this.t * 1.6) !== k0) this.drawHero();
+  }
+}

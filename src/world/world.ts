@@ -14,6 +14,8 @@ export const depthZ = (z: number, offset: number) => z * 10 + offset;
 
 /** obiekt warstwy głębi: pozycja bazowa (w komórce), z, prostokąt względem pozycji (do wykrywania zasłaniania) */
 export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number }
+/** drzewo w świecie (do ścinania): id z pozycji globalnej (to samo we wszystkich widokach), kontener i obrys */
+export interface TreeRef { id: string; gu: number; gv: number; obj: Container; bx0: number; by0: number; bx1: number; by1: number }
 
 const BUCKET = 128;
 
@@ -33,6 +35,7 @@ interface LoadedCell {
   smokes: { g: Graphics; ph: number }[];
   sources: ImageSource[];
   grid?: WorldGrid;
+  trees: TreeRef[];
 }
 
 const key = (cx: number, cy: number) => `${cx},${cy}`;
@@ -86,6 +89,15 @@ export class World {
 
   /** bieżąca komórka (zawsze wczytana) */
   get current(): LoadedCell { return this.cells.get(key(this.cx, this.cy))!; }
+  /** nowe drzewa po zbudowaniu komórki (stan ścinania przywraca TreeManager) */
+  onTrees?: (t: TreeRef[]) => void;
+  /** drzewa wczytanych, widocznych komórek świata */
+  treeRefs(): TreeRef[] {
+    if (this.inInterior) return [];
+    const out: TreeRef[] = [];
+    for (const c of this.cells.values()) if (c.ground.visible && c.info.cx < INTERIOR_BASE) out.push(...c.trees);
+    return out;
+  }
   /** obrazy terenu wczytanych (widocznych) komórek z pozycją w układzie warstwy świata – do minimapy */
   groundImages(): { img: CanvasImageSource; x: number; y: number; w: number; h: number }[] {
     const out: { img: CanvasImageSource; x: number; y: number; w: number; h: number }[] = [];
@@ -134,6 +146,23 @@ export class World {
   heightGlobal = (gu: number, gv: number): number => {
     const l = this.locate(gu, gv);
     return l ? l.g.heightAt(l.u, l.v) : 0;
+  };
+
+  /** komórka siatki z taflą morza (pływanie) */
+  private get seaCell() { return (this.info.seaH ?? -99) + 1; }
+  /** ląd (przechodni, nie morze) – dla potworów i łupu */
+  landAt(g: { cellH(i: number, j: number): number; cellOf(u: number, v: number): [number, number] }, u: number, v: number): boolean {
+    const h = g.cellH(...g.cellOf(u, v));
+    return h > 0 && h !== this.seaCell;
+  }
+  landGlobal = (gu: number, gv: number): boolean => {
+    const l = this.locate(gu, gv);
+    return !!l && this.landAt(l.g, l.u, l.v);
+  };
+  /** czy punkt globalny to morze (bohater pływa) */
+  seaGlobal = (gu: number, gv: number): boolean => {
+    const l = this.locate(gu, gv);
+    return !!l && l.g.cellH(...l.g.cellOf(l.u, l.v)) === this.seaCell;
   };
 
   walkableGlobal = (gu: number, gv: number): boolean => {
@@ -324,9 +353,11 @@ export class World {
     const glows: LoadedCell['glows'] = [];
     const torches: LoadedCell['torches'] = [];
     const smokes: LoadedCell['smokes'] = [];
+    const trees: TreeRef[] = [];
     for (const e of meta.ents) {
       const a = e.x - meta.X0, u = (e.z + a) / 2, v = (e.z - a) / 2;
       if (u < 0 || v < 0 || u >= C || v >= C) continue;
+      const isTree = e.k === 'tree' || e.s[0]?.startsWith('ptree_');
       const c = new Container();
       let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
       for (const n of e.s) {
@@ -373,9 +404,17 @@ export class World {
       }
       if (e.k === 'flag') torches.push({ s: c.children[0] as Sprite, ph: e.ph ?? 0, flag: e.s[0].replace(/_\d+$/, '') });
       items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.z, 5), bx0, by0, bx1, by1 });
+      if (isTree && info.cx < INTERIOR_BASE) {
+        // widok → lokalne (u, v) świata: odwrotny obrót; id z pozycji globalnej (stałe przy obrocie widoku)
+        const [lu, lv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);
+        const gu = info.cx * C + lu, gv = info.cy * C + lv;
+        trees.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, obj: c, bx0, by0, bx1, by1 });
+      }
     }
     for (const it of items) this.layer.addChild(it.obj);
-    return { info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc] };
+    const cell: LoadedCell = { info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], trees };
+    this.onTrees?.(trees);
+    return cell;
   }
 
   /** położenie komórki względem bieżącego środka: przesunięcie obrazu i głębi */

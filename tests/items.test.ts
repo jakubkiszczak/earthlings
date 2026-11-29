@@ -7,8 +7,8 @@ import {
 const base = { str: 22, dex: 10, vit: 22, ene: 10 };
 
 describe('przedmioty', () => {
-  it('jest 20 przedmiotów + pierścień z zadania Liwii, każdy z wartością', () => {
-    expect(Object.keys(ITEMS)).toHaveLength(21);
+  it('jest 20 przedmiotów + pierścień Liwii, siekiera, drewno i soczewica; każdy z wartością', () => {
+    expect(Object.keys(ITEMS)).toHaveLength(24);
     expect(ITEMS.ring2).toMatchObject({ luck: 3, quest: true });
     for (const d of Object.values(ITEMS)) expect(d.value).toBeGreaterThan(0);
   });
@@ -101,5 +101,18 @@ describe('łup', () => {
   it('Szczęście zwiększa złoto', () => {
     const a = rollLoot('wolf', 0, () => 0.999), b = rollLoot('wolf', 10, () => 0.999);
     expect(b.gold).toBeGreaterThan(a.gold);
+  });
+});
+
+describe('narzędzia i materiały', () => {
+  it('siekiery nie da się założyć, materiały to liczniki (nie zajmują plecaka)', () => {
+    const inv = startInventory('warrior');
+    addToBag(inv, 'axe');
+    expect(equipFromBag(inv, 0, 1, 'warrior')).toMatch(/Tools/);
+    expect(inv.mats).toEqual({ wood: 0, lentil: 0 });
+    const s = sanitizeInventory({ ...inv, bag: ['wood', 'axe'], mats: { wood: 3, lentil: -1 } }, 'warrior');
+    expect(s.bag[0]).toBeNull();
+    expect(s.bag[1]).toBe('axe');
+    expect(s.mats).toEqual({ wood: 3, lentil: 0 });
   });
 });

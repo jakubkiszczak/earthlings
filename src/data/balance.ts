@@ -6,7 +6,7 @@ export const BALANCE = {
   mobs: {
     wolf: { name: 'Wolf', hp: 80, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
     skeleton: { name: 'Skeleton', hp: 100, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
-    zombie: { name: 'Zombie', hp: 150, dmg: 70, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
+    zombie: { name: 'Zombie', hp: 300, dmg: 140, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
   },
   mobsPerCell: 15,
   respawn: 30,
@@ -46,5 +46,7 @@ export const BALANCE = {
   sellRate: 0.25,
   potionValue: 20,
   arrowPack: 100,
-  prices: { arrows: 10, boots1: 50, boots2: 250 },
+  prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60 },
+  /** ścinanie drzew: czas (s), odrost (s), szansa na soczewicę */
+  chopTime: 10, treeRespawn: 60, lentilChance: 0.25,
 } as const;

@@ -34,8 +34,12 @@ export interface WorldInfo {
   patrols?: { cx: number; cy: number; route: [number, number][] }[];
   /** kamienna głowa w murze u stóp północnego klifu (h – poziom gruntu) */
   stoneHead?: CellPos & { h: number };
-  /** cmentarzysko: ogrodzony prostokąt w komórce (u, v lokalne) – tu zombie i zadanie Liwii */
-  cemetery?: { cx: number; cy: number; u0: number; u1: number; v0: number; v1: number };
+  /** cmentarzysko: ogrodzony prostokąt (u, v globalne) – tu zombie i zadanie Liwii */
+  cemetery?: { u0: number; u1: number; v0: number; v1: number };
+  /** wejście do krypty (globalne) */
+  crypt?: { u: number; v: number };
+  /** wysokość tafli morza (komórka siatki chodzenia o tej wysokości = pływanie) */
+  seaH?: number;
   /** ławki (axis – oś długości ławki w układzie świata) */
   benches?: (CellPos & { axis: 'u' | 'v' })[];
 }
@@ -110,22 +114,44 @@ export interface GameBridge {
 export interface HudCharacter { name: string; title: string; className: string; level: number; hpMax: number; mpMax: number; exp: number; expMax: number; gold: number; portrait: string }
 
 /** komórka panelu ekwipunku */
-export interface InvCell { icon: string; color: string; tip: string; dim?: boolean }
+export interface InvCell { icon: string; color: string; tip: string; dim?: boolean; /** zakładka plecaka */ tab?: 'weapons' | 'armor' | 'potions' | 'other' }
 export interface InvView {
   /** klucze miejsc panelu: sword, shield, helm, chest, gloves, boots, ring, amulet */
   eq: Record<string, InvCell | null>;
   eqNames: Record<string, string>;
   bag: (InvCell | null)[];
-  statsHtml: string;
+  /** stosy w plecaku (mikstury, materiały) – liczniki */
+  stacks: (InvCell & { key: string; count: number })[];
+  stats: InvStats;
   gold: number;
   /** nierozdzielone punkty atrybutów */
   points: number;
+}
+
+/** statystyki do okna ekwipunku */
+export interface InvStats {
+  attrs: { str: number; dex: number; vit: number; ene: number };
+  dmg: [number, number];
+  armor: number;
+  /** zasięg strzału w kaflach (łowca z łukiem), inaczej null */
+  range: number | null;
+  speed: number;
+  dodge: number;
+  luck: number;
+  hpMax: number;
+  manaMax: number;
+  hpRegen: number;
+  manaRegen: number;
+  race: string;
+  cls: string;
 }
 
 export interface SlotDef { key: string; icon: string; name: string; desc: string; mana?: number; cd?: number; count?: number; /** ikona 18 px z paczki HUD (assets/art/ui/hud/skills) */ hud?: string }
 
 export interface HudApi {
   setInventory(v: InvView): void;
+  /** arkusz postaci do podglądu w oknie ekwipunku */
+  setHeroSheet(sheet: import('./chars/sheet').CharSheet): void;
   toggleInventory(): void;
   setSlots(defs: (SlotDef | null)[]): void;
   /** stan miejsca: pozostałe odnowienie, pełny czas, liczba (np. strzał), wyszarzenie */

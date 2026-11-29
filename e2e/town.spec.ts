@@ -28,10 +28,11 @@ test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu'
   // strażnik: potwór podprowadzony pod wschodnią bramę ginie
   await page.evaluate(() => window.__game!.warp(2, 1, 60, 640));
   await page.waitForFunction(() => window.__game!.cell().cx === 2 && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
-  const mob = await page.evaluate(() => window.__game!.mobs()[0]);
+  // wilk albo szkielet (zombie ma teraz 300 HP – strażnik potrzebuje więcej czasu)
+  const mob = await page.evaluate(() => { const l = window.__game!.mobs(); return l.find((m) => m.kind !== 'zombie') ?? l[0]; });
   const g = await page.evaluate(() => window.__game!.guards().sort((a, b) => b.u - a.u)[0]);
   await page.evaluate(([id, u, v]) => window.__game!.moveMob(id, u + 40, v), [mob.id, g.u, g.v]);
-  await page.waitForFunction((id) => window.__game!.mobState(id) === 'dead', mob.id, { timeout: 60_000 });
+  await page.waitForFunction((id) => window.__game!.mobState(id) === 'dead', mob.id, { timeout: 90_000 });
   await page.screenshot({ path: 'test-results/straznik.png' });
 
   // wnętrze sklepu z wyposażeniem; wejście i wyjście bez ekranu wczytywania (krótkie wygaszenie)

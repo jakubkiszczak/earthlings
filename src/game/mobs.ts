@@ -6,6 +6,7 @@ import { depthOf, screenDir } from '../world/view';
 import { CharSheet } from '../chars/sheet';
 import { wolfFrames } from '../chars/wolfgen';
 import { K, withScale } from '../chars/chargen';
+import { sfx } from '../audio/sfx';
 import { npcSheet, OCT8, wolfFrameCount, wolfSheet } from '../chars/npcpack';
 
 /** potwory o 20% większe od postaci */
@@ -33,6 +34,10 @@ export class MobManager {
   /** potwory z paczek 8-kierunkowych */
   private readonly pack8: Record<MobKind, boolean>;
   private nextId = 1;
+  /** dźwięki: poprzedni stan potwora (zauważenie gracza), czas do jęku zombie, pozycja gracza */
+  private readonly prevState = new Map<number, string>();
+  private readonly moanT = new Map<number, number>();
+  private player: Vec = [0, 0];
   private readonly rng: Rng = seeded(Date.now() & 0xffff);
   target: number | null = null;
   private t = 0;
@@ -61,7 +66,7 @@ export class MobManager {
       if (!g) continue;
       this.seededCells.add(k);
       const rng = seeded(c.cx * 7919 + c.cy * 104729 + 17);
-      const walk = (u: number, v: number) => g.cellH(...g.cellOf(u, v)) > 0;
+      const walk = (u: number, v: number) => this.world.landAt(g, u, v);
       // cmentarzysko: 2/3 potworów komórki w ogrodzeniu
       const cem = this.cemIn(c.cx, c.cy);
       const pts = cem
@@ -83,11 +88,11 @@ export class MobManager {
     return !this.world.inInterior && this.world.isLoaded(Math.floor(m.pos[0] / C), Math.floor(m.pos[1] / C));
   }
 
-  /** test „w ogrodzeniu cmentarza” (lokalne u, v) dla komórki z cmentarzem, inaczej null */
+  /** test „w ogrodzeniu cmentarza” (lokalne u, v komórki cx, cy), null gdy cmentarz nie sięga tej komórki */
   private cemIn(cx: number, cy: number): ((u: number, v: number) => boolean) | null {
-    const z = this.world.info.cemetery;
-    if (!z || z.cx !== cx || z.cy !== cy) return null;
-    return (u, v) => u > z.u0 + 24 && u < z.u1 - 24 && v > z.v0 + 24 && v < z.v1 - 24;
+    const z = this.world.info.cemetery, C = this.world.size;
+    if (!z || z.u1 < cx * C || z.u0 > (cx + 1) * C || z.v1 < cy * C || z.v0 > (cy + 1) * C) return null;
+    return (u, v) => { const gu = cx * C + u, gv = cy * C + v; return gu > z.u0 + 24 && gu < z.u1 - 24 && gv > z.v0 + 24 && gv < z.v1 - 24; };
   }
 
   /** losowe przechodnie miejsce w komórce domowej, z dala od gracza (zombie cmentarza – w ogrodzeniu) */
@@ -100,7 +105,7 @@ export class MobManager {
       const u = 48 + this.rng() * (C - 96), v = 48 + this.rng() * (C - 96);
       if (cem && i < 100 && !cem(u, v)) continue;
       const p: Vec = [cx * C + u, cy * C + v];
-      if (g.cellH(...g.cellOf(u, v)) > 0 && Math.hypot(p[0] - player[0], p[1] - player[1]) > 256) return p;
+      if (this.world.landAt(g, u, v) && Math.hypot(p[0] - player[0], p[1] - player[1]) > 256) return p;
     }
     return null;
   }
@@ -110,9 +115,11 @@ export class MobManager {
     this.t += dt;
     this.seedLoaded();
     const n0 = out.length;
+    this.player = player.pos;
     for (const m of this.mobs.values()) {
       if (!this.active(m)) continue;
-      updateMob(m, dt, player, this.world.walkableGlobal, this.rng, out, this.world.heightGlobal);
+      updateMob(m, dt, player, this.world.landGlobal, this.rng, out, this.world.heightGlobal);
+      this.sounds(m, dt);
     }
     // odrodzenie po 30 s w losowym miejscu swojej komórki
     for (let i = n0; i < out.length; i++) {
@@ -120,6 +127,24 @@ export class MobManager {
       if (e.type !== 'respawn') continue;
       const p = this.randomSpot(e.mob, player.pos);
       if (p) { e.mob.home = [p[0], p[1]]; e.mob.pos = [p[0], p[1]]; }
+    }
+  }
+
+  private dist(m: Mob) { return Math.hypot(m.pos[0] - this.player[0], m.pos[1] - this.player[1]); }
+
+  /** dźwięki potworów: zauważenie gracza (warczenie wilka, jęk zombie), jęki zombie co kilka–kilkanaście sekund */
+  private sounds(m: Mob, dt: number) {
+    const prev = this.prevState.get(m.id);
+    this.prevState.set(m.id, m.state);
+    if (m.state === 'dead') return;
+    if (m.state === 'chase' && prev !== 'chase' && prev !== undefined) {
+      if (m.kind === 'wolf') sfx.sample('wilk_warczenie', 0.9, this.dist(m));
+      else if (m.kind === 'zombie') sfx.sample('zombie_jek', 0.9, this.dist(m));
+    }
+    if (m.kind === 'zombie') {
+      const t = (this.moanT.get(m.id) ?? 4 + this.rng() * 10) - dt;
+      if (t <= 0) { sfx.sample('zombie_jek', 0.55, this.dist(m)); this.moanT.set(m.id, 9 + this.rng() * 12); }
+      else this.moanT.set(m.id, t);
     }
   }
 
@@ -197,7 +222,10 @@ export class MobManager {
         name = `${m.kind}_${OCT_DIR[oct]}_${act}`;
         flip = oct >= 3 && oct <= 5;
       }
-      if (name !== v.frame) { sheet.setFrame(v.s, name); v.frame = name; }
+      if (name !== v.frame) {
+        sheet.setFrame(v.s, name); v.frame = name;
+        if (m.kind === 'skeleton' && /_walk[13]$/.test(name)) sfx.sample('szkielet_krok', 0.5, this.dist(m));
+      }
       v.s.scale.x = flip ? -1 : 1;
       if (m.stun > 0 && !dead) v.s.tint = 0xb0b0ff; else v.s.tint = 0xffffff;
       // pasek HP i znacznik celu

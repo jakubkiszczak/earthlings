@@ -50,6 +50,9 @@ export const ICONS2 = {
 
 /** ikona przedmiotu: z zestawu HUD (legacy) albo rysowana */
 export function itemIcon(id: string, legacy: Record<string, string>): string {
+  if (id === 'axe') return ICON_AXE;
+  if (id === 'wood') return ICON_WOOD;
+  if (id === 'lentil') return ICON_LENTIL;
   if (id.startsWith('bow')) return ICONS2.bow;
   const map: Record<string, string> = { sword: 'sword', shield: 'shield', helm: 'helm', armor: 'chest', boots: 'boots', ring: 'ring', gloves: 'gloves', amulet: 'amulet' };
   const k = Object.keys(map).find((p) => id.startsWith(p));
@@ -108,4 +111,38 @@ export const ICON_BOOK = icon((px) => {
   for (let x = 4; x < 10; x++) { px(x, 2, '#9a6ae0'); px(x, 11, '#efe6cf'); }
   for (const [x, y] of [[6, 5], [7, 6], [6, 7], [5, 6], [6, 6]]) px(x, y, '#ffd84a');
   px(6, 4, '#fff6c0'); px(8, 8, '#c8f0ff');
+});
+
+/** siekiera: trzonek po skosie, stalowe ostrze */
+export const ICON_AXE = icon((px) => {
+  for (let i = 0; i < 10; i++) { px(2 + i, 12 - i, i % 3 ? '#8a5a2c' : '#a8743a'); px(3 + i, 12 - i, '#5c3a1c'); }
+  const blade: [number, number, string][] = [];
+  for (let y = 1; y <= 6; y++) for (let x = 8; x <= 12; x++) {
+    const d = (x - 8) + Math.abs(y - 3.5) * 0.7;
+    if (d < 4.6) blade.push([x, y, x >= 12 || d > 3.9 ? '#e8ecf0' : y < 3 ? '#b8c0cc' : '#8c96a4']);
+  }
+  for (const [x, y, c] of blade) px(x, y, c);
+  px(9, 3, '#5a6270'); px(9, 4, '#5a6270');
+});
+
+/** drewno: dwa kloce z słojami */
+export const ICON_WOOD = icon((px) => {
+  const log = (x0: number, y0: number) => {
+    for (let x = 0; x < 9; x++) for (let y = 0; y < 4; y++) px(x0 + x, y0 + y, y === 0 ? '#b07a40' : y === 3 ? '#5c3a1c' : x % 4 === 1 ? '#7a4e24' : '#94602e');
+    for (let y = 0; y < 4; y++) { px(x0 + 9, y0 + y, '#e0c08a'); px(x0 + 10, y0 + y, y === 0 || y === 3 ? '#c8a06a' : '#e8cc98'); }
+    px(x0 + 9, y0 + 1, '#b08050'); px(x0 + 10, y0 + 2, '#a87444');
+  };
+  log(1, 3); log(3, 8);
+});
+
+/** soczewica: kupka ziarenek w woreczku */
+export const ICON_LENTIL = icon((px) => {
+  for (let y = 6; y < 13; y++) for (let x = 2; x < 12; x++) {
+    const dx = x - 6.5, dy = y - 9.5;
+    if (dx * dx / 25 + dy * dy / 12 < 1) px(x, y, dy > 1.5 ? '#7a5a34' : '#9c7646');
+  }
+  for (let x = 4; x < 10; x++) px(x, 6, '#5c4024');
+  const seeds: [number, number][] = [[4, 4], [6, 3], [8, 4], [5, 5], [7, 5], [9, 5], [6, 2], [3, 5], [10, 4]];
+  for (const [x, y] of seeds) { px(x, y, '#d8a048'); }
+  px(6, 2, '#f0c870'); px(8, 4, '#f0c870'); px(5, 5, '#b8802c');
 });

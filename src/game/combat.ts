@@ -187,6 +187,8 @@ export class PlayerCombat {
 
   onMobEvent(e: MobEvent) {
     if (e.type !== 'attack' || this.dead) return;
+    if (e.mob.kind === 'wolf') sfx.sample('wilk_atak', 0.9);
+    else sfx.sample('miecz_zamach', e.mob.kind === 'zombie' ? 0.8 : 0.7);     // szkielet (miecz) i zombie (tasak)
     if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'you stand up!', '#ffd84a'); }
     if (this.invuln > 0 || this.rng() * 100 < this.inv.stats.dodge) {
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, 'dodge', '#c8f0ff');
@@ -259,10 +261,11 @@ export class PlayerCombat {
     }
   }
 
-  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean } = {}) {
+  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean } = {}) {
     if (m.state === 'dead') return;
     const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
-    sfx.play('hit');
+    // cios wręcz: nagranie „zamach + trafienie” (miecz); strzała – krótkie trafienie
+    if (opts.melee && sfx.sample('miecz_cios', 0.9)) { /* zagrane */ } else sfx.play('hit');
     this.d.floaters.add(x, y - (m.kind === 'wolf' ? 26 : 53), String(dmg), opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30);
     if (damageMob(m, dmg)) { this.kill(m); return; }
     if (opts.stun) { m.stun = STUN_TIME; this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
@@ -303,10 +306,9 @@ export class PlayerCombat {
       this.atkCd = PLAYER_ATTACK_EVERY;
       this.d.floaters.add(hero.sx, hero.sy - 78, s.name + '!', '#fff1c4');
       sfx.play('skill');
-      if (!this.ranged) sfx.play('swing');
       hero.glow();
-      if (q === 'power') this.hit(m, roll() * 2);
-      else if (q === 'knockdown') this.hit(m, roll(), { stun: true });
+      if (q === 'power') this.hit(m, roll() * 2, { melee: true });
+      else if (q === 'knockdown') this.hit(m, roll(), { stun: true, melee: true });
       else if (q === 'double') { this.shoot(m, roll(), false); this.shoot(m, roll(), false, 0.12); }
       else if (q === 'push') this.shoot(m, roll(), true);
       return;
@@ -316,7 +318,7 @@ export class PlayerCombat {
     hero.attack();
     this.atkCd = PLAYER_ATTACK_EVERY;
     if (this.ranged) this.shoot(m, roll(), false);
-    else { sfx.play('swing'); this.hit(m, roll()); }   // wojownik albo łowca bez łuku (pięści)
+    else this.hit(m, roll(), { melee: true });   // wojownik albo łowca bez łuku (pięści)
   }
 
   update(dt: number) {

@@ -89,11 +89,8 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
 
   // ================= ramka postaci (lewy górny róg)
   const plate = at(el('div', 'plate9 hit'), 3, 3, 148, 50);
-  const avatar = at(img('', 'avatar'), 6, 7, 29, 29);
-  const ring = at(img(hudArt('portrait_ring'), 'ring'), 4, 5);
-  const pill = at(img(hudArt('level_pill')), 13, 33);
-  const levelT = at(el('div', 't c lvl', '1'), 13, 32, 15);
-  const nameRow = at(el('div', 't pname'), 40, 3);
+  // bez portretu: nazwa, paski i przyciski od lewej krawędzi ramki; poziom przy pasku doświadczenia
+  const nameRow = at(el('div', 't pname'), 7, 3);
   const nameT = el('span', 'pn'), classT = el('span', 'pc');
   nameRow.append(nameT, classT);
   const coin = at(img(hudArt('icons/gold')), 110, 6);
@@ -104,11 +101,11 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     b.append(ghost, fill);
     return { b, ghost, fill };
   };
-  const hpB = bar(40, 14, 108, 7, 'hp'), spB = bar(40, 22, 108, 7, 'sp'), expB = bar(40, 30, 108, 3, 'exp');
-  const hpT = at(el('div', 't c bt'), 40, 13, 108), spT = at(el('div', 't c bt'), 40, 21, 108);
-  const expT = at(el('div', 't r expp'), 100, 36, 47);
-  gTL.append(plate, avatar, ring, pill, levelT, nameRow, coin, goldT, hpB.b, spB.b, expB.b, hpT, spT, expT);
-  tip(avatar, () => `<b>${esc(st.name)}</b><br>${esc(st.title)} · level ${st.level}`);
+  const hpB = bar(7, 14, 141, 7, 'hp'), spB = bar(7, 22, 141, 7, 'sp'), expB = bar(7, 30, 141, 3, 'exp');
+  const hpT = at(el('div', 't c bt'), 7, 13, 141), spT = at(el('div', 't c bt'), 7, 21, 141);
+  const expT = at(el('div', 't r expp'), 92, 36, 55);
+  gTL.append(plate, nameRow, coin, goldT, hpB.b, spB.b, expB.b, hpT, spT, expT);
+  tip(nameRow, () => `<b>${esc(st.name)}</b><br>${esc(st.title)} · level ${st.level}`);
   tip(hpB.b, () => `<b style="color:#ff6a6a">Health</b><br>${Math.round(st.hp)} / ${st.hpMax}`);
   tip(spB.b, () => `<b style="color:#6aa8ff">Mana</b><br>${Math.round(st.mp)} / ${st.mpMax}`);
   tip(expB.b, () => `Experience: ${fmtInt(st.xp)} / ${fmtInt(st.xpMax)} XP`);
@@ -118,7 +115,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   // przyciski skrótów
   const btns = new Map<ShortcutId, { b: HTMLButtonElement; bg: HTMLImageElement; badge: HTMLImageElement; base: string }>();
   SHORTCUTS.forEach(({ id, key, name }, i) => {
-    const x = 40 + i * 14, y = 35;
+    const x = 7 + i * 14, y = 35;
     const b = at(el('button', 'sbtn hit'), x, y, 14, 14);
     b.setAttribute('aria-label', `${name} (${key})`);
     const bg = img(hudArt('btn_normal'), 'bg'), ic = img(hudArt(`icons/${id}`), 'ic'), badge = img(hudArt('badge'), 'badge');
@@ -152,6 +149,17 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       tip(d, () => `<b>${bf.name}</b>`);
       buffsEl.append(d);
     });
+  }
+
+  // aktywne buffy wg klucza (odpoczynek, Tarcza magii); okno ekwipunku odświeżane tylko przy zmianie listy
+  const active = new Map<string, { icon: string; name: string; time?: string }>();
+  let activeKeys = '';
+  function setBuff(key: string, b: { icon: string; name: string; time?: string } | null) {
+    if (b) active.set(key, b); else active.delete(key);
+    const list = [...active.values()];
+    setBuffs(list.map((x) => ({ ...x, time: x.time ?? '' })));
+    const ks = list.map((x) => x.icon).join();
+    if (ks !== activeKeys) { activeKeys = ks; invWin.setBuffs(list.map((x) => ({ icon: hudArt(`buffs/${x.icon}`), name: x.name }))); }
   }
 
   // ---------------- tabliczka nad postacią, dymek, teksty
@@ -349,13 +357,13 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     b.fill.style.width = `${Math.max(0, Math.min(1, f)) * 100}%`;
     b.ghost.style.width = `${Math.max(0, Math.min(1, ghost)) * 100}%`;
   };
-  let lastHp = -1, lastMp = -1, lastXp = -1;
+  let lastHp = -1, lastMp = -1, lastXp = -1, lastLvl = -1;
   function drawVitals() {
     const f = st.hp / st.hpMax;
     if (f !== lastHp) { hpT.textContent = `${Math.ceil(st.hp)} / ${st.hpMax}`; }
     if (st.mp / st.mpMax !== lastMp) { lastMp = st.mp / st.mpMax; setBar(spB, lastMp); spT.textContent = `${Math.ceil(st.mp)} / ${st.mpMax}`; }
     const xf = st.xp / st.xpMax;
-    if (xf !== lastXp) { lastXp = xf; setBar(expB, xf); expT.textContent = `${(xf * 100).toFixed(1).replace('.', ',')}%`; }
+    if (xf !== lastXp || st.level !== lastLvl) { lastXp = xf; lastLvl = st.level; setBar(expB, xf); expT.textContent = `Lv ${st.level} · ${(xf * 100).toFixed(1).replace('.', ',')}%`; }
     if (f < lastHp) st.hpGhost = Math.max(st.hpGhost, lastHp);    // blady pasek „utraconego” zdrowia
     lastHp = f;
     setBar(hpB, f, st.hpGhost > f ? st.hpGhost : 0);
@@ -426,10 +434,10 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       // siedzenie = odpoczynek: buff regeneracji
       if (sk.k === 'X') {
         restT = 0;
-        setBuffs(on ? [{ icon: 'regen', name: 'Resting: +100 health per minute', time: '' }] : []);
-        invWin.setBuffs(on ? [{ icon: hudArt('buffs/regen'), name: 'Resting: +100 health per minute' }] : []);
+        setBuff('rest', on ? { icon: 'regen', name: 'Resting: +100 health per minute' } : null);
       }
     },
+    setBuff(key, b) { setBuff(key, b); },
     setVitals(hp, hpMax, mp, mpMax) { st.hp = hp; st.hpMax = hpMax; st.mp = mp; st.mpMax = mpMax; },
     setExp(exp, expMax) { st.xp = exp; st.xpMax = expMax; },
     setGold(g) { st.gold = g; goldT.textContent = fmtInt(g); },
@@ -444,9 +452,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       st.xp = c.exp; st.xpMax = c.expMax; st.gold = c.gold;
       nameT.textContent = c.name;
       classT.textContent = c.className;
-      levelT.textContent = String(c.level);
       np.querySelector('.npn')!.innerHTML = `${esc(c.name)} <span>${c.level}</span>`;
-      avatar.src = c.portrait;
       goldT.textContent = fmtInt(c.gold);
       lastHp = -1;
     },

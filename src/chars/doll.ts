@@ -4,7 +4,7 @@
 import { assetUrl, loadImage, readPixels } from '../assets';
 import { START_GEAR, type Gear } from './chargen';
 import {
-  buildActionFrames, buildFrames, commonFiles, DIRS8, equipmentFromGear, lookFiles, normalizeAppearance,
+  buildActionFrames, buildFrames, commonFiles, DIRS8, equipmentFromGear, lookFiles, normalizeAppearance, staffTool,
   type Appearance, type DollAssets, type HeroActionImages, type HeroActionsMeta, type Img, type Palettes, type Registry,
 } from './paperdoll';
 import { CharSheet } from './sheet';
@@ -88,9 +88,10 @@ export class PlayerSheet extends CharSheet { readonly eightDir = true; }
 /** klatki bohatera dla wyglądu i ekwipunku z gry (warstwy wyglądu muszą być wczytane – prepareLook) */
 export function playerSheet(look: Partial<Appearance> & { cls: string; gear?: Gear }, gear?: Gear): PlayerSheet {
   if (!assets) throw new Error('Character assets not loaded');
-  const eq = equipmentFromGear(look.cls, gear ?? look.gear ?? START_GEAR);
+  const g = gear ?? look.gear ?? START_GEAR;
+  const eq = equipmentFromGear(look.cls, g);
   const ap = appearanceOf(look);
-  const fr = buildFrames(assets, ap, eq);
+  const fr = buildFrames(assets, ap, eq, 'hero', look.cls === 'wizard' && g.weapon > 0 ? staffTool(g.weapon) : undefined);
   if (actions) {
     for (const [n, f] of buildActionFrames(assets, ap, eq, actions.meta, actions.img)) { fr.data.set(n, f); fr.names.push(n); }
   }

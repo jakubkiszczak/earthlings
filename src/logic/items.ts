@@ -25,6 +25,8 @@ export interface ItemDef {
   cls?: ClassId;
   /** broń łowcy to łuk */
   bow?: boolean;
+  /** broń czarodzieja to laska (pocisk magii, bez amunicji) */
+  staff?: boolean;
   min?: number; max?: number;
   armor?: number;
   /** premia do szybkości ruchu (0.05 = +5%) */
@@ -50,6 +52,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'bow1', name: 'Short Bow', slot: 'weapon', tier: 1, level: 1, cls: 'hunter', bow: true, min: 10, max: 10, value: 40 }),
   I({ id: 'bow2', name: 'Hunting Bow', slot: 'weapon', tier: 2, level: 3, cls: 'hunter', bow: true, min: 14, max: 20, value: 160 }),
   I({ id: 'bow3', name: 'Elven Bow', slot: 'weapon', tier: 3, level: 5, cls: 'hunter', bow: true, min: 22, max: 30, value: 480 }),
+  I({ id: 'staff1', name: 'Apprentice Staff', slot: 'weapon', tier: 1, level: 1, cls: 'wizard', staff: true, min: 10, max: 10, value: 40 }),
+  I({ id: 'staff2', name: 'Oak Staff', slot: 'weapon', tier: 2, level: 3, cls: 'wizard', staff: true, min: 14, max: 20, value: 160 }),
+  I({ id: 'staff3', name: 'Staff of Embers', slot: 'weapon', tier: 3, level: 5, cls: 'wizard', staff: true, min: 22, max: 30, value: 480 }),
   I({ id: 'shield1', name: 'Wooden Shield', slot: 'shield', tier: 1, level: 1, cls: 'warrior', armor: 5, value: 30 }),
   I({ id: 'shield2', name: 'Iron-bound Shield', slot: 'shield', tier: 2, level: 3, cls: 'warrior', armor: 12, value: 120 }),
   I({ id: 'shield3', name: 'Tower Shield', slot: 'shield', tier: 3, level: 5, cls: 'warrior', armor: 20, value: 360 }),
@@ -72,11 +77,14 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'amulet1', name: 'Tower Amulet', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
 ].map((d) => [d.id, d]));
 
+/** nazwa klasy w liczbie mnogiej (wymagania przedmiotów) */
+export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards' };
+
 export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 3 ? '#4a8af0' : d.tier === 2 ? '#4ac04a' : '#b8b0a0');
 
 /** opis przedmiotu do podpowiedzi (HTML) */
 export function describe(d: ItemDef, level: number, cls: ClassId): string {
-  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : ''}</span>`];
+  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : ''}</span>`];
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
   if (d.armor) lines.push(`Armor ${d.armor}`);
@@ -86,7 +94,7 @@ export function describe(d: ItemDef, level: number, cls: ClassId): string {
   if (d.hpPct) lines.push(`+${Math.round(d.hpPct * 100)}% max health`);
   const req: string[] = [];
   if (d.level > 1) req.push(`<span style="color:${level >= d.level ? '#c8bca4' : '#ff8a7a'}">Requires level ${d.level}</span>`);
-  if (d.cls) req.push(`<span style="color:${cls === d.cls ? '#c8bca4' : '#ff8a7a'}">${d.cls === 'warrior' ? 'Warriors' : 'Hunters'} only</span>`);
+  if (d.cls) req.push(`<span style="color:${cls === d.cls ? '#c8bca4' : '#ff8a7a'}">${CLASS_PLURAL[d.cls]} only</span>`);
   return [...lines, ...req, `<span class="t-dim">Value: ${d.value} gold</span>`].join('<br>');
 }
 
@@ -102,13 +110,13 @@ export interface Inventory {
 
 export function startInventory(cls: ClassId): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
-  eq.weapon = cls === 'warrior' ? 'sword1' : 'bow1';
+  eq.weapon = cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : 'staff1';
   return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: { wood: 0, lentil: 0 } };
 }
 
 /** powód, dla którego nie można założyć przedmiotu, albo null */
 export function equipError(d: ItemDef, level: number, cls: ClassId): string | null {
-  if (d.cls && d.cls !== cls) return `${d.cls === 'warrior' ? 'Warriors' : 'Hunters'} only.`;
+  if (d.cls && d.cls !== cls) return `${CLASS_PLURAL[d.cls]} only.`;
   if (level < d.level) return `Requires level ${d.level}.`;
   return null;
 }
@@ -167,6 +175,7 @@ export interface Stats {
   armor: number;
   weapon: Weapon;
   bow: boolean;
+  staff: boolean;
   hpMax: number;
   manaMax: number;
   manaRegen: number;
@@ -190,6 +199,7 @@ export function computeStats(base: Attributes, inv: Inventory): Stats {
     armor: items.reduce((a, d) => a + (d.armor ?? 0), 0),
     weapon: w ? { name: w.name, min: w.min!, max: w.max! } : FISTS,
     bow: !!w?.bow,
+    staff: !!w?.staff,
     hpMax: Math.round(dv.hp * (1 + items.reduce((a, d) => a + (d.hpPct ?? 0), 0))),
     manaMax: dv.mana,
     manaRegen: dv.manaRegen,

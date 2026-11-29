@@ -34,7 +34,7 @@ test('wojownik zabija wilka: obrażenia, exp, odrodzenie po śmierci w mieście'
   // śmierć → odrodzenie w mieście z pełnym zdrowiem
   await page.evaluate(() => window.__game!.hurt(99999));
   expect((await page.evaluate(() => window.__game!.player())).dead).toBe(true);
-  await page.waitForFunction(() => window.__game!.cell().name === 'Town' && !window.__game!.player().dead, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Stilden' && !window.__game!.player().dead, null, { timeout: 60_000 });
   const after = await page.evaluate(() => window.__game!.player());
   expect(after.hp).toBe(after.hpMax);
   expect(errors).toEqual([]);

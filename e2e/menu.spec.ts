@@ -60,7 +60,7 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 60_000 });
   await expect(page.locator('.pname')).toContainText('Lirael');
   await expect(page.locator('.pname')).toContainText('Hunter');
-  await expect(page.locator('.lvl')).toHaveText('1');
+  await expect(page.locator('.expp')).toContainText('Lv 1');
   const look = await page.evaluate(() => JSON.parse(localStorage.getItem('earthlings.saves')!).chars[0].look);
   expect(look).toMatchObject({ gender: 'female', hair: 'bun', hairColor: 'blond', beard: 'none', skin: 'fair' });
   await page.screenshot({ path: 'test-results/menu_gra.png' });

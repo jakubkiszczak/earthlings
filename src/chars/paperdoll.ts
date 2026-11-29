@@ -458,7 +458,39 @@ export function frameNames(reg: Registry, bow: boolean): [string, Sheet, number]
 
 /** wszystkie klatki postaci: hero_<DIR>_<anim><k> (8 kierunków), hero_<DIR>_dead, z łukiem także hero_<DIR>_shoot<k>;
  *  kotwica w stopach */
-export function buildFrames(A: DollAssets, look: Appearance, eq: Equipment, prefix = 'hero'): CharFrames {
+/** laska czarodzieja rysowana kodem (pixel art, wzdłuż +x od dłoni jak broń z paczki): drzewce z owijką, okute
+ *  widełki i kula – błękitna (1), zielona (2), ognista (3). Trzymana pionowo, lekko pochylona w stronę patrzenia. */
+export function staffImage(tier: number): Img {
+  const W = 42, H = 9, px = new Uint8ClampedArray(W * H * 4);
+  const put = (x: number, y: number, hex: string) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const o = (y * W + x) * 4, v = parseInt(hex.slice(1), 16);
+    px[o] = v >> 16; px[o + 1] = (v >> 8) & 255; px[o + 2] = v & 255; px[o + 3] = 255;
+  };
+  const wood = tier >= 2 ? ['#7a4a22', '#4a2a12', '#2e1a0a'] : ['#b07a40', '#7a4a20', '#4a2c14'];
+  for (let x = 2; x < 34; x++) { put(x, 3, wood[0]); put(x, 4, wood[1]); put(x, 5, wood[2]); }
+  for (const k of [7, 22, 29]) { put(k, 2, wood[1]); put(k, 3, wood[1]); }                  // sęki
+  for (let x = 11; x < 17; x++) { put(x, 3, x % 2 ? '#5a2a3a' : '#7a3a4a'); put(x, 4, '#4a1a2a'); put(x, 5, '#2a0e18'); }   // owijka
+  put(0, 4, '#8a8478'); put(1, 3, '#c8c0a8'); put(1, 4, '#a8a090'); put(1, 5, '#6a6458');      // okucie
+  for (let x = 33; x < 37; x++) { put(x, 1, '#c8a040'); put(x, 7, '#8a6a20'); }               // widełki
+  put(33, 2, '#c8a040'); put(33, 6, '#8a6a20');
+  const orb = tier >= 3 ? ['#fff6c0', '#ffb040', '#e8502a', '#8a1a0a'] : tier === 2 ? ['#e8ffe0', '#7ae86a', '#2aa83a', '#0a4a1a'] : ['#ffffff', '#9ad0ff', '#3a6ae8', '#1a2a7a'];
+  for (let y = 0; y < H; y++) for (let x = 34; x < W; x++) {
+    const d = (x - 38) ** 2 + (y - 4) ** 2;
+    if (d > 12) continue;
+    put(x, y, d <= 1 ? orb[0] : (x < 38 && y < 4 && d <= 6) ? orb[1] : d <= 6 ? orb[2] : orb[3]);
+  }
+  put(37, 2, '#ffffff');
+  return { w: W, h: H, px };
+}
+
+/** laska jako narzędzie w prawej dłoni (osobny kąt na każdy kierunek: pionowo, lekko w stronę patrzenia) */
+export function staffTool(tier: number): (d: Dir8) => HandTool {
+  const img = staffImage(tier);
+  return (d) => ({ img, pivot: [14, 4], angle: d.includes('E') ? -84 : d.includes('W') ? -96 : -90, z: null });
+}
+
+export function buildFrames(A: DollAssets, look: Appearance, eq: Equipment, prefix = 'hero', tool?: (d: Dir8) => HandTool): CharFrames {
   const data = new Map<string, FrameData>();
   const names = frameNames(A.reg, isBow(itemOf(A.reg, eq.weapon)));
   for (const d of DIRS8) {
@@ -467,7 +499,7 @@ export function buildFrames(A: DollAssets, look: Appearance, eq: Equipment, pref
       const key = sheet + fi;
       let fd = cache.get(key);
       if (!fd) {
-        fd = trim(composeFrame(A, look, eq, d, fi, sheet), FEET[0] + PAD, FEET[1] + PAD);
+        fd = trim(composeFrame(A, look, eq, d, fi, sheet, tool?.(d)), FEET[0] + PAD, FEET[1] + PAD);
         cache.set(key, fd);
       }
       data.set(`${prefix}_${d}_${n}`, fd);
@@ -490,11 +522,11 @@ export function trim(img: Img, ax: number, ay: number): FrameData {
 }
 
 /** ekwipunek gry (poziomy przedmiotów w slotach) → sloty postaci; brak odpowiednika = null.
- *  Wojownik: krótki miecz; łowca: krótki łuk (dwuręczny – bez tarczy). */
+ *  Wojownik: krótki miecz; łowca: krótki łuk (dwuręczny – bez tarczy); czarodziej: laska rysowana kodem (staffTool), tu bez broni. */
 export function equipmentFromGear(cls: string, gear: { weapon: number; shield: number; helm: number; boots: number }): Equipment {
   const bow = cls === 'hunter' && gear.weapon > 0;
   return {
-    weapon: gear.weapon > 0 ? (cls === 'hunter' ? 'bow_short' : 'sword_short') : null,
+    weapon: gear.weapon > 0 && cls !== 'wizard' ? (cls === 'hunter' ? 'bow_short' : 'sword_short') : null,
     shield: gear.shield > 0 && !bow ? 'shield_round' : null,
     helmet: gear.helm > 0 ? 'helmet_spangen' : null,
     boots: gear.boots > 0 ? 'boots_leather' : null,

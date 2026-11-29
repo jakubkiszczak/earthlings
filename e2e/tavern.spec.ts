@@ -36,6 +36,6 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   expect(await page.evaluate(() => window.__game!.sitting())).toBe(false);
   // wyjście portalem → miasto
   expect(await page.evaluate(() => window.__game!.goTo(414, 370))).toBe(true);
-  await page.waitForFunction(() => window.__game!.cell().name === 'Town' && !window.__game!.busy(), null, { timeout: 40_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Stilden' && !window.__game!.busy(), null, { timeout: 40_000 });
   expect(errors).toEqual([]);
 });

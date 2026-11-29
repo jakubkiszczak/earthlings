@@ -4,7 +4,8 @@
 export type FrameRect = [number, number, number, number, number, number];
 
 export interface Band { z: number; x: number; y: number; ax: number; ay: number; w: number; h: number }
-export interface WorldEnt { k: string; s: string[]; x: number; y: number; z: number; ph?: number }
+/** big – mocniejsza, ciepła poświata (pochodnie i świece w karczmie) */
+export interface WorldEnt { k: string; s: string[]; x: number; y: number; z: number; ph?: number; big?: number }
 
 export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string }
 export interface CellPos { cx: number; cy: number; u: number; v: number }
@@ -159,6 +160,8 @@ export interface HudApi {
   setVitals(hp: number, hpMax: number, mp: number, mpMax: number): void;
   /** podświetlenie aktywnego miejsca (np. siedzenie) */
   setSlotActive(i: number, on: boolean): void;
+  /** buff pod ramką postaci (klucz, ikona z assets/art/ui/hud/buffs, czas); null – usuń */
+  setBuff(key: string, b: { icon: string; name: string; time?: string } | null): void;
   setExp(exp: number, expMax: number): void;
   setGold(gold: number): void;
   /** krótki napis nad postacią */

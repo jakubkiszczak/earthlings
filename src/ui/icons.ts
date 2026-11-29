@@ -28,6 +28,32 @@ export const ICONS = {
     for (const [x, y] of [[10, 2], [11, 3], [12, 4], [9, 1], [12, 1], [13, 2]]) px(x, y, '#ffd84a');
     px(11, 1, '#fff6c0');
   }),
+  // kula ognia lecąca w prawo-górę z warkoczem płomieni
+  firebolt: icon((px) => {
+    for (let i = 0; i < 7; i++) {
+      const x = 2 + i, y = 11 - i, c = i < 2 ? '#a8301a' : i < 4 ? '#e8602a' : '#f8a040';
+      px(x, y, c); px(x + 1, y, c); if (i > 2) px(x, y - 1, '#f8a040');
+    }
+    for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) {
+      const d = x * x + y * y;
+      if (d <= 9) px(10 + x, 4 + y, d <= 2 ? '#fff6c0' : d <= 5 ? '#ffd84a' : '#f88a2a');
+    }
+  }),
+  // tarcza z run – błękitna bańka
+  mshield: icon((px) => {
+    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+      const d = x * x + y * y;
+      if (d <= 36 && d >= 22) px(7 + x, 7 + y, d >= 30 ? '#3a6ae8' : '#8ab8ff');
+      else if (d < 22) px(7 + x, 7 + y, (x + y) % 3 === 0 ? '#5a8af0' : '#2a4aa8');
+    }
+    for (const [x, y] of [[7, 3], [6, 4], [8, 4], [7, 5], [7, 6], [7, 7], [5, 8], [9, 8], [7, 9], [7, 10]]) px(x, y, '#e8f4ff');
+    px(4, 4, '#ffffff'); px(5, 3, '#ffffff');
+  }),
+  // laska z kulą (ikona broni czarodzieja)
+  staff: icon((px) => {
+    for (let i = 0; i < 10; i++) { px(2 + i, 12 - i, '#8a5626'); px(3 + i, 12 - i, '#5a3418'); }
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= 5) px(11 + x, 2 + y, x * x + y * y <= 1 ? '#e8f4ff' : '#5a8af0');
+  }),
   arrows: icon((px) => { arrow(px, 2, 11, 9); arrow(px, 4, 12, 8); arrow(px, 1, 9, 8); }),
   get dash() { return ICON_DASH; },
 };
@@ -54,6 +80,7 @@ export function itemIcon(id: string, legacy: Record<string, string>): string {
   if (id === 'wood') return ICON_WOOD;
   if (id === 'lentil') return ICON_LENTIL;
   if (id.startsWith('bow')) return ICONS2.bow;
+  if (id.startsWith('staff')) return ICONS.staff;
   const map: Record<string, string> = { sword: 'sword', shield: 'shield', helm: 'helm', armor: 'chest', boots: 'boots', ring: 'ring', gloves: 'gloves', amulet: 'amulet' };
   const k = Object.keys(map).find((p) => id.startsWith(p));
   return legacy[`icon_${map[k ?? 'sword']}`];

@@ -4,7 +4,7 @@ import {
   ITEMS, MATERIALS, POTION_PCT, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
   type Inventory, type MaterialId, type Slot, type Stats,
 } from '../logic/items';
-import { TILE, bowRange, damageRange, hpRegen } from '../logic/combat';
+import { TILE, bowRange, staffRange, damageRange, hpRegen } from '../logic/combat';
 import type { InvCell, InvView } from '../types';
 import { itemIcon } from '../ui/icons';
 
@@ -116,7 +116,7 @@ export class InventoryController {
       if (n > 0) stacks.push({ key: `mat:${m}`, count: n, icon: itemIcon(m, this.icons), color: '#d8c8a8', tab: 'other', tip: describe(ITEMS[m], this.level(), this.cls).replace('</b>', `</b> ×${n}`) });
     }
     const stats: InvView['stats'] = {
-      attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: this.cls === 'hunter' && st.bow ? Math.round((bowRange(a.dex) / TILE) * 10) / 10 : null,
+      attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: this.cls === 'hunter' && st.bow ? Math.round((bowRange(a.dex) / TILE) * 10) / 10 : this.cls === 'wizard' && st.staff ? Math.round((staffRange(a.ene) / TILE) * 10) / 10 : null,
       speed: Math.round(st.speed * 100), dodge: Math.round(st.dodge), luck: st.luck, hpMax: st.hpMax, manaMax: st.manaMax,
       hpRegen: Math.round(hpRegen(a.vit) * 60), manaRegen: Math.round(st.manaRegen * 60), race: RACES[this.o.race].name, cls: CLASSES[this.o.cls].name,
     };

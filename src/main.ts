@@ -357,7 +357,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const stashPos = info.stash ? [info.stash.cx * world.size + info.stash.u, info.stash.cy * world.size + info.stash.v] as [number, number] : null;
   const TOWN_FLOOR = 48;
   // ławki w mieście: kliknięcie – podejdź i usiądź (obok ławki, potem na siedzisko)
-  const BENCH_LIFT = 13;
+  const BENCH_LIFT = 19;
   const benches = (info.benches ?? []).map((b) => ({ g: [b.cx * world.size + b.u, b.cy * world.size + b.v] as [number, number], axis: b.axis }));
   // miejsce do siedzenia, do którego idzie postać: g – siedzisko, side – strona podejścia, face – kierunek twarzy,
   // off – przesunięcie postaci od środka siedziska wzdłuż face, h – wysokość siedziska, front – postać przed sprite'em
@@ -368,6 +368,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let wantChop: ReturnType<typeof trees.at> = null;
   let chopSwing = 0;
   let nearCrypt = false;
+  let lastTreeClick: { tree: NonNullable<ReturnType<typeof trees.at>>; t: number } | null = null;
   let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
   const hasAxe = () => invc.inv.bag.includes('axe');
   function goChop(tree: NonNullable<ReturnType<typeof trees.at>>) {
@@ -651,10 +652,15 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (person) { talk(person); return; }
     const m = mobs.at(wx, wy);
     if (m) { combat!.setTarget(m); loot.wanted = null; return; }
+    // drzewo: ścinanie dopiero po podwójnym kliknięciu (pierwsze – zwykłe podejście)
     const tree = showMark ? trees.at(wx, wy) : null;
     if (tree && trees.chopping?.tree === tree) return;
     if (showMark) { trees.cancel(); wantChop = null; }
-    if (tree) { goChop(tree); return; }
+    if (tree) {
+      const now = performance.now();
+      if (lastTreeClick && lastTreeClick.tree === tree && now - lastTreeClick.t < 500) { lastTreeClick = null; goChop(tree); return; }
+      lastTreeClick = { tree, t: now };
+    } else if (showMark) lastTreeClick = null;
     const drop = loot.at(wx, wy);
     if (drop && showMark) {
       combat!.setTarget(null);
@@ -696,7 +702,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     benchLabel.visible = !!bench || !!chair || !!tree;
     if (tree) {
       app.stage.cursor = 'pointer';
-      const t = hasAxe() ? 'Chop the tree' : 'Chop the tree (needs an axe)';
+      const t = hasAxe() ? 'Double-click to chop' : 'Double-click to chop (needs an axe)';
       if (benchLabel.text !== t) benchLabel.text = t;
       benchLabel.position.set(tree.obj.x, tree.obj.y + Math.max(-150, tree.by0) - 18);
       benchLabel.zIndex = 1e7;

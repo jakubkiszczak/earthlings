@@ -389,8 +389,10 @@ export class World {
         g.blendMode = 'add';
         const ly = lamp ? -49 : -20;
         if (lamp) g.ellipse(1, 0, 28, 12).fill({ color: 0xffb040, alpha: 0.10 });
-        g.circle(1, ly, lamp ? 18 : 14).fill({ color: 0xffc860, alpha: 0.10 });
-        g.circle(1, ly, lamp ? 10 : 7).fill({ color: 0xffe090, alpha: 0.16 });
+        // big – pochodnie w karczmie: szeroka, ciepła poświata na ścianie
+        if (e.big) g.ellipse(1, ly + 4, 46, 34).fill({ color: 0xff9a30, alpha: 0.09 });
+        g.circle(1, ly, lamp ? 18 : e.big ? 22 : 14).fill({ color: 0xffc860, alpha: e.big ? 0.13 : 0.10 });
+        g.circle(1, ly, lamp ? 10 : e.big ? 10 : 7).fill({ color: 0xffe090, alpha: 0.16 });
         c.addChild(g);
         glows.push({ g, ph: (e.x * 0.37 + e.y * 0.11) % 6.28 });
         if (!lamp) torches.push({ s: c.children[0] as Sprite, ph: (e.x * 0.13) % 1 });
@@ -407,12 +409,13 @@ export class World {
       }
       if (e.k === 'anim') {
         // latarnie i świece z cmentarza: 4 klatki, 7 kl./s, ciepła poświata
-        const lamp = e.s[0].startsWith('cemlamp');
+        const lamp = e.s[0].startsWith('cemlamp'), stand = e.s[0].startsWith('candelab');
         torches.push({ s: c.children[0] as Sprite, ph: (e.x * 0.13 + e.y * 0.07) % 1, flag: e.s[0].replace(/_\d+$/, ''), n: 4, fps: 7 });
         const g = new Graphics();
         g.blendMode = 'add';
-        const ly = lamp ? -30 : -8;
-        g.circle(0, ly, lamp ? 16 : 12).fill({ color: 0xffc860, alpha: 0.10 });
+        const ly = lamp ? -30 : stand ? -72 : -14;
+        if (e.big) g.ellipse(0, ly + 6, stand ? 40 : 30, stand ? 26 : 18).fill({ color: 0xff9a30, alpha: 0.08 });
+        g.circle(0, ly, lamp ? 16 : e.big ? 18 : 12).fill({ color: 0xffc860, alpha: e.big ? 0.12 : 0.10 });
         g.circle(0, ly, lamp ? 8 : 6).fill({ color: 0xffe090, alpha: 0.14 });
         c.addChild(g);
         glows.push({ g, ph: (e.x * 0.37 + e.y * 0.11) % 6.28 });

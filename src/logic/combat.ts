@@ -37,6 +37,8 @@ export const DASH_IFRAMES = BALANCE.dash.iframes;   // s bez obrażeń
 
 /** zasięg łuku: BOW_RANGE + 1 kafel za każde 10 Zręczności powyżej 20 */
 export const bowRange = (dex: number) => BOW_RANGE + Math.floor(Math.max(0, dex - 20) / 10) * TILE;
+export const STAFF_RANGE = BALANCE.staffRange;
+export const staffRange = (ene: number) => STAFF_RANGE + Math.floor(Math.max(0, ene - 25) / 10) * TILE;
 
 /** siedzenie: dodatkowe +100 HP na minutę (na sekundę) */
 export const SIT_REGEN = BALANCE.sitRegenPerMin / 60;
@@ -198,23 +200,33 @@ export interface Weapon { name: string; min: number; max: number }
 export const START_WEAPON: Record<ClassId, Weapon> = {
   warrior: { name: 'Short Sword', min: 10, max: 10 },
   hunter: { name: 'Short Bow', min: 10, max: 10 },
+  wizard: { name: 'Apprentice Staff', min: 10, max: 10 },
 };
 
-/** obrażenia jednego ciosu/strzału: broń + Siła/2 (wręcz) albo Zręczność/2 (łuk) */
+/** atrybut obrażeń klasy: Siła (wręcz), Zręczność (łuk), Energia (magia) */
+const dmgAttr = (cls: ClassId, a: Attributes) => (cls === 'warrior' ? a.str : cls === 'hunter' ? a.dex : a.ene);
+
+/** obrażenia jednego ciosu/strzału/pocisku: broń + Siła/2 (wręcz), Zręczność/2 (łuk) albo Energia/2 (magia) */
 export function playerDamage(cls: ClassId, a: Attributes, w: Weapon, rng: Rng): number {
   const base = w.min + Math.floor(rng() * (w.max - w.min + 1));
-  return base + Math.floor((cls === 'warrior' ? a.str : a.dex) / 2);
+  return base + Math.floor(dmgAttr(cls, a) / 2);
 }
 
 export const damageRange = (cls: ClassId, a: Attributes, w: Weapon): [number, number] => {
-  const b = Math.floor((cls === 'warrior' ? a.str : a.dex) / 2);
+  const b = Math.floor(dmgAttr(cls, a) / 2);
   return [w.min + b, w.max + b];
 };
+
+/** Tarcza magii: czas działania i część pochłanianych obrażeń */
+export const MAGIC_SHIELD_TIME = 15;
+export const MAGIC_SHIELD_ABSORB = 0.5;
+/** obrażenia po Tarczy magii (pochłania połowę, co najmniej 1 zostaje) */
+export const afterShield = (dmg: number) => Math.max(1, Math.round(dmg * (1 - MAGIC_SHIELD_ABSORB)));
 
 /** obrażenia po pancerzu: dmg × 100 / (100 + pancerz) */
 export const afterArmor = (dmg: number, armor: number) => Math.max(1, Math.round((dmg * 100) / (100 + armor)));
 
-export type SkillId = 'power' | 'knockdown' | 'double' | 'push';
+export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield';
 export interface SkillDef { id: SkillId; name: string; mana: number; cd: number; desc: string }
 
 export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
@@ -225,6 +237,10 @@ export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
   hunter: [
     { id: 'double', name: 'Double Shot', mana: 10, cd: 5, desc: 'Two arrows at once (uses 2 arrows).' },
     { id: 'push', name: 'Repelling Arrow', mana: 15, cd: 10, desc: 'Knocks the target back 10 tiles.' },
+  ],
+  wizard: [
+    { id: 'firebolt', name: 'Firebolt', mana: 10, cd: 5, desc: 'A ball of fire that deals double damage.' },
+    { id: 'shield', name: 'Magic Shield', mana: 20, cd: 30, desc: 'Absorbs 50% of the damage you take for 15 s.' },
   ],
 };
 

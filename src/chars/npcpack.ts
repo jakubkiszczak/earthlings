@@ -80,11 +80,82 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
         ctx.drawImage(img, fi * cw, 0, cw, ch, 0, 0, cw, ch);
         const name = p === 'dead' ? `${prefix}_${d}_dead` : `${prefix}_${d}_${p}${k}`;
         names.push(name);
-        data.set(name, { w: cw, h: ch, ax, ay, px: new Uint8ClampedArray(ctx.getImageData(0, 0, cw, ch).data) });
+        const px = new Uint8ClampedArray(ctx.getImageData(0, 0, cw, ch).data);
+        if (n === 'czarodziej' && p !== 'dead' && p !== 'fall') robeEnhance(px, cw, ch, p === 'walk' ? k : -1);
+        data.set(name, { w: cw, h: ch, ax, ay, px });
       });
     }
   }
   return new PlayerSheet({ names, data } as CharFrames);
+}
+
+// ------------------------------------------------------------------ szata Mitrandusa (czarodziej)
+// Paczka ma szarą szatę w kolorach bruku i sztywną w chodzie. Przy wczytaniu (pliki paczki bez zmian): szata i kapelusz
+// w łupkowo-niebieskich tonach z mocniejszym kontrastem, fioletowa szarfa ze złotą klamrą w pasie, obszyty dół, a w klatkach
+// chodu dół szaty kołysze się na boki (±1 px przy rąbku) w rytm kroków.
+const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const ROBE_FROM = [[78, 78, 90], [106, 106, 116], [136, 136, 144], [166, 166, 172], [196, 196, 200]];
+const ROBE_TO = ['#262844', '#3c4070', '#5a62a0', '#8a92cc', '#c0c8f0'].map(hex);
+const HAT_FROM = [[94, 94, 114], [120, 120, 138], [150, 150, 166]];
+const HAT_TO = ['#323660', '#4c5490', '#7880c0'].map(hex);
+const SASH = hex('#6a4aa8'), SASH_D = hex('#3e2a6a'), BUCKLE = hex('#f0c850'), BUCKLE_D = hex('#a87820');
+const HEM = hex('#5a3c8a'), HEM_HI = hex('#d0d4f4');
+const SWAY = [1, 0, -1, 0];
+
+function robeEnhance(px: Uint8ClampedArray, w: number, h: number, walkK: number) {
+  const at = (x: number, y: number) => (y * w + x) * 4;
+  const robeIdx = (o: number) => ROBE_FROM.findIndex((c) => px[o] === c[0] && px[o + 1] === c[1] && px[o + 2] === c[2]);
+  const set = (o: number, c: number[]) => { px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; };
+  // wiersze z szatą (przed zmianą kolorów)
+  const cnt = new Array<number>(h).fill(0), xs: [number, number][] = Array.from({ length: h }, () => [w, -1]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = at(x, y);
+    if (px[o + 3] && robeIdx(o) >= 0) { cnt[y]++; if (x < xs[y][0]) xs[y][0] = x; if (x > xs[y][1]) xs[y][1] = x; }
+  }
+  let hem = -1;
+  for (let y = h - 1; y >= 0 && hem < 0; y--) if (cnt[y] >= 4) hem = y;
+  if (hem < 0) return;
+  const big = Math.max(...cnt);
+  let waist = hem;
+  while (waist > 0 && cnt[waist - 1] >= big * 0.7) waist--;
+  // kolory: szata i kapelusz
+  for (let o = 0; o < px.length; o += 4) {
+    if (!px[o + 3]) continue;
+    const r = robeIdx(o);
+    if (r >= 0) { set(o, ROBE_TO[r]); continue; }
+    const hi = HAT_FROM.findIndex((c) => px[o] === c[0] && px[o + 1] === c[1] && px[o + 2] === c[2]);
+    if (hi >= 0) set(o, HAT_TO[hi]);
+  }
+  const isRobe = (o: number) => px[o + 3] && ROBE_TO.some((c) => px[o] === c[0] && px[o + 1] === c[1] && px[o + 2] === c[2]);
+  // szarfa w pasie (2 wiersze) ze złotą klamrą pośrodku
+  if (hem - waist >= 8) {
+    for (const [y, c] of [[waist + 1, SASH], [waist + 2, SASH_D]] as [number, number[]][]) {
+      for (let x = 0; x < w; x++) { const o = at(x, y); if (isRobe(o)) set(o, c); }
+      const mid = Math.round((xs[y][0] + xs[y][1]) / 2);
+      set(at(mid, y), y === waist + 1 ? BUCKLE : BUCKLE_D);
+    }
+  }
+  // obszycie rąbka
+  for (let x = 0; x < w; x++) { const o = at(x, hem); if (isRobe(o)) set(o, HEM); const o2 = at(x, hem - 1); if (isRobe(o2)) set(o2, HEM_HI); }
+  // chód: dół szaty i stopy kołyszą się na boki
+  if (walkK < 0) return;
+  const sw = SWAY[walkK % 4];
+  if (!sw) return;
+  const top = Math.max(waist + 4, hem - 9);
+  for (let y = top; y < h; y++) {
+    const s = y >= hem ? sw : Math.round((sw * (y - top)) / (hem - top));
+    if (!s) continue;
+    // tylko szata z obrysem (laska obok zostaje w miejscu); poniżej rąbka – stopy w obrysie rąbka
+    const [x0, x1] = xs[Math.min(y, hem)];
+    const a0 = Math.max(0, x0 - 1), a1 = Math.min(w - 1, x1 + 1);
+    const row = px.slice(at(0, y), at(0, y + 1));
+    for (let x = a0 - 1; x <= a1 + 1; x++) {
+      if (x < 0 || x >= w) continue;
+      const sx = x - s, o = at(x, y);
+      if (sx < a0 || sx > a1) { if (x >= a0 && x <= a1) px[o + 3] = 0; continue; }
+      px.set(row.subarray(sx * 4, sx * 4 + 4), o);
+    }
+  }
 }
 
 /** kierunek ekranowy (oktant od E zgodnie z ruchem wskazówek zegara) → nazwa kierunku arkusza 8-kierunkowego */

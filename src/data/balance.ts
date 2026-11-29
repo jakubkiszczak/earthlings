@@ -19,6 +19,8 @@ export const BALANCE = {
   playerAttackEvery: 1.0,
   meleeRange: 34,
   bowRange: 180,
+  /** zasięg laski czarodzieja (teksele), +1 kafel za 10 Energii ponad 25 */
+  staffRange: 160,
   knockback: 320,
   stunTime: 3,
   dash: { dist: 64, time: 0.18, cooldown: 10, iframes: 0.35 },
@@ -30,8 +32,8 @@ export const BALANCE = {
   /** postać */
   startPoints: 10,
   pointsPerLevel: 5,
-  maxLevel: 5,
-  expToNext: [0, 1000, 1300, 1800, 2500],
+  maxLevel: 10,
+  expToNext: [0, 1000, 1300, 1800, 2500, 3400, 4500, 5900, 7600, 9600],
 
   /** łup */
   goldMax: 20,

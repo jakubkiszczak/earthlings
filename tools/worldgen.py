@@ -19,6 +19,8 @@ import pixelkit as K          # noqa: E402
 import props                  # noqa: E402
 import opengate               # noqa: E402
 import treebase               # noqa: E402
+import shop2                  # noqa: E402
+import stage2                 # noqa: E402
 import props2                 # noqa: E402
 import tavern2                # noqa: E402
 import terrain as TR          # noqa: E402
@@ -58,7 +60,7 @@ BIOMES = {
 PALS = [K.G, K.GD, K.GN]
 CELLS = {
     (0, 0): ('Ruins', 'ruins'), (1, 0): ('Meadows', 'meadow'), (2, 0): ('Dark Forest', 'darkforest'),
-    (0, 1): ('Forest', 'forest'), (1, 1): ('Town', 'town'), (2, 1): ('Hills', 'hills'),
+    (0, 1): ('Forest', 'forest'), (1, 1): ('Stilden', 'town'), (2, 1): ('Hills', 'hills'),
     (0, 2): ('Graveyard', 'cemetery'), (1, 2): ('Riverbank', 'river'), (2, 2): ('Crags', 'crags'),
 }
 
@@ -214,9 +216,11 @@ def town_lamps():
 
 FOUNTAIN_R = 66                          # fontanna z lwami (sprite z assets/art/props/fountain_lions, misa ~180 px) – promień misy
 STASH = (CTR + 92, CTR - 28)              # skrzynia gracza przy fontannie
-STALLS = [((CTR - 104, CTR - 62), 0, 'v'), ((CTR - 62, CTR - 104), 1, 'u'), ((CTR + 66, CTR - 104), 2, 'u')]   # (pozycja, towar, oś frontu)
+# stragany (pozycja, towar, strona klientów: u → +v, v → +u, -u → −v, -v → −u). Miejsca wybrane tak, by w żadnym
+# z 4 obrotów widoku nie stały przed drzwiami sklepu ani karczmy (poza pasami |Δu−Δv| < 95 i |Δu+Δv| < 95 od drzwi)
+STALLS = [((CTR - 96, CTR - 126), 0, 'u'), ((CTR + 66, CTR - 108), 1, 'u'), ((CTR + 126, CTR + 126), 2, '-v')]
 # donice: na południu przy fontannie, na północy dalej (tam stoją stragany – donice nie mogą stać między nimi)
-PLANTERS = [(CTR - 76, CTR + 76), (CTR + 76, CTR + 76), (CTR - 124, CTR - 124), (CTR + 124, CTR - 124)]
+PLANTERS = [(CTR - 76, CTR + 76), (CTR + 76, CTR + 76), (CTR - 58, CTR - 118), (CTR + 30, CTR - 122)]
 TOWNFOLK = [
     dict(name='Liwia', kind='woman', u=CTR - 38, v=CTR - 86, face=(1, 1),
          lines=['Fresh apples! Straight from the orchard outside the walls.', 'Watch out for wolves on the road to the Meadows.', 'My brother guards the east gate.']),
@@ -812,6 +816,8 @@ def build_sprites():
     for t in (1, 2, 3):
         spr[f'mannequin{t}'] = props2.mannequin(t)
     spr['weaponrack'] = props2.iso_face(*props2.weapon_rack(), along='u')        # przy tylnej ścianie v
+    spr.update(shop2.all_sprites())                                              # regały, wystawa broni, skrzynie
+    spr.update(stage2.all_sprites())                                             # karczma: świece, kandelabry, scena
     spr['shelfitems'] = props2.iso_face(*props2.accessory_shelf(), along='v')    # przy tylnej ścianie u
     spr['shelfitems_u'] = props2.iso_face(*props2.accessory_shelf(), along='u')
     for k in range(3):
@@ -1133,7 +1139,7 @@ def gen_cell(ci, cj, sizes):
                 u_, v_ = (acr, alg) if ax == 'u' else (alg, acr)
                 add('prop', [f'rock{int(hsh(u_, v_, 812) * 3)}'], u_, v_)
         for ((u, v), k, ax_) in STALLS:
-            face = (0, 1) if ax_ == 'u' else (1, 0)                       # strona klientów w świecie
+            face = {'u': (0, 1), 'v': (1, 0), '-u': (0, -1), '-v': (-1, 0)}[ax_]   # strona klientów w świecie
             def stall_name(r, k=k, face=face):
                 f = rot_vec(*face, r)
                 g_ = [rot_vec(0, 1, g) for g in range(4)].index(f)
@@ -1356,7 +1362,9 @@ def gen_cell(ci, cj, sizes):
 RU, RV = 320, 256        # pokój 10×8 kafli
 MI = 32                  # margines wokół pokoju
 NI = max(RU, RV) + 2 * MI
-HI_MAX = 150
+SHOP_WALL = 170          # wysokość tylnych ścian sklepu (wystawa broni, wysokie regały)
+HI_MAX = 190
+RUG = (96, 262, 70, 206) # dywan (u0, u1, v0, v1)
 
 
 def gen_interior():
@@ -1368,10 +1376,10 @@ def gen_interior():
     MAT = np.full((NI, NI), TR.WOOD, np.int8)
     room = (u >= 0) & (u < RU) & (v >= 0) & (v < RV)
     # ściany tylne (wysokie, z oknami) i przednie (niski cokół, żeby widzieć wnętrze)
-    walls = [dict(u0=-10, u1=-1, v0=-10, v1=RV + 5, base=BASE, eave=BASE + 110, top=BASE + 110, roof='flat', walls='plaster',
-                  door=None, wins_u=0, wins_v=2, winz=42),
-             dict(u0=-10, u1=RU + 5, v0=-10, v1=-1, base=BASE, eave=BASE + 110, top=BASE + 110, roof='flat', walls='plaster',
-                  door=None, wins_u=3, wins_v=0, winz=42)]
+    walls = [dict(u0=-10, u1=-1, v0=-10, v1=RV + 5, base=BASE, eave=BASE + SHOP_WALL, top=BASE + SHOP_WALL, roof='flat', walls='plaster',
+                  door=None, wins_u=0, wins_v=0, winz=42),
+             dict(u0=-10, u1=RU + 5, v0=-10, v1=-1, base=BASE, eave=BASE + SHOP_WALL, top=BASE + SHOP_WALL, roof='flat', walls='plaster',
+                  door=None, wins_u=0, wins_v=0, winz=42)]
     for b in walls:
         m = (u >= b['u0']) & (u <= b['u1']) & (v >= b['v0']) & (v <= b['v1'])
         H[m] = b['top']; MAT[m] = TR.WALL
@@ -1381,9 +1389,6 @@ def gen_interior():
     COUNTER = (56, 72, 60, 200)        # lada: niska, kupiec stoi dość daleko za nią, żeby był cały widoczny
     m = (u >= COUNTER[0]) & (u <= COUNTER[1]) & (v >= COUNTER[2]) & (v <= COUNTER[3])
     H[m] = BASE + 20; MAT[m] = TR.WOOD
-    for (a0, a1, b0, b1, h) in [(110, 300, 0, 12, 64), (0, 8, 40, 220, 72)]:
-        m = (u >= a0) & (u <= a1) & (v >= b0) & (v <= b1)
-        H[m] = BASE + h; MAT[m] = TR.WOOD
     W_, HS_ = 2 * NI, NI + HI_MAX + 8
     R = TR.render(u, v, H, MAT, walls, PALS, W_, HS_, NI, HI_MAX, seed=99)
     img, dep, kind = R['img'], R['dep'], R['kind']
@@ -1394,13 +1399,30 @@ def gen_interior():
     # ciepłe światło z okien (prosty gradient od tylnej ściany)
     lightf = np.clip(1.15 - (R['pu'] + R['pv']) / (RU + RV) * 0.45, 0.7, 1.15)
     img *= lightf[..., None] * np.array([1.0, 0.96, 0.88])
+    # ozdobna podłoga: dywan z bordiurą i wzorem rombów na środku sali (piksele podłogi pod dywanem), parkiet w jodełkę obok
+    pu_, pv_ = R['pu'].astype(np.float32), R['pv'].astype(np.float32)
+    floor_px = (kind >= 0) & (pu_ >= 0) & (pv_ >= 0) & (pu_ < RU) & (pv_ < RV)
+    rug = floor_px & (pu_ > RUG[0]) & (pu_ < RUG[1]) & (pv_ > RUG[2]) & (pv_ < RUG[3]) & (H[pv_l, pu_l] == BASE)
+    du_ = np.minimum(pu_ - RUG[0], RUG[1] - pu_); dv_ = np.minimum(pv_ - RUG[2], RUG[3] - pv_); edge = np.minimum(du_, dv_)
+    cu_, cv_ = (RUG[0] + RUG[1]) / 2, (RUG[2] + RUG[3]) / 2
+    dia = (np.abs(pu_ - cu_) / 9 + np.abs(pv_ - cv_) / 9) % 4
+    by = K.BAYER[np.arange(img.shape[0])[:, None] % 4, np.arange(img.shape[1])[None, :] % 4]
+    col = np.where((edge < 3)[..., None], np.array([60, 30, 20.]),
+          np.where((edge < 8)[..., None], np.array([214, 168, 70.]),
+          np.where((edge < 10)[..., None], np.array([60, 30, 20.]),
+          np.where((dia < 0.6)[..., None], np.array([226, 182, 86.]),
+          np.where((dia < 1.6)[..., None], np.array([30, 52, 110.]), np.array([150, 34, 38.]))))))
+    col = col * (0.92 + 0.16 * (by[..., None] - 0.47))
+    img[rug] = col[rug] * lightf[rug][..., None]
     save_water(d, R, kind, pu_l, pv_l)
     bands, AW, AH = save_layers(d, R, img, kind, dep, H, pu_l, pv_l, MI)
     NC = NI // CELLW
     Hc = H[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     uc = u[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]; vc = v[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     walk = (Hc == BASE) & (uc >= 4) & (uc < RU - 4) & (vc >= 4) & (vc < RV - 4) & (uc > COUNTER[1] + 6)
-    for (cu, cv_, rr_) in [(150, 30, 14), (200, 30, 14), (250, 30, 14), (100, 16, 18), (300, 16, 18), (14, 236, 18), (14, 26, 18)]:
+    walk &= vc > 24                                                       # regały przy tylnej ścianie
+    for (cu, cv_, rr_) in [(296, 74, 14), (296, 112, 14), (296, 150, 14), (14, 236, 18), (14, 26, 18),
+                           (30, 236, 16), (300, 36, 16), (110, 236, 16)]:
         walk &= np.hypot(uc - cu, vc - cv_) > rr_
     wg = np.where(walk, BASE + 1, 0).astype(np.uint8)
     Image.fromarray(wg).save(d / 'walk.png')
@@ -1409,12 +1431,18 @@ def gen_interior():
     def scrh(lu, lv, h):
         return int(lu - lv + NI), int((lu + lv + 2 * MI) // 2 - h + HI_MAX)
     ents = []
-    for (cu, cv_, nm) in [(150, 30, 'mannequin1'), (200, 30, 'mannequin2'), (250, 30, 'mannequin3'),
-                          (100, 16, 'weaponrack'), (300, 16, 'weaponrack'), (14, 236, 'shelfitems'), (14, 26, 'shelfitems')]:
+    # regały przy tylnej ścianie v, manekiny ze zbrojami z przodu sali, skrzynie w rogach, akcesoria przy ścianie u
+    for (cu, cv_, nm) in [(88, 0, 'shopshelf0'), (168, 0, 'shopshelf1'), (248, 0, 'shopshelf2'),
+                          (296, 74, 'mannequin1'), (296, 112, 'mannequin2'), (296, 150, 'mannequin3'),
+                          (14, 236, 'shelfitems'), (14, 26, 'shelfitems'),
+                          (30, 236, 'crates0'), (300, 36, 'crates1'), (110, 236, 'crates2')]:
         x, y = scr(cu, cv_)
         ents.append(dict(k='prop', s=[nm], x=x, y=y, z=int(cu + cv_)))
-    for (cu, cv_) in [(2, 62), (2, 200), (96, 2), (270, 2)]:
-        x, y = scrh(cu, cv_, BASE + 62)
+    # wystawa broni na ścianie za sprzedawcą
+    x, y = scrh(1, 130, BASE + 42)
+    ents.append(dict(k='prop', s=['weaponwall'], x=x, y=y, z=1 + 130))
+    for (cu, cv_, hh) in [(2, 56, 96), (2, 206, 96), (128, 2, 120), (208, 2, 120)]:
+        x, y = scrh(cu, cv_, BASE + hh)
         ents.append(dict(k='torch', s=['torch0'], x=x, y=y, z=int(cu + cv_)))
     meta = dict(cx=-1, cy=-1, name='Shop', biome='interior', W=W_, H=HS_, X0=NI, Y0=HI_MAX + MI, OFF=MI, N=NI, CELL=CELLW, NC=NC,
                 size=max(RU, RV), bands=bands, ents=ents)
@@ -1428,9 +1456,14 @@ def gen_interior():
 # ------------------------------------------------------------------ wnętrze karczmy „Pod Złotym Kuflem”
 TU, TV = 448, 400        # sala 14×12,5 kafla (duże stoły)
 NT = max(TU, TV) + 2 * MI
-HT = 210                 # zapas wysokości obrazu (wyższe ściany i kominek)
+HT = 250                 # zapas wysokości obrazu (wyższe ściany i kominek)
 TAV_TABLES = [(160, 110), (268, 110), (376, 112), (160, 210), (268, 210), (376, 210), (160, 310), (268, 310)]
-HEARTH_U = 286           # środek kominka przy tylnej ścianie v
+HEARTH_U = 212           # środek kominka przy tylnej ścianie v
+TAV_STAGE = (0, 86, 304, 398)      # scena z kotarami w kącie przy ścianie u (u0, u1, v0, v1), za barem – poza siatką chodzenia
+# pochodnie (u, v, wysokość nad podłogą) – na obu ścianach, ponad meblami i obok ozdób
+TAV_TORCHES = [(150, 0, 96), (300, 0, 96), (330, 0, 150), (430, 0, 160), (0, 40, 96), (0, 124, 124), (0, 206, 96), (0, 290, 96)]
+TAV_CANDELABRA = [(104, 290), (104, 392), (436, 60)]   # stojące kandelabry
+TAV_WALL = 228           # wysokość ścian sali (kominek, schody na antresolę i obrazy mieszczą się pod krawędzią)
 TAV_BAR = (56, 84, 40, 270)        # bar (u0, u1, v0, v1) – karczmarz za nim (mniejsze u), przed nim hokery
 TAV_STOOLS = [(94, 50 + 32 * k) for k in range(7)]
 # krzesła wokół stołu: (du, dv, strona, w którą patrzy siedzący – do stołu)
@@ -1457,9 +1490,9 @@ def gen_tavern():
     u = (iu - MI).astype(np.int64); v = (iv - MI).astype(np.int64)
     H = np.full((NT, NT), BASE, np.int32)
     MAT = np.full((NT, NT), TR.WOOD, np.int8)
-    walls = [dict(u0=-10, u1=-1, v0=-10, v1=TV + 5, base=BASE, eave=BASE + 150, top=BASE + 150, roof='flat', walls='plaster',
+    walls = [dict(u0=-10, u1=-1, v0=-10, v1=TV + 5, base=BASE, eave=BASE + TAV_WALL, top=BASE + TAV_WALL, roof='flat', walls='plaster',
                   door=None, wins_u=0, wins_v=0, winz=60),
-             dict(u0=-10, u1=TU + 5, v0=-10, v1=-1, base=BASE, eave=BASE + 150, top=BASE + 150, roof='flat', walls='plaster',
+             dict(u0=-10, u1=TU + 5, v0=-10, v1=-1, base=BASE, eave=BASE + TAV_WALL, top=BASE + TAV_WALL, roof='flat', walls='plaster',
                   door=None, wins_u=0, wins_v=0, winz=60)]
     for b in walls:
         m = (u >= b['u0']) & (u <= b['u1']) & (v >= b['v0']) & (v <= b['v1'])
@@ -1474,10 +1507,17 @@ def gen_tavern():
     pu_l = np.clip(R['pu'] + MI, 0, NT - 1); pv_l = np.clip(R['pv'] + MI, 0, NT - 1)
     inside = (R['pu'] >= -10) & (R['pu'] < TU + 6) & (R['pv'] >= -10) & (R['pv'] < TV + 6)
     kind[~inside] = -1
-    # ciepłe, przyćmione światło (pochodnie i kominek), jaśniej przy kominku
-    fire_d = np.hypot(R['pu'] - HEARTH_U, R['pv'] - 10)
-    lightf = np.clip(0.82 + 0.38 * np.exp(-fire_d / 130) - (R['pu'] + R['pv']) / (TU + TV) * 0.12, 0.62, 1.2)
-    img *= lightf[..., None] * np.array([1.0, 0.9, 0.76])
+    # ciepłe światło: kominek, pochodnie, kandelabry i świece na stołach rozlewają plamy światła na podłodze i ścianach
+    pu_, pv_ = R['pu'], R['pv']
+    fire_d = np.hypot(pu_ - HEARTH_U, pv_ - 10)
+    lightf = 0.8 + 0.45 * np.exp(-fire_d / 120) - (pu_ + pv_) / (TU + TV) * 0.08
+    srcs = [(max(u_, 12), max(v_, 12), 0.26, 70) for (u_, v_, _) in TAV_TORCHES]
+    srcs += [(u_, v_, 0.24, 64) for (u_, v_) in TAV_CANDELABRA] + [(u_, v_, 0.16, 46) for (u_, v_) in TAV_TABLES]
+    srcs += [(TAV_STAGE[1], (TAV_STAGE[2] + TAV_STAGE[3]) / 2, 0.18, 60)]                     # rampa sceny
+    for (su, sv, a_, r_) in srcs:
+        lightf = lightf + a_ * np.exp(-(((pu_ - su) ** 2 + (pv_ - sv) ** 2) / (r_ * r_)))
+    lightf = np.clip(lightf, 0.7, 1.42)
+    img *= lightf[..., None] * np.array([1.0, 0.86, 0.66])
     save_water(d, R, kind, pu_l, pv_l)
     bands, AW, AH = save_layers(d, R, img, kind, dep, H, pu_l, pv_l, MI)
     NC = NT // CELLW
@@ -1489,9 +1529,12 @@ def gen_tavern():
     for (su, sv) in TAV_STOOLS:
         walk &= ~((np.abs(uc - su) < 6) & (np.abs(vc - sv) < 6))         # hokery
     walk &= ~((np.abs(uc - HEARTH_U) < 66) & (vc < 34))                  # kominek
-    walk &= ~((uc > 176) & (uc < 216) & (vc < 26))                       # stos polan
-    walk &= ~((uc > 90) & (uc < 228) & (vc < 20))                        # regały
-    walk &= ~((uc > 346) & (vc < 34))                                    # schody
+    walk &= ~((uc > 120) & (uc < 160) & (vc < 56))                       # stos polan
+    walk &= ~((uc < 140) & (vc < 22))                                    # regały
+    walk &= ~((uc > 282) & (vc < 34))                                    # schody
+    walk &= ~((uc < TAV_STAGE[1] + 16) & (vc > TAV_STAGE[2] - 6))       # scena ze stopniami
+    for (cu, cv_) in TAV_CANDELABRA:
+        walk &= ~((np.abs(uc - cu) < 9) & (np.abs(vc - cv_) < 9))         # kandelabry
     Image.fromarray(np.where(walk, BASE + 1, 0).astype(np.uint8)).save(d / 'walk.png')
     def scrh(lu, lv, h):
         return int(lu - lv + NT), int((lu + lv + 2 * MI) // 2 - h + HT)
@@ -1501,26 +1544,36 @@ def gen_tavern():
         ents.append(dict(k=k, s=[nm], x=x, y=y, z=int(cu + cv_) if z is None else z, **kw))
     for i, (cu, cv_) in enumerate(TAV_TABLES):
         put(f'ttable2_{i % 3}', cu, cv_)
+        put(f'tcandle_{i % 4}', cu, cv_, BASE + tavern2.TABLE_H, k='anim', z=int(cu + cv_) + 1, big=1)   # świecznik na stole
         for (du, dv, f) in TAV_CHAIRS:
             put(f'chair_{f}', cu + du, cv_ + dv)
     for (su, sv) in TAV_STOOLS:
         put('stool', su, sv)
     # piramidy leżących beczek za barem (dnem do sali)
-    for (nm, cv_) in (('barrels5', 80), ('barrels4', 176), ('barrels5', 272)):
-        put(nm, 12, cv_)
+    for (nm, cv_) in (('barrels5', 84), ('barrels4', 176), ('barrels5', 266)):
+        put(nm, 24, cv_)                                             # odsunięte od ściany (nie wchodzą w nią)
     put('barshelf', 1, 92, BASE + 66); put('barshelf', 1, 164, BASE + 66)
     put('bar2', (TAV_BAR[0] + TAV_BAR[1]) / 2, (TAV_BAR[2] + TAV_BAR[3]) / 2)
     put('fire2_0', HEARTH_U, 2, k='fire', ph=0.0)
-    put('logpile', 196, 12)
-    put('rack0', 128, 7); put('rack1', 192, 7)
-    put('stairs', 350 + 49, 13)
+    put('logpile', 140, 42)
+    put('rack0', 50, 8); put('rack1', 104, 8)
+    put('stairs', 364, 13)                                           # koniec schodów przy narożniku sali (u ≤ 446)
     # ściany: wyraźne głowy, obrazy w złotych ramach, tarcze z mieczami
-    put('head0_u', 40, 0, BASE + 96); put('painting0_u', 160, 0, BASE + 104)
-    put('head1_v', 0, 335, BASE + 84); put('painting1_v', 0, 375, BASE + 70)
-    put('shieldsw0_v', 0, 92, BASE + 106); put('shieldsw1_v', 0, 164, BASE + 106)        # tarcze nad półkami za barem
-    put('painting2_v', 0, 240, BASE + 104)
-    for (cu, cv_) in [(80, 0), (222, 0), (0, 40), (0, 212), (0, 300)]:
-        put('torch0', cu, cv_, BASE + 80, k='torch')
+    # ozdoby ścian w granicach ścian (szerokość obrazu ok. 100 wzdłuż ściany, wierzch poniżej krawędzi ściany)
+    put('painting0_u', 70, 0, BASE + 132)
+    put('shieldsw0_v', 0, 86, BASE + 118); put('shieldsw1_v', 0, 160, BASE + 118)        # tarcze nad półkami za barem
+    put('painting2_v', 0, 250, BASE + 120)
+    for (cu, cv_, hh) in TAV_TORCHES:
+        put('torch0', cu, cv_, BASE + hh, k='torch', big=1)
+    for i, (cu, cv_) in enumerate(TAV_CANDELABRA):
+        put(f'candelab_{i % 4}', cu, cv_, k='anim', big=1)
+    # mała scena: podest, kotary rozsunięte i podpięte na ścianie za nim, stołek grajka z lutnią
+    su0, su1, sv0, sv1 = TAV_STAGE
+    scu, scv = (su0 + su1) / 2, (sv0 + sv1) / 2
+    put('curtains_v', 0, scv, BASE + 12, z=int(scv))
+    put('stage', scu, scv, z=int(scu + scv))
+    put('stool', 34, scv - 10, BASE + 12, z=int(scu + scv) + 2)
+    put('lute', 40, scv + 4, BASE + 12, z=int(scu + scv) + 3)
     meta = dict(cx=-1, cy=-1, name='Tavern', biome='interior', W=W_, H=HS_, X0=NT, Y0=HT + MI, OFF=MI, N=NT, CELL=CELLW, NC=NC,
                 size=max(TU, TV), bands=bands, ents=ents)
     json.dump(meta, open(d / 'meta.json', 'w'), separators=(',', ':'))

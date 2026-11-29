@@ -53,11 +53,17 @@ export class TreeManager {
 
   isDown(tr: TreeRef) { return (this.down.get(tr.id)?.until ?? 0) > this.t; }
 
-  /** drzewo pod punktem warstwy świata (pień i dolna część korony), żywe */
+  /** drzew w mieście nie wolno ścinać */
+  choppable(tr: TreeRef): boolean {
+    const C = this.world.size, cx = Math.floor(tr.gu / C), cy = Math.floor(tr.gv / C);
+    return this.world.info.cells.find((c) => c.cx === cx && c.cy === cy)?.biome !== 'town';
+  }
+
+  /** drzewo do ścięcia pod punktem warstwy świata (pień i dolna część korony), żywe, poza miastem */
   at(wx: number, wy: number): TreeRef | null {
     let best: TreeRef | null = null;
     for (const tr of this.world.treeRefs()) {
-      if (!tr.obj.visible || this.isDown(tr) || tr.obj.destroyed) continue;   // ścięte (pieniek) – nie
+      if (!tr.obj.visible || this.isDown(tr) || tr.obj.destroyed || !this.choppable(tr)) continue;   // ścięte (pieniek) – nie
       const dx = wx - tr.obj.x, dy = wy - tr.obj.y;
       const hw = Math.max(10, (tr.bx1 - tr.bx0) * 0.3);
       if (Math.abs(dx) <= hw && dy <= 4 && dy >= tr.by0 * 0.85 && (!best || tr.obj.zIndex > best.obj.zIndex)) best = tr;

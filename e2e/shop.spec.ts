@@ -30,7 +30,7 @@ test('wejście do sklepu przez portal, kupiec, wyjście portalem; kontur za budy
   // wyjście portalem → miasto
   const ok = await page.evaluate(() => window.__game!.goTo(290, 222));
   expect(ok).toBe(true);
-  await page.waitForFunction(() => window.__game!.cell().name === 'Town' && !window.__game!.busy(), null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Stilden' && !window.__game!.busy(), null, { timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/po_wyjsciu.png' });
   expect(errors).toEqual([]);

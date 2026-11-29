@@ -3,7 +3,7 @@
 
 export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash'
-  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'splash' | 'splash_big';
+  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
 
 import { assetUrl } from '../assets';
 
@@ -163,6 +163,10 @@ class Sfx {
       case 'swing': this.noise(2200, 600, 0.14, 0.25, 0, 0.8); break;
       case 'hit': this.tone('sine', 150, 55, 0.12, 0.5); this.noise(1800, 400, 0.06, 0.3); break;
       case 'bow': this.tone('triangle', 260, 170, 0.18, 0.28); this.noise(3200, 1200, 0.05, 0.18, 0, 3); break;
+      case 'magic': this.tone('sine', 880, 440, 0.16, 0.14); this.noise(2600, 1400, 0.1, 0.1, 0, 2); break;
+      case 'fire': this.noise(600, 200, 0.45, 0.32, 0, 0.6); this.tone('sawtooth', 160, 70, 0.3, 0.08); break;
+      case 'mshield': [392, 523, 784].forEach((f, i) => this.tone('sine', f, f * 1.01, 0.5, 0.1, i * 0.06)); this.noise(3000, 6000, 0.4, 0.06, 0, 1.5); break;
+      case 'absorb': this.tone('sine', 1200, 700, 0.12, 0.1); break;
       case 'skill': this.noise(900, 3600, 0.22, 0.2, 0, 0.7); this.tone('sine', 660, 1320, 0.25, 0.12, 0.03); break;
       case 'hurt': this.tone('square', 190, 110, 0.14, 0.14); this.noise(700, 300, 0.08, 0.2); break;
       case 'dodge': this.noise(3000, 5000, 0.1, 0.12, 0, 2); break;

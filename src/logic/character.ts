@@ -2,7 +2,7 @@
 import { BALANCE } from '../data/balance';
 
 export type Race = 'human' | 'elf';
-export type ClassId = 'warrior' | 'hunter';
+export type ClassId = 'warrior' | 'hunter' | 'wizard';
 /** kolor włosów i brody (palety z assets/art/sprites/appearance/palettes.json) */
 export type HairColor = 'brown' | 'black' | 'blond' | 'red' | 'platinum' | 'gray';
 /** kolor skóry z grafik paczki: tony ciała człowieka albo elfa */
@@ -22,6 +22,7 @@ export const RACES: Record<Race, { name: string; bonus: Partial<Attributes> }> =
 export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
   warrior: { name: 'Warrior', base: { str: 20, dex: 10, vit: 20, ene: 10 } },
   hunter: { name: 'Hunter', base: { str: 10, dex: 20, vit: 15, ene: 15 } },
+  wizard: { name: 'Wizard', base: { str: 10, dex: 10, vit: 15, ene: 25 } },
 };
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [

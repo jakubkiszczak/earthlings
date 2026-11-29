@@ -25,8 +25,8 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
   await expect(page.locator('.hsettings')).toHaveClass(/open/);
   await page.keyboard.press('Escape');
   await expect(page.locator('.hsettings')).not.toHaveClass(/open/);
-  expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 1, cy: 1, name: 'Town' });
-  await expect(page.locator('.mmlabel')).toHaveText('Town');
+  expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 1, cy: 1, name: 'Stilden' });
+  await expect(page.locator('.mmlabel')).toHaveText('Stilden');
 
   // klik obok bohatera → bohater rusza
   const before = await page.evaluate(() => window.__game!.hero());

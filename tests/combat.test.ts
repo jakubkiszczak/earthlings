@@ -121,13 +121,15 @@ describe('gracz', () => {
     expect(afterArmor(100, 100)).toBe(50);
   });
 
-  it('exp i awans wg tabeli, maks. poziom 5', () => {
+  it('exp i awans wg tabeli, maks. poziom 10', () => {
     const p = { level: 1, exp: 0, points: 0 };
     expect(gainExp(p, 999)).toBe(0);
     expect(gainExp(p, 1)).toBe(1);
     expect(p).toEqual({ level: 2, exp: 0, points: 5 });
-    expect(gainExp(p, 1300 + 1800 + 2500 + 5000)).toBe(3);
+    expect(gainExp(p, 1300 + 1800 + 2500)).toBe(3);
     expect(p.level).toBe(5);
+    expect(gainExp(p, 3400 + 4500 + 5900 + 7600 + 9600 + 50000)).toBe(5);
+    expect(p.level).toBe(10);
     expect(p.exp).toBe(0);
     expect(gainExp(p, 100)).toBe(0);
   });
@@ -164,5 +166,26 @@ describe('rozmieszczenie', () => {
     expect(pickKind('cemetery', 0.1)).toBe('zombie');
     expect(pickKind('meadow', 0.1)).toBe('wolf');
     expect(pickKind('town', 0.1)).toBeNull();
+  });
+});
+
+describe('czarodziej', () => {
+  it('laska na start, obrażenia z Energii, zasięg laski i Tarcza magii pochłania połowę', async () => {
+    const { startInventory, computeStats } = await import('../src/logic/items');
+    const { baseAttributes } = await import('../src/logic/character');
+    const L = await import('../src/logic/combat');
+    const inv = startInventory('wizard');
+    expect(inv.eq.weapon).toBe('staff1');
+    const a = baseAttributes('elf', 'wizard');
+    expect(a.ene).toBe(27);
+    const st = computeStats(a, inv);
+    expect(st.staff).toBe(true);
+    expect(L.damageRange('wizard', a, st.weapon)).toEqual([10 + 13, 10 + 13]);
+    expect(L.staffRange(25)).toBe(L.STAFF_RANGE);
+    expect(L.staffRange(35)).toBe(L.STAFF_RANGE + L.TILE);
+    expect(L.afterShield(100)).toBe(50);
+    expect(L.afterShield(1)).toBe(1);
+    expect(L.SKILLS.wizard.map((s) => s.id)).toEqual(['firebolt', 'shield']);
+    expect(L.MAGIC_SHIELD_TIME).toBe(15);
   });
 });

@@ -7,8 +7,8 @@ import {
 const base = { str: 22, dex: 10, vit: 22, ene: 10 };
 
 describe('przedmioty', () => {
-  it('jest 20 przedmiotów + pierścień Liwii, siekiera, drewno i soczewica; każdy z wartością', () => {
-    expect(Object.keys(ITEMS)).toHaveLength(24);
+  it('jest 23 przedmiotów (w tym 3 laski) + pierścień Liwii, siekiera, drewno i soczewica; każdy z wartością', () => {
+    expect(Object.keys(ITEMS)).toHaveLength(27);
     expect(ITEMS.ring2).toMatchObject({ luck: 3, quest: true });
     for (const d of Object.values(ITEMS)) expect(d.value).toBeGreaterThan(0);
   });

@@ -29,6 +29,8 @@ export interface ItemDef {
   value: number;
   /** element specjalny (pierścień, rękawice, amulet) – inny kolor rzadkości */
   special?: boolean;
+  /** przedmiot z zadania – nie wypada z potworów i nie ma go w sklepie */
+  quest?: boolean;
 }
 
 const I = (d: ItemDef) => d;
@@ -51,6 +53,8 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'boots1', name: 'Skórzane buty', slot: 'boots', tier: 1, level: 1, armor: 5, speed: 0.05, value: 50 }),
   I({ id: 'boots2', name: 'Buty wędrowca', slot: 'boots', tier: 2, level: 3, armor: 10, speed: 0.1, value: 250 }),
   I({ id: 'ring1', name: 'Pierścień Fortuny', slot: 'ring', tier: 2, level: 2, luck: 5, value: 200, special: true }),
+  // nagroda za zadanie Liwii (nie wypada z potworów)
+  I({ id: 'ring2', name: "Liwia's Ring", slot: 'ring', tier: 2, level: 1, luck: 3, value: 150, special: true, quest: true }),
   I({ id: 'gloves1', name: 'Rękawice łucznika', slot: 'gloves', tier: 2, level: 2, dex: 5, value: 180, special: true }),
   I({ id: 'amulet1', name: 'Amulet Wieży', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
 ].map((d) => [d.id, d]));
@@ -194,7 +198,7 @@ export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
   if (rng() < ITEM_CHANCE[kind] * lk) {
     const w = TIER_WEIGHTS[kind], r = rng();
     const tier = r < w[0] ? 1 : r < w[0] + w[1] ? 2 : 3;
-    const pool = Object.values(ITEMS).filter((d) => d.tier === tier);
+    const pool = Object.values(ITEMS).filter((d) => d.tier === tier && !d.quest);
     item = pool[Math.floor(rng() * pool.length)].id;
   }
   return { gold, hpPot, mpPot, item };

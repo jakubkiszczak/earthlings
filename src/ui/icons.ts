@@ -100,3 +100,12 @@ export const CURSOR_GRAB = `url(${cursorImg([
   '...#wwwww#..',
   '....#####...',
 ], { '#': '#1a1410', w: '#ffe9a0' })}) 7 2, pointer`;
+
+/** magiczna księga Liwii (przedmiot z zadania) */
+export const ICON_BOOK = icon((px) => {
+  for (let y = 2; y < 12; y++) for (let x = 3; x < 11; x++) px(x, y, x === 3 ? '#4a2a78' : '#7a4ac8');
+  for (let y = 3; y < 11; y++) px(10, y, '#efe6cf');
+  for (let x = 4; x < 10; x++) { px(x, 2, '#9a6ae0'); px(x, 11, '#efe6cf'); }
+  for (const [x, y] of [[6, 5], [7, 6], [6, 7], [5, 6], [6, 6]]) px(x, y, '#ffd84a');
+  px(6, 4, '#fff6c0'); px(8, 8, '#c8f0ff');
+});

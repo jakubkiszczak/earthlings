@@ -132,12 +132,12 @@ describe('gracz', () => {
     expect(gainExp(p, 100)).toBe(0);
   });
 
-  it('zasięg łuku: 8 kafli, +1 kafel za każde 10 Zręczności powyżej 20', () => {
-    expect(bowRange(20)).toBe(256);
-    expect(bowRange(29)).toBe(256);
-    expect(bowRange(30)).toBe(288);
-    expect(bowRange(45)).toBe(320);
-    expect(bowRange(10)).toBe(256);
+  it('zasięg łuku: 180 tekseli (8 kafli − 30%), +1 kafel za każde 10 Zręczności powyżej 20', () => {
+    expect(bowRange(20)).toBe(180);
+    expect(bowRange(29)).toBe(180);
+    expect(bowRange(30)).toBe(212);
+    expect(bowRange(45)).toBe(244);
+    expect(bowRange(10)).toBe(180);
   });
 
   it('odnawianie zdrowia: 30 HP/min za każde pełne 10 Witalności', () => {

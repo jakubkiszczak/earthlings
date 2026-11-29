@@ -1,0 +1,47 @@
+{
+  "name": "wolf",
+  "frame_w": 109,
+  "frame_h": 89,
+  "anchor": [
+    54,
+    64
+  ],
+  "anchor_note": "ground point under the wolf centre (feet level)",
+  "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+  ],
+  "sheet_layout": "rows = directions in the order above, columns = frames",
+  "anims": {
+    "idle": {
+      "file": "wolf_idle.png",
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "walk": {
+      "file": "wolf_walk.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "attack": {
+      "file": "wolf_attack.png",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    "death": {
+      "file": "wolf_death.png",
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

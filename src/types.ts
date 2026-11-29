@@ -34,6 +34,8 @@ export interface WorldInfo {
   patrols?: { cx: number; cy: number; route: [number, number][] }[];
   /** kamienna głowa w murze u stóp północnego klifu (h – poziom gruntu) */
   stoneHead?: CellPos & { h: number };
+  /** cmentarzysko: ogrodzony prostokąt w komórce (u, v lokalne) – tu zombie i zadanie Liwii */
+  cemetery?: { cx: number; cy: number; u0: number; u1: number; v0: number; v1: number };
   /** ławki (axis – oś długości ławki w układzie świata) */
   benches?: (CellPos & { axis: 'u' | 'v' })[];
 }

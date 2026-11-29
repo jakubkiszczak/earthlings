@@ -26,6 +26,8 @@ export interface SavedChar {
   arrows?: number;
   /** ekwipunek (sprawdzany przy wczytaniu przez sanitizeInventory) */
   inv?: unknown;
+  /** stan zadań (sprawdzany przy wczytaniu, np. questFromSave) */
+  quests?: unknown;
   created: number;
   played: number;
 }

@@ -486,17 +486,50 @@ def town_buildings():
     return bs
 
 
-def cemetery_graves():
-    gs = []
-    cu0, cv0 = 0.18 * C, 2 * C + 0.12 * C
-    for j in range(7):
+# cmentarzysko w komórce (0,2): ogrodzony prostokąt (płot i brama z paczki cmentarz_dodatki), aleja z bramy na wschodzie,
+# nagrobki z terenu, otwarte groby, krzyże, przewrócone nagrobki, świece i latarnie (animowane); tu pojawiają się zombie
+CEM = dict(u0=180, u1=756, v0=2 * C + 150, v1=2 * C + 150 + 48 * 7)
+CEM_MID = (CEM['v0'] + CEM['v1']) / 2
+CEM_PROPS = dict(grob='otwarty_grob', krzyz='przechylony_krzyz', nagrobek='przewrocony_nagrobek')
+
+
+def in_cemetery(u, v, pad=0):
+    return (u > CEM['u0'] - pad) & (u < CEM['u1'] + pad) & (v > CEM['v0'] - pad) & (v < CEM['v1'] + pad)
+
+
+def cemetery_plan():
+    """Lista (rodzaj, u, v, strona 0–3). Rodzaje: stone (nagrobek z terenu), grob, krzyz, nagrobek, swiece, latarnia,
+    plot_u / plot_v (odcinek płotu wzdłuż osi), brama."""
+    out = []
+    u0, u1, v0, v1 = CEM['u0'], CEM['u1'], CEM['v0'], CEM['v1']
+    for k in range(int((u1 - u0) // 48)):
+        out.append(('plot_u', u0 + 24 + 48 * k, v0, 0))
+        out.append(('plot_u', u0 + 24 + 48 * k, v1, 0))
+    nv = int((v1 - v0) // 48)
+    for k in range(nv):
+        out.append(('plot_v', u0, v0 + 24 + 48 * k, 0))
+        out.append(('brama' if k == nv // 2 else 'plot_v', u1, v0 + 24 + 48 * k, 0))
+    # latarnie: przy bramie (na zewnątrz), w rogach i przy alei
+    for (u, v) in [(u1 + 22, CEM_MID - 52), (u1 + 22, CEM_MID + 52), (u0 + 22, v0 + 22), (u0 + 22, v1 - 22),
+                   (u1 - 22, v0 + 22), (u1 - 22, v1 - 22), ((u0 + u1) / 2, CEM_MID - 34), (u0 + 70, CEM_MID + 34)]:
+        out.append(('latarnia', u, v, int(hsh(u, v, 31) * 4)))
+    # groby w rzędach po obu stronach alei
+    for j in range(6):
         for i in range(9):
-            u = cu0 + i * 56 + 10 * hsh(i, j, 3)
-            v = cv0 + j * 48 + 8 * hsh(i, j, 4)
-            if hsh(i, j, 5) < 0.18:
+            u = u0 + 62 + i * 58 + 8 * hsh(i, j, 3)
+            v = v0 + 46 + j * 46 + 6 * hsh(i, j, 4)
+            if abs(v - CEM_MID) < 34 or v > v1 - 30:
                 continue
-            gs.append((int(u), int(v)))
-    return gs
+            x = hsh(i, j, 5)
+            kind = ('stone' if x < 0.38 else 'grob' if x < 0.52 else 'krzyz' if x < 0.70 else 'nagrobek' if x < 0.84
+                    else 'swiece' if x < 0.94 else None)
+            if kind:
+                out.append((kind, int(u), int(v), int(hsh(i, j, 6) * 4)))
+    return out
+
+
+def cemetery_graves():
+    return [(u, v) for (k, u, v, _) in cemetery_plan() if k == 'stone']
 
 
 def ruin_walls():
@@ -631,7 +664,13 @@ def layout(gu, gv):
                 tgt = min(ahead, key=lambda x: abs(x - p0))
                 conn = (gv >= p0 - 2) & (gv <= tgt) & (np.abs(gu - dc) < 7)
             MAT[conn & town & ((MAT == TR.GRASS) | (MAT == TR.DIRT))] = TR.PATH
-    # cmentarz: nagrobki
+    # cmentarz: wyrównany teren, ziemia przy grobach, aleja z bramy (bruk), nagrobki z terenu
+    cem = in_cemetery(gu, gv, 30) & (H > 0)
+    H[cem] = BASE
+    MAT[cem & (MAT == TR.PATH)] = TR.GRASS
+    MAT[in_cemetery(gu, gv) & (vnoise(gu, gv, 19, 71) > 0.62) & (MAT == TR.GRASS)] = TR.DIRT
+    alley = (gu > CEM['u0'] + 10) & (gu < CEM['u1'] + 60) & (np.abs(gv - CEM_MID) < 14)
+    MAT[alley] = TR.PAVE
     for (u, v) in cemetery_graves():
         m = (np.abs(gu - u) < 5) & (np.abs(gv - v) < 3)
         H[m] = np.maximum(H[m], BASE + 10); MAT[m] = TR.WALL
@@ -726,6 +765,24 @@ def build_sprites():
             a_ = np.array(Image.open(ROOT / 'assets' / 'art' / 'props' / 'trees' / f'{kind}_{k}.png').convert('RGBA'))
             h_, w_ = a_.shape[:2]
             spr[f'ptree_{kind}_{k}'] = (a_, (w_ // 2, h_ - 1 - w_ // 4))
+    # cmentarz (assets/art/props/cemetery): każdy obiekt w 4 wersjach (kolejne obroty widoku), latarnie i świece po 4 klatki
+    CEMD = ROOT / 'assets' / 'art' / 'props' / 'cemetery'
+    def cem_img(name):
+        a_ = np.array(Image.open(CEMD / name).convert('RGBA'))
+        return a_
+    for k in range(1, 5):
+        for nm in ('ogrodzenie', 'brama', 'otwarty_grob', 'przechylony_krzyz', 'przewrocony_nagrobek'):
+            a_ = cem_img(f'{nm}_{k}.png')
+            h_, w_ = a_.shape[:2]
+            spr[f'cem_{nm}_{k}'] = (a_, (w_ // 2, h_ - 1 - w_ // 4))
+        anim = json.load(open(CEMD / 'animacje.json'))
+        for nm, pre in (('latarnia', 'cemlamp'), ('swiece', 'candles')):
+            A_ = anim[f'{nm}_{k}']
+            sh_ = cem_img(A_['sheet'])
+            fw, fh = A_['frame_w'], A_['frame_h']
+            for f in range(A_['frames']):
+                a_ = np.ascontiguousarray(sh_[:fh, f * fw:(f + 1) * fw])
+                spr[f'{pre}{k}_{f}'] = (a_, (fw // 2, fh - 1 - fw // 4))
     spr['wwin_u'] = props2.iso_face(*props2.wall_window(), along='u', depth=2)   # okienko w murze (ściana o normalnej +q)
     spr['wwin_v'] = props2.iso_face(*props2.wall_window(), along='v', depth=2)   # (ściana o normalnej +p)
     spr['tavernsign'] = props2.tavern_sign()
@@ -923,6 +980,8 @@ def gen_cell(ci, cj, sizes):
             continue
         if kind == 'tree' and (abs(u - CTR) < 60 or abs(v - CTR) < 60):
             continue
+        if in_cemetery(u, v, 40):
+            continue
         placed.append((kind, idx, u, v, lu, lv))
     # skrzynia przy sklepie
     shop = next(b for b in buildings if b['tag'] == 'shop')
@@ -951,6 +1010,20 @@ def gen_cell(ci, cj, sizes):
             add('bush', [f'bush{idx}'], u, v, ph=round(float(rr.random() * 6.28), 3), sh=(R_ * 0.4, 1, R_, R_ * 0.4, 0.65))
         else:
             add('prop', [f'rock{idx}'], u, v)
+    if (ci, cj) == (0, 2):
+        for (kd_, u, v, side0) in cemetery_plan():
+            if kd_ == 'stone':
+                continue
+            if kd_ in ('plot_u', 'plot_v', 'brama'):
+                s0 = 0 if kd_ == 'plot_u' else 1
+                nm_ = 'brama' if kd_ == 'brama' else 'ogrodzenie'
+                add('prop', lambda r, nm_=nm_, s0=s0: [f'cem_{nm_}_{(s0 + r) % 4 + 1}'], u, v)
+            elif kd_ == 'latarnia':
+                add('anim', lambda r, side0=side0: [f'cemlamp{(side0 + r) % 4 + 1}_0'], u, v)
+            elif kd_ == 'swiece':
+                add('anim', lambda r, side0=side0: [f'candles{(side0 + r) % 4 + 1}_0'], u, v)
+            else:
+                add('prop', lambda r, nm_=CEM_PROPS[kd_], side0=side0: [f'cem_{nm_}_{(side0 + r) % 4 + 1}'], u, v)
     if (ci, cj) == (1, 1):
         add('prop', ['chest'], *chest_uv, sh=(4, 0, 17, 5, 0.6))
         for (u, v) in town_lamps():
@@ -1116,6 +1189,22 @@ def gen_cell(ci, cj, sizes):
         r = 2 if kd_ == 'tree' else 1
         cic, cjc = lu // CELLW, lv // CELLW
         walk[max(0, cjc - r):cjc + r + 1, max(0, cic - r):cic + r + 1] = False
+    if (ci, cj) == (0, 2):
+        def block(u0_, u1_, v0_, v1_):
+            a_, b_ = int((u0_ - ou + M) // CELLW), int((u1_ - ou + M) // CELLW)
+            c_, d_ = int((v0_ - ov + M) // CELLW), int((v1_ - ov + M) // CELLW)
+            walk[max(0, c_):d_ + 1, max(0, a_):b_ + 1] = False
+        for (kd_, u, v, _) in cemetery_plan():
+            if kd_ == 'plot_u':
+                block(u - 25, u + 25, v - 5, v + 5)
+            elif kd_ == 'plot_v':
+                block(u - 5, u + 5, v - 25, v + 25)
+            elif kd_ == 'brama':                                       # słupki bramy, środek przechodni
+                block(u - 6, u + 6, v - 34, v - 18); block(u - 6, u + 6, v + 18, v + 34)
+            elif kd_ in ('latarnia', 'swiece'):
+                block(u - 5, u + 5, v - 5, v + 5)
+            elif kd_ in ('grob', 'krzyz', 'nagrobek'):
+                block(u - 12, u + 12, v - 9, v + 9)
     if (ci, cj) == (1, 1):
         cic, cjc = int((chest_uv[0] - ou + M) // CELLW), int((chest_uv[1] - ov + M) // CELLW)
         walk[cjc - 3:cjc + 4, cic - 4:cic + 4] = False
@@ -1378,6 +1467,7 @@ def main():
         world['benches'] = [dict(cx=1, cy=1, **b) for b in town['benches']]
         world['patrols'] = [dict(cx=1, cy=1, **p) for p in town['patrols']]
     hv_ = float(north_cliff_v(np.array([HEAD_U]))[0])
+    world['cemetery'] = dict(cx=0, cy=2, u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'] - 2 * C, v1=CEM['v1'] - 2 * C)
     world['stoneHead'] = dict(cx=int(HEAD_U // C), cy=0, u=float(HEAD_U - (HEAD_U // C) * C), v=hv_, h=BASE)
     ints = world.get('interiors', {})
     keep = lambda k: {x: ints.get(k, {})[x] for x in ('door', 'back') if x in ints.get(k, {})}   # drzwi z poprzedniego miasta

@@ -7,7 +7,7 @@ import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { loadArtManifest } from './ui/art';
 import { dollReady, loadDoll, playerSheet, prepareLook } from './chars/doll';
-import { loadNpcPack } from './chars/npcpack';
+import { loadNpcPack, loadWolfPack } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
@@ -29,7 +29,8 @@ import { PlayerCombat } from './game/combat';
 import { InventoryController } from './game/inventory';
 import { LootManager } from './game/loot';
 import { rollLoot } from './logic/items';
-import { CURSOR_GRAB, ICONS, ICONS2 } from './ui/icons';
+import { CURSOR_GRAB, ICON_BOOK, ICONS, ICONS2 } from './ui/icons';
+import { QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
 import { ShopWindow, type ShopRow, type ShopState } from './ui/shop';
 import { StashWindow, type StashState } from './ui/stash';
 import { StashStore, deposit, withdraw } from './logic/stash';
@@ -63,9 +64,9 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean }; useSeat(i: number): void; talkTo(name: string): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean }; useSeat(i: number): void; talkTo(name: string): void; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
-      inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number };
+      inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
     };
   }
@@ -119,7 +120,7 @@ async function main() {
   loadingScreen = new LoadingScreen();
   let started = false;
   await Promise.all([loadArtManifest(), loadDoll()]);
-  await loadNpcPack();
+  await Promise.all([loadNpcPack(), loadWolfPack()]);
   const menu = createMenu(store, (c) => {
     if (started) return;
     started = true;
@@ -202,6 +203,25 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     addPoint(a) { invc.addPoint(a); },
   };
   const hud = createHud(assets, bridge);
+  // zadanie Liwii (stan w zapisie postaci)
+  const quest = questFromSave(char.quests);
+  const questUi = new QuestUi({
+    host: document.querySelector<HTMLElement>('#hud')!,
+    state: quest,
+    onAccept: () => { sfx.play('click'); hud.say(`New quest: <span style="color:#ffde78">${QUEST_TITLE}</span>. Slay zombies at the graveyard (south-west) to find the book.`); },
+    onHandIn: () => {
+      if (!invc.addItem(QUEST_REWARD.item)) return false;
+      invc.gold += QUEST_REWARD.gold;
+      invc.onChange(false);
+      hud.setGold(invc.gold);
+      combat!.addExp(QUEST_REWARD.exp);
+      sfx.play('levelup');
+      floaters.add(hero.sx, hero.sy - 44, `+${QUEST_REWARD.gold} gold, +${QUEST_REWARD.exp} exp`, '#ffd84a');
+      hud.say(`Quest completed: <span style="color:#ffde78">${QUEST_TITLE}</span>. You receive ${QUEST_REWARD.gold} gold, <span style="color:#a86af0">Liwia's Ring</span> and ${QUEST_REWARD.exp} experience.`);
+      return true;
+    },
+    onChange: () => savePos(),
+  });
   let portrait = portraitOf(char, invGear(char));
   let combat: PlayerCombat | null = null;
   const invc = new InventoryController(
@@ -231,12 +251,20 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       });
     },
     onLevelUp: () => { showChar(); hud.setInventory(invc.view()); savePos(); },
-    onKill: (m) => loot.spawn(m.pos, rollLoot(m.kind, invc.stats.luck, lootRng)),
+    onKill: (m) => {
+      // zadanie Liwii: zombie zabite na cmentarzysku; z 10. wypada księga (raz – dopóki leży na ziemi, nie wypada druga)
+      const cem = info.cemetery, C = world.size;
+      const onCem = !!cem && m.kind === 'zombie' && Math.floor(m.pos[0] / C) === cem.cx && Math.floor(m.pos[1] / C) === cem.cy;
+      const book = onCem && questKill(quest) && !loot.drops.some((d) => d.kind === 'quest');
+      if (onCem) questUi.renderTracker();
+      loot.spawn(m.pos, { ...rollLoot(m.kind, invc.stats.luck, lootRng), quest: book ? "Liwia's Magic Book" : undefined });
+      if (book) hud.say('<span style="color:#c89aff">The zombie dropped Liwia\'s Magic Book!</span>');
+    },
   }, invc);
   const lootRng = seeded(Date.now() & 0xfffff);
   const loot = new LootManager(world, world.layer, (kind, item) =>
-    kind === 'gold' ? ICONS2.gold : kind === 'hp' ? assets.icons.icon_hp : kind === 'mp' ? assets.icons.icon_mp : itemIcon(item!, assets.icons));
-  await loot.preload([ICONS2.gold, assets.icons.icon_hp, assets.icons.icon_mp, ...Object.keys(ITEMS).map((id) => itemIcon(id, assets.icons))]);
+    kind === 'quest' ? ICON_BOOK : kind === 'gold' ? ICONS2.gold : kind === 'hp' ? assets.icons.icon_hp : kind === 'mp' ? assets.icons.icon_mp : itemIcon(item!, assets.icons));
+  await loot.preload([ICON_BOOK, ICONS2.gold, assets.icons.icon_hp, assets.icons.icon_mp, ...Object.keys(ITEMS).map((id) => itemIcon(id, assets.icons))]);
   // zmiany ekwipunku i punktów: statystyki, panel, wygląd postaci
   const gearKey = () => JSON.stringify(invc.gear());
   let lastGear = gearKey();
@@ -375,7 +403,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cd = curDoor();
     const p = world.inInterior && cd ? exitPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv });
+    store.upsert({ ...char, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest } });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -511,6 +539,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   function talk(person: NonNullable<ReturnType<typeof folk.at>>) {
     combat!.setTarget(null);
+    if (person.def.name === 'Liwia') { questUi.talk(); return; }     // Liwia: okno dialogu z zadaniem
     const line = folk.speak(person);
     hud.say(line, person.def.name);
     floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, line);
@@ -665,6 +694,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     seats: () => interiorSeats().length,
     music: () => music.state,
     useSeat: (i: number) => { const s = interiorSeats()[i]; if (s) goChair(s); },
+    quest: () => ({ ...quest, dialog: questUi.open }),
+    questSetKills: (n: number) => { quest.kills = n; questUi.renderTracker(); },
+    questDropBook: () => loot.spawn([world.cx * world.size + hero.u, world.cy * world.size + hero.v], { gold: 0, hpPot: false, mpPot: false, item: null, quest: "Liwia's Magic Book" }),
     talkTo: (name: string) => { const p = folk.folk.find((f) => f.def.name === name); if (p) talk(p); },
     onBench: () => !!hero.seat && combat!.sitting,
     heroDir: () => hero.dir,
@@ -673,7 +705,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     give: (id) => invc.addItem(id),
     dropSizes: () => loot.drops.map((d) => [d.icon.texture.width, d.icon.width]),
     exp: (n) => combat!.addExp(n),
-    inv: () => ({ ...invc.inv, points: invc.points, armor: invc.stats.armor, str: invc.stats.attrs.str }),
+    inv: () => ({ ...invc.inv, points: invc.points, armor: invc.stats.armor, str: invc.stats.attrs.str, gold: invc.gold }),
   };
 
   let t = 0, at = 0;
@@ -701,6 +733,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         sfx.play(d.kind === 'gold' ? 'coin' : 'pickup');
         if (d.kind === 'gold') { invc.gold += d.amount; floaters.add(hero.sx, hero.sy - 44, `+${d.amount} zł`, '#ffd84a'); invc.onChange(false); }
         else if (d.kind === 'hp' || d.kind === 'mp') { invc.addPotion(d.kind); floaters.add(hero.sx, hero.sy - 44, d.kind === 'hp' ? '+ mikstura zdrowia' : '+ mikstura many', d.kind === 'hp' ? '#ff8a8a' : '#8ab0ff'); }
+        else if (d.kind === 'quest') {
+          quest.stage = 'book';
+          floaters.add(hero.sx, hero.sy - 44, "Liwia's Magic Book", '#c89aff');
+          hud.say('You found <span style="color:#c89aff">Liwia\'s Magic Book</span>. Bring it back to Liwia in town.');
+          questUi.renderTracker();
+          savePos();
+        }
         else if (d.item) { if (!invc.addItem(d.item)) { loot.wanted = null; continue; } hud.say(`Zdobyto: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
         loot.take(d);
       }

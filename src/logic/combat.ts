@@ -24,7 +24,7 @@ export const RESPAWN = BALANCE.respawn;          // s od zabicia (w losowym miej
 export const CORPSE_TIME = 3;       // s widoczności ciała
 export const ATTACK_ANIM = 0.35;    // s animacji ataku
 export const MELEE_RANGE = BALANCE.meleeRange;
-export const BOW_RANGE = BALANCE.bowRange;       // 8 kafli na start
+export const BOW_RANGE = BALANCE.bowRange;       // ok. 5,6 kafla na start (8 kafli − 30%)
 export const TILE = 32;
 export const PLAYER_ATTACK_EVERY = BALANCE.playerAttackEvery;
 export const KNOCKBACK = BALANCE.knockback;       // 10 kafli
@@ -35,7 +35,7 @@ export const DASH_TIME = BALANCE.dash.time;
 export const DASH_CD = BALANCE.dash.cooldown;
 export const DASH_IFRAMES = BALANCE.dash.iframes;   // s bez obrażeń
 
-/** zasięg łuku: 8 kafli + 1 kafel za każde 10 Zręczności powyżej 20 */
+/** zasięg łuku: BOW_RANGE + 1 kafel za każde 10 Zręczności powyżej 20 */
 export const bowRange = (dex: number) => BOW_RANGE + Math.floor(Math.max(0, dex - 20) / 10) * TILE;
 
 /** siedzenie: dodatkowe +100 HP na minutę (na sekundę) */
@@ -257,7 +257,7 @@ export const BIOME_MOBS: Record<string, Partial<Record<MobKind, number>>> = {
   river: { wolf: 0.7, skeleton: 0.2, zombie: 0.1 },
   ruins: { skeleton: 0.7, zombie: 0.3 },
   darkforest: { zombie: 0.5, skeleton: 0.3, wolf: 0.2 },
-  cemetery: { zombie: 0.8, skeleton: 0.2 },
+  cemetery: { zombie: 1 },
   crags: { skeleton: 0.5, zombie: 0.5 },
 };
 

@@ -9684,6 +9684,743 @@
    "logo_overlay": null,
    "status": "approved-draft",
    "sha256": "003b4b9c04dbe776"
+  },
+  {
+   "path": "assets/art/props/cemetery/animacje.json",
+   "role": "world-prop",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9051ebff81552bf2"
+  },
+  {
+   "path": "assets/art/props/cemetery/brama_1.png",
+   "role": "world-prop",
+   "size": [
+    73,
+    68
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2b926bd6946ad452"
+  },
+  {
+   "path": "assets/art/props/cemetery/brama_2.png",
+   "role": "world-prop",
+   "size": [
+    74,
+    67
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e6464530f8a2742c"
+  },
+  {
+   "path": "assets/art/props/cemetery/brama_3.png",
+   "role": "world-prop",
+   "size": [
+    73,
+    69
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1519fd5d7bfe2b50"
+  },
+  {
+   "path": "assets/art/props/cemetery/brama_4.png",
+   "role": "world-prop",
+   "size": [
+    74,
+    71
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "554edeaff96dbd0c"
+  },
+  {
+   "path": "assets/art/props/cemetery/latarnia_1_sheet.png",
+   "role": "world-prop",
+   "size": [
+    116,
+    42
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3fdd6932f4e09c71"
+  },
+  {
+   "path": "assets/art/props/cemetery/latarnia_2_sheet.png",
+   "role": "world-prop",
+   "size": [
+    120,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f3c41c186aec00f2"
+  },
+  {
+   "path": "assets/art/props/cemetery/latarnia_3_sheet.png",
+   "role": "world-prop",
+   "size": [
+    116,
+    45
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c3584ab0794e1b39"
+  },
+  {
+   "path": "assets/art/props/cemetery/latarnia_4_sheet.png",
+   "role": "world-prop",
+   "size": [
+    120,
+    44
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "13f684cec96b1d11"
+  },
+  {
+   "path": "assets/art/props/cemetery/ogrodzenie_1.png",
+   "role": "world-prop",
+   "size": [
+    53,
+    51
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cd0df3cc1fdfcb83"
+  },
+  {
+   "path": "assets/art/props/cemetery/ogrodzenie_2.png",
+   "role": "world-prop",
+   "size": [
+    53,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "427c178b371fc9af"
+  },
+  {
+   "path": "assets/art/props/cemetery/ogrodzenie_3.png",
+   "role": "world-prop",
+   "size": [
+    53,
+    50
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1fb97825f70cacd2"
+  },
+  {
+   "path": "assets/art/props/cemetery/ogrodzenie_4.png",
+   "role": "world-prop",
+   "size": [
+    53,
+    53
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d2731385f23d6c1a"
+  },
+  {
+   "path": "assets/art/props/cemetery/otwarty_grob_1.png",
+   "role": "world-prop",
+   "size": [
+    64,
+    41
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ead9a2b6c61cab2a"
+  },
+  {
+   "path": "assets/art/props/cemetery/otwarty_grob_2.png",
+   "role": "world-prop",
+   "size": [
+    61,
+    48
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0138f252cde20ef8"
+  },
+  {
+   "path": "assets/art/props/cemetery/otwarty_grob_3.png",
+   "role": "world-prop",
+   "size": [
+    64,
+    55
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "77817570d14483cd"
+  },
+  {
+   "path": "assets/art/props/cemetery/otwarty_grob_4.png",
+   "role": "world-prop",
+   "size": [
+    61,
+    42
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "27cdc8d8ca9d713f"
+  },
+  {
+   "path": "assets/art/props/cemetery/przechylony_krzyz_1.png",
+   "role": "world-prop",
+   "size": [
+    46,
+    37
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a3b49ad1ad896dc8"
+  },
+  {
+   "path": "assets/art/props/cemetery/przechylony_krzyz_2.png",
+   "role": "world-prop",
+   "size": [
+    47,
+    36
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f644d741e5a0ccb1"
+  },
+  {
+   "path": "assets/art/props/cemetery/przechylony_krzyz_3.png",
+   "role": "world-prop",
+   "size": [
+    46,
+    40
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d3cbc7dc7540905f"
+  },
+  {
+   "path": "assets/art/props/cemetery/przechylony_krzyz_4.png",
+   "role": "world-prop",
+   "size": [
+    47,
+    40
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a6eb667a2ff2e40d"
+  },
+  {
+   "path": "assets/art/props/cemetery/przewrocony_nagrobek_1.png",
+   "role": "world-prop",
+   "size": [
+    44,
+    26
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cf277c16af8bc2ef"
+  },
+  {
+   "path": "assets/art/props/cemetery/przewrocony_nagrobek_2.png",
+   "role": "world-prop",
+   "size": [
+    44,
+    24
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7a4fa475c204c34d"
+  },
+  {
+   "path": "assets/art/props/cemetery/przewrocony_nagrobek_3.png",
+   "role": "world-prop",
+   "size": [
+    44,
+    24
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "238432d7abd0c327"
+  },
+  {
+   "path": "assets/art/props/cemetery/przewrocony_nagrobek_4.png",
+   "role": "world-prop",
+   "size": [
+    44,
+    25
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cb1401c97c8cab0f"
+  },
+  {
+   "path": "assets/art/props/cemetery/sciezka_1.png",
+   "role": "world-prop",
+   "size": [
+    66,
+    35
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "71266234c72500e0"
+  },
+  {
+   "path": "assets/art/props/cemetery/sciezka_2.png",
+   "role": "world-prop",
+   "size": [
+    69,
+    35
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dce4dfd44796a9df"
+  },
+  {
+   "path": "assets/art/props/cemetery/sciezka_3.png",
+   "role": "world-prop",
+   "size": [
+    66,
+    36
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ec4e358aca92bc9b"
+  },
+  {
+   "path": "assets/art/props/cemetery/sciezka_4.png",
+   "role": "world-prop",
+   "size": [
+    69,
+    34
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "97170da9110d9a8c"
+  },
+  {
+   "path": "assets/art/props/cemetery/swiece_1_sheet.png",
+   "role": "world-prop",
+   "size": [
+    140,
+    26
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1f6d0a6fcd1c1803"
+  },
+  {
+   "path": "assets/art/props/cemetery/swiece_2_sheet.png",
+   "role": "world-prop",
+   "size": [
+    140,
+    28
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "67cc72592bcd3bc0"
+  },
+  {
+   "path": "assets/art/props/cemetery/swiece_3_sheet.png",
+   "role": "world-prop",
+   "size": [
+    140,
+    28
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6248d23ff53be7fa"
+  },
+  {
+   "path": "assets/art/props/cemetery/swiece_4_sheet.png",
+   "role": "world-prop",
+   "size": [
+    140,
+    24
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka cmentarz_dodatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e228115da68d16d4"
+  },
+  {
+   "path": "assets/art/mobs/wolf/wolf.json",
+   "role": "mob",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka wilk_8_kierunkow.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "792c6249878be7de"
+  },
+  {
+   "path": "assets/art/mobs/wolf/wolf_attack.png",
+   "role": "mob",
+   "size": [
+    654,
+    712
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka wilk_8_kierunkow.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d2b5ab468eeaf6ad"
+  },
+  {
+   "path": "assets/art/mobs/wolf/wolf_death.png",
+   "role": "mob",
+   "size": [
+    654,
+    712
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka wilk_8_kierunkow.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e1e3ecb8c4d71937"
+  },
+  {
+   "path": "assets/art/mobs/wolf/wolf_idle.png",
+   "role": "mob",
+   "size": [
+    436,
+    712
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka wilk_8_kierunkow.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4d0e5efae8e2317b"
+  },
+  {
+   "path": "assets/art/mobs/wolf/wolf_walk.png",
+   "role": "mob",
+   "size": [
+    872,
+    712
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka wilk_8_kierunkow.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3ff6f8338096a3ec"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie.json",
+   "role": "mob",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b0df5371e20fff12"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie_E.png",
+   "role": "mob",
+   "size": [
+    1886,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d4651e487978b402"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie_N.png",
+   "role": "mob",
+   "size": [
+    1886,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8d7110dad7714386"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie_NE.png",
+   "role": "mob",
+   "size": [
+    1886,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dfbf01e267ea5939"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie_NW.png",
+   "role": "mob",
+   "size": [
+    1886,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2aca0c104103b189"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie_S.png",
+   "role": "mob",
+   "size": [
+    1886,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "765376fa0e920dee"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie_SE.png",
+   "role": "mob",
+   "size": [
+    1886,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0091cd4a378ea075"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie_SW.png",
+   "role": "mob",
+   "size": [
+    1886,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c2c6712d91abb404"
+  },
+  {
+   "path": "assets/art/npc/npc_zombie_W.png",
+   "role": "mob",
+   "size": [
+    1886,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka zombie_npc.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "eba285a968b46fc1"
   }
  ]
 }

@@ -1,0 +1,58 @@
+{
+ "latarnia_1": {
+  "sheet": "latarnia_1_sheet.png",
+  "frame_w": 29,
+  "frame_h": 42,
+  "frames": 4,
+  "fps": 7
+ },
+ "latarnia_2": {
+  "sheet": "latarnia_2_sheet.png",
+  "frame_w": 30,
+  "frame_h": 43,
+  "frames": 4,
+  "fps": 7
+ },
+ "latarnia_3": {
+  "sheet": "latarnia_3_sheet.png",
+  "frame_w": 29,
+  "frame_h": 45,
+  "frames": 4,
+  "fps": 7
+ },
+ "latarnia_4": {
+  "sheet": "latarnia_4_sheet.png",
+  "frame_w": 30,
+  "frame_h": 44,
+  "frames": 4,
+  "fps": 7
+ },
+ "swiece_1": {
+  "sheet": "swiece_1_sheet.png",
+  "frame_w": 35,
+  "frame_h": 26,
+  "frames": 4,
+  "fps": 7
+ },
+ "swiece_2": {
+  "sheet": "swiece_2_sheet.png",
+  "frame_w": 35,
+  "frame_h": 28,
+  "frames": 4,
+  "fps": 7
+ },
+ "swiece_3": {
+  "sheet": "swiece_3_sheet.png",
+  "frame_w": 35,
+  "frame_h": 28,
+  "frames": 4,
+  "fps": 7
+ },
+ "swiece_4": {
+  "sheet": "swiece_4_sheet.png",
+  "frame_w": 35,
+  "frame_h": 24,
+  "frames": 4,
+  "fps": 7
+ }
+}

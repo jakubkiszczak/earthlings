@@ -4,7 +4,7 @@ import { enterGame } from './helpers';
 /** wejście na Łąki (wilki), bohater obok najbliższego wilka; zwraca id wilka */
 async function nearWolf(page: Page): Promise<number> {
   await page.evaluate(() => window.__game!.warp(1, 0, 640, 640));
-  await page.waitForFunction(() => window.__game!.cell().name === 'Łąki' && !window.__game!.busy() && window.__game!.mobs().length > 10, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Łąki' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
   const wolf = await page.evaluate(() => {
     const g = window.__game!;
     const w = g.mobs().filter((m) => m.kind === 'wolf').sort((a, b) => Math.hypot(a.u - 640, a.v - 640) - Math.hypot(b.u - 640, b.v - 640))[0];

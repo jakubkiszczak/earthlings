@@ -21,7 +21,7 @@ export const START_ARROWS = BALANCE.startArrows;
 const ARROW_SPEED = 420;
 const DEATH_DELAY = 2.5;
 
-interface Projectile { pos: Vec; target: number; dmg: number; push: boolean; delay: number; g: Graphics }
+interface Projectile { pos: Vec; from: Vec; h0: number; target: number; dmg: number; push: boolean; delay: number; g: Graphics }
 
 export interface CombatDeps {
   world: World; hero: Hero; mobs: MobManager; hud: HudApi; floaters: Floaters; effects: Effects; layer: Container;
@@ -276,7 +276,9 @@ export class PlayerCombat {
     const g = new Graphics();
     g.zIndex = 1e9 - 2;
     this.d.layer.addChild(g);
-    this.shots.push({ pos: this.heroPos(), target: m.id, dmg, push, delay, g });
+    // wysokość lotu: od wysokości bohatera (np. na murze) do wysokości celu – strzała nie leci „po ziemi” pod murem
+    const p = this.heroPos();
+    this.shots.push({ pos: p, from: [p[0], p[1]], h0: this.d.world.heightGlobal(p[0], p[1]), target: m.id, dmg, push, delay, g });
     sfx.play('bow');
     this.arrows = Math.max(0, this.arrows - 1);
   }
@@ -372,7 +374,9 @@ export class PlayerCombat {
         continue;
       }
       s.pos[0] += (dx / dl) * step; s.pos[1] += (dy / dl) * step;
-      const [x, y] = this.d.world.toScreenGlobal(s.pos[0], s.pos[1]);
+      const done = Math.hypot(s.pos[0] - s.from[0], s.pos[1] - s.from[1]), k = done / (done + dl || 1);
+      const h = s.h0 + (this.d.world.heightGlobal(m.pos[0], m.pos[1]) - s.h0) * k;
+      const [x, y] = this.d.world.toScreenGlobalH(s.pos[0], s.pos[1], h);
       const sx = dx - dy, sy = (dx + dy) / 2, sl = Math.hypot(sx, sy) || 1;
       const ux = (sx / sl) * 7, uy = (sy / sl) * 7;
       s.g.clear()

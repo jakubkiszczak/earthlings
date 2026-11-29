@@ -28,7 +28,7 @@ interface LoadedCell {
   /** poświata latarni i pochodni (migotanie) */
   glows: { g: Graphics; ph: number }[];
   /** pochodnie: sprite płomienia (2 klatki) */
-  torches: { s: Sprite; ph: number; flag?: string }[];   // pochodnie (2 klatki), flagi i ogień w kominku (3 klatki, prefiks)
+  torches: { s: Sprite; ph: number; flag?: string; n?: number; fps?: number }[];   // pochodnie (2 klatki), flagi i ogień w kominku (3 klatki, prefiks)
   /** dym z kominów */
   smokes: { g: Graphics; ph: number }[];
   sources: ImageSource[];
@@ -274,7 +274,7 @@ export class World {
         }
       }
       for (const tc of c.torches) {
-        if (tc.flag) this.atlas.setFrame(tc.s, `${tc.flag}_${Math.floor(t * 5 + tc.ph * 3) % 3}`);
+        if (tc.flag) this.atlas.setFrame(tc.s, `${tc.flag}_${Math.floor(t * (tc.fps ?? 5) + tc.ph * 3) % (tc.n ?? 3)}`);
         else this.atlas.setFrame(tc.s, Math.floor(t * 7 + tc.ph * 7) % 2 ? 'torch1' : 'torch0');
       }
     }
@@ -358,6 +358,18 @@ export class World {
         g.ellipse(0, -14, 30, 16).fill({ color: 0xffc060, alpha: 0.12 });
         c.addChild(g);
         glows.push({ g, ph: 1.3 });
+      }
+      if (e.k === 'anim') {
+        // latarnie i świece z cmentarza: 4 klatki, 7 kl./s, ciepła poświata
+        const lamp = e.s[0].startsWith('cemlamp');
+        torches.push({ s: c.children[0] as Sprite, ph: (e.x * 0.13 + e.y * 0.07) % 1, flag: e.s[0].replace(/_\d+$/, ''), n: 4, fps: 7 });
+        const g = new Graphics();
+        g.blendMode = 'add';
+        const ly = lamp ? -30 : -8;
+        g.circle(0, ly, lamp ? 16 : 12).fill({ color: 0xffc860, alpha: 0.10 });
+        g.circle(0, ly, lamp ? 8 : 6).fill({ color: 0xffe090, alpha: 0.14 });
+        c.addChild(g);
+        glows.push({ g, ph: (e.x * 0.37 + e.y * 0.11) % 6.28 });
       }
       if (e.k === 'flag') torches.push({ s: c.children[0] as Sprite, ph: e.ph ?? 0, flag: e.s[0].replace(/_\d+$/, '') });
       items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.z, 5), bx0, by0, bx1, by1 });

@@ -47,11 +47,14 @@ Po każdej zmianie: `npm run build`, `npm test`, `npm run test:e2e` (zrzut w `te
 
 ## Walka
 - Logika: `src/logic/combat.ts` (statystyki potworów, AI, obrażenia, umiejętności, exp) – czysta, testy w `tests/combat.test.ts`.
-- Gra: `src/game/mobs.ts` (30 potworów na komórkę poza miastem, deterministyczne rozmieszczenie, widoki), `src/game/combat.ts` (cel, auto-atak, strzały, umiejętności, śmierć).
+- Gra: `src/game/mobs.ts` (15 potworów na komórkę poza miastem; na cmentarzu same zombie, 2/3 w ogrodzeniu, odradzają się w nim; deterministyczne rozmieszczenie, widoki), `src/game/combat.ts` (cel, auto-atak, strzały, umiejętności, śmierć).
 - Start: wojownik – Krótki miecz (+10 obrażeń), łowca – Krótki łuk (+10) i 200 strzał. Łowca strzela (atak i umiejętności) tylko z łukiem; bez łuku walczy wręcz pięściami (`Combat.ranged`). Po najechaniu na potwora: nazwa, HP liczbowo i pasek.
 - Potwór nie zauważa ani nie atakuje gracza, gdy różnica wysokości terenu przekracza `MOB_MAX_DH` (30; mur ma 120); goniąc gracza poza zasięgiem, po 3 s wraca (`updateMob`, wysokość z `World.heightGlobal`).
 - Współrzędne potworów są globalne (teksele świata); `World.toScreenGlobal/walkableGlobal` przeliczają na bieżącą komórkę.
-- Grafika potworów: szkielet i zombie z `chargen.ts` (`kind`), wilk z `wolfgen.ts`; o 20% większe od postaci – klatki rysowane natywnie w skali K × 1,2 (`withScale`, `MOB_SCALE` w `src/game/mobs.ts`).
+- Grafika potworów z paczek, 8 kierunków, natywnie 1:1: wilk `assets/art/mobs/wolf/` (`wolfSheet`: idle 4, chód 8, atak 6, śmierć 6 klatek; komórka 109×89, kotwica 54,64), szkielet i zombie `assets/art/npc/` (`npcSheet`; zombie: upadek 8 klatek `fall`, potem `dead`, opis w `npc_zombie.json`). Bez paczek – generator kodem (`chargen.ts`, `wolfgen.ts`) w skali K × 1,2.
+- Strzała leci na wysokości interpolowanej od bohatera (np. na murze) do celu (`toScreenGlobalH`). Zasięg łuku na start 180 tekseli (8 kafli − 30%), +1 kafel za 10 Zręczności ponad 20.
+- Cmentarzysko (komórka 0,2, `CEM` w `tools/worldgen.py`, `world.json` → `cemetery`): ogrodzenie i brama od wschodu, aleja z bruku, nagrobki z terenu oraz obiekty z `assets/art/props/cemetery/` (otwarte groby, krzyże, przewrócone nagrobki; latarnie i świece – 4 klatki, rodzaj `anim` w `world.ts`). Każdy obiekt ma 4 wersje = kolejne obroty widoku (`(strona + r) % 4 + 1`).
+- Zadanie Liwii (`src/game/quest.ts`, teksty po angielsku): rozmowa otwiera okno dialogu (Accept / „I don't have time for this now”); księga wypada z 10. zombie zabitego w komórce cmentarza (łup `quest`, podnosi się sam, nie znika); nagroda 100 złota, „Liwia's Ring” (`ring2`, +3 Szczęście, nie wypada z potworów) i 300 PD. Stan w zapisie postaci `quests.liwia`.
 - Ruch postaci: ścieżka A* wygładzana (`smoothPath`), pozycja bez zaokrąglania do pikseli świata (roundPixels przyciąga do pikseli ekranu), klatki chodu wg przebytej drogi (`WALK_STRIDE`).
 
 ## Dźwięk, balans, wersja

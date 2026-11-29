@@ -8,7 +8,7 @@ export const BALANCE = {
     skeleton: { name: 'Szkielet', hp: 100, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
     zombie: { name: 'Zombie', hp: 150, dmg: 70, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
   },
-  mobsPerCell: 30,
+  mobsPerCell: 15,
   respawn: 30,
   /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
   mobMaxHeightDiff: 30,
@@ -18,7 +18,7 @@ export const BALANCE = {
   /** walka gracza */
   playerAttackEvery: 1.0,
   meleeRange: 34,
-  bowRange: 256,
+  bowRange: 180,
   knockback: 320,
   stunTime: 3,
   dash: { dist: 64, time: 0.18, cooldown: 10, iframes: 0.35 },

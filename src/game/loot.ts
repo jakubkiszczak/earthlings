@@ -6,7 +6,7 @@ import type { Vec } from '../logic/combat';
 import type { World } from '../world/world';
 import { depthOf } from '../world/view';
 
-export type DropKind = 'gold' | 'hp' | 'mp' | 'item';
+export type DropKind = 'gold' | 'hp' | 'mp' | 'item' | 'quest';
 export interface Drop { id: number; kind: DropKind; amount: number; item: string | null; pos: Vec; from: Vec; pop: number; t: number; view: Container; icon: Sprite; glow: Graphics }
 
 const POP_TIME = 0.45;   // s – łup wylatuje z potwora łukiem
@@ -43,19 +43,20 @@ export class LootManager {
     return Texture.EMPTY;
   }
 
-  /** rozrzuć łup z potwora wokół punktu */
-  spawn(at: Vec, roll: LootRoll) {
-    const parts: [DropKind, number, string | null][] = [['gold', roll.gold, null]];
+  /** rozrzuć łup z potwora wokół punktu; roll.quest – nazwa przedmiotu z zadania (podnosi się sam, nie znika) */
+  spawn(at: Vec, roll: LootRoll & { quest?: string }) {
+    const parts: [DropKind, number, string | null][] = roll.gold > 0 ? [['gold', roll.gold, null]] : [];
     if (roll.hpPot) parts.push(['hp', 1, null]);
     if (roll.mpPot) parts.push(['mp', 1, null]);
     if (roll.item) parts.push(['item', 1, roll.item]);
+    if (roll.quest) parts.push(['quest', 1, null]);
     parts.forEach(([kind, amount, item], i) => {
       const a = (i / parts.length) * Math.PI * 2 + Math.random() * 0.6, r = parts.length > 1 ? 10 : 0;
       let pos: Vec = [at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r];
       if (!this.world.walkableGlobal(pos[0], pos[1])) pos = [at[0], at[1]];
       const view = new Container();
       const glow = new Graphics();
-      const color = item ? parseInt(RARITY_COLOR(ITEMS[item]).slice(1), 16) : kind === 'gold' ? 0xffd84a : kind === 'hp' ? 0xff5a6a : 0x5a9aff;
+      const color = item ? parseInt(RARITY_COLOR(ITEMS[item]).slice(1), 16) : kind === 'quest' ? 0xa86af0 : kind === 'gold' ? 0xffd84a : kind === 'hp' ? 0xff5a6a : 0x5a9aff;
       // poświata: plama na ziemi, aureola wokół przedmiotu i słup światła
       glow.ellipse(0, 0, 12, 5).fill({ color, alpha: 0.35 });
       glow.ellipse(0, 0, 7, 3).fill({ color: 0xffffff, alpha: 0.18 });
@@ -67,8 +68,8 @@ export class LootManager {
       icon.anchor.set(0.5, 1);
       icon.scale.set(1.5);                      // przedmioty o 50% większe
       view.addChild(glow, icon);
-      if (item) {
-        const label = new Text({ text: ITEMS[item].name, style: { fontFamily: 'Jersey', fontSize: 8, fill: RARITY_COLOR(ITEMS[item]), stroke: { color: 0x0a0706, width: 2 } } });
+      if (item || kind === 'quest') {
+        const label = new Text({ text: item ? ITEMS[item].name : roll.quest!, style: { fontFamily: 'Jersey', fontSize: 8, fill: item ? RARITY_COLOR(ITEMS[item]) : '#c89aff', stroke: { color: 0x0a0706, width: 2 } } });
         label.resolution = 4;
         label.anchor.set(0.5, 1);
         label.position.set(0, -24);
@@ -85,7 +86,7 @@ export class LootManager {
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i];
       d.t += dt;
-      if (d.t > LIFETIME) { this.remove(i); continue; }
+      if (d.t > LIFETIME && d.kind !== 'quest') { this.remove(i); continue; }
       const cx = Math.floor(d.pos[0] / C), cy = Math.floor(d.pos[1] / C);
       const vis = !this.world.inInterior && this.world.isLoaded(cx, cy);
       d.view.visible = vis;
@@ -104,7 +105,7 @@ export class LootManager {
       d.glow.alpha = 0.7 + 0.3 * Math.sin(d.t * 3.1);
       const lu = d.pos[0] - this.world.cx * C, lv = d.pos[1] - this.world.cy * C;
       d.view.zIndex = Math.round(depthOf(lu, lv)) * 10 + 2;
-      d.view.alpha = d.t > LIFETIME - 5 ? (LIFETIME - d.t) / 5 : 1;
+      d.view.alpha = d.t > LIFETIME - 5 && d.kind !== 'quest' ? (LIFETIME - d.t) / 5 : 1;
     }
   }
 

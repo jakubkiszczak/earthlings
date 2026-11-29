@@ -94,19 +94,15 @@ test('siedzenie: szybsza regeneracja, bez ataku, wstawanie po ataku potwora i kl
   expect(await page.evaluate(() => window.__game!.sitting())).toBe(true);
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/siedzenie.png' });
-  // kliknięcie w mapę w siadzie: postać tylko się obraca, nie wstaje
-  const vp = page.viewportSize()!, box = { x: 0, y: 0, width: vp.width, height: vp.height };
-  const dir0 = await page.evaluate(() => window.__game!.heroDir());
-  for (const [dx, dy] of [[-220, -120], [220, 120]]) {
-    await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
-    await page.waitForTimeout(150);
-    expect(await page.evaluate(() => window.__game!.sitting())).toBe(true);
-  }
-  const dirs = [dir0, await page.evaluate(() => window.__game!.heroDir())];
-  await page.mouse.click(box.x + box.width / 2 - 220, box.y + box.height / 2 - 120);
+  // kliknięcie w mapę w siadzie: postać wstaje i idzie we wskazane miejsce
+  const vp = page.viewportSize()!;
+  const p0 = await page.evaluate(() => window.__game!.hero());
+  await page.mouse.click(vp.width / 2 - 160, vp.height / 2 + 90);
   await page.waitForTimeout(150);
-  dirs.push(await page.evaluate(() => window.__game!.heroDir()));
-  expect(dirs[1]).not.toBe(dirs[2]);
+  expect(await page.evaluate(() => window.__game!.sitting())).toBe(false);
+  await page.waitForFunction((p) => { const h = window.__game!.hero(); return Math.hypot(h.u - p.u, h.v - p.v) > 10; }, p0, { timeout: 20_000 });
+  await page.keyboard.press('x');
+  expect(await page.evaluate(() => window.__game!.sitting())).toBe(true);
   // 100/min w siadzie + regeneracja z Witalności (60/min) ≈ 2,7 HP/s (czas gry; wolna przeglądarka – dłużej)
   const hp0 = (await page.evaluate(() => window.__game!.player())).hp;
   await page.waitForFunction((h) => window.__game!.player().hp > h + 5, hp0, { timeout: 30_000 });

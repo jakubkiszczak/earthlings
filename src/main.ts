@@ -37,6 +37,7 @@ import { GuardManager } from './game/guards';
 import { Fountain } from './render/fountain';
 import { StoneHead } from './render/stonehead';
 import { sfx } from './audio/sfx';
+import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
 import { OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellPotion, sellPrice } from './logic/shop';
@@ -62,7 +63,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; useSeat(i: number): void; talkTo(name: string): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean }; useSeat(i: number): void; talkTo(name: string): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -586,7 +587,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     if (!showMark && combat!.target != null) return;      // przytrzymanie po kliknięciu w potwora – zostaje cel
     const target = world.grid.pickAt(wx, wy);
-    if (target && combat!.sitting) { if (showMark) hero.faceTo(target[0], target[1]); return; }   // siedzący tylko się obraca
+    if (target && combat!.sitting && !showMark) return;   // przytrzymanie przycisku nie podnosi siedzącego – tylko kliknięcie
     if (target) { combat!.stand(); combat!.setTarget(null); goToWorld(target[0], target[1], showMark); }
   }, (gx, gy) => {
     // odskok w stronę kursora: wektor ekranowy → kierunek w układzie świata (u, v)
@@ -662,6 +663,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     benches: () => benches.map((b) => ({ u: b.g[0] - world.cx * world.size, v: b.g[1] - world.cy * world.size, axis: b.axis })),
     useBench: (i: number) => goBench(benches[i]),
     seats: () => interiorSeats().length,
+    music: () => music.state,
     useSeat: (i: number) => { const s = interiorSeats()[i]; if (s) goChair(s); },
     talkTo: (name: string) => { const p = folk.folk.find((f) => f.def.name === name); if (p) talk(p); },
     onBench: () => !!hero.seat && combat!.sitting,
@@ -778,6 +780,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     folk.update(dt, [world.cx * world.size + hero.u, world.cy * world.size + hero.v]);
     fountain.update(t);
     stoneHead?.update(t);
+    // muzyka wioski: w obrębie murów miasta (komórka 1,1; mur 120 tekseli od krawędzi komórki) i w budynkach
+    {
+      const C = world.size, m = 128;
+      music.setInTown(world.inInterior || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m));
+      music.update(dt);
+    }
     mobs.render(world.layer);
     loot.update(dt);
     // kontury potworów w pobliżu (czerwone)

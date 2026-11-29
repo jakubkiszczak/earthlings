@@ -190,7 +190,8 @@ def town_lamps():
 FOUNTAIN_R = 66                          # fontanna z lwami (sprite z assets/art/props/fountain_lions, misa ~180 px) – promień misy
 STASH = (CTR + 92, CTR - 28)              # skrzynia gracza przy fontannie
 STALLS = [((CTR - 104, CTR - 62), 0, 'v'), ((CTR - 62, CTR - 104), 1, 'u'), ((CTR + 66, CTR - 104), 2, 'u')]   # (pozycja, towar, oś frontu)
-PLANTERS = [(CTR + dx * 76, CTR + dy * 76) for dx in (-1, 1) for dy in (-1, 1)]
+# donice: na południu przy fontannie, na północy dalej (tam stoją stragany – donice nie mogą stać między nimi)
+PLANTERS = [(CTR - 76, CTR + 76), (CTR + 76, CTR + 76), (CTR - 124, CTR - 124), (CTR + 124, CTR - 124)]
 TOWNFOLK = [
     dict(name='Liwia', kind='woman', u=CTR - 38, v=CTR - 86, face=(1, 1),
          lines=['Świeże jabłka! Prosto z sadu za murami.', 'Uważaj na wilki przy drodze na Łąki.', 'Mój brat strzeże wschodniej bramy.']),
@@ -307,6 +308,43 @@ def wall_damage():
                     continue
                 out.append((wi, p_, float(rng.uniform(16, 30)), 1 if rng.random() < 0.6 else -1))
                 break
+    return out
+
+
+def wall_windows():
+    """okienka w murze: rzadko, po obu stronach (u, v na licu muru, normalna lica w świecie); z dala od baszt,
+    schodów (od strony miasta) i uszkodzeń"""
+    a0, a1 = TOWN_WALL
+    dmg = wall_damage()
+    out = []
+    for wi, (wpos, ax) in enumerate(((a0, 'u'), (a1, 'u'), (a0, 'v'), (a1, 'v'))):
+        od = -1 if wpos == a0 else 1
+        for side, ds in ((1, (200, 400)), (-1, (330,))):              # zewnątrz: 2 na połowę odcinka, od miasta: 1 (za schodami)
+            for sg in (-1, 1):
+                for d in ds:
+                    al = CTR + sg * (d + 24 * (hsh(wi, sg, d, 913) - 0.5))
+                    if any(q[0] == wi and abs(q[1] - al) < 45 for q in dmg):
+                        continue
+                    acr = wpos + od * side * (WALL_W + 1)
+                    n = (od * side, 0) if ax == 'u' else (0, od * side)
+                    u, v = (acr, al) if ax == 'u' else (al, acr)
+                    out.append((u, v, n))
+    return out
+
+
+def gate_torches():
+    """pochodnie przy bramach: na licach baszt po obu stronach przejścia, 2 od zewnątrz i 2 od strony miasta"""
+    a0, a1 = TOWN_WALL
+    out = []
+    for (wpos, ax) in ((a0, 'u'), (a1, 'u'), (a0, 'v'), (a1, 'v')):
+        od = -1 if wpos == a0 else 1
+        for side in (1, -1):
+            for sg in (-1, 1):
+                al = CTR + sg * (GATE + 12)
+                acr = wpos + od * side * (GATE_T + 1)
+                n = (od * side, 0) if ax == 'u' else (0, od * side)
+                u, v = (acr, al) if ax == 'u' else (al, acr)
+                out.append((u, v, n))
     return out
 
 
@@ -625,6 +663,8 @@ def layout(gu, gv):
 
 
 # ------------------------------------------------------------------ biblioteka sprite'ów (wspólna)
+PACK_TREES = ('dab', 'sosna', 'jablon')   # drzewa z paczki drzewa.zip – ok. 20% wszystkich drzew
+PACK_TREE_SHARE = 0.2
 TREE_VARIANTS = [(26 + 2 * k, 300 + k, 16 + k % 4 * 3, k >= 10) for k in range(16)]
 BUSH_VARIANTS = [(7 + k % 4, 500 + k) for k in range(8)]
 ROCK_VARIANTS = [(10 + 2 * k, 700 + k) for k in range(8)]
@@ -680,6 +720,14 @@ def build_sprites():
         spr[f'planter{k}'] = props2.planter(k)
     for k in range(2):
         spr[f'bench_r{k}'] = props2.bench(k)
+    # drzewa z paczki (assets/art/props/trees): dąb, sosna, jabłoń, każde z 4 stron; kotwica = środek podstawy
+    for kind in PACK_TREES:
+        for k in range(1, 5):
+            a_ = np.array(Image.open(ROOT / 'assets' / 'art' / 'props' / 'trees' / f'{kind}_{k}.png').convert('RGBA'))
+            h_, w_ = a_.shape[:2]
+            spr[f'ptree_{kind}_{k}'] = (a_, (w_ // 2, h_ - 1 - w_ // 4))
+    spr['wwin_u'] = props2.iso_face(*props2.wall_window(), along='u', depth=2)   # okienko w murze (ściana o normalnej +q)
+    spr['wwin_v'] = props2.iso_face(*props2.wall_window(), along='v', depth=2)   # (ściana o normalnej +p)
     spr['tavernsign'] = props2.tavern_sign()
     a_, anc = props2.tavern_sign()
     spr['tavernsign_m'] = (np.ascontiguousarray(a_[:, ::-1]), (a_.shape[1] - 1 - anc[0], anc[1]))
@@ -889,7 +937,13 @@ def gen_cell(ci, cj, sizes):
     def add(k, s_, u, v, h=None, dz=0, ph=None, sh=None, zfront=None):
         specs.append(dict(k=k, s=s_, u=float(u), v=float(v), h=h, dz=dz, ph=ph, sh=sh, zfront=zfront))
     for (kd_, idx, u, v, lu, lv) in placed:
-        if kd_ == 'tree':
+        if kd_ == 'tree' and hsh(u, v, 950) < PACK_TREE_SHARE:
+            kind_ = PACK_TREES[int(hsh(u, v, 951) * 3) % 3]
+            side0 = int(hsh(u, v, 952) * 4)
+            R_ = 30 if kind_ == 'sosna' else 34 if kind_ == 'dab' else 24
+            add('prop', lambda r, kind_=kind_, side0=side0: [f'ptree_{kind_}_{(side0 + r) % 4 + 1}'], u, v,
+                sh=(R_ * 0.55, 0, R_ * 1.15, R_ * 0.42, 0.62))
+        elif kd_ == 'tree':
             R_ = TREE_VARIANTS[idx][0]
             add('tree', [f'tree{idx}_t', f'tree{idx}_c'], u, v, ph=round(float(rr.random() * 6.28), 3), sh=(R_ * 0.55, 0, R_ * 1.15, R_ * 0.42, 0.62))
         elif kd_ == 'bush':
@@ -944,6 +998,16 @@ def gen_cell(ci, cj, sizes):
                 n = rot_vec(*wall, r)
                 return [names[0]] if n == (1, 0) else [names[1]] if n == (0, 1) else None
             return f
+        # okienka w murze i pochodnie przy bramach – tylko na licach zwróconych do widza
+        def face_spr(n, names):
+            def f(r, n=n):
+                m = rot_vec(*n, r)
+                return [names[0]] if m == (1, 0) else [names[1]] if m == (0, 1) else None
+            return f
+        for (u, v, n) in wall_windows():
+            add('prop', face_spr(n, ('wwin_v', 'wwin_u')), u, v, h=BASE + 58, dz=2)
+        for (u, v, n) in gate_torches():
+            add('torch', face_spr(n, ('torch0', 'torch0')), u, v, h=BASE + 78, dz=3)
         tsign = sign(('tavernsign', 'tavernsign_m'))
         add('prop', lambda r: tsign(r, (0, 1)), (tav['u0'] + tav['u1']) / 2 + 20, tav['v1'] + 2, h=BASE + DOOR_H + 10, dz=2)
         ridge = tav['eave'] + int((tav['v1'] - tav['v0']) / 2 * tav.get('pitch', 0.8))

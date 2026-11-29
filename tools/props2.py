@@ -172,6 +172,31 @@ def torch(frame):
     return p.done(), (6, 25)
 
 
+def wall_window():
+    """okienko w murze miejskim: wąski otwór z półokrągłym łukiem, bez szyby (ciemne wnętrze z głębią),
+    obramienie z jaśniejszych ciosów i parapet"""
+    W, H = 16, 26
+    p = Px(W, H)
+    cx, r, top, bot = 7.5, 4.5, 7, 22
+    for y in range(H):
+        for x in range(W):
+            dx = x - cx
+            ins = abs(dx) <= r and (y >= top or dx * dx + (y - top) ** 2 <= r * r) and y <= bot
+            fr = abs(dx) <= r + 2.6 and (y >= top or dx * dx + (y - top) ** 2 <= (r + 2.6) ** 2) and y <= bot + 2
+            if ins:
+                d = (y - (top - r)) / (bot - top + r)
+                c = (18 + int(10 * d) + (6 if dx > 1.5 else 0), 14 + int(8 * d), 18 + int(6 * d))
+                p.a[y, x, :3] = c; p.a[y, x, 3] = 255
+            elif fr:
+                stone = ['#b8b0a4', '#a8a094', '#c8c0b4'][(x * 3 + y // 3) % 3]
+                p.px(x, y, stone)
+                if y < top and abs(abs(np.arctan2(y - top, dx)) % 0.8) < 0.12:
+                    p.px(x, y, '#7a7468')
+    p.put(1, bot + 1, W - 1, bot + 3, '#d0c8bc'); p.put(1, bot + 2, W - 1, bot + 3, '#8a8478')
+    p.put(int(cx - r), bot - 1, int(cx + r + 1), bot + 1, '#3a3036')          # głębia muru przy parapecie
+    return p.done(), (W // 2, H - 1)
+
+
 def iso_face(sprite, anchor, along='v', depth=6):
     """Pochyla płaski sprite (widok z przodu) tak, by leżał wzdłuż osi świata (rzut izometryczny 2:1)
     i dokleja bok o grubości `depth` – mebel stoi pod kątem 45°, a nie przodem do gracza.

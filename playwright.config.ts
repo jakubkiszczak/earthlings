@@ -4,7 +4,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   timeout: 90_000,
-  use: { baseURL: 'http://localhost:4174', viewport: { width: 1280, height: 800 } },
+  // muzyka wioski: w testach bez wymogu kliknięcia przed odtworzeniem dźwięku
+  use: { baseURL: 'http://localhost:4174', viewport: { width: 1280, height: 800 }, launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } },
   webServer: {
     command: 'npx vite preview --port 4174 --strictPort',
     port: 4174,

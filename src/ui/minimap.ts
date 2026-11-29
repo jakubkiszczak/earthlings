@@ -22,6 +22,17 @@ export function createMinimap(host: HTMLElement, world: WorldInfo) {
   const label = document.createElement('div');
   label.className = 'mmlabel';
   box.append(canvas, label);
+  // kierunki świata (minimapa w układzie świata: północ = krawędź v = 0, prawy-górny bok rombu; wschód = +u)
+  const dirs = [['Pn', 0.75, 0.25, 'północ'], ['Wsch', 0.75, 0.75, 'wschód'], ['Pd', 0.25, 0.75, 'południe'], ['Zach', 0.25, 0.25, 'zachód']] as const;
+  const dirEls = dirs.map(([t, fx, fy, full]) => {
+    const e = document.createElement('div');
+    e.className = 'mmdir' + (t === 'Pn' ? ' north' : '');
+    e.textContent = t;
+    e.title = full;
+    e.dataset.fx = String(fx); e.dataset.fy = String(fy);
+    box.append(e);
+    return e;
+  });
   host.append(box);
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(w, h);
@@ -68,6 +79,13 @@ export function createMinimap(host: HTMLElement, world: WorldInfo) {
     canvas.style.height = h * s + 'px';
     box.style.right = 12 * s + 'px';
     box.style.top = 44 * s + 'px';     // pod narożnikiem z głową smoka
+    // etykiety kierunków: przy środkach boków rombu, odsunięte na zewnątrz
+    for (const e of dirEls) {
+      const fx = Number(e.dataset.fx), fy = Number(e.dataset.fy);
+      const x = (PAD + (w - 2 * PAD) * fx) * s + (fx > 0.5 ? 3 : -3) * s, y = (PAD + (h - 2 * PAD) * fy) * s + (fy > 0.5 ? 2 : -2) * s;
+      e.style.left = x + 'px'; e.style.top = y + 'px';
+      e.style.transform = `translate(${fx > 0.5 ? '0' : '-100%'}, ${fy > 0.5 ? '0' : '-100%'})`;
+    }
   }
   layout();
   addEventListener('resize', layout);

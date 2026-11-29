@@ -5,7 +5,11 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('requestfailed', (r) => errors.push(`błąd pobrania: ${r.url()}`));
+  // odtwarzacz audio pobiera muzykę kawałkami i przerywa zbędne żądania (ERR_ABORTED) – to nie błąd
+  page.on('requestfailed', (r) => {
+    if (r.resourceType() === 'media' && /ABORTED/.test(r.failure()?.errorText ?? '')) return;
+    errors.push(`błąd pobrania: ${r.url()} (${r.failure()?.errorText})`);
+  });
 
   await enterGame(page);
   await expect(page.locator('.fatal')).toHaveCount(0);

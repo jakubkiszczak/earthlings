@@ -8659,6 +8659,198 @@
    },
    "status": "approved",
    "sha256": "8c22bc4b92412a59"
+  },
+  {
+   "path": "assets/art/props/trees/dab_1.png",
+   "role": "world-prop",
+   "size": [
+    109,
+    127
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b0ee38b9fc21ce11"
+  },
+  {
+   "path": "assets/art/props/trees/dab_2.png",
+   "role": "world-prop",
+   "size": [
+    110,
+    131
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b706f80cababdb2c"
+  },
+  {
+   "path": "assets/art/props/trees/dab_3.png",
+   "role": "world-prop",
+   "size": [
+    109,
+    129
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "441551ff8cb0308f"
+  },
+  {
+   "path": "assets/art/props/trees/dab_4.png",
+   "role": "world-prop",
+   "size": [
+    110,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "89cf2e9b65872ee0"
+  },
+  {
+   "path": "assets/art/props/trees/jablon_1.png",
+   "role": "world-prop",
+   "size": [
+    77,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a5cac782e1e28108"
+  },
+  {
+   "path": "assets/art/props/trees/jablon_2.png",
+   "role": "world-prop",
+   "size": [
+    81,
+    91
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f9c847484159b76e"
+  },
+  {
+   "path": "assets/art/props/trees/jablon_3.png",
+   "role": "world-prop",
+   "size": [
+    77,
+    89
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "082b5d1935b386ac"
+  },
+  {
+   "path": "assets/art/props/trees/jablon_4.png",
+   "role": "world-prop",
+   "size": [
+    81,
+    90
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2c50ec156ffea4ed"
+  },
+  {
+   "path": "assets/art/props/trees/sosna_1.png",
+   "role": "world-prop",
+   "size": [
+    87,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e70e7f7ab7b173fa"
+  },
+  {
+   "path": "assets/art/props/trees/sosna_2.png",
+   "role": "world-prop",
+   "size": [
+    87,
+    143
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c23a37a6478cb72e"
+  },
+  {
+   "path": "assets/art/props/trees/sosna_3.png",
+   "role": "world-prop",
+   "size": [
+    87,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2f78da9e5b4fcf4e"
+  },
+  {
+   "path": "assets/art/props/trees/sosna_4.png",
+   "role": "world-prop",
+   "size": [
+    87,
+    145
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka drzewa.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "aa72d8d3fe3e601a"
   }
  ]
 }

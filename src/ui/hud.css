@@ -80,6 +80,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .t-rare { color: #8ab0ff; } .t-dim { color: #8a8478; }
 .minimap { position: absolute; z-index: 4; pointer-events: auto; padding: calc(var(--s) * 1px); background: #110e14; }
 .minimap canvas { display: block; image-rendering: pixelated; }
+.minimap .mmdir { position: absolute; font-family: 'Jersey', monospace; font-size: .8em; line-height: 1; color: #d8ccb4;
+  text-shadow: 0 1px 0 #0a0706, 1px 0 0 #0a0706, -1px 0 0 #0a0706, 0 -1px 0 #0a0706; pointer-events: none; }
+.minimap .mmdir.north { color: #ffd84a; }
 .mmlabel { text-align: center; color: #f2d27a; font-size: .95em; line-height: 1.1; margin-top: calc(var(--s) * 1px); }
 .wfloats { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .wfloat { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 1.15em; }

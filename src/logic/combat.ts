@@ -85,6 +85,8 @@ export interface Mob {
   deadT: number;
   wander: Vec | null;
   wanderT: number;
+  /** po śmierci gracza: potwór zostaje tam, gdzie stał, i krąży wokół tego miejsca (bez powrotu do domu) */
+  rest?: Vec | null;
   knock: { dir: Vec; left: number } | null;
   /** kierunek patrzenia (ekranowo: dx = du - dv) */
   face: Vec;
@@ -102,7 +104,7 @@ export const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export function makeMob(id: number, kind: MobKind, cell: [number, number], home: Vec): Mob {
   return {
     id, kind, cell, home: [home[0], home[1]], pos: [home[0], home[1]], hp: MOBS[kind].hp, state: 'idle',
-    stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, knock: null, face: [1, 0], moving: false, unreachT: 0,
+    stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, knock: null, face: [1, 0], moving: false, unreachT: 0,
   };
 }
 
@@ -119,7 +121,7 @@ export function stepToward(pos: Vec, target: Vec, maxStep: number, walk: (gu: nu
 }
 
 export type MobEvent =
-  | { type: 'attack'; mob: Mob; dmg: number }
+  | { type: 'attack'; mob: Mob; dmg: number; dmgType?: DmgType }
   | { type: 'respawn'; mob: Mob };
 
 export interface PlayerSense {
@@ -165,7 +167,7 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     return;
   }
   if (m.state === 'chase') {
-    if (!player.alive) { m.state = 'return'; return; }      // bez smyczy: goni po całej mapie
+    if (!player.alive) { calmMob(m); return; }              // bez smyczy: goni po całej mapie; po śmierci gracza zostaje na miejscu
     faceTo(m, player.pos);
     if (!reachable && dp <= def.range * 4) {
       // pod murem: nie atakuje; po chwili rezygnuje i wraca
@@ -193,7 +195,8 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   } else if (m.wanderT <= 0) {
     m.wanderT = 3 + rng() * 5;
     const a = rng() * Math.PI * 2, r = 16 + rng() * 48;
-    m.wander = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r];
+    const c = m.rest ?? m.home;
+    m.wander = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
   }
 }
 
@@ -201,6 +204,18 @@ function faceTo(m: Mob, t: Vec) {
   const du = t[0] - m.pos[0], dv = t[1] - m.pos[1];
   if (Math.hypot(du, dv) > 0.5) m.face = [du, dv];
 }
+
+/** uspokojenie po śmierci gracza: koniec pościgu, pełne zdrowie, potwór zostaje tam, gdzie stoi (bez powrotu i teleportu) */
+export function calmMob(m: Mob) {
+  if (m.state !== 'chase' && m.state !== 'return') return;
+  m.state = 'idle'; m.hp = MOBS[m.kind].hp; m.atkT = -1; m.unreachT = 0;
+  m.rest = [m.pos[0], m.pos[1]]; m.wander = null; m.wanderT = 4;
+}
+
+/** obrona wojownika (parowanie mieczem): 30% + 3% za każde pełne 10 Zręczności; nie działa na magię */
+export const PARRY_CD = BALANCE.parry.cooldown;
+export const parryChance = (dex: number) => Math.min(BALANCE.parry.max, BALANCE.parry.base + BALANCE.parry.perTen * Math.floor(dex / 10));
+export const canParry = (t: DmgType = 'slash') => t !== 'magic' && t !== 'fire';
 
 /** zaczepienie potwora (np. trafiony z dystansu) */
 export function provoke(m: Mob) { if (m.state === 'idle') m.state = 'chase'; }

@@ -80,6 +80,12 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
   const h = await page.evaluate(() => window.__game!.hero());
   expect(Math.round(h.u)).toBe(700);
 
+  // Esc → „Exit to menu”: zapis i powrót do wyboru postaci (bez logowania)
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Exit to menu' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.slot .sname')).toHaveText(['Lirael']);
+
   // usuwanie z potwierdzeniem
   await page.reload();
   await page.getByRole('button', { name: 'Log in' }).click();

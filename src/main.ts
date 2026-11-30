@@ -38,6 +38,7 @@ import { ICON_BOOK, ICONS, ICONS2 } from './ui/icons';
 import { QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
 import { ShopWindow, type ShopRow, type ShopState } from './ui/shop';
 import { StashWindow, type StashState } from './ui/stash';
+import { RespawnWindow } from './ui/respawn';
 import { StashStore, deposit, withdraw } from './logic/stash';
 import { GuardManager } from './game/guards';
 import { Fountain } from './render/fountain';
@@ -47,7 +48,7 @@ import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
 import { OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial, sellPotion, sellPrice } from './logic/shop';
-import { RARITY_COLOR } from './logic/items';
+import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { SKILLS, deathPenalty, dist, seeded, type MobEvent, type Vec } from './logic/combat';
 import { World, type Item } from './world/world';
@@ -101,6 +102,8 @@ function invGear(c: SavedChar) {
   return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), helm: t('helm'), boots: t('boots'), gloves: inv.eq.gloves ? 1 : 0 };
 }
 
+const TO_MENU_KEY = 'glastemia.toMenu';
+
 async function main() {
   TextureStyle.defaultOptions.scaleMode = 'nearest';
   const app = new Application();
@@ -148,7 +151,10 @@ async function main() {
     })();
   }, invGear);
   window.__menu = menu;
-  menu.show();
+  // „Exit to menu” w grze: zapis i przeładowanie strony z flagą – menu otwiera się od razu na wyborze postaci
+  let toSelect = false;
+  try { toSelect = sessionStorage.getItem(TO_MENU_KEY) === '1'; sessionStorage.removeItem(TO_MENU_KEY); } catch { /* brak pamięci sesji */ }
+  menu.show(toSelect);
 }
 
 async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedChar, store: SaveStore) {
@@ -166,6 +172,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let cloudOx = 0, cloudOy = 0;
 
   const start = info.start;
+  /** odrodzenie po śmierci – przy drzwiach katedry (starsze world.json: punkt startu) */
+  const respawnAt = info.respawn ?? start;
   const pos = char.pos ?? start;
   await Promise.all([world.center(pos.cx, pos.cy), prepareLook(lookOf(char))]);
   // postać gracza: paper doll (8 kierunków, wymienne wyposażenie); bez paczki grafik – dawny generator
@@ -226,6 +234,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     },
     invClick(kind, key) { invc.click(kind, key); },
     addPoint(a) { invc.addPoint(a); },
+    itemDrop(key) { if (stashWin.open && key.startsWith('stash:')) stashMove(key); },
+    exitToMenu() {
+      savePos();
+      try { sessionStorage.setItem(TO_MENU_KEY, '1'); } catch { /* bez pamięci sesji – menu od logowania */ }
+      location.reload();
+    },
   };
   const hud = createHud(assets, bridge);
   // zadanie Liwii (stan w zapisie postaci)
@@ -267,15 +281,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   combat = new PlayerCombat(char, {
     world, hero, mobs, hud, floaters, effects, layer: world.layer, icons: assets.icons,
     moveTo: (u, v) => goToWorld(u, v, false),
-    onDeath: () => {
-      const lost = deathPenalty(combat!.gold);
-      combat!.gold -= lost;
-      hud.setGold(combat!.gold);
-      void jump(start.cx, start.cy, [start.u, start.v]).then(() => {
-        combat!.revive();
-        hud.say(lost ? `You respawn in town. You lose ${lost} gold.` : 'You respawn in town.');
-      });
-    },
+    // po śmierci: okienko z przyciskiem „Respawn” – dopiero po kliknięciu odrodzenie przy drzwiach katedry
+    onDeath: () => respawnWin.show(),
     onLevelUp: () => { showChar(); hud.setInventory(invc.view()); savePos(); },
     onKill: (m) => {
       // zadanie Liwii: zombie zabite na cmentarzysku; z 10. wypada księga (raz – dopóki leży na ziemi, nie wypada druga)
@@ -287,6 +294,22 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (book) hud.say('<span style="color:#c89aff">The zombie dropped Liwia\'s Magic Book!</span>');
     },
   }, invc);
+  function respawn() {
+    if (!combat!.dead || respawning) return;
+    respawning = true;
+    respawnWin.hide();
+    const lost = deathPenalty(combat!.gold);
+    combat!.gold -= lost;
+    hud.setGold(combat!.gold);
+    void jump(respawnAt.cx, respawnAt.cy, [respawnAt.u, respawnAt.v]).then(() => {
+      combat!.revive();
+      respawning = false;
+      savePos();
+      hud.say(lost ? `You respawn at the cathedral. You lose ${lost} gold.` : 'You respawn at the cathedral.');
+    });
+  }
+  let respawning = false;
+  const respawnWin = new RespawnWindow(document.querySelector<HTMLElement>('#hud')!, () => respawn());
   // przypisania akcji do myszy i tacy (zapis postaci)
   const binds: Binds = sanitizeBinds(char.binds, char.cls);
   function slotDef(a: ActionId) {
@@ -373,21 +396,39 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let stashMsg = '';
   const stashState = (): StashState => {
     const s = stashStore.load();
-    const rowOf = (id: string, key: string) => ({ key, name: ITEMS[id].name, icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]) });
     return {
-      bag: invc.inv.bag.flatMap((id, i) => (id ? [rowOf(id, `bag:${i}`)] : [])),
-      stash: s.items.flatMap((id, i) => (id ? [rowOf(id, `stash:${i}`)] : [])),
+      slots: s.items.map((id, i) => (id ? {
+        key: `stash:${i}`, icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]),
+        tip: describeItem(ITEMS[id], combat!.progress.level, char.cls) + '<br><span class="t-dim">Drag to your backpack (or click)</span>',
+      } : null)),
       free: s.items.filter((x) => !x).length, message: stashMsg,
     };
   };
-  const stashWin = new StashWindow(document.querySelector<HTMLElement>('#hud')!, (key) => {
+  /** przeniesienie między plecakiem („bag:i”) a skrzynią („stash:i”) */
+  const stashMove = (key: string) => {
     const s = stashStore.load();
     const [k, v] = key.split(':');
     const err = k === 'bag' ? deposit(s, invc.inv, Number(v)) : withdraw(s, invc.inv, Number(v));
     stashMsg = err ?? '';
-    if (!err) { stashStore.save(s); invc.onChange(false); savePos(); }
+    if (!err) { stashStore.save(s); invc.onChange(false); savePos(); sfx.play('pickup'); }
     stashWin.render(stashState());
-  }, () => stashWin.hide());
+  };
+  /** skrzynia otwiera ekwipunek obok siebie; zamknięcie skrzyni zamyka też ten ekwipunek */
+  let invByStash = false;
+  const openStash = () => {
+    combat!.stand(); stashMsg = '';
+    invByStash = !hud.inventoryRect();
+    hud.showInventory(true);
+    stashWin.show(stashState(), hud.inventoryRect());
+  };
+  const closeStash = () => {
+    if (!stashWin.open) return;
+    stashWin.hide();
+    if (invByStash) hud.showInventory(false);
+    invByStash = false;
+  };
+  const stashWin = new StashWindow(document.querySelector<HTMLElement>('#hud')!, stashMove, () => closeStash(), (n, f) => hud.tip(n, f));
+  addEventListener('resize', () => { if (stashWin.open) stashWin.place(hud.inventoryRect()); });
   let wantStash = false;
   const stashPos = info.stash ? [info.stash.cx * world.size + info.stash.u, info.stash.cy * world.size + info.stash.v] as [number, number] : null;
   const TOWN_FLOOR = 48;
@@ -468,7 +509,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // autozapis postaci (we wnętrzu – miejsce przed sklepem)
   const savePos = () => {
     const cd = curDoor();
-    const p = world.inInterior && cd ? exitPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
+    const p = combat?.dead ? respawnAt : world.inInterior && cd ? exitPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
     store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest } });
   };
@@ -747,7 +788,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const a = binds[k];
     if (!a) return;
     if (first) hud.flash(k);
-    if (a === 'dash') { if (first) dash(); return; }
+    if (a === 'dash' || a === 'parry') { if (first) dash(); return; }
     if (a.startsWith('item:')) {
       if (!first) return;
       const id = a.slice(5), bi = invc.inv.bag.indexOf(id);
@@ -763,6 +804,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   function dash() {
     if (busy || combat!.dead) return;
+    // wojownik nie ma uniku – broni się mieczem (obrona pasywna)
+    if (char.cls === 'warrior') { combat!.perform('parry', aimPoint()); return; }
     // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
     let d = moveDir();
     if (!d) { const a = aimPoint(), h = heroG(); d = [a[0] - h[0], a[1] - h[1]]; }
@@ -808,7 +851,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, `Talk to ${n.name.split(' ')[0]}`, () => sayNpc(n));
     for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, `Talk to ${f.def.name}`, () => talk(f));
-    if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => { combat!.stand(); stashMsg = ''; stashWin.show(stashState()); });
+    if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => openStash());
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
     for (const c of interiorSeats()) add(c.g[0], c.g[1], 30, c.front ? 'Sit on the stool' : 'Sit on the chair', () => goChair(c));
     for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, hasAxe() ? 'Chop the tree' : 'Chop (needs an axe)', () => goChop(t));
@@ -1023,9 +1066,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     // skrzynia: otwórz po podejściu, zamknij po odejściu
     if (stashPos && !world.inInterior) {
       const C = world.size, ds = Math.hypot(world.cx * C + hero.u - stashPos[0], world.cy * C + hero.v - stashPos[1]);
-      if (wantStash && ds < 56) { wantStash = false; hero.path = []; stashMsg = ''; stashWin.show(stashState()); }
-      if (stashWin.open && ds > 110) stashWin.hide();
-    } else if (stashWin.open) stashWin.hide();
+      if (wantStash && ds < 56) { wantStash = false; hero.path = []; openStash(); }
+      if (stashWin.open && ds > 110) closeStash();
+    } else if (stashWin.open) closeStash();
     trees.update(dt);
     promptT -= dt;
     if (promptT <= 0) {

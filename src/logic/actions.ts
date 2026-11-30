@@ -3,7 +3,7 @@
 import type { ClassId } from './character';
 import { SKILLS, type SkillId } from './combat';
 
-export type ActionId = 'attack' | SkillId | 'dash' | 'sit' | 'pot:hp' | 'pot:mp' | `item:${string}`;
+export type ActionId = 'attack' | SkillId | 'dash' | 'parry' | 'sit' | 'pot:hp' | 'pot:mp' | `item:${string}`;
 
 /** przyciski z akcją: mysz (LPM, PPM) i 19 klawiszy tacy */
 export const MOUSE_KEYS = ['LMB', 'RMB'] as const;
@@ -27,7 +27,8 @@ export const keyLabel = (k: BindKey) => (k === 'Shift' ? 'Shft' : k);
 /** akcje do wyboru dla klasy (bez broni z plecaka – te dochodzą z ekwipunku) */
 export function classActions(cls: ClassId): ActionId[] {
   const [a, b] = SKILLS[cls];
-  return ['attack', a.id, b.id, 'dash', 'sit', 'pot:hp', 'pot:mp'];
+  // wojownik zamiast uniku ma obronę mieczem (pasywną)
+  return ['attack', a.id, b.id, cls === 'warrior' ? 'parry' : 'dash', 'sit', 'pot:hp', 'pot:mp'];
 }
 
 /** domyślne przypisania: LPM – zwykły atak, PPM – pierwsza umiejętność, 1–2 umiejętności, Q/E mikstury */

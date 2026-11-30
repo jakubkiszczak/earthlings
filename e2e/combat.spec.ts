@@ -31,10 +31,15 @@ test('wojownik zabija wilka: obrażenia, exp, odrodzenie po śmierci w mieście'
   expect(p.exp).toBe(50);
   expect(p.mana).toBeLessThan(80);
 
-  // śmierć → odrodzenie w mieście z pełnym zdrowiem
+  // śmierć → okienko „Respawn” (bez automatycznego odrodzenia) → odrodzenie przy drzwiach katedry z pełnym zdrowiem
   await page.evaluate(() => window.__game!.hurt(99999));
   expect((await page.evaluate(() => window.__game!.player())).dead).toBe(true);
+  await expect(page.locator('.respawn')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__game!.cell().name)).toBe('Meadows');       // dalej leży na Łąkach
+  await page.locator('.respawn').getByRole('button', { name: 'Respawn' }).click();
   await page.waitForFunction(() => window.__game!.cell().name === 'Stilden' && !window.__game!.player().dead, null, { timeout: 60_000 });
+  await expect(page.locator('.respawn')).toBeHidden();
   const after = await page.evaluate(() => window.__game!.player());
   expect(after.hp).toBe(after.hpMax);
   expect(errors).toEqual([]);
@@ -60,9 +65,9 @@ test('łowca: strzały, podwójny strzał zużywa 2 strzały, odrzut', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('unik pod środkowym przyciskiem myszy: 2 kafle, potem odnowienie 10 s', async ({ page }) => {
+test('unik pod środkowym przyciskiem myszy (łowca; wojownik ma obronę): 2 kafle, potem odnowienie 10 s', async ({ page }) => {
   test.setTimeout(120_000);
-  await enterGame(page, 'Skoczek');
+  await enterGame(page, 'Skoczek', 'elf', 'hunter');
   await page.evaluate(() => window.__game!.peace(true));
   const before = await page.evaluate(() => window.__game!.hero());
   // kliknięcie kółkiem na lewo od postaci (na prawo stoi fontanna na placu) – unik w stronę kursora

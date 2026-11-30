@@ -67,7 +67,7 @@ export class InventoryWindow {
   toggle(on?: boolean) {
     const o = this.root.classList.toggle('open', on ?? !this.open);
     this.onToggle?.(o);
-    if (o) this.render();
+    if (o) { this.layout(); this.render(); }
   }
 
   private async load() {
@@ -77,16 +77,27 @@ export class InventoryWindow {
     this.build();
     this.layout();
     this.render();
+    // przedmiot przeciągnięty ze skrzyni na okno ekwipunku – do plecaka
+    this.root.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('text/plain')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } });
+    this.root.addEventListener('drop', (e) => {
+      const k = e.dataTransfer?.getData('text/plain') ?? '';
+      if (!k.startsWith('stash:')) return;
+      e.preventDefault();
+      this.game.itemDrop(k);
+    });
   }
 
-  private layout() {
+  /** okno na lewej połowie ekranu, nad tacą – nie zasłania mapy (prawy górny róg) ani tacy; skala całkowita */
+  layout() {
     const L = this.L;
     if (!L) return;
     const [w, h] = L.size;
-    const s = Math.max(1, Math.floor(Math.min(innerWidth / (w + 8), innerHeight / (h + 8))));
+    const tray = document.querySelector('.hg.bc')?.getBoundingClientRect();
+    const bottom = tray && tray.height > 0 ? tray.top - 6 : innerHeight - 8;
+    const s = Math.max(1, Math.floor(Math.min((innerWidth / 2 - 12) / w, (bottom - 8) / h)));
     this.root.style.zoom = String(s);
-    this.root.style.left = Math.round((innerWidth / s - w) / 2) + 'px';
-    this.root.style.top = Math.round((innerHeight / s - h) / 2) + 'px';
+    this.root.style.left = Math.round(12 / s) + 'px';
+    this.root.style.top = Math.round(Math.max(8, (bottom - h * s) / 2) / s) + 'px';
     this.root.style.setProperty('--ol', `${1 / s}px`);
   }
 
@@ -255,6 +266,9 @@ export class InventoryWindow {
       if (k < items.length) {
         const { c, i } = items[k];
         this.fill(cell, c);
+        cell.dataset.key = `bag:${i}`;
+        cell.draggable = true;                                  // przeciąganie do skrzyni
+        cell.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/plain', `bag:${i}`); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; });
         cell.addEventListener('click', () => this.game.invClick('bag', i));
       } else if (k - items.length < stacks.length) {
         const st = stacks[k - items.length];

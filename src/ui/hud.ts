@@ -86,6 +86,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       tipEl.style.top = Math.max(8, e.clientY - r.height - 12) + 'px';
     });
     node.addEventListener('mouseleave', () => { tipEl.style.display = 'none'; });
+    node.addEventListener('dragstart', () => { tipEl.style.display = 'none'; });       // przeciąganie przedmiotu
   }
 
   // ---------------- grupy (zoom = skala)
@@ -354,10 +355,12 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   muteBtn.addEventListener('click', () => { sfx.toggleMute(); syncMute(); });
   const closeSets = el('button', 'mbtn', 'Close');
   closeSets.addEventListener('click', () => setsOpen(false));
+  const exitBtn = el('button', 'mbtn hs-exit', 'Exit to menu');
+  exitBtn.addEventListener('click', () => game.exitToMenu());
   sets.append(
     slider('Music volume', () => music.volume, (v) => music.setVolume(v)),
     slider('Sound effects volume', () => sfx.volume, (v) => sfx.setVolume(v)),
-    muteBtn, el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · H chat · , . rotate view · M mute'), closeSets,
+    muteBtn, el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · H chat · , . rotate view · M mute'), exitBtn, closeSets,
   );
   hud.append(sets);
   const setsOpen = (on: boolean) => { syncMute(); sets.classList.toggle('open', on); setBase('settings', on ? 'btn_active' : 'btn_normal'); };
@@ -432,6 +435,9 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     },
     setHeroSheet(sheet) { invWin.setSheet(sheet); },
     toggleInventory() { invOpen(); },
+    showInventory(on) { if (invWin.open !== on) invOpen(on); },
+    inventoryRect() { return invWin.open ? inv.getBoundingClientRect() : null; },
+    tip,
     setSlots(defs) {
       for (const [k, sk] of SK) {
         const d = defs[k] ?? null;

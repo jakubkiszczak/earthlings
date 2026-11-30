@@ -6,7 +6,7 @@ import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, damageMob, gainExp, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
+  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -38,7 +38,7 @@ export interface CombatDeps {
   icons: Record<string, string>;
   /** idź do punktu (lokalne współrzędne bieżącej komórki) */
   moveTo(u: number, v: number): boolean;
-  /** po śmierci: przeniesienie do miasta */
+  /** po śmierci (po animacji): okno „Respawn”; przeniesienie do miasta robi gra po kliknięciu */
   onDeath(): void;
   onLevelUp(): void;
   /** zabity potwór (łup) */
@@ -67,6 +67,8 @@ export class PlayerCombat {
   shieldT = 0;
   private shieldG: Graphics | null = null;
   private dashCd = 0;
+  /** obrona wojownika: odnowienie (s) */
+  private parryCd = 0;
   private invuln = 0;
   private dash: { from: Vec; to: Vec; t: number } | null = null;
   private readonly shots: Projectile[] = [];
@@ -103,6 +105,7 @@ export class PlayerCombat {
           : 'Cast a magic bolt towards the cursor. Aims at the monster closest to the cursor line. No ammo needed.';
       return { key: '', icon, name, desc, cd: PLAYER_ATTACK_EVERY };
     }
+    if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${parryChance(this.inv.stats.attrs.dex)}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
     if (a === 'dash') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dash', desc: 'Middle mouse button: dash 2 tiles. You take no damage for a moment.', cd: DASH_CD };
     if (a === 'sit') return { key: '', icon: ICON_SIT, name: 'Sit', desc: 'Rest: +100 health per minute. You stand up when you move, attack or get hit.' };
     if (a === 'pot:hp') return { key: '', icon: ic.icon_hp, hud: 'potion_hp', name: 'Health Potion', desc: 'Restores 15% health. Dropped by monsters.', count: this.inv.inv.hpPot };
@@ -141,6 +144,8 @@ export class PlayerCombat {
   /** zasięg ataku: wręcz albo łuk (zależny od Zręczności) */
   /** łowca strzela tylko z łukiem, czarodziej rzuca pociski tylko z laską; bez nich walczą wręcz */
   get ranged() { return (this.cls === 'hunter' && this.inv.stats.bow) || this.magic; }
+  /** łowca z łukiem: strzela tylko stojąc – na czas strzału zatrzymuje się */
+  get bowShot() { return this.cls === 'hunter' && this.ranged; }
   /** czarodziej z laską: pocisk magii bez amunicji */
   get magic() { return this.cls === 'wizard' && this.inv.stats.staff; }
   get range() { return this.magic ? staffRange(this.inv.stats.attrs.ene) : this.ranged ? bowRange(this.inv.stats.attrs.dex) : MELEE_RANGE; }
@@ -224,6 +229,7 @@ export class PlayerCombat {
   cooldownOf(a: ActionId): [number, number] {
     if (a === 'attack') return [this.atkCd, PLAYER_ATTACK_EVERY];
     if (a === 'dash') return [this.dashCd, DASH_CD];
+    if (a === 'parry') return [this.parryCd, PARRY_CD];
     if (a === 'pot:hp' || a === 'pot:mp') return [this.potCd, 1];
     const i = SKILLS[this.cls].findIndex((s) => s.id === a);
     return i >= 0 ? [this.cds[i], SKILLS[this.cls][i].cd] : [0, 0];
@@ -261,6 +267,7 @@ export class PlayerCombat {
     if (a === 'pot:hp' || a === 'pot:mp') { this.drink(a === 'pot:hp' ? 'hp' : 'mp'); return; }
     if (a === 'sit') { if (!this.swimBlock()) this.toggleSit(); return; }
     if (a === 'dash' || a.startsWith('item:')) return;
+    if (a === 'parry') { this.d.hud.float(this.parryCd > 0 ? `Parry ready in ${Math.ceil(this.parryCd)} s` : 'Parry is automatic', '#c8bca4'); return; }
     if (this.swimBlock() || this.sitBlock() || this.d.hero.jumping) return;
     if (a === 'attack') this.basicAttack(aim);
     else this.castSkill(a as SkillId, aim);
@@ -273,7 +280,7 @@ export class PlayerCombat {
     if (ranged && !this.magic && this.arrows <= 0) { this.d.hud.float('No arrows', '#ffb08a'); this.atkCd = 0.5; return; }
     const st = this.inv.stats, dmg = playerDamage(this.cls, st.attrs, st.weapon, this.rng);
     this.faceAim(aim);
-    this.d.hero.attack();
+    this.d.hero.attack(!ranged, this.bowShot);
     this.atkCd = PLAYER_ATTACK_EVERY;
     if (ranged) { this.fire(aim, dmg, false, 0, this.magic ? 'magic' : 'arrow'); return; }
     if (!this.cleave(aim, dmg)) sfx.play('swing');      // zamach w powietrze
@@ -295,7 +302,7 @@ export class PlayerCombat {
     this.mana -= s.mana;
     this.cds[idx] = s.cd;
     this.faceAim(aim);
-    hero.attack();
+    hero.attack(false, this.bowShot);
     this.atkCd = PLAYER_ATTACK_EVERY;
     this.d.floaters.add(hero.sx, hero.sy - 78, s.name + '!', '#fff1c4');
     sfx.play('skill');
@@ -325,6 +332,7 @@ export class PlayerCombat {
     if (e.mob.kind === 'wolf') sfx.sample('wilk_atak', 0.9);
     else sfx.sample('miecz_zamach', e.mob.kind === 'zombie' ? 0.8 : 0.7);     // szkielet (miecz) i zombie (tasak)
     if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'you stand up!', '#ffd84a'); }
+    if (this.tryParry(e.dmgType)) return;
     if (this.invuln > 0 || this.rng() * 100 < this.inv.stats.dodge) {
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, 'dodge', '#c8f0ff');
       sfx.play('dodge');
@@ -333,6 +341,18 @@ export class PlayerCombat {
     this.takeDamage(afterArmor(e.dmg, this.inv.stats.armor));
     if (this.target == null) this.setTarget(e.mob);
   }
+
+  /** obrona wojownika mieczem: szansa z Zręczności, raz na PARRY_CD s; nie działa na magię; zwraca czy zablokował */
+  tryParry(type?: DmgType): boolean {
+    if (this.cls !== 'warrior' || this.parryCd > 0 || this.dead || this.sitting || this.swimming || !canParry(type)) return false;
+    if (this.rng() * 100 >= parryChance(this.inv.stats.attrs.dex)) return false;
+    this.parryCd = PARRY_CD;
+    this.d.hero.parry();
+    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 44, 'parry!', '#e8e8ff');
+    sfx.play('parry');
+    return true;
+  }
+  get parryReady() { return this.cls === 'warrior' && this.parryCd <= 0; }
 
   /** obrażenia dla gracza (po pancerzu i uniku) */
   takeDamage(dmg: number, opts: { drown?: boolean } = {}) {
@@ -359,7 +379,7 @@ export class PlayerCombat {
     this.d.hero.dead = true;
     this.setTarget(null);
     this.d.mobs.calmDown();
-    this.d.hud.say('<span style="color:#ff8a7a">You died.</span> You will respawn in town.');
+    this.d.hud.say('<span style="color:#ff8a7a">You died.</span>');
   }
 
   /** po przeniesieniu do miasta */
@@ -451,6 +471,7 @@ export class PlayerCombat {
     this.atkCd = Math.max(0, this.atkCd - dt);
     this.potCd = Math.max(0, this.potCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
+    this.parryCd = Math.max(0, this.parryCd - dt);
     this.invuln = Math.max(0, this.invuln - dt);
     if (this.shieldT > 0) {
       this.shieldT = Math.max(0, this.shieldT - dt);

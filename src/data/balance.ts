@@ -29,6 +29,8 @@ export const BALANCE = {
   staffRange: 160,
   knockback: 320,
   stunTime: 3,
+  /** obrona wojownika: szansa % = base + perTen za każde 10 Zręczności (max), raz na cooldown s */
+  parry: { base: 30, perTen: 3, max: 95, cooldown: 5 },
   dash: { dist: 64, time: 0.18, cooldown: 10, iframes: 0.35 },
   /** regeneracja: +HP na minutę w siadzie; +HP na minutę za każde pełne 10 Witalności */
   sitRegenPerMin: 100,

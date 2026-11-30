@@ -2,7 +2,7 @@
 // kliknięciu / klawiszu (wymóg przeglądarek). Głośność 0–1 w localStorage („glastemia.volume”), M – wycisz.
 
 export type SfxName =
-  | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash'
+  | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry'
   | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
 
 import { assetUrl } from '../assets';
@@ -171,6 +171,8 @@ class Sfx {
       case 'hurt': this.tone('square', 190, 110, 0.14, 0.14); this.noise(700, 300, 0.08, 0.2); break;
       case 'dodge': this.noise(3000, 5000, 0.1, 0.12, 0, 2); break;
       case 'dash': this.noise(500, 2600, 0.2, 0.2, 0, 0.6); break;
+      // parowanie mieczem: metaliczne „dzyń” (dwa nieharmoniczne tony) + krótki zgrzyt
+      case 'parry': this.tone('triangle', 1760, 1700, 0.28, 0.16); this.tone('sine', 2490, 2440, 0.22, 0.1, 0.005); this.noise(4200, 2600, 0.06, 0.2, 0, 4); break;
       case 'death':
         [392, 330, 262, 196].forEach((f, i) => this.tone('triangle', f, f * 0.98, 0.35, 0.18, i * 0.18));
         break;

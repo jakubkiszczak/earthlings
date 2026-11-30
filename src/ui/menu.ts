@@ -100,7 +100,8 @@ export function portraitOf(c: Pick<SavedChar, 'race' | 'cls' | 'look'>, gear?: G
 }
 
 export interface MenuApi {
-  show(): void;
+  /** toSelect – od razu wybór postaci (powrót z gry przez „Exit to menu”) */
+  show(toSelect?: boolean): void;
   hide(): void;
   /** do testów: utwórz postać z domyślnymi wartościami i wejdź do gry */
   quickPlay(name?: string, race?: Race, cls?: ClassId): void;
@@ -430,7 +431,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
   }
 
   return {
-    show() { root.style.display = ''; loginScreen(); if (!raf) raf = requestAnimationFrame(loop); },
+    show(toSelect = false) { root.style.display = ''; if (toSelect) selectScreen(); else loginScreen(); if (!raf) raf = requestAnimationFrame(loop); },
     hide() { root.style.display = 'none'; clearPreviews(); cancelAnimationFrame(raf); raf = 0; root.innerHTML = ''; },
     quickPlay(name = 'Tester', race: Race = 'human', cls: ClassId = 'warrior') {
       const existing = store.list().find((c) => c.name === name);

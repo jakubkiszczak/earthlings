@@ -220,7 +220,7 @@ STASH = (CTR + 92, CTR - 28)              # skrzynia gracza przy fontannie
 # z 4 obrotów widoku nie stały przed drzwiami sklepu ani karczmy (poza pasami |Δu−Δv| < 95 i |Δu+Δv| < 95 od drzwi)
 STALLS = [((CTR - 96, CTR - 126), 0, 'u'), ((CTR + 66, CTR - 108), 1, 'u'), ((CTR + 126, CTR + 126), 2, '-v')]
 # donice: na południu przy fontannie, na północy dalej (tam stoją stragany – donice nie mogą stać między nimi)
-PLANTERS = [(CTR - 76, CTR + 76), (CTR + 76, CTR + 76), (CTR - 58, CTR - 118), (CTR + 30, CTR - 122)]
+PLANTERS = []                              # donice przy fontannie usunięte (prośba gracza)
 TOWNFOLK = [
     dict(name='Liwia', kind='woman', u=CTR - 38, v=CTR - 86, face=(1, 1),
          lines=['Fresh apples! Straight from the orchard outside the walls.', 'Watch out for wolves on the road to the Meadows.', 'My brother guards the east gate.']),
@@ -1120,9 +1120,8 @@ def gen_cell(ci, cj, sizes):
     for (bu, kind) in STREAM_BRIDGES:
         bv = float(stream_v(np.array([bu]))[0])
         if ou - M <= bu < ou + C + M and ov - M <= bv < ov + C + M:
-            add('bridge', lambda r, kind=kind: [f'{kind}_{r % 4 + 1}'], bu, bv, h=STREAM_H, dz=-60)   # w poprzek strumienia
+            add('bridge', lambda r, kind=kind: [f'{kind}_{(r + 1) % 4 + 1}'], bu, bv, h=STREAM_H, dz=-60)   # w poprzek strumienia (widoki 2/4 – wzdłuż v)
     if (ci, cj) == (1, 1):
-        add('prop', ['chest'], *chest_uv, sh=(4, 0, 17, 5, 0.6))
         for (u, v) in town_lamps():
             add('lamp', ['lamp'], u, v, sh=(2, 0, 7, 3, 0.7))
         for i, (u, v) in enumerate(town_flowers()):
@@ -1306,8 +1305,6 @@ def gen_cell(ci, cj, sizes):
             elif kd_ in ('grob', 'krzyz', 'nagrobek'):
                 block(u - 12, u + 12, v - 9, v + 9)
     if (ci, cj) == (1, 1):
-        cic, cjc = int((chest_uv[0] - ou + M) // CELLW), int((chest_uv[1] - ov + M) // CELLW)
-        walk[cjc - 3:cjc + 4, cic - 4:cic + 4] = False
         for (u, v) in town_lamps() + town_flowers() + town_banners() + [STASH] + PLANTERS + [q[0] for q in STALLS]:
             cic, cjc = int((u - ou + M) // CELLW), int((v - ov + M) // CELLW)
             walk[cjc - 1:cjc + 2, cic - 1:cic + 2] = False
@@ -1640,6 +1637,8 @@ def main():
     ))
     if town:
         world['start'] = dict(cx=1, cy=1, u=town['spawn'][0], v=town['spawn'][1])
+        # odrodzenie po śmierci: przed drzwiami katedry (drzwi w ścianie +u nawy, na środku v)
+        world['respawn'] = dict(cx=1, cy=1, u=float(CTR + CHURCH[0] + CHURCH[2] + 26 - C), v=float(CTR + CHURCH[1] - C), face='u')
         world['shop'] = dict(cx=1, cy=1, u=town['shop'][0], v=town['shop'][1])
         world['stash'] = dict(cx=1, cy=1, u=town['stash'][0], v=town['stash'][1])
         world['guards'] = [dict(cx=1, cy=1, **g) for g in town['guards']]

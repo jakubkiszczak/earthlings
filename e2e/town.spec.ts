@@ -19,11 +19,24 @@ test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu'
   await page.evaluate(() => window.__game!.give('helm2'));
   await page.evaluate(() => window.__game!.openStash());
   await page.waitForFunction(() => window.__game!.stashOpen(), null, { timeout: 60_000 });
-  await page.locator('.stash [data-move^="bag:"]').filter({ hasText: 'Iron Helmet' }).click();
-  await expect(page.locator('.stash [data-move^="stash:"]')).toContainText('Iron Helmet');
+  // skrzynia otwiera ekwipunek obok siebie; przedmiot przeciągany (drag & drop) z plecaka do skrzyni i z powrotem
+  await expect(page.locator('.inv.open')).toBeVisible();
+  await expect(page.locator('.stash2')).toBeVisible();
+  await page.locator('.inv .ibag[data-key^="bag:"]').first().dragTo(page.locator('.stash2 .sgrid'));
+  await expect(page.locator('.stash2 .sslot.full')).toHaveCount(1);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('glastemia.stash')!).items)).toContain('helm2');
+  // najechanie: statystyki przedmiotu
+  await page.locator('.stash2 .sslot.full').hover();
+  await expect(page.locator('.tip')).toContainText('Iron Helmet');
+  await expect(page.locator('.tip')).toContainText('Armor');
   await page.screenshot({ path: 'test-results/skrzynia.png' });
+  await page.locator('.stash2 .sslot.full').dragTo(page.locator('.inv .igrid .ibag').nth(5));
+  await expect(page.locator('.stash2 .sslot.full')).toHaveCount(0);
+  await page.locator('.inv .ibag[data-key^="bag:"]').first().dragTo(page.locator('.stash2 .sgrid'));
+  await expect(page.locator('.stash2 .sslot.full')).toHaveCount(1);
   await page.keyboard.press('Escape');
+  await expect(page.locator('.stash2')).toBeHidden();
+  await expect(page.locator('.inv.open')).toHaveCount(0);
 
   // strażnik: potwór podprowadzony pod wschodnią bramę ginie
   await page.evaluate(() => window.__game!.warp(2, 1, 60, 640));

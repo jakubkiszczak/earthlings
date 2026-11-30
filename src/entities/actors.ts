@@ -71,6 +71,13 @@ function makeActor(atlas: Atlas, layer: Container, shadowW: number): Actor {
 /** zIndex aktora w warstwie świata (nad terenem i obiektami o tym samym u+v) */
 const actorZ = (u: number, v: number) => Math.round(depthOf(u, v)) * 10 + 6;
 
+/** zamach mieczem: klatki paczki ułożone w ciągły łuk ostrza (atk0 – w tył nad ramieniem, pow0 – pionowo w górę,
+ *  atk1 – poziomo do przodu, pow2 – w dół przed sobą) i granice czasu każdej klatki (s, atak trwa 0,35 s) */
+const SWING = ['atk0', 'pow0', 'atk1', 'pow2'];
+const SWING_T = [0.06, 0.12, 0.22, 1];
+/** czas stania w miejscu przy strzale z łuku (s) – cała animacja strzału */
+const SHOT_HOLD = 0.35;
+
 export class Hero {
   u: number;
   v: number;
@@ -168,7 +175,14 @@ export class Hero {
   /** przebyta droga (do klatek chodu) */
   private walkDist = 0;
 
-  attack() { this.attackT = 0; this.path = []; }
+  /** swing – cios bronią wręcz: pełny łuk z 4 klatek (zamach w tył, nad głową, przód, dół) zamiast 2-klatkowego pchnięcia */
+  attack(swing = false, hold = false) { this.attackT = 0; this.path = []; this.swing = swing; if (hold) this.holdT = SHOT_HOLD; }
+  /** strzał z łuku: postać stoi w miejscu przez cały strzał (WSAD nie przesuwa) */
+  holdT = 0;
+  private swing = false;
+  /** obrona mieczem (parowanie): krótka poza z ostrzem uniesionym przed sobą */
+  parry() { this.parryT = 0.3; }
+  private parryT = 0;
 
   /** ruch klawiszami (WSAD): kierunek w układzie świata (wektor jednostkowy) albo null */
   move: [number, number] | null = null;
@@ -207,6 +221,8 @@ export class Hero {
     this.moving = false;
     if (this.attackT >= 0) { this.attackT += dt; if (this.attackT > 0.35) this.attackT = -1; }
     this.glowT = Math.max(0, this.glowT - dt);
+    this.parryT = Math.max(0, this.parryT - dt);
+    this.holdT = Math.max(0, this.holdT - dt);
     if (this.dead || this.sitting) { this.path = []; this.move = null; }
     this.jumpZ = 0;
     this.landed = false;
@@ -223,7 +239,7 @@ export class Hero {
       this.jumpZ = Math.round(J.st.z);
       jf = jumpFrame(J.st);
       if (!isJumping(J.st)) { this.jumpS = null; jf = -1; }
-    } else if (this.move) {
+    } else if (this.move && this.holdT <= 0) {
       this.path = [];
       const sp = HERO_SPEED * speed * dt;
       if (this.stepMove(grid, this.move[0] * sp, this.move[1] * sp)) {
@@ -253,8 +269,9 @@ export class Hero {
     // atak: 2 klatki; umiejętność (poświata) w postaci paper doll – mocne uderzenie, 4 klatki
     const k4 = Math.min(3, Math.floor((this.attackT / 0.35) * 4));
     // z łukiem (arkusz ma klatki strzału) atak i umiejętności to strzał: 4 klatki
-    const atkF = e8 && 'has' in this.sheet && (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_shoot0`) ? `shoot${k4}` : e8 && this.glowT > 0 ? `pow${k4}` : this.attackT < 0.14 ? `${e8 ? 'atk' : g}0` : `${e8 ? 'atk' : g}1`;
-    const fi = this.attackT >= 0 ? atkF
+    const atkF = e8 && 'has' in this.sheet && (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_shoot0`) ? `shoot${k4}` : e8 && this.glowT > 0 ? `pow${k4}`
+      : e8 && this.swing ? SWING[Math.min(3, SWING_T.findIndex((x) => this.attackT < x))] : this.attackT < 0.14 ? `${e8 ? 'atk' : g}0` : `${e8 ? 'atk' : g}1`;
+    const fi = this.attackT >= 0 ? atkF : this.parryT > 0 && e8 ? 'pow0'
       : this.moving ? `walk${Math.floor(this.walkDist / WALK_STRIDE) % 4}` : `idle${Math.floor(at * 1.6) % 2}`;
     const hasJ = jf >= 0 && (!('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_jump${jf}`));
     this.frameName = this.dead ? (e8 ? `hero_${this.dir}_dead` : 'hero_dead') : this.sitting ? `hero_${this.dir}_sit${Math.floor(at * 1.2) % 2}`

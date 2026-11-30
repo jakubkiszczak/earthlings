@@ -51,7 +51,7 @@ describe('AI potwora', () => {
     expect(ev.filter((e) => e.type === 'attack').length).toBeGreaterThan(0);
   });
 
-  it('goni gracza bez ograniczenia odległości, wraca i leczy się dopiero po jego śmierci', () => {
+  it('goni gracza bez ograniczenia odległości, po jego śmierci leczy się i zostaje na miejscu', () => {
     const m = makeMob(1, 'skeleton', [0, 0], [0, 0]);
     m.state = 'chase';
     m.pos = [3000, 0];
@@ -61,10 +61,9 @@ describe('AI potwora', () => {
     expect(m.state).toBe('chase');
     expect(m.pos[0]).toBeGreaterThan(3000);
     updateMob(m, 0.1, { pos: [3200, 0], alive: false }, open, fixed(0.5), ev);
-    expect(['return', 'idle']).toContain(m.state);              // zrezygnował z pościgu
-    for (let i = 0; i < 2000; i++) updateMob(m, 0.1, { pos: [3200, 0], alive: false }, open, fixed(0.5), ev);
-    expect(m.state).toBe('idle');
+    expect(m.state).toBe('idle');                              // zrezygnował z pościgu – zostaje na miejscu
     expect(m.hp).toBe(MOBS.skeleton.hp);
+    expect(m.pos[0]).toBeGreaterThan(2900);
   });
 
   it('powalony nie rusza się i nie atakuje', () => {

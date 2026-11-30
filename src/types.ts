@@ -24,6 +24,8 @@ export interface WorldInfo {
   WA: [number, number, number][];
   BAYER: number[][];
   start: CellPos;
+  /** odrodzenie po śmierci: przed drzwiami katedry */
+  respawn?: CellPos;
   /** portal przed drzwiami sklepu (w komórce miasta) */
   shop: CellPos;
   interiors?: Record<string, InteriorInfo>;
@@ -119,6 +121,10 @@ export interface GameBridge {
   invClick(kind: 'eq' | 'bag', key: string | number): void;
   /** dodanie punktu atrybutu */
   addPoint(attr: string): void;
+  /** zapis i powrót do wyboru postaci */
+  exitToMenu(): void;
+  /** upuszczenie przeciąganego przedmiotu (klucz „stash:i” / „bag:i”) na okno ekwipunku */
+  itemDrop(key: string): void;
 }
 
 export interface HudCharacter { name: string; title: string; className: string; level: number; hpMax: number; mpMax: number; exp: number; expMax: number; gold: number; portrait: string }
@@ -163,6 +169,12 @@ export interface HudApi {
   /** arkusz postaci do podglądu w oknie ekwipunku */
   setHeroSheet(sheet: import('./chars/sheet').CharSheet): void;
   toggleInventory(): void;
+  /** otwórz / zamknij ekwipunek (skrzynia otwiera go obok siebie) */
+  showInventory(on: boolean): void;
+  /** prostokąt okna ekwipunku na ekranie (null – zamknięte) */
+  inventoryRect(): DOMRect | null;
+  /** podpowiedź HUD po najechaniu na element */
+  tip(node: HTMLElement, fn: () => string): void;
   /** miejsca tacy wg klawisza (LMB, RMB, 1–0, Q, E, R, T, Z, C, Ctrl, Shift, Tab) */
   setSlots(defs: Partial<Record<import('./logic/actions').BindKey, SlotDef | null>>): void;
   /** stan miejsca: pozostałe odnowienie, pełny czas, liczba (np. strzał), wyszarzenie */

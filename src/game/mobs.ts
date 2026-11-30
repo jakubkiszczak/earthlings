@@ -11,7 +11,7 @@ import { npcSheet, OCT8, wolfFrameCount, wolfSheet } from '../chars/npcpack';
 
 /** potwory o 20% większe od postaci */
 const MOB_SCALE = 1.2;
-import {
+import { calmMob,
   ATTACK_ANIM, CORPSE_TIME, MOBS, makeMob, pickKind, seeded, spawnPoints, updateMob, type Mob, type MobEvent, type MobKind, type Rng, type Vec,
 } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
@@ -268,9 +268,6 @@ export class MobManager {
 
   /** po śmierci gracza: ścigające potwory wracają na swoje miejsca (od razu – mogły odejść daleko) */
   calmDown() {
-    for (const m of this.mobs.values()) {
-      if (m.state !== 'chase' && m.state !== 'return') continue;
-      m.state = 'idle'; m.pos = [m.home[0], m.home[1]]; m.hp = MOBS[m.kind].hp; m.atkT = -1;
-    }
+    for (const m of this.mobs.values()) calmMob(m);
   }
 }

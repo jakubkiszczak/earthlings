@@ -4,10 +4,12 @@
 export const BALANCE = {
   /** potwory: HP, obrażenia, doświadczenie, prędkość (teksele/s), zasięg zauważenia, odstęp ataków, zasięg ataku */
   mobs: {
-    wolf: { name: 'Wolf', hp: 80, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
-    skeleton: { name: 'Skeleton', hp: 100, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
+    wolf: { name: 'Wolf', hp: 104, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
+    skeleton: { name: 'Skeleton', hp: 130, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
     zombie: { name: 'Zombie', hp: 300, dmg: 140, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
   },
+  /** odporność potworów na rodzaj obrażeń (0.3 = −30%): szkielet – strzały i broń obuchowa (maczuga) */
+  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 } } as Partial<Record<'wolf' | 'skeleton' | 'zombie', Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire', number>>>>,
   mobsPerCell: 15,
   respawn: 30,
   /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
@@ -18,6 +20,10 @@ export const BALANCE = {
   /** walka gracza */
   playerAttackEvery: 1.0,
   meleeRange: 34,
+  /** cios wręcz trafia do 3 potworów przy bohaterze; obrażenia dzielone losowo (razem 100%) */
+  cleaveTargets: 3,
+  /** odnowienie skoku (s) */
+  jumpCooldown: 5,
   bowRange: 180,
   /** zasięg laski czarodzieja (teksele), +1 kafel za 10 Energii ponad 25 */
   staffRange: 160,

@@ -20,6 +20,28 @@ export interface MobDef {
 
 export const MOBS: Record<MobKind, MobDef> = BALANCE.mobs;
 
+/** rodzaj obrażeń: cięcie (miecz), obuch (maczuga), strzała, magia, ogień */
+export type DmgType = 'slash' | 'blunt' | 'arrow' | 'magic' | 'fire';
+/** obrażenia po odporności potwora na dany rodzaj (co najmniej 1) */
+export function resisted(kind: MobKind, dmg: number, type: DmgType): number {
+  const r = BALANCE.mobResist[kind]?.[type] ?? 0;
+  return r ? Math.max(1, Math.round(dmg * (1 - r))) : dmg;
+}
+
+export const CLEAVE_TARGETS = BALANCE.cleaveTargets;
+/** losowy podział obrażeń na n celów: części całkowite, każda ≥ 1 (gdy dmg ≥ n), suma = dmg */
+export function splitDamage(dmg: number, n: number, rng: Rng): number[] {
+  if (n <= 1) return [dmg];
+  const w = Array.from({ length: n }, () => 0.15 + rng());
+  const sw = w.reduce((a, b) => a + b, 0);
+  const parts = w.map((x) => Math.max(dmg >= n ? 1 : 0, Math.floor((dmg * x) / sw)));
+  let rest = dmg - parts.reduce((a, b) => a + b, 0);
+  for (let i = 0; rest !== 0; i = (i + 1) % n) {
+    if (rest > 0) { parts[i]++; rest--; } else if (parts[i] > 1) { parts[i]--; rest++; }
+  }
+  return parts;
+}
+
 export const RESPAWN = BALANCE.respawn;          // s od zabicia (w losowym miejscu komórki)
 export const CORPSE_TIME = 3;       // s widoczności ciała
 export const ATTACK_ANIM = 0.35;    // s animacji ataku
@@ -196,7 +218,7 @@ export function damageMob(m: Mob, dmg: number): boolean {
 }
 
 // ------------------------------------------------------------------ gracz: obrażenia, umiejętności, exp
-export interface Weapon { name: string; min: number; max: number }
+export interface Weapon { name: string; min: number; max: number; /** broń obuchowa (maczuga) */ blunt?: boolean }
 export const START_WEAPON: Record<ClassId, Weapon> = {
   warrior: { name: 'Short Sword', min: 10, max: 10 },
   hunter: { name: 'Short Bow', min: 10, max: 10 },

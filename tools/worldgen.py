@@ -1541,6 +1541,9 @@ def gen_tavern():
     img *= lightf[..., None] * np.array([1.0, 0.86, 0.66])
     save_water(d, R, kind, pu_l, pv_l)
     bands, AW, AH = save_layers(d, R, img, kind, dep, H, pu_l, pv_l, MI)
+    # ściany sali są tylko z tyłu – pasy ścian zawsze pod wyposażeniem (szeroki kominek, kotary sceny nie są nimi przycinane)
+    for b in bands:
+        b['z'] -= 160
     NC = NT // CELLW
     Hc = H[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     uc = u[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]; vc = v[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]

@@ -9,9 +9,9 @@ const fixed = (x: number) => () => x;
 
 describe('potwory – statystyki z planu', () => {
   it('HP, obrażenia i exp', () => {
-    expect([MOBS.skeleton.hp, MOBS.skeleton.dmg, MOBS.skeleton.exp]).toEqual([100, 50, 100]);
+    expect([MOBS.skeleton.hp, MOBS.skeleton.dmg, MOBS.skeleton.exp]).toEqual([130, 50, 100]);   // +30% HP
     expect([MOBS.zombie.hp, MOBS.zombie.dmg, MOBS.zombie.exp]).toEqual([300, 140, 150]);
-    expect([MOBS.wolf.hp, MOBS.wolf.dmg, MOBS.wolf.exp]).toEqual([80, 30, 50]);
+    expect([MOBS.wolf.hp, MOBS.wolf.dmg, MOBS.wolf.exp]).toEqual([104, 30, 50]);   // +30% HP
   });
 });
 
@@ -95,7 +95,7 @@ describe('AI potwora', () => {
     expect(m.state).toBe('dead');
     updateMob(m, 0.3, { pos: [0, 0], alive: true }, open, fixed(0.5), ev);
     expect(m.state).toBe('idle');
-    expect(m.hp).toBe(80);
+    expect(m.hp).toBe(104);
     expect(m.pos).toEqual([5, 5]);
     expect(ev.some((e) => e.type === 'respawn')).toBe(true);
   });

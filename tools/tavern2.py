@@ -485,7 +485,7 @@ def wall_decor():
     for k in range(3):
         for along in ('u', 'v'):
             spr[f'head{k}_{along}'] = iso_face(*vivid(big(mount_head)(k)), along=along, depth=3)
-            spr[f'painting{k}_{along}'] = iso_face(*vivid(big(framed_painting)(k), 1.1, 1.15), along=along, depth=3)
+            spr[f'painting{k}_{along}'] = iso_face(*painting2(k), along=along, depth=3)
     for k in range(2):
         for along in ('u', 'v'):
             spr[f'shieldsw{k}_{along}'] = iso_face(*vivid(big(shield_swords)(k)), along=along, depth=3)
@@ -508,9 +508,286 @@ def all_sprites():
     spr['barstep'] = barstep()
     for k in range(2):
         spr[f'rack{k}'] = shelf_rack(20 + k)
-    spr['stairs'] = stairs()
+    spr['stairs'] = stairs2()
     spr['logpile'] = logpile()
     for k in range(3):
-        spr[f'fire2_{k}'] = iso_face(*hearth2(k), along='u', depth=12)
+        spr[f'fire2_{k}'] = hearth3(k)
     spr.update(wall_decor())
     return spr
+
+
+# ------------------------------------------------------------------ wersja 3D: kominek, schody, obrazy (runda D)
+STONE = ('#9a96a4', '#7e7a88', '#5a5662')
+
+
+def hearth3(frame):
+    """kominek w bryle (Iso): kamienny występ komina wysunięty ze ściany (bok widoczny), cofnięte palenisko z węgarami,
+    gruby drewniany gzyms na wspornikach wystający przed lico, zwężający się okap z herbem, kamienna płyta przed
+    paleniskiem. Front – rysunek z hearth2 (te same detale i ogień w 3 klatkach), głębię daje bryła."""
+    art, _ = hearth2(frame)
+    H, W = art.shape[:2]
+    hw = W / 2
+    D_LOW, D_HOOD, D_RECESS = 16, 10, 5            # głębokość dolnej części, okapu i tylnej ściany paleniska
+    MANTEL = 92                                    # wysokość gzymsu (z) – w rysunku wiersz 58
+    g = Iso(W + 110, H + 50, hw + 44, H + 14)
+    EPS = 0.001                                    # bez „kropkowania” przy zaokrąglaniu połówek
+    ox0, ox1, top = 20, W - 20, 86                 # łuk paleniska z hearth2 (x, y)
+    def opening(x, y):
+        """piksel w otworze paleniska (wnętrze łuku)"""
+        rx = (ox1 - ox0) / 2
+        return abs(x - hw) < rx and (y >= top + 2 or ((x - hw) / rx) ** 2 + ((y - top - 2) / 10) ** 2 <= 1) and y < H - 3
+    def shade(c, k):
+        return '#%02x%02x%02x' % tuple(int(int(c[i:i + 2], 16) * k) for i in (1, 3, 5))
+    rgb = lambda px: '#%02x%02x%02x' % tuple(int(v) for v in px[:3])
+    # dolna część (pod gzymsem): lico na v = D_LOW, otwór paleniska cofnięty na v = D_RECESS
+    for y in range(H):
+        z = H - 1 - y
+        for x in range(W):
+            px = art[y, x]
+            if px[3] == 0:
+                continue
+            u = x - hw
+            if z < MANTEL - 2:
+                if opening(x, y):
+                    g.dot(u + EPS, D_RECESS, z, rgb(px))
+                else:
+                    g.dot(u + EPS, D_LOW, z, rgb(px), 0.2)
+            elif z >= MANTEL + 7:
+                g.dot(u + EPS, D_HOOD, z, rgb(px), 0.2)
+    # boki dolnej części (+u) i węgary paleniska (ściana otworu zwrócona do +u – lewy węgar)
+    for z in np.arange(0, MANTEL, 0.5):
+        for v in np.arange(0, D_LOW, 0.5):
+            c = STONE[1] if (int(z) // 7 + int(v) // 8) % 2 else STONE[2]
+            g.dot(hw - 0.5, v, z, shade(c, 0.85 if int(z) % 7 else 0.7), 0.1)
+    for z in np.arange(0, top_z := (H - 1 - top), 0.5):
+        for v in np.arange(D_RECESS, D_LOW, 0.5):
+            c = '#4a4652' if (int(z) // 6 + int(v) // 5) % 2 else '#3e3a46'
+            # blask ognia na węgarze
+            glow = max(0.0, 1 - z / 40)
+            cc = tuple(min(255, int(int(c[i:i + 2], 16) + glow * (70, 30, 6)[k])) for k, i in enumerate((1, 3, 5)))
+            g.dot(ox0 - hw, v, z, '#%02x%02x%02x' % cc, 0.05)
+    # okap: bok (+u) wzdłuż skosu
+    for y in range(0, 52):
+        z = H - 1 - y
+        if z < MANTEL + 7:
+            continue
+        inset = int(22 - y * 0.25)
+        for v in np.arange(0, D_HOOD, 0.5):
+            g.dot(hw - inset - 0.5, v, z, STONE[2] if int(z) % 8 else '#4a4652', 0.1)
+        for v in np.arange(0, D_HOOD + 0.01, 0.5):          # wierzch okapu przy krawędzi ściany
+            if y == 0:
+                for u in np.arange(-hw + inset, hw - inset, 0.5):
+                    g.dot(u, v, z, '#aaa6b2', 0.2)
+    # gzyms: gruba deska na wspornikach, wysunięta przed lico
+    g.box(-hw - 4, hw + 4, 0, D_LOW + 7, MANTEL, MANTEL + 7, '#a06a34', '#7a4a20', '#4a2c14',
+          lambda f, a, b: '#c08a50' if f == 't' and b > D_LOW + 5.5 else '#5a3418' if f == 'v' and b < 1 else '#8a5626' if f == 'v' and int(a) % 11 == 0 else None)
+    for su in (-hw + 6, hw - 12):
+        g.box(su, su + 6, D_LOW, D_LOW + 5, MANTEL - 12, MANTEL, '#8a8692', '#7a7684', '#56525e')
+    # przedmioty na gzymsie: z rysunku (wiersze 26–51) stojące na desce
+    for y in range(24, 52):
+        z = MANTEL + 7 + (51 - y)
+        for x in range(W):
+            px = art[y, x]
+            if px[3] == 0 or (x > 18 and x < W - 18 and y > 18 and y < 47 and abs(x - hw) < 18):
+                continue                                         # herb zostaje na okapie
+            c = rgb(px)
+            if c in ('#5a5662', '#6a6672') or px[0] in (122, 126, 134, 138, 148, 118) and abs(int(px[0]) - int(px[2])) < 16:
+                continue                                         # kamień okapu – nie przenosimy
+            g.dot(x - hw + EPS, D_LOW + 2, z, c, 0.4)
+    # kamienna płyta przed paleniskiem
+    g.box(-hw - 8, hw + 8, D_LOW, D_LOW + 14, 0, 3, '#b0acba', '#8a8692', '#5a5662',
+          lambda f, a, b: '#6a6672' if f == 't' and (int(a) % 14 == 0 or int(b) == 7) else None)
+    # żar i popiół wysypane na płytę
+    for k in range(10):
+        g.dot(-14 + k * 3, D_LOW + 2 + (k % 3), 3.4, ['#ff6a1a', '#5a5662', '#c03a10'][(k + frame) % 3], 0.5)
+    return g.p.done(), g.P(0, 2, 0)
+
+
+def stairs2(n=14, run=6, rise=8, Wd=28):
+    """schody w bryle: stopnie z nosem (wystająca krawędź z połyskiem), ciemniejsze podstopnice, policzek od +v z
+    obramowaniem i ząbkowanym profilem stopni, cień pod biegiem, schowek pod schodami (drzwiczki), słupek startowy
+    z gałką, gęste tralki i gruba poręcz; u góry podest z drzwiami i lampką"""
+    top = n * rise
+    Lp = 26
+    Lt = n * run + Lp
+    g = Iso(Lt + Wd + 40, (Lt + Wd) // 2 + top + 80, Wd + 18, top + 66)
+    # policzek (pełna ściana pod biegiem) z płycinami – ciemniejszy u dołu
+    def side(u0):
+        def pat(f, a, b):
+            if f != 'v':
+                return None
+            ug = u0 + a
+            prof = min(top, (ug // run + 1) * rise) if ug < n * run else top
+            if b > prof - 3.5:
+                return '#5a3418'                                 # listwa wzdłuż ząbkowanego profilu stopni
+            if b < 3:
+                return '#4a2c14'                                 # cokół
+            frame_ = int(ug) % 26 < 1.5 or int(b) % 24 < 1.5
+            inner = int(ug) % 26 < 3 or int(b) % 24 < 3
+            return '#5a3418' if frame_ else '#b07a40' if inner else '#9a6634'
+        return pat
+    for k in range(n):
+        u0 = k * run
+        z1 = (k + 1) * rise
+        g.box(u0, u0 + run, 0, Wd, 0, z1 - 1.5, '#9a6230', '#8a5626', '#6a3e1c', side(u0))
+        # podstopnica (front stopnia, +u) – ciemna; stopnica z nosem
+        g.box(u0 + run - 0.6, u0 + run + 0.8, 0, Wd + 0.8, z1 - 2, z1, '#e0aa66', '#a06a34', '#5a3418')
+        g.box(u0, u0 + run - 0.6, 0, Wd, z1 - 2, z1, '#c8925a', '#a06a34', '#4a2c14',
+              lambda f, a, b: '#b07a40' if f == 't' and int(b) % 9 == 0 else '#d8a468' if f == 't' and a > run - 2.2 else None)
+    u0 = n * run
+    g.box(u0, u0 + Lp, 0, Wd, 0, top, '#b07a40', '#8a5626', '#6a3e1c', side(u0))
+    g.box(u0, u0 + Lp, 0, Wd, top - 2, top, '#c8925a', '#a06a34', '#4a2c14',
+          lambda f, a, b: '#b07a40' if f == 't' and int(a) % 7 == 0 else None)
+    # schowek pod schodami: drzwiczki w policzku
+    g.box(26, 46, Wd, Wd + 0.8, 2, 30, '#6a3e1c', '#6a3e1c', '#4a2c14',
+          lambda f, a, b: '#3a2414' if f == 'v' and (a < 1 or a > 19 or b > 27) else '#8a5626' if f == 'v' and int(a) % 5 == 0 else None)
+    g.dot(43, Wd + 1, 15, '#e8c860', 0.5)
+    # drzwi na piętro (na podeście) i lampka
+    g.box(u0 + 5, u0 + 20, 0, 1.5, top, top + 36, '#6a3e1c', '#6a3e1c', '#4a2c14',
+          lambda f, a, b: '#3a2414' if f == 'v' and (a < 1 or a > 14 or b > 35) else '#8a5626' if f == 'v' and int(a) % 4 == 0 else None)
+    g.dot(u0 + 17, 2, top + 17, '#e8c860')
+    g.box(u0 + 22, u0 + 23.5, 0, 3, top + 30, top + 34, '#3a3640', '#3a3640', '#2a2830')
+    g.dot(u0 + 22.7, 3.2, top + 34.5, '#ffd84a', 0.6); g.dot(u0 + 22.7, 3.2, top + 35.5, '#fff6c0', 0.6)
+    # balustrada: słupek startowy z gałką, tralki na każdym stopniu, gruba poręcz z połyskiem
+    g.box(-1, 3, Wd - 3, Wd + 1, 0, rise + 30, '#a06a34', '#8a5626', '#4a2c14')
+    g.box(-1.6, 3.6, Wd - 3.6, Wd + 1.6, rise + 30, rise + 33, '#d8a468', '#b07a40', '#6a3e1c')
+    for k in range(1, n + 4):
+        u = min(k * run + run / 2, u0 + Lp - 2)
+        zb = min(k + 1, n) * rise
+        g.box(u - 0.7, u + 0.7, Wd - 1.8, Wd - 0.4, zb, zb + 24, '#9a6230', '#8a5626', '#4a2c14')
+    for t in np.arange(0, u0 + Lp, 0.5):
+        zb = min(t / run * rise + rise, top) + 24
+        g.box(t, t + 0.6, Wd - 2.6, Wd + 0.2, zb, zb + 2.5, '#d8a468', '#b07a40', '#6a3e1c')
+    return g.p.done(), g.P(Lt / 2, Wd / 2, 0)
+
+
+def painting2(k):
+    """obraz w rzeźbionej złotej ramie (100×76, malowany od razu w docelowej rozdzielczości): fazowana rama z narożnymi
+    ornamentami i cieniem wewnętrznym; płótno z gradientem nieba, ditheringiem i światłem:
+    0 – smok nad ośnieżonymi szczytami o świcie, 1 – galeon pod pełnymi żaglami na wzburzonym morzu w księżycową noc,
+    2 – zamek na wzgórzu o zachodzie słońca z odbiciem w jeziorze"""
+    W, H = 100, 76
+    p = Px(W, H)
+    r = np.random.default_rng(40 + k)
+    # rama: ciemny brzeg, jasny faz od góry/lewej, ciemny od dołu/prawej, perełki i narożniki
+    p.put(0, 0, W, H, '#6a4a14')
+    p.put(1, 1, W - 1, H - 1, '#c8a040')
+    p.put(1, 1, W - 1, 3, '#f8e090'); p.put(1, 1, 3, H - 1, '#f0d070')
+    p.put(1, H - 3, W - 1, H - 1, '#8a6420'); p.put(W - 3, 1, W - 1, H - 1, '#9a7428')
+    p.put(4, 4, W - 4, H - 4, '#e0b850')
+    for x in range(6, W - 6, 3):
+        p.px(x, 5, '#fff2b0'); p.px(x, H - 6, '#a07a28')
+    for y in range(6, H - 6, 3):
+        p.px(5, y, '#fff2b0'); p.px(W - 6, y, '#a07a28')
+    for (cx, cy) in ((4, 4), (W - 9, 4), (4, H - 9), (W - 9, H - 9)):
+        p.put(cx, cy, cx + 5, cy + 5, '#f8e090'); p.put(cx + 1, cy + 1, cx + 4, cy + 4, '#c8901c'); p.px(cx + 2, cy + 2, '#fff8d0')
+    p.put(7, 7, W - 7, H - 7, '#3a2a10')
+    x0, y0, x1, y1 = 8, 8, W - 8, H - 8
+    cw, ch = x1 - x0, y1 - y0
+    def grad(cols):
+        for y in range(y0, y1):
+            t = (y - y0) / (ch - 1) * (len(cols) - 1)
+            i = min(int(t), len(cols) - 2); f = t - i
+            for x in range(x0, x1):
+                # dithering 2×2 między sąsiednimi kolorami
+                th = ((x & 1) * 2 + (y & 1)) / 4 + 0.125
+                p.px(x, y, cols[i + 1] if f > th else cols[i])
+    if k % 3 == 0:
+        grad(['#2a3a7a', '#4a5aa0', '#8a7ab8', '#e8a0a0', '#f8d098'])
+        # słońce za szczytem
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                d = np.hypot(x - 64, y - 46)
+                if d < 6: p.px(x, y, '#fff4c8')
+                elif d < 8: p.px(x, y, '#ffd890')
+        # trzy pasma gór z ośnieżonymi szczytami i cieniem po prawej stronie zboczy
+        for layer, (base, col, shd, amp, ph) in enumerate(((44, '#7a6a9a', '#5a4a7a', 10, 0.3), (50, '#4a4a6a', '#34344e', 13, 1.7), (57, '#2a2a3e', '#1e1e2c', 9, 3.1))):
+            for x in range(x0, x1):
+                hgt = base - amp * abs(np.sin((x + ph * 20) * 0.075)) - 3 * np.sin(x * 0.31 + ph)
+                peak = int(hgt)
+                for y in range(max(y0, peak), y1):
+                    slope = np.cos((x + ph * 20) * 0.075) * np.sign(np.sin((x + ph * 20) * 0.075))
+                    c = shd if slope < 0 else col
+                    if y - peak < 3 + layer and layer < 2 and peak < base - amp * 0.55:
+                        c = '#f4f4ff' if slope >= 0 else '#c8c8e8'
+                    p.px(x, y, c)
+        # smok: tułów, szyja, łeb, skrzydła błoniaste, ogon, ogień
+        body = '#a8241a'; dark = '#6a1410'; belly = '#e8a040'
+        p.put(36, 24, 52, 29, body); p.put(37, 28, 51, 30, belly)
+        p.line(52, 25, 58, 21, body); p.line(52, 26, 58, 22, body); p.put(57, 19, 62, 23, body); p.px(61, 20, '#ffe040'); p.px(62, 22, dark)
+        p.line(36, 27, 28, 30, body); p.line(28, 30, 22, 27, body); p.px(21, 26, dark)
+        for i in range(12):                                           # skrzydła
+            p.line(40 + i // 2, 24, 30 + i, 12 + i // 3, dark if i % 3 == 0 else body)
+            p.line(46 + i // 3, 24, 50 + i, 11 + i // 2, dark if i % 3 == 0 else '#c83a24')
+        p.line(30, 12, 50, 11, dark)
+        for i in range(10):
+            p.line(63 + i, 21 + (i % 3) - 1, 64 + i, 21 + (i % 2), ['#ffe080', '#ff9a30', '#ff5a1a'][i % 3])
+    elif k % 3 == 1:
+        grad(['#0a1430', '#142450', '#1e3a6a', '#2a4a7a'])
+        for _ in range(26):                                           # gwiazdy
+            p.px(int(r.integers(x0, x1)), int(r.integers(y0, y0 + 26)), '#e8f0ff' if r.random() < 0.5 else '#8aa0d0')
+        for y in range(y0, y1):                                       # księżyc z poświatą
+            for x in range(x0, x1):
+                d = np.hypot(x - 72, y - 18)
+                if d < 5: p.px(x, y, '#fffbe0')
+                elif d < 7 and (x + y) % 2 == 0: p.px(x, y, '#8aa0c8')
+        sea = y0 + 34
+        for y in range(sea, y1):                                      # fale: grzbiety z pianą, doliny ciemne, księżycowa ścieżka
+            for x in range(x0, x1):
+                w = np.sin(x * 0.4 + y * 1.3) + np.sin(x * 0.17 - y * 0.6)
+                c = '#0e2a4a' if w < -0.6 else '#1a4070' if w < 0.5 else '#2a5a8a' if w < 1.3 else '#c8e0f0'
+                if abs(x - 72) < 3 + (y - sea) * 0.4 and w > 0.2:
+                    c = '#f0f0d0'
+                p.px(x, y, c)
+        # galeon: kadłub z galerią, trzy maszty, wydęte żagle, bandera
+        for x in range(24, 62):
+            t = (x - 24) / 38
+            yb = sea + 4 + int(3 * np.sin(t * np.pi))
+            p.put(x, sea - 4 - (3 if x < 32 else 0), x + 1, yb, '#4a2a14' if x % 5 else '#2a160a')
+            p.px(x, sea - 2, '#c8a040')
+        for (mx, mh) in ((32, 34), (43, 40), (54, 30)):
+            p.put(mx, sea - mh, mx + 1, sea - 3, '#2a160a')
+            for s, (sy, sw) in enumerate(((sea - mh + 3, 6), (sea - mh + 13, 8), (sea - mh + 24, 7))):
+                if sy + 8 > sea - 4:
+                    continue
+                for yy in range(9):
+                    bul = int(1.5 * np.sin(yy / 8 * np.pi))
+                    p.put(mx - sw + bul, sy + yy, mx + sw + 1 + bul, sy + yy + 1, '#f4ecd8' if yy < 6 else '#d8ccb0')
+                p.px(mx + sw + bul, sy + 2, '#b8ac90')
+        p.put(43, sea - 44, 49, sea - 41, '#c8301a')
+    else:
+        grad(['#3a2050', '#8a3a5a', '#e0603a', '#f8a040', '#ffd870'])
+        for y in range(y0, y1):                                       # słońce nad horyzontem
+            for x in range(x0, x1):
+                if np.hypot(x - 30, y - 38) < 7: p.px(x, y, '#fff0b0')
+        lake = y0 + 42
+        # wzgórze
+        for x in range(x0, x1):
+            hy = int(lake - 10 + 8 * ((x - 50) / 40) ** 2)
+            for y in range(max(hy, y0), lake):
+                p.px(x, y, '#2a1a2a' if (x + y) % 7 else '#3a2438')
+        # zamek: mury z blankami, dwie wieże ze stożkowymi dachami, brama, oświetlone okna
+        p.put(42, lake - 26, 70, lake - 10, '#2a1a30')
+        for x in range(42, 70, 3):
+            p.put(x, lake - 28, x + 2, lake - 26, '#2a1a30')
+        for (tx, th) in ((38, 34), (66, 30)):
+            p.put(tx, lake - th, tx + 8, lake - 10, '#221428')
+            for yy in range(8):
+                p.put(tx + 4 - yy // 2, lake - th - 8 + yy, tx + 4 + (yy + 1) // 2, lake - th - 7 + yy, '#6a2030')
+            p.px(tx + 4, lake - th - 10, '#e0b850')
+        p.put(54, lake - 18, 58, lake - 10, '#120a14')
+        for (wx, wy) in ((41, lake - 24), (69, lake - 20), (47, lake - 20), (62, lake - 22), (51, lake - 23)):
+            p.px(wx, wy, '#ffd860'); p.px(wx, wy + 1, '#e0a030')
+        # jezioro z odbiciem nieba, słońca i zamku
+        for y in range(lake, y1):
+            for x in range(x0, x1):
+                my = lake - (y - lake) - 1
+                c = p.a[max(y0, my), x, :3]
+                f = 0.6 if (y + x // 3) % 3 else 0.45
+                p.a[y, x, :3] = (c * f + np.array([50, 26, 52]) * (1 - f)).astype(np.uint8); p.a[y, x, 3] = 255
+            if y % 3 == 0:
+                p.put(x0 + (y * 7) % 20, y, x0 + (y * 7) % 20 + 6, y + 1, '#f8c070')
+    # werniks: lekki połysk w lewym górnym rogu płótna
+    for i in range(10):
+        p.px(x0 + 2 + i, y0 + 1, '#ffffff') if i % 3 == 0 else None
+    return p.done(), (W // 2, H - 1)

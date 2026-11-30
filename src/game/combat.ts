@@ -6,7 +6,7 @@ import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, damageMob, gainExp, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
+  afterArmor, damageMob, gainExp, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -98,7 +98,7 @@ export class PlayerCombat {
     if (a === 'attack') {
       const name = this.cls === 'warrior' ? 'Sword Strike' : this.cls === 'hunter' ? 'Shoot' : 'Magic Bolt';
       const icon = this.cls === 'warrior' ? ic.icon_sword : this.cls === 'hunter' ? ICONS2.bow : ICONS.staff;
-      const desc = this.cls === 'warrior' ? 'Swing your weapon towards the cursor. Hits the closest monster in front of you.'
+      const desc = this.cls === 'warrior' ? 'Swing your weapon towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.'
         : this.cls === 'hunter' ? 'Shoot an arrow towards the cursor (1 arrow). Aims at the monster closest to the cursor line.'
           : 'Cast a magic bolt towards the cursor. Aims at the monster closest to the cursor line. No ammo needed.';
       return { key: '', icon, name, desc, cd: PLAYER_ATTACK_EVERY };
@@ -276,9 +276,7 @@ export class PlayerCombat {
     this.d.hero.attack();
     this.atkCd = PLAYER_ATTACK_EVERY;
     if (ranged) { this.fire(aim, dmg, false, 0, this.magic ? 'magic' : 'arrow'); return; }
-    const m = this.aimMob(aim, true);
-    if (m) this.hit(m, dmg, { melee: true });
-    else sfx.play('swing');                               // zamach w powietrze
+    if (!this.cleave(aim, dmg)) sfx.play('swing');      // zamach w powietrze
   }
 
   /** umiejętność klasy w stronę kursora (Tarcza magii – na siebie) */
@@ -303,9 +301,13 @@ export class PlayerCombat {
     sfx.play('skill');
     hero.glow();
     if (id === 'power' || id === 'knockdown') {
-      const m = this.aimMob(aim, true);
-      if (m) this.hit(m, id === 'power' ? roll() * 2 : roll(), { stun: id === 'knockdown', melee: true });
-      else sfx.play('swing');
+      // Silny cios rozkłada się jak zwykły cios; Powalenie trafia jeden cel
+      if (id === 'power') { if (!this.cleave(aim, roll() * 2)) sfx.play('swing'); }
+      else {
+        const m = this.aimMob(aim, true);
+        if (m) this.hit(m, roll(), { stun: true, melee: true, type: this.meleeType });
+        else sfx.play('swing');
+      }
     } else if (id === 'double') { this.fire(aim, roll(), false); this.fire(aim, roll(), false, 0.12); }
     else if (id === 'push') this.fire(aim, roll(), true);
     else if (id === 'firebolt') this.fire(aim, roll() * 2, false, 0, 'fire');
@@ -400,12 +402,30 @@ export class PlayerCombat {
     }
   }
 
-  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean } = {}) {
+  /** rodzaj obrażeń ciosu wręcz: broń obuchowa (maczuga) albo cięcie */
+  private get meleeType(): DmgType { return this.inv.stats.weapon.blunt ? 'blunt' : 'slash'; }
+
+  /** cios wręcz: cel pod kursorem + do 2 innych potworów przy bohaterze; obrażenia dzielone losowo (razem 100%) */
+  private cleave(aim: Vec, dmg: number): boolean {
+    const first = this.aimMob(aim, true);
+    if (!first) return false;
+    const p = this.heroPos(), r = MELEE_RANGE + 10;
+    const near = this.d.mobs.alive()
+      .filter((m) => m !== first && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= r)
+      .sort((a, b) => Math.hypot(a.pos[0] - p[0], a.pos[1] - p[1]) - Math.hypot(b.pos[0] - p[0], b.pos[1] - p[1]));
+    const targets = [first, ...near].slice(0, CLEAVE_TARGETS);
+    const parts = splitDamage(dmg, targets.length, this.rng);
+    targets.forEach((m, i) => { if (parts[i] > 0) this.hit(m, parts[i], { melee: true, type: this.meleeType, quiet: i > 0 }); });
+    return true;
+  }
+
+  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean } = {}) {
     if (m.state === 'dead') return;
-    if (this.target !== m.id) { this.target = m.id; this.d.mobs.target = m.id; }
+    dmg = resisted(m.kind, dmg, opts.type ?? (opts.melee ? 'slash' : 'arrow'));
+    if (!opts.quiet && this.target !== m.id) { this.target = m.id; this.d.mobs.target = m.id; }
     const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
     // cios wręcz: nagranie „zamach + trafienie” (miecz); strzała – krótkie trafienie
-    if (opts.melee && sfx.sample('miecz_cios', 0.9)) { /* zagrane */ } else sfx.play('hit');
+    if (opts.quiet) { /* kolejny cel tego samego ciosu – bez drugiego dźwięku */ } else if (opts.melee && sfx.sample('miecz_cios', 0.9)) { /* zagrane */ } else sfx.play('hit');
     this.d.floaters.add(x, y - (m.kind === 'wolf' ? 26 : 53), String(dmg), opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30);
     if (damageMob(m, dmg)) { this.kill(m); return; }
     if (opts.stun) { m.stun = STUN_TIME; this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
@@ -491,7 +511,7 @@ export class PlayerCombat {
       if (m && s.target != null) {
         dx = m.pos[0] - s.pos[0]; dy = m.pos[1] - s.pos[1];
         const dl = Math.hypot(dx, dy);
-        if (dl <= step + 4) { this.hit(m, s.dmg, { push: s.push }); s.g.destroy(); this.shots.splice(i, 1); continue; }
+        if (dl <= step + 4) { this.hit(m, s.dmg, { push: s.push, type: s.kind }); s.g.destroy(); this.shots.splice(i, 1); continue; }
         s.pos[0] += (dx / dl) * step; s.pos[1] += (dy / dl) * step;
         const done = Math.hypot(s.pos[0] - s.from[0], s.pos[1] - s.from[1]), k = done / (done + dl || 1);
         h = s.h0 + (this.d.world.heightGlobal(m.pos[0], m.pos[1]) - s.h0) * k;
@@ -501,7 +521,7 @@ export class PlayerCombat {
         s.pos[0] += dx * step; s.pos[1] += dy * step;
         s.left -= step;
         const hitM = this.d.mobs.alive().find((mm) => Math.hypot(mm.pos[0] - s.pos[0], mm.pos[1] - s.pos[1]) < 12);
-        if (hitM) { this.hit(hitM, s.dmg, { push: s.push }); s.g.destroy(); this.shots.splice(i, 1); continue; }
+        if (hitM) { this.hit(hitM, s.dmg, { push: s.push, type: s.kind }); s.g.destroy(); this.shots.splice(i, 1); continue; }
         if (s.left <= 0) { s.g.destroy(); this.shots.splice(i, 1); continue; }
         h = s.h0;
       }

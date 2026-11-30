@@ -769,8 +769,11 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     combat!.dodge(d[0], d[1], standable(world.grid.heightAt(hero.u, hero.v)));
   }
 
+  /** odnowienie skoku (s) – raz na BALANCE.jumpCooldown */
+  let jumpCd = 0;
   function jumpNow() {
     if (busy || combat!.dead || hero.jumping || combat!.dashing) return;
+    if (jumpCd > 0) { hud.float(`Jump ready in ${Math.ceil(jumpCd)} s`, '#c8bca4'); return; }
     if (hero.swimming) { hud.float("You can't jump while swimming", '#9ad0ff'); return; }
     if (combat!.sitting) combat!.stand();
     let d = moveDir();
@@ -785,6 +788,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     trees.cancel(); wantChop = null;
     hero.startJump(to);
+    jumpCd = BALANCE.jumpCooldown;
   }
 
   /** najbliższy obiekt do interakcji (F) w zasięgu: rozmowa, handel, skrzynia, ławka, krzesło, drzewo */
@@ -940,6 +944,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.inInterior && !peaceful, h: grid.heightAt(hero.u, hero.v) }, mobEvents);
       for (const e of mobEvents) combat.onMobEvent(e);
       combat.update(dt);
+      jumpCd = Math.max(0, jumpCd - dt);
       const gC = world.size, gx = world.cx * gC;
       if (liwia) {
         const bob = -84 + Math.round(Math.sin(t * 3) * 2);

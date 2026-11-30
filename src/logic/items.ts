@@ -27,6 +27,8 @@ export interface ItemDef {
   bow?: boolean;
   /** broń czarodzieja to laska (pocisk magii, bez amunicji) */
   staff?: boolean;
+  /** broń obuchowa (maczuga, młot) – szkielety są na nią odporne */
+  blunt?: boolean;
   min?: number; max?: number;
   armor?: number;
   /** premia do szybkości ruchu (0.05 = +5%) */
@@ -84,7 +86,7 @@ export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 
 
 /** opis przedmiotu do podpowiedzi (HTML) */
 export function describe(d: ItemDef, level: number, cls: ClassId): string {
-  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : ''}</span>`];
+  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
   if (d.armor) lines.push(`Armor ${d.armor}`);
@@ -183,7 +185,7 @@ export interface Stats {
   speed: number;
 }
 
-const FISTS: Weapon = { name: 'Fists', min: 1, max: 3 };
+const FISTS: Weapon = { name: 'Fists', min: 1, max: 3, blunt: true };
 
 /** szybkość ruchu ze Zręczności: do 30 bez zmian, potem +3% za każde pełne 10 punktów */
 export const dexSpeed = (dex: number) => Math.floor(Math.max(0, dex - 30) / 10) * 0.03;
@@ -197,7 +199,7 @@ export function computeStats(base: Attributes, inv: Inventory): Stats {
     attrs,
     luck: items.reduce((a, d) => a + (d.luck ?? 0), 0),
     armor: items.reduce((a, d) => a + (d.armor ?? 0), 0),
-    weapon: w ? { name: w.name, min: w.min!, max: w.max! } : FISTS,
+    weapon: w ? { name: w.name, min: w.min!, max: w.max!, blunt: w.blunt } : FISTS,
     bow: !!w?.bow,
     staff: !!w?.staff,
     hpMax: Math.round(dv.hp * (1 + items.reduce((a, d) => a + (d.hpPct ?? 0), 0))),

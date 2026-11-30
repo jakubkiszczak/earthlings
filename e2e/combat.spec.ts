@@ -122,3 +122,44 @@ test('siedzenie: szybsza regeneracja, bez ataku, wstawanie po ataku potwora i kl
   await page.evaluate(() => window.__game!.hurt(1));
   expect(await page.evaluate(() => window.__game!.sitting())).toBe(false);
 });
+
+test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamiast uniku', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await enterGame(page, 'Mag', 'human', 'wizard');
+  const id = await nearWolf(page);
+  await page.evaluate((i) => window.__game!.place(window.__game!.mobs().find((m) => m.id === i)!.u - 100, window.__game!.mobs().find((m) => m.id === i)!.v), id);
+  await page.evaluate(() => window.__game!.peace(true));
+  const mana0 = (await page.evaluate(() => window.__game!.player())).mana;
+  const hp0 = (await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.hp, id));
+  await page.evaluate(() => window.__game!.skill(0));
+  expect(await page.evaluate(() => window.__game!.casting())).toBe(true);
+  expect(mana0 - (await page.evaluate(() => window.__game!.player())).mana).toBeGreaterThanOrEqual(24);
+  // rzucanie: postać stoi w miejscu (WSAD nie przesuwa), pocisk dopiero po ok. 4 s
+  const p0 = await page.evaluate(() => window.__game!.hero());
+  await page.keyboard.down('a');
+  await page.waitForTimeout(1500);
+  await page.keyboard.up('a');
+  const p1 = await page.evaluate(() => window.__game!.hero());
+  expect(Math.hypot(p1.u - p0.u, p1.v - p0.v)).toBeLessThan(1);
+  expect(await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.hp, id)).toBe(hp0);
+  await page.screenshot({ path: 'test-results/czarodziej_firebolt.png' });
+  // trafienie 45 (krytyk – więcej) i podpalenie
+  await page.waitForFunction((i) => window.__game!.mobs().find((m) => m.id === i)!.hp < 104, id, { timeout: 30_000 });
+  expect(await page.evaluate((i) => window.__game!.mobBurn(i), id)).toBeGreaterThan(0);
+  await page.waitForFunction((i) => window.__game!.mobBurn(i) <= 0, id, { timeout: 30_000 });
+  const hp = await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)?.hp ?? 0, id);
+  expect(hp).toBeLessThanOrEqual(104 - 45 - 30);
+  // teleport (środkowy przycisk): przeskok, potem odnowienie
+  await page.waitForFunction(() => !window.__game!.casting(), null, { timeout: 10_000 });
+  const t0 = await page.evaluate(() => window.__game!.hero());
+  await page.evaluate(() => window.__game!.dash());
+  await page.waitForFunction(() => window.__game!.heroFrame().includes('_tp'), null, { timeout: 5_000 });
+  await page.waitForFunction(() => !window.__game!.heroFrame().includes('_tp'), null, { timeout: 10_000 });
+  const t1 = await page.evaluate(() => window.__game!.hero());
+  expect(Math.hypot(t1.u - t0.u, t1.v - t0.v)).toBeGreaterThan(20);
+  expect(await page.evaluate(() => window.__game!.dashReady())).toBe(false);
+  expect(errors).toEqual([]);
+});

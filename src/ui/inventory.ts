@@ -41,6 +41,10 @@ const at = <T extends HTMLElement>(e: T, x: number, y: number, w?: number, h?: n
   if (h != null) e.style.height = h + 'px';
   return e;
 };
+/** pozycja przeciągniętego okna (wygoda – tylko ta przeglądarka) */
+const POS_KEY = 'glastemia.invPos';
+/** zdarzenie okna: ekwipunek przesunięty (skrzynia obok przesuwa się za nim) */
+export const INV_MOVE = 'glastemia:invmove';
 const fmt = (n: number) => Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 export class InventoryWindow {
@@ -87,7 +91,8 @@ export class InventoryWindow {
     });
   }
 
-  /** okno na lewej połowie ekranu, nad tacą – nie zasłania mapy (prawy górny róg) ani tacy; skala całkowita */
+  /** okno na lewej połowie ekranu, nad tacą – nie zasłania mapy (prawy górny róg) ani tacy; skala całkowita.
+   *  Przeciągnięte za pasek tytułu zostaje tam, gdzie je upuszczono (pozycja w localStorage, przycięta do ekranu). */
   layout() {
     const L = this.L;
     if (!L) return;
@@ -95,10 +100,46 @@ export class InventoryWindow {
     const tray = document.querySelector('.hg.bc')?.getBoundingClientRect();
     const bottom = tray && tray.height > 0 ? tray.top - 6 : innerHeight - 8;
     const s = Math.max(1, Math.floor(Math.min((innerWidth / 2 - 12) / w, (bottom - 8) / h)));
+    this.scale = s;
+    let x = 12, y = Math.max(8, (bottom - h * s) / 2);
+    const saved = this.savedPos();
+    if (saved) [x, y] = saved;
+    this.place(x, y);
     this.root.style.zoom = String(s);
-    this.root.style.left = Math.round(12 / s) + 'px';
-    this.root.style.top = Math.round(Math.max(8, (bottom - h * s) / 2) / s) + 'px';
     this.root.style.setProperty('--ol', `${1 / s}px`);
+  }
+
+  private scale = 1;
+  /** pozycja okna w pikselach ekranu (lewy górny róg), przycięta tak, by pasek tytułu został na ekranie */
+  private place(x: number, y: number) {
+    const L = this.L!, s = this.scale, [w] = L.size;
+    x = Math.max(-w * s + 80, Math.min(innerWidth - 80, x));
+    y = Math.max(0, Math.min(innerHeight - 40, y));
+    this.root.style.left = Math.round(x / s) + 'px';
+    this.root.style.top = Math.round(y / s) + 'px';
+    this.pos = [x, y];
+  }
+  private pos: [number, number] = [0, 0];
+  private savedPos(): [number, number] | null {
+    try { const v = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); return Array.isArray(v) && v.length === 2 ? [Number(v[0]), Number(v[1])] : null; } catch { return null; }
+  }
+
+  /** przeciąganie okna za pasek tytułu */
+  private dragBar(bar: HTMLElement) {
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const sx = e.clientX, sy = e.clientY, [x0, y0] = this.pos;
+      bar.setPointerCapture(e.pointerId);
+      bar.classList.add('dragging');
+      const move = (ev: PointerEvent) => { this.place(x0 + ev.clientX - sx, y0 + ev.clientY - sy); dispatchEvent(new Event(INV_MOVE)); };
+      const up = () => {
+        bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up);
+        bar.classList.remove('dragging');
+        try { localStorage.setItem(POS_KEY, JSON.stringify(this.pos.map(Math.round))); } catch { /* bez pamięci – pozycja do odświeżenia */ }
+      };
+      bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+    });
   }
 
   private build() {
@@ -108,6 +149,10 @@ export class InventoryWindow {
     bg.src = assetUrl('art/ui/inventory/inventory_bg.png'); bg.alt = ''; bg.draggable = false;
     r.append(bg);
     r.append(at(el('div', 'it ititle2', 'INVENTORY'), L.title[0], L.title[1] + 4, L.title[2]));
+    const bar = at(el('div', 'idrag'), 0, 0, L.size[0], 30);         // pasek tytułu – przeciąganie okna
+    bar.title = 'Drag to move';
+    this.dragBar(bar);
+    r.append(bar);
     const close = at(el('button', 'ibtn iclose', ''), L.close[0], L.close[1], L.close[2], L.close[3]);
     close.setAttribute('aria-label', 'Close inventory');
     close.addEventListener('click', () => this.toggle(false));
@@ -160,11 +205,16 @@ export class InventoryWindow {
     };
     head(c0, S.top, 'ATTRIBUTES');
     (['str', 'vit', 'dex', 'ene'] as const).forEach((a, i) => row(c0, S.attr[i], 'a_' + a, { str: 'Strength', vit: 'Vitality', dex: 'Dexterity', ene: 'Energy' }[a], a));
-    P.free = r.appendChild(at(el('div', 'it ifree'), c0, S.free));
+    // Szczęście: piąty wiersz w wolnym miejscu pod Energią (tło ma ikonki 4 atrybutów – złoty romb dorysowany kodem)
+    row(c0, S.free, 'a_luc', 'Luck', 'luc');
+    r.append(at(el('div', 'ilucky'), c0 + 4, S.free + 5, 7, 7));
+    this.tip(r.lastElementChild as HTMLElement, () => '<b style="color:#ffd84a">Luck</b><br>Rare item drops, critical hits;<br>later also crafting and quests / NPC talks.');
+    // wolne punkty – w linii nagłówka ATRYBUTY, po prawej
+    P.free = r.appendChild(at(el('div', 'it ifree r'), c0, S.top + 1, cw - 2));
     head(c0, S.combatHead, 'COMBAT');
     row(c0, S.combat[0], 's_dmg', 'Damage'); row(c0, S.combat[1], 's_armor', 'Armor'); row(c0, S.combat[2], 's_range', 'Bow range');
     head(c1, S.detHead ?? S.top, 'DETAILS');
-    row(c1, S.det[0], 's_speed', 'Speed'); row(c1, S.det[1], 's_dodge', 'Dodge'); row(c1, S.det[2], 's_luck', 'Luck');
+    row(c1, S.det[0], 's_speed', 'Speed'); row(c1, S.det[1], 's_dodge', 'Dodge'); row(c1, S.det[2], 's_luck', 'Critical hit');
     row(c1, S.det[3], 's_hpmax', 'Max health'); row(c1, S.det[4], 's_mpmax', 'Max mana');
     head(c2, S.regHead ?? S.top, 'REGENERATION');
     row(c2, S.reg[0], 's_hpreg', 'Health', undefined, S.regW ?? cw); row(c2, S.reg[1], 's_mpreg', 'Mana', undefined, S.regW ?? cw);
@@ -242,12 +292,13 @@ export class InventoryWindow {
     const s = v.stats;
     P.a_str.textContent = String(s.attrs.str); P.a_vit.textContent = String(s.attrs.vit);
     P.a_dex.textContent = String(s.attrs.dex); P.a_ene.textContent = String(s.attrs.ene);
-    for (const a of ['str', 'vit', 'dex', 'ene']) P['plus_' + a].hidden = v.points <= 0;
-    P.free.textContent = v.points > 0 ? `Free points: ${v.points}` : '';
+    for (const a of ['str', 'vit', 'dex', 'ene', 'luc']) P['plus_' + a].hidden = v.points <= 0;
+    P.a_luc.textContent = String(s.attrs.luc);
+    P.free.textContent = v.points > 0 ? `Free: ${v.points}` : '';
     P.s_dmg.textContent = `${s.dmg[0]}–${s.dmg[1]}`;
     P.s_armor.textContent = String(s.armor);
     P.s_range.textContent = s.range != null ? `${s.range} tiles` : '—';
-    P.s_speed.textContent = `${s.speed}%`; P.s_dodge.textContent = `${s.dodge}%`; P.s_luck.textContent = String(s.luck);
+    P.s_speed.textContent = `${s.speed}%`; P.s_dodge.textContent = `${s.dodge}%`; P.s_luck.textContent = `${s.crit}%`;
     P.s_hpmax.textContent = String(s.hpMax); P.s_mpmax.textContent = String(s.manaMax);
     P.s_hpreg.textContent = `${s.hpRegen}/min`; P.s_mpreg.textContent = `${s.manaRegen}/min`;
     P.race.textContent = `Race: ${s.race}`; P.cls2.textContent = `Class: ${s.cls}`;

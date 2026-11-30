@@ -192,12 +192,13 @@ export const dexSpeed = (dex: number) => Math.floor(Math.max(0, dex - 30) / 10) 
 
 export function computeStats(base: Attributes, inv: Inventory): Stats {
   const items = SLOTS.map((s) => inv.eq[s]).filter((x): x is string => !!x).map((id) => ITEMS[id]);
-  const attrs = { ...base, dex: base.dex + items.reduce((a, d) => a + (d.dex ?? 0), 0) };
+  // Szczęście z przedmiotów (pierścienie) dodaje się do atrybutu
+  const attrs = { ...base, dex: base.dex + items.reduce((a, d) => a + (d.dex ?? 0), 0), luc: (base.luc ?? 0) + items.reduce((a, d) => a + (d.luck ?? 0), 0) };
   const dv = derived(attrs);
   const w = inv.eq.weapon ? ITEMS[inv.eq.weapon] : null;
   return {
     attrs,
-    luck: items.reduce((a, d) => a + (d.luck ?? 0), 0),
+    luck: attrs.luc,
     armor: items.reduce((a, d) => a + (d.armor ?? 0), 0),
     weapon: w ? { name: w.name, min: w.min!, max: w.max!, blunt: w.blunt } : FISTS,
     bow: !!w?.bow,

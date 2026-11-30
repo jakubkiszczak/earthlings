@@ -1,12 +1,13 @@
 // Walka gracza: cel i auto-atak (wręcz / łuk), umiejętności, pociski, obrażenia od potworów, exp, śmierć.
 import { BALANCE } from '../data/balance';
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { casterEnd, casterFrameAt, FRAME_NAME, projectileRow, type SpellDef, type SpellFx, type SpellId } from './spells';
 import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
+  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -25,8 +26,19 @@ export const START_ARROWS = BALANCE.startArrows;
 const ARROW_SPEED = 420;
 const DEATH_DELAY = 2.5;
 
-/** pocisk: strzała, pocisk magii albo kula ognia (fire) */
-interface Projectile { pos: Vec; from: Vec; h0: number; target: number | null; dir: Vec; left: number; dmg: number; push: boolean; delay: number; g: Graphics; kind: 'arrow' | 'magic' | 'fire' }
+/** pocisk: strzała, pocisk magii albo kula ognia (fire); czary z paczki – sprite (16 kierunków), stały czas lotu do celu */
+interface Projectile {
+  pos: Vec; from: Vec; h0: number; target: number | null; dir: Vec; left: number; dmg: number; push: boolean; delay: number; g: Graphics; kind: 'arrow' | 'magic' | 'fire';
+  spr?: Sprite; sheet?: string; flight?: number; fps?: number; age?: number;
+  /** przesunięcie rysowania nad ziemią: od kryształu laski (start) do punktu trafienia (koniec) */
+  off0?: Vec; off1?: Vec;
+  impact?: { sheet: string; frames: number; fps: number; cell: [number, number]; off: [number, number] };
+}
+const BAL_FB = BALANCE.firebolt;
+/** czar w trakcie rzucania (oś czasu z paczki; firebolt – oś przesunięta o czas ładowania) */
+interface Cast { id: SpellId; sp: SpellDef; t: number; off: number; aim: Vec; target: number | null; dmg: number; released: boolean; sound: boolean; activated: boolean; charge: Sprite | null; chargeFrames: Texture[] }
+/** czas klatki teleportu i chwila przeskoku (teleport.js z paczki) */
+const TP_FRAME = 0.05, TP_JUMP = 0.2, TP_END = 0.4;
 
 /** pomoc w celowaniu: pocisk leci do potwora najbliższego linii kursora w tym stożku (połowa kąta) */
 const AIM_CONE = (25 * Math.PI) / 180;
@@ -43,6 +55,8 @@ export interface CombatDeps {
   onLevelUp(): void;
   /** zabity potwór (łup) */
   onKill(m: Mob): void;
+  /** efekty czarów z paczki (gdy wczytane) */
+  spells?: SpellFx;
 }
 
 export class PlayerCombat {
@@ -72,6 +86,15 @@ export class PlayerCombat {
   private invuln = 0;
   private dash: { from: Vec; to: Vec; t: number } | null = null;
   private readonly shots: Projectile[] = [];
+  /** czar czarodzieja w trakcie rzucania */
+  private cast: Cast | null = null;
+  /** teleport czarodzieja (zamiast uniku) */
+  private tp: { to: Vec; t: number; moved: boolean } | null = null;
+  /** płomienie nad podpalonymi potworami */
+  private readonly flames = new Map<number, Sprite>();
+  /** tarcza magii z paczki: sprite i stan animacji */
+  private shieldSpr: Sprite | null = null;
+  private shieldAnim: { kind: 'form' | 'activate' | 'loop' | 'hit' | 'break'; t: number } | null = null;
   private readonly rng = seeded(Date.now() & 0xffffff);
   kills = 0;
 
@@ -102,10 +125,11 @@ export class PlayerCombat {
       const icon = this.cls === 'warrior' ? ic.icon_sword : this.cls === 'hunter' ? ICONS2.bow : ICONS.staff;
       const desc = this.cls === 'warrior' ? 'Swing your weapon towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.'
         : this.cls === 'hunter' ? 'Shoot an arrow towards the cursor (1 arrow). Aims at the monster closest to the cursor line.'
-          : 'Cast a magic bolt towards the cursor. Aims at the monster closest to the cursor line. No ammo needed.';
+          : 'Cast a magic bolt towards the cursor (you stand still while casting). Aims at the monster closest to the cursor line. No ammo needed.';
       return { key: '', icon, name, desc, cd: PLAYER_ATTACK_EVERY };
     }
     if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${parryChance(this.inv.stats.attrs.dex)}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
+    if (a === 'dash' && this.cls === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: 'Middle mouse button: blink 3 tiles in a flash of light. You take no damage for a moment.', cd: BALANCE.teleport.cooldown };
     if (a === 'dash') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dash', desc: 'Middle mouse button: dash 2 tiles. You take no damage for a moment.', cd: DASH_CD };
     if (a === 'sit') return { key: '', icon: ICON_SIT, name: 'Sit', desc: 'Rest: +100 health per minute. You stand up when you move, attack or get hit.' };
     if (a === 'pot:hp') return { key: '', icon: ic.icon_hp, hud: 'potion_hp', name: 'Health Potion', desc: 'Restores 15% health. Dropped by monsters.', count: this.inv.inv.hpPot };
@@ -228,7 +252,7 @@ export class PlayerCombat {
   /** odnowienie akcji (s) i pełny czas – do tacy */
   cooldownOf(a: ActionId): [number, number] {
     if (a === 'attack') return [this.atkCd, PLAYER_ATTACK_EVERY];
-    if (a === 'dash') return [this.dashCd, DASH_CD];
+    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : DASH_CD];
     if (a === 'parry') return [this.parryCd, PARRY_CD];
     if (a === 'pot:hp' || a === 'pot:mp') return [this.potCd, 1];
     const i = SKILLS[this.cls].findIndex((s) => s.id === a);
@@ -275,10 +299,11 @@ export class PlayerCombat {
 
   /** zwykły atak w stronę kursora: cios wręcz w łuku albo strzał / pocisk magii z pomocą celowania */
   private basicAttack(aim: Vec) {
-    if (this.atkCd > 0) return;
+    if (this.atkCd > 0 || this.cast) return;
     const ranged = this.ranged;
     if (ranged && !this.magic && this.arrows <= 0) { this.d.hud.float('No arrows', '#ffb08a'); this.atkCd = 0.5; return; }
     const st = this.inv.stats, dmg = playerDamage(this.cls, st.attrs, st.weapon, this.rng);
+    if (this.magic && this.d.spells?.ready) { this.startCast('magic_bolt', aim, dmg); this.atkCd = PLAYER_ATTACK_EVERY; return; }
     this.faceAim(aim);
     this.d.hero.attack(!ranged, this.bowShot);
     this.atkCd = PLAYER_ATTACK_EVERY;
@@ -291,9 +316,23 @@ export class PlayerCombat {
     const idx = SKILLS[this.cls].findIndex((s) => s.id === id);
     if (idx < 0) return;
     const s = SKILLS[this.cls][idx];
-    if (this.cds[idx] > 0) return;
+    if (this.cds[idx] > 0 || this.cast) return;
     if (this.mana < s.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return; }
+    if (id === 'shield' && this.d.spells?.ready) {
+      this.mana -= s.mana; this.cds[idx] = s.cd;
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#9ad0ff');
+      this.startCast('magic_shield', this.heroPos(), 0);
+      return;
+    }
     if (id === 'shield') { this.castShield(); return; }
+    if (id === 'firebolt' && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
+    if (id === 'firebolt' && this.d.spells?.ready) {
+      this.mana -= s.mana; this.cds[idx] = s.cd;
+      this.atkCd = PLAYER_ATTACK_EVERY;
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '…', '#ffb060');
+      this.startCast('firebolt', aim, fireboltDamage());
+      return;
+    }
     if (this.cls === 'hunter' && !this.ranged) { this.d.hud.float('Equip a bow', '#ffb08a'); return; }
     if (this.cls === 'wizard' && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
     if (this.cls === 'hunter' && this.arrows < (id === 'double' ? 2 : 1)) { this.d.hud.float('No arrows', '#ffb08a'); return; }
@@ -317,7 +356,132 @@ export class PlayerCombat {
       }
     } else if (id === 'double') { this.fire(aim, roll(), false); this.fire(aim, roll(), false, 0.12); }
     else if (id === 'push') this.fire(aim, roll(), true);
-    else if (id === 'firebolt') this.fire(aim, roll() * 2, false, 0, 'fire');
+    else if (id === 'firebolt') this.fire(aim, fireboltDamage(), false, 0, 'fire');
+  }
+
+  // ---------------------------------------------------------------- czary z paczki (oś czasu spells.json)
+  /** rozpoczęcie czaru: czarodziej stoi w miejscu do końca animacji; firebolt ładuje się BALANCE.firebolt.castTime s */
+  private startCast(id: SpellId, aim: Vec, dmg: number) {
+    const fx = this.d.spells!, sp = fx.meta!.spells[id];
+    this.stand();
+    this.faceAim(aim);
+    const m = id === 'magic_shield' ? null : this.aimMob(aim, false);
+    // firebolt: oś czasu paczki zaczyna się BALANCE.firebolt.castTime − wystrzał później (ładowanie w pozie zamachu)
+    const off = id === 'firebolt' && sp.projectile ? Math.max(0, BAL_FB.castTime - sp.projectile.spawn) : 0;
+    const ch = sp.charge_fx;
+    const charge = ch ? fx.sprite(1e9 - 3) : null;
+    this.cast = { id, sp, t: 0, off, aim, target: m ? m.id : null, dmg, released: false, sound: false, activated: false, charge, chargeFrames: ch ? fx.frames(ch.sheet, 24, 24) : [] };
+    if (id === 'magic_shield') this.shieldAnim = { kind: 'form', t: 0 };
+    this.d.hero.path = [];
+    this.updateCast(0);
+  }
+
+  /** przerwanie czaru (śmierć, teleport) */
+  private cancelCast() {
+    const c = this.cast;
+    if (!c) return;
+    c.charge?.destroy();
+    this.cast = null;
+    this.d.hero.castFrame = null;
+    if (this.shieldAnim?.kind === 'form') this.shieldAnim = null;
+  }
+
+  get casting() { return !!this.cast; }
+
+  /** kula laski względem stóp dla bieżącego kierunku i klatki paczki */
+  private tip(frame: number): Vec {
+    const tips = (this.d.hero.sheet as { tips?: Record<string, [number, number]> | null }).tips;
+    return tips?.[`${this.d.hero.dir}_${frame}`] ?? [8, -56];
+  }
+
+  private updateCast(dt: number) {
+    const c = this.cast;
+    if (!c) return;
+    const hero = this.d.hero, sp = c.sp;
+    c.t += dt;
+    const tl = c.t - c.off;                          // czas osi paczki (ujemny – ładowanie firebolta)
+    const f = tl < 0 ? 6 : casterFrameAt(sp, tl);
+    hero.castFrame = f === 'idle' ? null : FRAME_NAME[f] ?? null;
+    if (f !== 'idle') hero.holdT = Math.max(hero.holdT, 0.1);
+    const tm = c.target != null ? this.d.mobs.mobs.get(c.target) : undefined;
+    if (tm && tm.state !== 'dead') this.faceAim(tm.pos); else if (c.id !== 'magic_shield') this.faceAim(c.aim);
+    if (!c.sound && tl >= 0) { c.sound = true; if (!sfx.sample(c.id, 1, 0, true)) sfx.play(c.id === 'firebolt' ? 'fire' : c.id === 'magic_shield' ? 'mshield' : 'magic'); }
+    // poświata ładowania na krysztale laski
+    const ch = sp.charge_fx;
+    if (c.charge && ch) {
+      const end = c.off + ch.end;
+      c.charge.visible = c.t < end + 0.05 && f !== 'idle' && c.chargeFrames.length > 0;
+      if (c.charge.visible) {
+        const p = Math.min(1, c.t / Math.max(0.01, end)), k = Math.min(ch.frames - 1, Math.floor(p * ch.frames));
+        // długie ładowanie firebolta: po pełnym wzroście ostatnie klatki migoczą
+        c.charge.texture = c.chargeFrames[p >= 1 || (c.off && k >= ch.frames - 1) ? ch.frames - 2 + (Math.floor(c.t * 12) & 1) : k];
+        const [tx, ty] = this.tip(typeof f === 'number' ? f : 6);
+        c.charge.position.set(Math.round(hero.sx + tx), Math.round(hero.sy + ty));
+        c.charge.zIndex = hero.view.zIndex + 1;
+      }
+    }
+    // wystrzał pocisku z kryształu laski
+    const pj = sp.projectile;
+    if (pj && !c.released && tl >= pj.spawn) {
+      c.released = true;
+      c.charge?.destroy(); c.charge = null;
+      this.spellShot(c, pj.spawn_frame);
+    }
+    // tarcza: aktywacja przy uderzeniu laską w ziemię
+    const sh = sp.shield;
+    if (sh && !c.activated && tl >= sh.activate.t) {
+      c.activated = true;
+      c.charge?.destroy(); c.charge = null;
+      this.shieldT = MAGIC_SHIELD_TIME;
+      this.shieldAnim = { kind: 'activate', t: 0 };
+    }
+    if (tl >= casterEnd(sp) && (!pj || c.released) && (!sh || c.activated)) { c.charge?.destroy(); this.cast = null; hero.castFrame = null; }
+  }
+
+  /** pocisk czaru (sprite z paczki): stały czas lotu do celu – wybuch trafia w akcent dźwięku */
+  private spellShot(c: Cast, frame: number) {
+    const sp = c.sp, pj = sp.projectile!, im = sp.impact!, fx = this.d.spells!;
+    const tm = c.target != null ? this.d.mobs.mobs.get(c.target) : undefined;
+    const m = tm && tm.state !== 'dead' ? tm : this.aimMob(c.aim, false);
+    const p = this.heroPos(), dx = c.aim[0] - p[0], dy = c.aim[1] - p[1], l = Math.hypot(dx, dy) || 1;
+    const kind = c.id === 'firebolt' ? 'fire' : 'magic';
+    const g = new Graphics(); g.visible = false;
+    this.d.layer.addChild(g);
+    const spr = fx.sprite(1e9 - 2);
+    const [tx, ty] = this.tip(frame);
+    this.shots.push({
+      pos: [p[0], p[1]], from: [p[0], p[1]], h0: this.d.world.heightGlobal(p[0], p[1]), target: m ? m.id : null, dir: [dx / l, dy / l],
+      left: this.range + 24, dmg: c.dmg, push: false, delay: 0, g, kind, spr, sheet: pj.sheet, flight: m ? pj.flight : undefined, fps: pj.fps, age: 0,
+      off0: [tx, ty], off1: [im.target_offset[0], im.target_offset[1]],
+      impact: { sheet: im.sheet, frames: im.frames, fps: im.fps, cell: im.cell, off: im.target_offset },
+    });
+  }
+
+  /** podpalenie po Fireboltcie: BALANCE.firebolt.burnDps obrażeń ogniem na sekundę przez burnTime s */
+  private updateBurns(dt: number) {
+    for (const m of this.d.mobs.mobs.values()) {
+      const fl = this.flames.get(m.id);
+      if (m.state === 'dead' || !(m.burn && m.burn > 0)) { if (fl) { fl.destroy(); this.flames.delete(m.id); } continue; }
+      m.burn -= dt;
+      m.burnAcc = (m.burnAcc ?? 0) + dt;
+      while (m.burnAcc >= 1 && m.hp > 0) { m.burnAcc -= 1; this.hit(m, BAL_FB.burnDps, { type: 'fire', quiet: true, burn: true }); }
+      if (m.burn <= 0 || m.hp <= 0) { m.burn = 0; fl?.destroy(); this.flames.delete(m.id); continue; }
+      // płomyk nad potworem (klatki ładowania firebolta)
+      const fx = this.d.spells;
+      if (!fx?.ready) continue;
+      let s = fl;
+      if (!s) { s = fx.sprite(1e9 - 4); this.flames.set(m.id, s); }
+      const fr = fx.frames('fx_firebolt_charge', 24, 24);
+      if (fr.length) s.texture = fr[2 + (Math.floor(performance.now() / 90) % 4)];
+      const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
+      s.position.set(Math.round(x), Math.round(y - (m.kind === 'wolf' ? 22 : 40)));
+    }
+  }
+
+  /** przesunięcie stanu przy przejściu do sąsiedniej komórki (lokalne współrzędne bohatera zmieniają się o −C) */
+  shift(du: number, dv: number) {
+    if (this.dash) { const D = this.dash; D.from = [D.from[0] + du, D.from[1] + dv]; D.to = [D.to[0] + du, D.to[1] + dv]; }
+    if (this.tp) this.tp.to = [this.tp.to[0] + du, this.tp.to[1] + dv];
   }
 
   /** pocisk w stronę kursora: do potwora wskazanego pomocą celowania, a bez niego prosto na odległość zasięgu */
@@ -360,7 +524,10 @@ export class PlayerCombat {
     this.stand();
     if (this.shieldT > 0 && !opts.drown) {
       const left = afterShield(dmg);
-      if (left < dmg) { this.d.floaters.add(this.d.hero.sx + 14, this.d.hero.sy - 52, `absorbed ${dmg - left}`, '#9ad0ff'); sfx.play('absorb'); }
+      if (left < dmg) {
+        this.d.floaters.add(this.d.hero.sx + 14, this.d.hero.sy - 52, `absorbed ${dmg - left}`, '#9ad0ff'); sfx.play('absorb');
+        if (this.shieldAnim && (this.shieldAnim.kind === 'loop' || this.shieldAnim.kind === 'hit')) this.shieldAnim = { kind: 'hit', t: 0 };
+      }
       dmg = left;
     }
     this.hp -= dmg;
@@ -370,6 +537,8 @@ export class PlayerCombat {
   }
 
   private die() {
+    this.cancelCast();
+    this.tp = null; this.d.hero.tpFrame = -1;
     this.hp = 0;
     this.stand();
     this.dead = true;
@@ -439,14 +608,20 @@ export class PlayerCombat {
     return true;
   }
 
-  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean } = {}) {
+  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean; burn?: boolean; ignite?: boolean } = {}) {
     if (m.state === 'dead') return;
     dmg = resisted(m.kind, dmg, opts.type ?? (opts.melee ? 'slash' : 'arrow'));
+    // trafienie krytyczne (Szczęście); podpalenie nie trafia krytycznie
+    const crit = !opts.burn && this.rng() * 100 < critChance(this.inv.stats.luck);
+    if (crit) dmg = Math.round(dmg * BALANCE.crit.mult);
+    if (opts.ignite) { m.burn = BAL_FB.burnTime; m.burnAcc = 0; }
     if (!opts.quiet && this.target !== m.id) { this.target = m.id; this.d.mobs.target = m.id; }
     const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
     // cios wręcz: nagranie „zamach + trafienie” (miecz); strzała – krótkie trafienie
     if (opts.quiet) { /* kolejny cel tego samego ciosu – bez drugiego dźwięku */ } else if (opts.melee && sfx.sample('miecz_cios', 0.9)) { /* zagrane */ } else sfx.play('hit');
-    this.d.floaters.add(x, y - (m.kind === 'wolf' ? 26 : 53), String(dmg), opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30);
+    this.d.floaters.add(x, y - (m.kind === 'wolf' ? 26 : 53), crit ? `${dmg}!` : String(dmg),
+      opts.burn || opts.type === 'fire' ? '#ff9a4a' : crit ? '#ffcf3a' : opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30 || crit);
+    if (crit && !opts.quiet) this.d.floaters.add(x, y - 70, 'critical!', '#ffcf3a');
     if (damageMob(m, dmg)) { this.kill(m); return; }
     if (opts.stun) { m.stun = STUN_TIME; this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
     if (opts.push) {
@@ -475,12 +650,19 @@ export class PlayerCombat {
     this.invuln = Math.max(0, this.invuln - dt);
     if (this.shieldT > 0) {
       this.shieldT = Math.max(0, this.shieldT - dt);
-      if (this.shieldT === 0) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'shield fades', '#9ad0ff');
+      if (this.shieldT === 0) {
+        this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'shield fades', '#9ad0ff');
+        if (this.shieldAnim) this.shieldAnim = { kind: 'break', t: 0 };
+      }
     }
     this.cds[0] = Math.max(0, this.cds[0] - dt);
     this.cds[1] = Math.max(0, this.cds[1] - dt);
     this.updateShots(dt);
-    this.drawShield();
+    this.updateCast(dt);
+    this.updateTeleport(dt);
+    this.updateBurns(dt);
+    this.d.spells?.update(dt);
+    this.drawShield(dt);
     if (this.dead) {
       this.deadT += dt;
       if (this.deadT > DEATH_DELAY) { this.deadT = -1e9; this.d.onDeath(); }
@@ -519,35 +701,63 @@ export class PlayerCombat {
     }
   }
 
+  /** koniec pocisku: trafienie (wybuch z paczki, podpalenie po Fireboltcie) i sprzątanie */
+  private landShot(i: number, m: Mob | null) {
+    const s = this.shots[i];
+    if (m) {
+      this.hit(m, s.dmg, { push: s.push, type: s.kind, ignite: s.kind === 'fire' && !!s.spr });
+      const fx = this.d.spells;
+      if (s.impact && fx) {
+        const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
+        fx.play(s.impact.sheet, s.impact.cell[0], s.impact.cell[1], x + s.impact.off[0], y + s.impact.off[1], s.impact.fps, 1e9 - 2);
+      }
+    }
+    s.g.destroy(); s.spr?.destroy();
+    this.shots.splice(i, 1);
+  }
+
   private updateShots(dt: number) {
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const s = this.shots[i];
       const m = s.target != null ? this.d.mobs.mobs.get(s.target) : undefined;
       // cel zginął w locie – pocisk leci dalej prosto
-      if (s.target != null && (!m || m.state === 'dead')) s.target = null;
+      if (s.target != null && (!m || m.state === 'dead')) { s.target = null; s.flight = undefined; }
       if (s.delay > 0) { s.delay -= dt; s.g.visible = false; continue; }
-      s.g.visible = true;
-      const step = ARROW_SPEED * dt;
-      let dx: number, dy: number, h: number;
+      s.g.visible = !s.spr;
+      s.age = (s.age ?? 0) + dt;
+      let step = ARROW_SPEED * dt;
+      let dx: number, dy: number, h: number, k = 0;
       if (m && s.target != null) {
         dx = m.pos[0] - s.pos[0]; dy = m.pos[1] - s.pos[1];
         const dl = Math.hypot(dx, dy);
-        if (dl <= step + 4) { this.hit(m, s.dmg, { push: s.push, type: s.kind }); s.g.destroy(); this.shots.splice(i, 1); continue; }
+        // czar z paczki: stały czas lotu (prędkość = odległość / pozostały czas)
+        if (s.flight != null) { step = s.flight > dt ? (dl * dt) / s.flight : dl + 5; s.flight -= dt; }
+        if (dl <= step + 4) { this.landShot(i, m); continue; }
         s.pos[0] += (dx / dl) * step; s.pos[1] += (dy / dl) * step;
-        const done = Math.hypot(s.pos[0] - s.from[0], s.pos[1] - s.from[1]), k = done / (done + dl || 1);
+        const done = Math.hypot(s.pos[0] - s.from[0], s.pos[1] - s.from[1]);
+        k = done / (done + dl || 1);
         h = s.h0 + (this.d.world.heightGlobal(m.pos[0], m.pos[1]) - s.h0) * k;
       } else {
         // bez celu: prosto, trafia pierwszego potwora na drodze, po zasięgu znika
         [dx, dy] = s.dir;
         s.pos[0] += dx * step; s.pos[1] += dy * step;
         s.left -= step;
+        k = Math.min(1, 1 - s.left / (this.range + 24));
         const hitM = this.d.mobs.alive().find((mm) => Math.hypot(mm.pos[0] - s.pos[0], mm.pos[1] - s.pos[1]) < 12);
-        if (hitM) { this.hit(hitM, s.dmg, { push: s.push, type: s.kind }); s.g.destroy(); this.shots.splice(i, 1); continue; }
-        if (s.left <= 0) { s.g.destroy(); this.shots.splice(i, 1); continue; }
+        if (hitM) { this.landShot(i, hitM); continue; }
+        if (s.left <= 0) { this.landShot(i, null); continue; }
         h = s.h0;
       }
       const [x, y] = this.d.world.toScreenGlobalH(s.pos[0], s.pos[1], h);
       const [rdx, rdy] = screenDir(dx, dy);
+      if (s.spr && s.sheet && this.d.spells) {
+        // sprite z paczki: wiersz = kierunek lotu na ekranie, 4 klatki; wysokość od kryształu laski do punktu trafienia
+        const kk = Math.min(1, k * 1.6), o0 = s.off0 ?? [0, -22], o1 = s.off1 ?? [0, -22];
+        const fr = this.d.spells.frames(s.sheet, 40, 40, projectileRow(rdx, rdy));
+        if (fr.length) s.spr.texture = fr[Math.floor((s.age ?? 0) * (s.fps ?? 16)) % fr.length];
+        s.spr.position.set(Math.round(x + o0[0] + (o1[0] - o0[0]) * kk), Math.round(y + o0[1] + (o1[1] - o0[1]) * kk));
+        continue;
+      }
       const sl = Math.hypot(rdx, rdy) || 1;
       const ux = (rdx / sl) * 7, uy = (rdy / sl) * 7;
       if (s.kind !== 'arrow') { this.drawBolt(s, Math.round(x), Math.round(y - 22), ux, uy); continue; }
@@ -578,19 +788,21 @@ export class PlayerCombat {
    * walkable(u, v) – czy lokalny punkt bieżącej komórki jest przechodni.
    */
   dodge(du: number, dv: number, walkable: (u: number, v: number) => boolean): boolean {
-    if (this.dead || this.dashCd > 0 || this.dash) return false;
+    if (this.dead || this.dashCd > 0 || this.dash || this.tp) return false;
     if (this.swimBlock()) return false;
     this.stand();
     const l = Math.hypot(du, dv);
     if (l < 0.01) return false;
     const h = this.d.hero, from: Vec = [h.u, h.v];
+    const wiz = this.cls === 'wizard', D = wiz ? BALANCE.teleport.dist : DASH_DIST;
     let to: Vec = from;
-    for (let s = 8; s <= DASH_DIST; s += 8) {
+    for (let s = 8; s <= D; s += 8) {
       const p: Vec = [from[0] + (du / l) * s, from[1] + (dv / l) * s];
       if (!walkable(p[0], p[1])) break;
       to = p;
     }
     if (to === from) { this.d.hud.float('No room', '#c8bca4'); return false; }
+    if (wiz) return this.teleport(to);
     this.dash = { from, to, t: 0 };
     this.dashCd = DASH_CD;
     this.invuln = DASH_IFRAMES;
@@ -601,11 +813,72 @@ export class PlayerCombat {
     return true;
   }
 
-  get dashing() { return !!this.dash; }
-  get dashReady() { return this.dashCd <= 0 && !this.dash; }
+  /** szybki teleport czarodzieja (teleport.js z paczki): klatka co 0,05 s, przeskok w 0,2 s, krąg run w starcie i celu */
+  private teleport(to: Vec): boolean {
+    this.cancelCast();
+    const h = this.d.hero, fx = this.d.spells;
+    this.tp = { to, t: 0, moved: false };
+    this.dashCd = BALANCE.teleport.cooldown;
+    this.invuln = TP_END;
+    h.path = [];
+    h.faceTo(to[0], to[1]);
+    if (!sfx.sample('teleport_blink', 1, 0, true)) sfx.play('dash');
+    if (fx?.ready) fx.play('fx_teleport_ground', 56, 24, h.sx, h.sy, 20, h.view.zIndex - 1);
+    this.updateTeleport(0);
+    return true;
+  }
 
-  /** bańka Tarczy magii wokół bohatera: pikselowy owal z migoczącymi punktami (przed postacią) */
-  private drawShield() {
+  private updateTeleport(dt: number) {
+    const T = this.tp;
+    if (!T) return;
+    const h = this.d.hero, fx = this.d.spells;
+    const t0 = T.t;
+    T.t += dt;
+    if (t0 < 0.15 && T.t >= 0.15 && fx?.ready) {
+      const C = this.d.world.size, [x, y] = this.d.world.toScreenGlobal(this.d.world.cx * C + T.to[0], this.d.world.cy * C + T.to[1]);
+      fx.play('fx_teleport_ground', 56, 24, x, y, 20, h.view.zIndex - 1);
+    }
+    if (!T.moved && T.t >= TP_JUMP) { T.moved = true; h.u = T.to[0]; h.v = T.to[1]; }
+    h.tpFrame = T.t >= TP_END ? -1 : Math.min(7, Math.floor(T.t / TP_FRAME));
+    h.holdT = Math.max(h.holdT, T.t < TP_END ? 0.05 : 0);
+    if (T.t >= TP_END) { this.tp = null; h.tpFrame = -1; }
+  }
+
+  get dashing() { return !!this.dash || !!this.tp; }
+  get dashReady() { return this.dashCd <= 0 && !this.dash && !this.tp; }
+
+  /** Tarcza magii: animacje z paczki (budowa w czasie rzucania, aktywacja, pętla, przyjęcie ciosu, rozpad); bez paczki – owal kodem */
+  private drawShield(dt: number) {
+    const fx = this.d.spells, A = this.shieldAnim;
+    if (fx?.ready && fx.meta) {
+      if (this.shieldG) this.shieldG.visible = false;
+      const sh = fx.meta.spells.magic_shield.shield!;
+      if (!A) { if (this.shieldSpr) this.shieldSpr.visible = false; return; }
+      if (!this.shieldSpr) this.shieldSpr = fx.sprite(1e9 - 3);
+      A.t += dt;
+      let sheet = sh.loop.sheet, f = 0;
+      if (A.kind === 'form') {
+        const c = this.cast, p = c ? c.t / Math.max(0.01, sh.activate.t) : 1;
+        sheet = sh.form.sheet; f = Math.min(sh.form.frames - 1, Math.floor(p * sh.form.frames));
+      } else if (A.kind === 'activate') {
+        sheet = sh.activate.sheet; f = Math.floor(A.t * sh.activate.fps);
+        if (f >= sh.activate.frames) { this.shieldAnim = { kind: 'loop', t: 0 }; sheet = sh.loop.sheet; f = 0; }
+      } else if (A.kind === 'hit') {
+        sheet = sh.hit.sheet; f = Math.floor(A.t * sh.hit.fps);
+        if (f >= sh.hit.frames) { this.shieldAnim = { kind: 'loop', t: 0 }; sheet = sh.loop.sheet; f = 0; }
+      } else if (A.kind === 'break') {
+        sheet = sh.break.sheet; f = Math.floor(A.t * sh.break.fps);
+        if (f >= sh.break.frames) { this.shieldAnim = null; this.shieldSpr.visible = false; return; }
+      } else f = Math.floor(A.t * sh.loop.fps) % sh.loop.frames;
+      const fr = fx.frames(sheet, sh.cell[0], sh.cell[1]);
+      const s = this.shieldSpr, h = this.d.hero;
+      s.visible = fr.length > 0;
+      if (fr.length) s.texture = fr[Math.min(fr.length - 1, f)];
+      // środek komórki tarczy w punkcie (41, 50) komórki postaci (stopy w (41, 82))
+      s.position.set(Math.round(h.sx), Math.round(h.sy - (82 - sh.anchor_in_character_cell[1])));
+      s.zIndex = h.view.zIndex + 2;
+      return;
+    }
     if (this.shieldT <= 0) { if (this.shieldG) this.shieldG.visible = false; return; }
     if (!this.shieldG) { this.shieldG = new Graphics(); this.shieldG.zIndex = 1e9 - 3; this.d.layer.addChild(this.shieldG); }
     const g = this.shieldG.clear();
@@ -620,7 +893,7 @@ export class PlayerCombat {
     }
   }
 
-  clearShots() { for (const s of this.shots) s.g.destroy(); this.shots.length = 0; }
+  clearShots() { for (const s of this.shots) { s.g.destroy(); s.spr?.destroy(); } this.shots.length = 0; }
 
   /** paski i buffy do HUD (co klatkę); stan tacy aktualizuje gra wg przypisań */
   syncHud() {

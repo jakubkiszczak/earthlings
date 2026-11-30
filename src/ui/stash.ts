@@ -45,7 +45,14 @@ export class StashWindow {
   hide() { this.open = false; this.root.style.display = 'none'; }
 
   place(beside: DOMRect | null) {
-    if (beside) { this.root.style.left = Math.round(beside.right + 8) + 'px'; this.root.style.top = Math.round(beside.top) + 'px'; this.root.style.transform = ''; }
+    if (beside) {
+      // obok ekwipunku: po prawej, a gdy się nie mieści – po lewej
+      const w = this.root.offsetWidth || 300;
+      const x = beside.right + 8 + w <= innerWidth ? beside.right + 8 : Math.max(0, beside.left - 8 - w);
+      this.root.style.left = Math.round(x) + 'px';
+      this.root.style.top = Math.round(Math.max(0, Math.min(innerHeight - 60, beside.top))) + 'px';
+      this.root.style.transform = '';
+    }
     else { this.root.style.left = '50%'; this.root.style.top = '20%'; this.root.style.transform = 'translateX(-50%)'; }
   }
 

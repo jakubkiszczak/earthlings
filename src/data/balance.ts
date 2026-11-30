@@ -29,6 +29,12 @@ export const BALANCE = {
   staffRange: 160,
   knockback: 320,
   stunTime: 3,
+  /** Firebolt czarodzieja: rzucanie 4 s (stoi w miejscu), 30 obrażeń + 50% od ognia, podpalenie 3 s po 10 obrażeń ogniem na sekundę */
+  firebolt: { castTime: 4, dmg: 30, fireBonus: 0.5, burnTime: 3, burnDps: 10, mana: 25, cooldown: 5 },
+  /** szybki teleport czarodzieja (zamiast uniku): odległość (teksele), odnowienie (s) */
+  teleport: { dist: 96, cooldown: 10 },
+  /** trafienie krytyczne: szansa % = Szczęście × perLuck (maks. max), obrażenia × mult */
+  crit: { perLuck: 0.5, max: 50, mult: 1.5 },
   /** obrona wojownika: szansa % = base + perTen za każde 10 Zręczności (max), raz na cooldown s */
   parry: { base: 30, perTen: 3, max: 95, cooldown: 5 },
   dash: { dist: 64, time: 0.18, cooldown: 10, iframes: 0.35 },

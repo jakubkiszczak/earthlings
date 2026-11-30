@@ -619,3 +619,99 @@ export function allLookFiles(reg: Registry): string[] {
   }
   return [...out];
 }
+
+// ------------------------------------------------------------------ czary czarodzieja (paczki glastemia_czary_czarodzieja_1, glastemia_teleport_czarodzieja)
+/** środek kuli laski w obrazie staffImage */
+const STAFF_ORB: [number, number] = [38, 4];
+/** klatki arkusza anim używane przez czary (spells.json → caster): 0 stoi, 6 zamach, 10–13 laska w górze / uderzenie */
+export const SPELL_FRAMES = [0, 6, 7, 10, 11, 12, 13];
+
+/** pozycja kuli laski względem stóp (piksele klatki) dla kierunku i klatki arkusza anim – tam rysuje się poświata ładowania czaru */
+export function staffTips(A: DollAssets, look: Appearance, tool: (d: Dir8) => HandTool): Record<string, [number, number]> {
+  const B = look.gender === 'female' ? A.reg.body_female : A.reg.body, out: Record<string, [number, number]> = {};
+  for (const d of DIRS8) {
+    const t = tool(d);
+    for (const i of SPELL_FRAMES) {
+      const f = A.anchors[B.anchors[d]].frames[i];
+      const [x, y] = rotPt(STAFF_ORB[0], STAFF_ORB[1], t.pivot, t.angle ?? f.hand_r.angle, f.hand_r.x + PAD, f.hand_r.y + PAD);
+      out[`${d}_${i}`] = [Math.round(x - FEET[0] - PAD), Math.round(y - FEET[1] - PAD)];
+    }
+  }
+  return out;
+}
+
+/** klatki szybkiego teleportu (8): 0 rozbłysk, 1 ściśnięcie i rozpad, 2 słup światła, 3 iskry (znika) | 4 iskry, 5 słup,
+ *  6 składanie, 7 rozbłysk (pojawia się). Dokładnie jak make_teleport.py z paczki, ale z klatki stania postaci gracza. */
+export function teleportStrip(base: Img, seed: number): Img[] {
+  const W = base.w, H = base.h, FX = FEET[0] + PAD, FY = FEET[1] + PAD;
+  const ARC = [[60, 30, 120], [110, 60, 200], [160, 100, 240], [200, 160, 255], [150, 224, 252], [230, 245, 255], [255, 255, 255]];
+  let s = seed >>> 0;
+  const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const normal = (m: number, sd: number) => m + sd * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  const copy = (im: Img): Img => ({ w: im.w, h: im.h, px: new Uint8ClampedArray(im.px) });
+  const put = (c: Img, x: number, y: number, col: number[], a = 255) => {
+    x = Math.round(x); y = Math.round(y);
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const o = (y * W + x) * 4; c.px[o] = col[0]; c.px[o + 1] = col[1]; c.px[o + 2] = col[2]; c.px[o + 3] = a;
+  };
+  const tint = (fr: Img, k: number, col = [196, 160, 255]) => {
+    const o = copy(fr);
+    for (let p = 0; p < o.px.length; p += 4) if (o.px[p + 3]) for (let c = 0; c < 3; c++) o.px[p + c] = o.px[p + c] * (1 - k) + col[c] * k;
+    return o;
+  };
+  const rim = (fr: Img, col: number[], a = 255) => {
+    const o = copy(fr), op = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && fr.px[(y * W + x) * 4 + 3] > 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (op(x, y)) continue;
+      if (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1)) put(o, x, y, col, a);
+    }
+    return o;
+  };
+  const squeeze = (fr: Img, sx: number, sy: number) => {
+    const o = blank(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const iu = Math.round(FX + (x - FX) / sx), iv = Math.round(FY + (y - FY) / sy);
+      if (iu < 0 || iv < 0 || iu >= W || iv >= H) continue;
+      const a = (iv * W + iu) * 4, b = (y * W + x) * 4;
+      for (let c = 0; c < 4; c++) o.px[b + c] = fr.px[a + c];
+    }
+    return o;
+  };
+  const dissolve = (fr: Img, amount: number, rise: number) => {
+    const o = copy(fr);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!fr.px[(y * W + x) * 4 + 3] || rnd() >= amount) continue;
+      o.px.fill(0, (y * W + x) * 4, (y * W + x) * 4 + 4);
+      if (rnd() < 0.12) put(o, x + Math.floor(rnd() * 3) - 1, y - rise - Math.floor(rnd() * 4), ARC[5]);
+    }
+    return o;
+  };
+  const beam = (c: Img, half: number, top: number, bottom: number, sparks: number, spread: number) => {
+    for (let y = Math.floor(top); y <= bottom; y++) for (let x = FX - half; x <= FX + half; x++) {
+      const d = Math.abs(x - FX);
+      put(c, x, y, d === 0 ? ARC[6] : d <= Math.floor(half / 2) ? ARC[5] : ARC[3], d < half ? 255 : 200);
+    }
+    for (let y = Math.floor(top) + 2; y <= bottom; y++) for (const x of [FX - half - 2, FX - half - 1, FX + half + 1, FX + half + 2]) {
+      if (!c.px[(y * W + x) * 4 + 3]) put(c, x, y, ARC[2], Math.abs(x - FX) === half + 2 ? 90 : 150);
+    }
+    for (let x = FX - half - 5; x <= FX + half + 5; x++) {
+      put(c, x, bottom, Math.abs(x - FX) <= half + 2 ? ARC[5] : ARC[3], 230);
+      if (Math.abs(x - FX) <= half + 2) put(c, x, bottom - 1, ARC[4], 200);
+    }
+    for (let k = 0; k < sparks; k++) put(c, normal(FX, spread), top + rnd() * (bottom - top), ARC[rnd() < 0.5 ? 5 : 4]);
+  };
+  let top = 20;
+  for (let y = 0; y < H && top === 20; y++) for (let x = 0; x < W; x++) if (base.px[(y * W + x) * 4 + 3]) { top = y; break; }
+  const F: Img[] = [];
+  F.push(rim(tint(base, 0.35), ARC[4]));
+  F.push(rim(dissolve(squeeze(tint(base, 0.65, [230, 220, 255]), 0.55, 1.08), 0.25, 3), ARC[3], 230));
+  let c = blank(W, H); beam(c, 3, top - 6, FY, 14, 5); F.push(c);
+  c = blank(W, H); beam(c, 0, top - 14, FY - 4, 18, 9);
+  for (let k = 0; k < 10; k++) put(c, normal(FX, 7), top - 20 + rnd() * 30, ARC[6]);
+  F.push(c);
+  c = blank(W, H); beam(c, 0, top - 14, FY, 18, 10); F.push(c);
+  c = blank(W, H); beam(c, 3, top - 4, FY, 10, 5); F.push(c);
+  F.push(rim(dissolve(squeeze(tint(base, 0.6, [230, 220, 255]), 0.6, 1.06), 0.12, 2), ARC[3], 230));
+  F.push(rim(tint(base, 0.25), ARC[4], 200));
+  return F;
+}

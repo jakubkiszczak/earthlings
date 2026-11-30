@@ -146,7 +146,7 @@ export interface InvView {
 
 /** statystyki do okna ekwipunku */
 export interface InvStats {
-  attrs: { str: number; dex: number; vit: number; ene: number };
+  attrs: { str: number; dex: number; vit: number; ene: number; luc: number };
   dmg: [number, number];
   armor: number;
   /** zasięg strzału w kaflach (łowca z łukiem), inaczej null */
@@ -154,6 +154,8 @@ export interface InvStats {
   speed: number;
   dodge: number;
   luck: number;
+  /** szansa na trafienie krytyczne (%) – ze Szczęścia */
+  crit: number;
   hpMax: number;
   manaMax: number;
   hpRegen: number;

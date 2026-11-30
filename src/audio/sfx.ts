@@ -11,9 +11,12 @@ import { assetUrl } from '../assets';
 export type SampleName =
   | 'miecz_zamach' | 'miecz_cios' | 'luk_strzal' | 'wilk_warczenie' | 'wilk_atak' | 'wilk_smierc'
   | 'szkielet_krok' | 'szkielet_smierc' | 'zombie_jek' | 'zombie_smierc'
-  | 'tree_chop_1' | 'tree_chop_2' | 'tree_chop_3' | 'tree_fall';
+  | 'tree_chop_1' | 'tree_chop_2' | 'tree_chop_3' | 'tree_fall'
+  // czary czarodzieja (paczki glastemia_czary_czarodzieja_1, glastemia_teleport_czarodzieja) – zsynchronizowane z animacją
+  | 'magic_bolt' | 'firebolt' | 'magic_shield' | 'teleport_blink';
 const SAMPLES: SampleName[] = ['miecz_zamach', 'miecz_cios', 'luk_strzal', 'wilk_warczenie', 'wilk_atak', 'wilk_smierc',
-  'szkielet_krok', 'szkielet_smierc', 'zombie_jek', 'zombie_smierc', 'tree_chop_1', 'tree_chop_2', 'tree_chop_3', 'tree_fall'];
+  'szkielet_krok', 'szkielet_smierc', 'zombie_jek', 'zombie_smierc', 'tree_chop_1', 'tree_chop_2', 'tree_chop_3', 'tree_fall',
+  'magic_bolt', 'firebolt', 'magic_shield', 'teleport_blink'];
 /** efekt syntetyczny → nagranie (gdy wczytane) */
 const SYNTH_TO_SAMPLE: Partial<Record<SfxName, SampleName>> = {
   swing: 'miecz_zamach', hit: 'miecz_cios', bow: 'luk_strzal', die_wolf: 'wilk_smierc', die_skeleton: 'szkielet_smierc', die_zombie: 'zombie_smierc',
@@ -104,9 +107,9 @@ class Sfx {
 
   /**
    * nagranie z losową wysokością (0,92–1,08) i głośnością (0,85–1); dist – odległość źródła od gracza (ciszej z dala,
-   * poza zasięgiem nic). Zwraca false, gdy nagranie nie jest wczytane.
+   * poza zasięgiem nic); exact – bez losowania wysokości. Zwraca false, gdy nagranie nie jest wczytane.
    */
-  sample(n: SampleName, gain = 1, dist = 0): boolean {
+  sample(n: SampleName, gain = 1, dist = 0, exact = false): boolean {
     const c = this.ensure(), b = this.buffers.get(n);
     if (!c || !b || !this.master || this.muted || this.vol <= 0 || c.state !== 'running') return !!b;
     if (dist > HEAR) return true;
@@ -115,8 +118,8 @@ class Sfx {
     this.last.set(n, now);
     const src = c.createBufferSource(), g = c.createGain();
     src.buffer = b;
-    src.playbackRate.value = 0.92 + Math.random() * 0.16;
-    g.gain.value = gain * (0.85 + Math.random() * 0.15) * Math.max(0, 1 - dist / HEAR) ** 1.5;
+    src.playbackRate.value = exact ? 1 : 0.92 + Math.random() * 0.16;          // exact – czary: zgranie z animacją
+    g.gain.value = gain * (exact ? 1 : 0.85 + Math.random() * 0.15) * Math.max(0, 1 - dist / HEAR) ** 1.5;
     src.connect(g).connect(this.master);
     src.start();
     return true;

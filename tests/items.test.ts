@@ -4,7 +4,7 @@ import {
   BAG_SIZE, ITEMS, addToBag, computeStats, equipError, equipFromBag, rollLoot, sanitizeInventory, startInventory, unequip,
 } from '../src/logic/items';
 
-const base = { str: 22, dex: 10, vit: 22, ene: 10 };
+const base = { str: 22, dex: 10, vit: 22, ene: 10, luc: 0 };
 
 describe('przedmioty', () => {
   it('jest 23 przedmiotów (w tym 3 laski) + pierścień Liwii, siekiera, drewno i soczewica; każdy z wartością', () => {

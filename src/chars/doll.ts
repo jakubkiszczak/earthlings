@@ -4,7 +4,8 @@
 import { assetUrl, loadImage, readPixels } from '../assets';
 import { START_GEAR, type Gear } from './chargen';
 import {
-  buildActionFrames, buildFrames, commonFiles, DIRS8, equipmentFromGear, lookFiles, normalizeAppearance, staffTool,
+  buildActionFrames, buildFrames, commonFiles, composeFrame, DIRS8, equipmentFromGear, FEET, lookFiles, normalizeAppearance, PAD, staffTips, staffTool,
+  teleportStrip, trim,
   type Appearance, type DollAssets, type HeroActionImages, type HeroActionsMeta, type Img, type Palettes, type Registry,
 } from './paperdoll';
 import { CharSheet } from './sheet';
@@ -83,7 +84,11 @@ export async function prepareLook(look: Partial<Appearance>): Promise<void> {
 export const lookLoaded = (look: Partial<Appearance>) => !!assets && lookFiles(assets.reg, appearanceOf(look)).every((f) => !!assets!.images[f]);
 
 /** arkusz bohatera z 8 kierunkami (gra nie odbija go lustrzanie) */
-export class PlayerSheet extends CharSheet { readonly eightDir = true; }
+export class PlayerSheet extends CharSheet {
+  readonly eightDir = true;
+  /** czarodziej z laską: kula laski względem stóp, klucz „<DIR>_<klatka arkusza anim>” (staffTips) */
+  tips: Record<string, [number, number]> | null = null;
+}
 
 /** klatki bohatera dla wyglądu i ekwipunku z gry (warstwy wyglądu muszą być wczytane – prepareLook) */
 export function playerSheet(look: Partial<Appearance> & { cls: string; gear?: Gear }, gear?: Gear): PlayerSheet {
@@ -91,9 +96,19 @@ export function playerSheet(look: Partial<Appearance> & { cls: string; gear?: Ge
   const g = gear ?? look.gear ?? START_GEAR;
   const eq = equipmentFromGear(look.cls, g);
   const ap = appearanceOf(look);
-  const fr = buildFrames(assets, ap, eq, 'hero', look.cls === 'wizard' && g.weapon > 0 ? staffTool(g.weapon) : undefined);
+  const tool = look.cls === 'wizard' && g.weapon > 0 ? staffTool(g.weapon) : undefined;
+  const fr = buildFrames(assets, ap, eq, 'hero', tool);
   if (actions) {
     for (const [n, f] of buildActionFrames(assets, ap, eq, actions.meta, actions.img)) { fr.data.set(n, f); fr.names.push(n); }
   }
-  return new PlayerSheet(fr);
+  // czarodziej: szybki teleport – 8 klatek rozpadu i składania z klatki stania (hero_<DIR>_tp0..7)
+  if (look.cls === 'wizard') {
+    DIRS8.forEach((d, k) => teleportStrip(composeFrame(assets!, ap, eq, d, 0, 'anim', tool?.(d)), k + 7).forEach((im, i) => {
+      const n = `hero_${d}_tp${i}`;
+      fr.data.set(n, trim(im, FEET[0] + PAD, FEET[1] + PAD)); fr.names.push(n);
+    }));
+  }
+  const sh = new PlayerSheet(fr);
+  if (tool) sh.tips = staffTips(assets, ap, tool);
+  return sh;
 }

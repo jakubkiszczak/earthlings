@@ -11649,6 +11649,149 @@
    },
    "status": "approved",
    "sha256": "db60afa394a270b5"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_firebolt_charge.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d863a25663df2978"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_firebolt_impact.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "361bc86dd3a16d27"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_firebolt_projectile.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d877f497e3256c2f"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_magicbolt_charge.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "91c70431466004bd"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_magicbolt_impact.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ec2f62a6e92a603c"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_magicbolt_projectile.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8c62ba3737b8e463"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_shield_activate.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "913809d5165c2d13"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_shield_break.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "eab3dfcec554390c"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_shield_form.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7494f44a4ef1fcd6"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_shield_hit.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c77baedd9a24a67b"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_shield_loop.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f350da71fd580cb2"
+  },
+  {
+   "path": "assets/art/fx/spells/fx_teleport_ground.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_teleport_czarodzieja.zip – krąg run teleportu, 6 klatek 56×24",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cd589bc34099c896"
+  },
+  {
+   "path": "assets/art/fx/spells/spells.json",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_czary_czarodzieja_1.zip – czary czarodzieja (magic bolt, firebolt, tarcza); spells.json – osie czasu",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6a28b682e1f0632d"
   }
  ]
 }

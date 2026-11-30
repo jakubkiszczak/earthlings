@@ -7,9 +7,10 @@ export type ClassId = 'warrior' | 'hunter' | 'wizard';
 export type HairColor = 'brown' | 'black' | 'blond' | 'red' | 'platinum' | 'gray';
 /** kolor skóry z grafik paczki: tony ciała człowieka albo elfa */
 export type Skin = 'warm' | 'fair';
-export type AttrId = 'str' | 'dex' | 'vit' | 'ene';
+export type AttrId = 'str' | 'dex' | 'vit' | 'ene' | 'luc';
 
-export interface Attributes { str: number; dex: number; vit: number; ene: number }
+/** atrybuty; luc – Szczęście (rzadkie przedmioty, trafienia krytyczne, w przyszłości crafting i zadania / rozmowy z NPC) */
+export interface Attributes { str: number; dex: number; vit: number; ene: number; luc: number }
 export type Gender = 'male' | 'female';
 /** wygląd postaci gracza (paper doll, items.json → appearance); hair i beard to nazwy fryzury i brody */
 export interface Look { gender: Gender; skin: Skin; hair: string; hairColor: HairColor; beard: string; beardColor: HairColor }
@@ -20,9 +21,9 @@ export const RACES: Record<Race, { name: string; bonus: Partial<Attributes> }> =
 };
 
 export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
-  warrior: { name: 'Warrior', base: { str: 20, dex: 10, vit: 20, ene: 10 } },
-  hunter: { name: 'Hunter', base: { str: 10, dex: 20, vit: 15, ene: 15 } },
-  wizard: { name: 'Wizard', base: { str: 10, dex: 10, vit: 15, ene: 25 } },
+  warrior: { name: 'Warrior', base: { str: 20, dex: 10, vit: 20, ene: 10, luc: 5 } },
+  hunter: { name: 'Hunter', base: { str: 10, dex: 20, vit: 15, ene: 15, luc: 5 } },
+  wizard: { name: 'Wizard', base: { str: 10, dex: 10, vit: 15, ene: 25, luc: 5 } },
 };
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
@@ -30,6 +31,7 @@ export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
   { id: 'dex', name: 'Dexterity', hint: 'bow damage, dodge' },
   { id: 'vit', name: 'Vitality', hint: 'health points' },
   { id: 'ene', name: 'Energy', hint: 'mana and its regeneration' },
+  { id: 'luc', name: 'Luck', hint: 'rare items, critical hits, crafting, quests' },
 ];
 
 export const GENDERS: { id: Gender; name: string }[] = [{ id: 'male', name: 'Male' }, { id: 'female', name: 'Female' }];
@@ -63,13 +65,13 @@ export const EXP_TO_NEXT: readonly number[] = BALANCE.expToNext;
 /** atrybuty bazowe: klasa + bonus rasy (bez rozdzielonych punktów) */
 export function baseAttributes(race: Race, cls: ClassId): Attributes {
   const b = CLASSES[cls].base, r = RACES[race].bonus;
-  return { str: b.str + (r.str ?? 0), dex: b.dex + (r.dex ?? 0), vit: b.vit + (r.vit ?? 0), ene: b.ene + (r.ene ?? 0) };
+  return { str: b.str + (r.str ?? 0), dex: b.dex + (r.dex ?? 0), vit: b.vit + (r.vit ?? 0), ene: b.ene + (r.ene ?? 0), luc: b.luc + (r.luc ?? 0) };
 }
 
 export const addAttrs = (a: Attributes, b: Attributes): Attributes =>
-  ({ str: a.str + b.str, dex: a.dex + b.dex, vit: a.vit + b.vit, ene: a.ene + b.ene });
+  ({ str: a.str + b.str, dex: a.dex + b.dex, vit: a.vit + b.vit, ene: a.ene + b.ene, luc: a.luc + b.luc });
 
-export const sumAttrs = (a: Attributes) => a.str + a.dex + a.vit + a.ene;
+export const sumAttrs = (a: Attributes) => a.str + a.dex + a.vit + a.ene + a.luc;
 
 export interface Derived { hp: number; mana: number; manaRegen: number; dodge: number }
 
@@ -85,7 +87,7 @@ export function derived(a: Attributes): Derived {
 
 /** czy rozdział punktów jest poprawny: nieujemne, suma ≤ dostępne */
 export function validAllocation(alloc: Attributes, available: number): boolean {
-  const v = [alloc.str, alloc.dex, alloc.vit, alloc.ene];
+  const v = [alloc.str, alloc.dex, alloc.vit, alloc.ene, alloc.luc];
   return v.every((x) => Number.isInteger(x) && x >= 0) && sumAttrs(alloc) <= available;
 }
 

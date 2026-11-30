@@ -108,7 +108,7 @@ describe('AI potwora', () => {
 
 describe('gracz', () => {
   it('obrażenia: broń + Siła/2 dla wojownika, Zręczność/2 dla łowcy', () => {
-    const a = { str: 22, dex: 10, vit: 22, ene: 10 };
+    const a = { str: 22, dex: 10, vit: 22, ene: 10, luc: 0 };
     expect(damageRange('warrior', a, { name: '', min: 8, max: 12 })).toEqual([19, 23]);
     expect(damageRange('hunter', a, { name: '', min: 8, max: 12 })).toEqual([13, 17]);
     expect(playerDamage('warrior', a, { name: '', min: 8, max: 12 }, fixed(0))).toBe(19);

@@ -4,7 +4,7 @@ import {
   ITEMS, MATERIALS, POTION_PCT, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
   type Inventory, type MaterialId, type Slot, type Stats,
 } from '../logic/items';
-import { TILE, bowRange, staffRange, damageRange, hpRegen } from '../logic/combat';
+import { TILE, bowRange, staffRange, damageRange, hpRegen, critChance } from '../logic/combat';
 import type { InvCell, InvView } from '../types';
 import { itemIcon } from '../ui/icons';
 
@@ -77,7 +77,7 @@ export class InventoryController {
   }
 
   addPoint(attr: string) {
-    if (this.points <= 0 || !['str', 'dex', 'vit', 'ene'].includes(attr)) return;
+    if (this.points <= 0 || !['str', 'dex', 'vit', 'ene', 'luc'].includes(attr)) return;
     this.points--;
     this.alloc = { ...this.alloc, [attr]: this.alloc[attr as AttrId] + 1 };
     this.recompute();
@@ -117,7 +117,7 @@ export class InventoryController {
     }
     const stats: InvView['stats'] = {
       attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: this.cls === 'hunter' && st.bow ? Math.round((bowRange(a.dex) / TILE) * 10) / 10 : this.cls === 'wizard' && st.staff ? Math.round((staffRange(a.ene) / TILE) * 10) / 10 : null,
-      speed: Math.round(st.speed * 100), dodge: Math.round(st.dodge), luck: st.luck, hpMax: st.hpMax, manaMax: st.manaMax,
+      speed: Math.round(st.speed * 100), dodge: Math.round(st.dodge), luck: st.luck, crit: critChance(st.luck), hpMax: st.hpMax, manaMax: st.manaMax,
       hpRegen: Math.round(hpRegen(a.vit) * 60), manaRegen: Math.round(st.manaRegen * 60), race: RACES[this.o.race].name, cls: CLASSES[this.o.cls].name,
     };
     return { eq, eqNames, bag, stacks, stats, gold: this.gold, points: this.points };

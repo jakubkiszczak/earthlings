@@ -39,6 +39,8 @@ import { QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './
 import { ShopWindow, type ShopRow, type ShopState } from './ui/shop';
 import { StashWindow, type StashState } from './ui/stash';
 import { RespawnWindow } from './ui/respawn';
+import { SpellFx } from './game/spells';
+import { INV_MOVE } from './ui/inventory';
 import { StashStore, deposit, withdraw } from './logic/stash';
 import { GuardManager } from './game/guards';
 import { Fountain } from './render/fountain';
@@ -70,7 +72,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -180,7 +182,26 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const heroSheet = (gear: ReturnType<typeof invGear>) => (dollReady() ? playerSheet(lookOf(char), gear) : new CharSheet({ ...legacyLook(char), gear }));
   const sheet = heroSheet(invGear(char));
   const hero = new Hero(atlas, world.layer, [pos.u, pos.v], sheet);
+  // ratunek: postać zapisana w miejscu bez przejścia (np. dawny błąd uniku na granicy komórek wyrzucał ją za krawędź
+  // świata) – najbliższy przechodni punkt w promieniu 480 tekseli, a gdy go nie ma – punkt startu w mieście
+  {
+    const g = world.grid, free = (u: number, v: number) => g.cellH(...g.cellOf(u, v)) > 0;
+    if (!world.inInterior && !free(hero.u, hero.v)) {
+      let best: [number, number] | null = null;
+      for (let r = 4; r <= 480 && !best; r += 4) {
+        for (let a = 0; a < 64 && !best; a++) {
+          const u = hero.u + Math.cos((a / 64) * Math.PI * 2) * r, v = hero.v + Math.sin((a / 64) * Math.PI * 2) * r;
+          if (u >= 0 && v >= 0 && u < world.size && v < world.size && free(u, v)) best = [u, v];
+        }
+      }
+      if (best) hero.teleport(best);
+      else if (world.cx === start.cx && world.cy === start.cy) hero.teleport([start.u, start.v]);
+    }
+  }
   const effects = new Effects(world.layer);
+  // czary czarodzieja z paczki (osie czasu, efekty, pociski)
+  const spellFx = new SpellFx(world.layer);
+  if (char.cls === 'wizard') await spellFx.load();
 
   // kontury zasłoniętych postaci (nad światem, pod chmurami nie – widoczne zawsze)
   const xray = new Xray(app.renderer, world);
@@ -279,7 +300,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const mobs = new MobManager(world, atlas);
   const floaters = new Floaters(document.querySelector<HTMLElement>('#hud')!);
   combat = new PlayerCombat(char, {
-    world, hero, mobs, hud, floaters, effects, layer: world.layer, icons: assets.icons,
+    world, hero, mobs, hud, floaters, effects, layer: world.layer, icons: assets.icons, spells: spellFx,
     moveTo: (u, v) => goToWorld(u, v, false),
     // po śmierci: okienko z przyciskiem „Respawn” – dopiero po kliknięciu odrodzenie przy drzwiach katedry
     onDeath: () => respawnWin.show(),
@@ -429,6 +450,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   };
   const stashWin = new StashWindow(document.querySelector<HTMLElement>('#hud')!, stashMove, () => closeStash(), (n, f) => hud.tip(n, f));
   addEventListener('resize', () => { if (stashWin.open) stashWin.place(hud.inventoryRect()); });
+  addEventListener(INV_MOVE, () => { if (stashWin.open) stashWin.place(hud.inventoryRect()); });
   let wantStash = false;
   const stashPos = info.stash ? [info.stash.cx * world.size + info.stash.u, info.stash.cy * world.size + info.stash.v] as [number, number] : null;
   const TOWN_FLOOR = 48;
@@ -547,9 +569,11 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       await world.center(nx, ny);
       const C = world.size;
       hero.shift(-dx * C, -dy * C);
+      combat!.shift(-dx * C, -dy * C);                 // odskok / teleport w trakcie przejścia – cel w nowych współrzędnych
       const [sx, sy] = World.screenShift(dx, dy, C);
       camera.shift(-sx, -sy);
       floaters.shift(-sx, -sy);
+      spellFx.shift(-sx, -sy);
       cloudOx += sx; cloudOy += sy;
       effects.clearMark();
       hud.zone(world.name);
@@ -920,6 +944,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hurt: (n) => combat!.takeDamage(n),
     peace: (on) => { peaceful = on; },
     dashReady: () => combat!.dashReady,
+    dash: () => dash(),
+    casting: () => combat!.casting,
+    mobBurn: (id) => mobs.mobs.get(id)?.burn ?? 0,
     talkToMerchant: () => { if (npc) { wantShop = true; goToWorld(npc.u + 64, npc.v, true); } },
     shopOpen: () => shop.open,
     openStash: () => { if (stashPos) { wantStash = true; goToWorld(stashPos[0] - world.cx * world.size + 28, stashPos[1] - world.cy * world.size, true); } },

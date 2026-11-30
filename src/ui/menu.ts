@@ -309,7 +309,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     const taken = store.list().map((c) => c.name);
     let race: Race = 'human', cls: ClassId = 'warrior';
     let look: Look = defaultLook('human');
-    let alloc: Attributes = { str: 0, dex: 0, vit: 0, ene: 0 };
+    let alloc: Attributes = { str: 0, dex: 0, vit: 0, ene: 0, luc: 0 };
     const box = el('div', 'mpanel panel9 mcreate');
     box.append(el('h2', '', 'New character'));
     const cols = el('div', 'ccols');
@@ -375,7 +375,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       attrBox.append(row);
       return { id: a.id as AttrId, val, minus, plus };
     });
-    const left_ = () => START_POINTS - (alloc.str + alloc.dex + alloc.vit + alloc.ene);
+    const left_ = () => START_POINTS - (alloc.str + alloc.dex + alloc.vit + alloc.ene + alloc.luc);
     const err = el('div', 'err');
     const createBtn = el('button', 'mbtn', 'Create character');
     const back = el('button', 'mbtn ghost', 'Back');
@@ -438,7 +438,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       const now = Date.now();
       const c: SavedChar = existing ?? {
         id: newId(), name, race, cls, look: defaultLook(race),
-        alloc: { str: 4, dex: 2, vit: 4, ene: 0 }, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now,
+        alloc: { str: 4, dex: 2, vit: 4, ene: 0, luc: 0 }, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now,
       };
       if (!existing) store.upsert(c);
       onPlay(c);

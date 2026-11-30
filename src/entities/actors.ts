@@ -180,6 +180,10 @@ export class Hero {
   /** strzał z łuku: postać stoi w miejscu przez cały strzał (WSAD nie przesuwa) */
   holdT = 0;
   private swing = false;
+  /** czar czarodzieja: klatka z osi czasu paczki (np. 'atk0', 'pow3'); null – zwykła animacja */
+  castFrame: string | null = null;
+  /** teleport czarodzieja: klatka 0–7 (hero_<DIR>_tp<k>), −1 – brak */
+  tpFrame = -1;
   /** obrona mieczem (parowanie): krótka poza z ostrzem uniesionym przed sobą */
   parry() { this.parryT = 0.3; }
   private parryT = 0;
@@ -274,8 +278,12 @@ export class Hero {
     const fi = this.attackT >= 0 ? atkF : this.parryT > 0 && e8 ? 'pow0'
       : this.moving ? `walk${Math.floor(this.walkDist / WALK_STRIDE) % 4}` : `idle${Math.floor(at * 1.6) % 2}`;
     const hasJ = jf >= 0 && (!('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_jump${jf}`));
+    const has0 = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);
+    // czar (oś czasu z paczki) i teleport czarodzieja mają pierwszeństwo przed zwykłym atakiem
+    const spellF = !this.dead && this.tpFrame >= 0 && has0(`hero_${this.dir}_tp${this.tpFrame}`) ? `tp${this.tpFrame}`
+      : !this.dead && this.castFrame && has0(`hero_${this.dir}_${this.castFrame}`) ? this.castFrame : null;
     this.frameName = this.dead ? (e8 ? `hero_${this.dir}_dead` : 'hero_dead') : this.sitting ? `hero_${this.dir}_sit${Math.floor(at * 1.2) % 2}`
-      : hasJ ? `hero_${this.dir}_jump${jf}` : `hero_${this.dir}_${fi}`;
+      : spellF ? `hero_${this.dir}_${spellF}` : hasJ ? `hero_${this.dir}_jump${jf}` : `hero_${this.dir}_${fi}`;
     this.sheet.setFrame(this.a.s, this.frameName);
     this.a.s.scale.x = this.flip && !this.dead ? -1 : 1;
     this.headMark.visible = !this.dead;
@@ -307,7 +315,7 @@ export class Hero {
     } else this.chopT = 0;
     this.swim.set(swim && !swimPack, t);
     const shadow = this.a.c.children[0] as Sprite;
-    shadow.visible = !swim;                                        // cień – nie na wodzie; w skoku maleje i blednie
+    shadow.visible = !swim && !(this.tpFrame >= 2 && this.tpFrame <= 5);   // cień – nie na wodzie ani w słupie światła teleportu; w skoku maleje
     const sh = shadowFor(this.jumpZ);
     shadow.alpha = this.jumpZ > 0 ? sh.alpha / 0.45 : 1;
     shadow.scale.set(this.jumpZ > 0 ? sh.scale : 1);

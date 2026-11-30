@@ -85,6 +85,9 @@ export interface Mob {
   deadT: number;
   wander: Vec | null;
   wanderT: number;
+  /** podpalenie: pozostałe sekundy i licznik do następnego „tyknięcia” obrażeń */
+  burn?: number;
+  burnAcc?: number;
   /** po śmierci gracza: potwór zostaje tam, gdzie stał, i krąży wokół tego miejsca (bez powrotu do domu) */
   rest?: Vec | null;
   knock: { dir: Vec; left: number } | null;
@@ -104,7 +107,7 @@ export const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export function makeMob(id: number, kind: MobKind, cell: [number, number], home: Vec): Mob {
   return {
     id, kind, cell, home: [home[0], home[1]], pos: [home[0], home[1]], hp: MOBS[kind].hp, state: 'idle',
-    stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, knock: null, face: [1, 0], moving: false, unreachT: 0,
+    stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, burn: 0, burnAcc: 0, knock: null, face: [1, 0], moving: false, unreachT: 0,
   };
 }
 
@@ -212,6 +215,11 @@ export function calmMob(m: Mob) {
   m.rest = [m.pos[0], m.pos[1]]; m.wander = null; m.wanderT = 4;
 }
 
+/** Firebolt: obrażenia trafienia (podstawa + premia od ognia) */
+export const fireboltDamage = () => Math.round(BALANCE.firebolt.dmg * (1 + BALANCE.firebolt.fireBonus));
+/** szansa (%) na trafienie krytyczne ze Szczęścia */
+export const critChance = (luck: number) => Math.min(BALANCE.crit.max, Math.round(luck * BALANCE.crit.perLuck * 10) / 10);
+
 /** obrona wojownika (parowanie mieczem): 30% + 3% za każde pełne 10 Zręczności; nie działa na magię */
 export const PARRY_CD = BALANCE.parry.cooldown;
 export const parryChance = (dex: number) => Math.min(BALANCE.parry.max, BALANCE.parry.base + BALANCE.parry.perTen * Math.floor(dex / 10));
@@ -226,7 +234,7 @@ export function damageMob(m: Mob, dmg: number): boolean {
   m.hp -= dmg;
   provoke(m);
   if (m.hp <= 0) {
-    m.hp = 0; m.state = 'dead'; m.deadT = 0; m.knock = null; m.stun = 0; m.atkT = -1;
+    m.hp = 0; m.state = 'dead'; m.deadT = 0; m.knock = null; m.stun = 0; m.atkT = -1; m.burn = 0;
     return true;
   }
   return false;
@@ -276,7 +284,8 @@ export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
     { id: 'push', name: 'Repelling Arrow', mana: 15, cd: 10, desc: 'Knocks the target back 10 tiles.' },
   ],
   wizard: [
-    { id: 'firebolt', name: 'Firebolt', mana: 10, cd: 5, desc: 'A ball of fire that deals double damage.' },
+    { id: 'firebolt', name: 'Firebolt', mana: BALANCE.firebolt.mana, cd: BALANCE.firebolt.cooldown,
+      desc: `Cast for ${BALANCE.firebolt.castTime} s (you stand still): ${BALANCE.firebolt.dmg} damage + ${BALANCE.firebolt.fireBonus * 100}% fire damage, sets the target on fire for ${BALANCE.firebolt.burnTime} s (${BALANCE.firebolt.burnDps} fire damage per second).` },
     { id: 'shield', name: 'Magic Shield', mana: 20, cd: 30, desc: 'Absorbs 50% of the damage you take for 15 s.' },
   ],
 };

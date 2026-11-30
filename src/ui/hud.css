@@ -125,6 +125,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .inv > * { position: absolute; }
 .inv img { image-rendering: pixelated; display: block; }
 .inv .ibg { left: 0; top: 0; }
+.inv .idrag { cursor: grab; touch-action: none; }
+.inv .idrag.dragging { cursor: grabbing; }
 .inv .it { white-space: nowrap; color: #f0e8ce;
   text-shadow: var(--ol) 0 0 #0c100a, calc(-1 * var(--ol)) 0 0 #0c100a, 0 var(--ol) 0 #0c100a, 0 calc(-1 * var(--ol)) 0 #0c100a; }
 .inv .it.c { text-align: center; } .inv .it.r { text-align: right; }
@@ -181,3 +183,5 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .picker .prow.cur { color: #ffde78; }
 .picker .prow.clr { color: #c8bca4; border-top: 1px solid rgba(184, 134, 40, .4); margin-top: 2px; }
 .picker .pic { width: 28px; height: 28px; image-rendering: pixelated; }
+/* Szczęście: złoty romb jak ikonki atrybutów na tle okna */
+.inv .ilucky { background: #f0c030; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: inset -2px -2px 0 #a87010; pointer-events: auto; }

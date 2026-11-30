@@ -4,25 +4,25 @@ import { MAX_CHARS, SaveStore, parseSave, serializeSave, type SavedChar } from '
 
 describe('atrybuty', () => {
   it('baza = klasa + bonus rasy', () => {
-    expect(baseAttributes('human', 'warrior')).toEqual({ str: 22, dex: 10, vit: 22, ene: 10 });
-    expect(baseAttributes('elf', 'hunter')).toEqual({ str: 10, dex: 22, vit: 15, ene: 17 });
+    expect(baseAttributes('human', 'warrior')).toEqual({ str: 22, dex: 10, vit: 22, ene: 10, luc: 5 });
+    expect(baseAttributes('elf', 'hunter')).toEqual({ str: 10, dex: 22, vit: 15, ene: 17, luc: 5 });
   });
 
   it('przykład z planu: wojownik-człowiek z 5 pkt w Witalności → 370 HP, 70 many', () => {
-    const a = addAttrs(baseAttributes('human', 'warrior'), { str: 0, dex: 0, vit: 5, ene: 0 });
+    const a = addAttrs(baseAttributes('human', 'warrior'), { str: 0, dex: 0, vit: 5, ene: 0, luc: 0 });
     expect(derived(a).hp).toBe(370);
     expect(derived(a).mana).toBe(70);
   });
 
   it('unik ograniczony do 25%', () => {
-    expect(derived({ str: 0, dex: 100, vit: 0, ene: 0 }).dodge).toBe(25);
+    expect(derived({ str: 0, dex: 100, vit: 0, ene: 0, luc: 0 }).dodge).toBe(25);
   });
 
   it('rozdział punktów', () => {
-    expect(validAllocation({ str: 4, dex: 3, vit: 3, ene: 0 }, 10)).toBe(true);
-    expect(validAllocation({ str: 11, dex: 0, vit: 0, ene: 0 }, 10)).toBe(false);
-    expect(validAllocation({ str: -1, dex: 0, vit: 0, ene: 0 }, 10)).toBe(false);
-    expect(validAllocation({ str: 1.5, dex: 0, vit: 0, ene: 0 }, 10)).toBe(false);
+    expect(validAllocation({ str: 4, dex: 3, vit: 3, ene: 0, luc: 0 }, 10)).toBe(true);
+    expect(validAllocation({ str: 11, dex: 0, vit: 0, ene: 0, luc: 0 }, 10)).toBe(false);
+    expect(validAllocation({ str: -1, dex: 0, vit: 0, ene: 0, luc: 0 }, 10)).toBe(false);
+    expect(validAllocation({ str: 1.5, dex: 0, vit: 0, ene: 0, luc: 0 }, 10)).toBe(false);
   });
 });
 
@@ -53,7 +53,7 @@ describe('nazwa i wygląd', () => {
 
 const char = (id: string, name = 'Aren'): SavedChar => ({
   id, name, race: 'human', cls: 'warrior', look: { gender: 'male', skin: 'warm', hair: 'short', hairColor: 'brown', beard: 'none', beardColor: 'brown' },
-  alloc: { str: 5, dex: 0, vit: 5, ene: 0 }, level: 1, exp: 0, gold: 0, pos: null, created: 1, played: 1,
+  alloc: { str: 5, dex: 0, vit: 5, ene: 0, luc: 0 }, level: 1, exp: 0, gold: 0, pos: null, created: 1, played: 1,
 });
 
 describe('zapis', () => {

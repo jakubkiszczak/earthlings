@@ -20,6 +20,10 @@ test('sterowanie: WSAD, skok spacją (3 kafle), LPM – atak w stronę kursora, 
   expect(Math.abs((a.u - b.u) - (a.v - b.v))).toBeLessThan(3);
 
   // spacja: skok z klatkami z paczki, ok. 3 kafle (96 tekseli) w stronę ruchu (D – w prawo ekranu)
+  // skok z otwartej łąki – miejsce po chodzeniu zależy od szybkości maszyny (w CI trafiało na przeszkodę)
+  const home = await page.evaluate(() => ({ ...window.__game!.cell(), ...window.__game!.hero() }));
+  await page.evaluate(() => window.__game!.warp(1, 0, 400, 400));
+  await page.waitForFunction(() => !window.__game!.busy());
   await page.keyboard.down('d');
   await page.waitForTimeout(150);
   const c = await page.evaluate(() => window.__game!.hero());
@@ -30,7 +34,7 @@ test('sterowanie: WSAD, skok spacją (3 kafle), LPM – atak w stronę kursora, 
   const d = await page.evaluate(() => window.__game!.hero());
   // skok zatrzymuje się przed przeszkodą (ławka, donica), więc tylko „wyraźnie dalej niż krok”; pełny dystans – test jednostkowy
   expect(Math.hypot(d.u - c.u, d.v - c.v)).toBeGreaterThan(40);
-  expect(Math.hypot(d.u - c.u, d.v - c.v)).toBeLessThanOrEqual(100);
+  expect(Math.hypot(d.u - c.u, d.v - c.v)).toBeLessThanOrEqual(112); // 96 + kilka kroków przed odbiciem
 
   // taca: LPM – zwykły atak; zmiana PPM w okienku na drugą umiejętność
   await expect(page.locator('.tray .skill[data-key="LMB"] .ic')).toBeVisible();
@@ -44,6 +48,10 @@ test('sterowanie: WSAD, skok spacją (3 kafle), LPM – atak w stronę kursora, 
   await page.mouse.click(vp.width - 60, vp.height / 2 - 10);
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__game!.heroDir())).toBe('E');
+
+  // powrót do miasta
+  await page.evaluate((h) => window.__game!.warp(h.cx, h.cy, h.u, h.v), home);
+  await page.waitForFunction(() => !window.__game!.busy());
 
   // F przy Mitrandusie: rozmowa (pełne zdrowie i mana)
   const m = await page.evaluate(() => window.__game!.folk().find((f) => f.name === 'Mitrandus')!);

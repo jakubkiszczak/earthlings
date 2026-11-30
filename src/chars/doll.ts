@@ -2,9 +2,9 @@
 // Wspólne pliki (rejestr, palety, punkty zaczepienia, przedmioty) raz na starcie; warstwy wyglądu (ciało, włosy,
 // broda, uszy) dopiero dla wybranej postaci – prepareLook().
 import { assetUrl, loadImage, readPixels } from '../assets';
-import { START_GEAR, type Gear } from './chargen';
+import { START_GEAR, type FrameData, type Gear } from './chargen';
 import {
-  buildActionFrames, buildFrames, commonFiles, composeFrame, DIRS8, equipmentFromGear, FEET, lookFiles, normalizeAppearance, PAD, staffTips, staffTool,
+  buildActionFrames, buildFrames, commonFiles, composeFrame, DIRS8, equipmentFromGear, FEET, lookFiles, maceTool, normalizeAppearance, PAD, staffTips, staffTool,
   teleportStrip, trim,
   type Appearance, type DollAssets, type HeroActionImages, type HeroActionsMeta, type Img, type Palettes, type Registry,
 } from './paperdoll';
@@ -67,21 +67,25 @@ export const dollRegistry = () => assets?.reg ?? null;
 /** dane do składania (strona testowa) */
 export const dollAssets = () => assets;
 
+/** wygląd z gry: rasa także „dwarf” (paczka ma człowieka i elfa – krasnolud to człowiek z krępą sylwetką, dwarfify) */
+export type DollLook = Omit<Partial<Appearance>, 'race'> & { race?: string };
+const asDoll = (look: DollLook): Partial<Appearance> => ({ ...look, race: look.race === 'dwarf' ? 'human' : (look.race as Appearance['race']) });
+
 /** wygląd postaci z gry (Look + rasa) → poprawny wygląd paper doll */
-export function appearanceOf(look: Partial<Appearance>): Appearance {
+export function appearanceOf(look: DollLook): Appearance {
   if (!assets) throw new Error('Character assets not loaded');
-  return normalizeAppearance(assets.reg.appearance, look);
+  return normalizeAppearance(assets.reg.appearance, asDoll(look));
 }
 
 /** doczytuje warstwy wyglądu postaci (8 kierunków, oba arkusze) */
-export async function prepareLook(look: Partial<Appearance>): Promise<void> {
+export async function prepareLook(look: DollLook): Promise<void> {
   if (!assets) return;
   const A = assets;
   await Promise.all(lookFiles(A.reg, appearanceOf(look)).map((f) => loadImg(A, f)));
 }
 
 /** czy warstwy wyglądu są już w pamięci */
-export const lookLoaded = (look: Partial<Appearance>) => !!assets && lookFiles(assets.reg, appearanceOf(look)).every((f) => !!assets!.images[f]);
+export const lookLoaded = (look: DollLook) => !!assets && lookFiles(assets.reg, appearanceOf(look)).every((f) => !!assets!.images[f]);
 
 /** arkusz bohatera z 8 kierunkami (gra nie odbija go lustrzanie) */
 export class PlayerSheet extends CharSheet {
@@ -91,12 +95,14 @@ export class PlayerSheet extends CharSheet {
 }
 
 /** klatki bohatera dla wyglądu i ekwipunku z gry (warstwy wyglądu muszą być wczytane – prepareLook) */
-export function playerSheet(look: Partial<Appearance> & { cls: string; gear?: Gear }, gear?: Gear): PlayerSheet {
+export function playerSheet(look: DollLook & { cls: string; gear?: Gear }, gear?: Gear): PlayerSheet {
   if (!assets) throw new Error('Character assets not loaded');
   const g = gear ?? look.gear ?? START_GEAR;
   const eq = equipmentFromGear(look.cls, g);
   const ap = appearanceOf(look);
-  const tool = look.cls === 'wizard' && g.weapon > 0 ? staffTool(g.weapon) : undefined;
+  // laska (czarodziej; uzdrowiciel z laską) albo maczuga uzdrowiciela – rysowane kodem w prawej dłoni
+  const tool = g.weapon <= 0 ? undefined : look.cls === 'wizard' || (look.cls === 'healer' && g.wkind === 'staff') ? staffTool(g.weapon)
+    : look.cls === 'healer' ? maceTool(g.weapon) : undefined;
   const fr = buildFrames(assets, ap, eq, 'hero', tool);
   if (actions) {
     for (const [n, f] of buildActionFrames(assets, ap, eq, actions.meta, actions.img)) { fr.data.set(n, f); fr.names.push(n); }
@@ -108,7 +114,34 @@ export function playerSheet(look: Partial<Appearance> & { cls: string; gear?: Ge
       fr.data.set(n, trim(im, FEET[0] + PAD, FEET[1] + PAD)); fr.names.push(n);
     }));
   }
+  const dwarf = look.race === 'dwarf';
+  if (dwarf) for (const [n, f] of fr.data) if (!/_(dead|swim|swimidle)\d*$/.test(n)) fr.data.set(n, dwarfify(f));
   const sh = new PlayerSheet(fr);
-  if (tool) sh.tips = staffTips(assets, ap, tool);
+  if (tool && (look.cls === 'wizard')) {
+    sh.tips = staffTips(assets, ap, tool);
+    if (dwarf) for (const k of Object.keys(sh.tips)) sh.tips[k] = [sh.tips[k][0], dwarfY(sh.tips[k][1])];
+  }
   return sh;
+}
+
+// ------------------------------------------------------------------ krasnolud: krótsze nogi i tułów (z klatek człowieka)
+/** usuwane wiersze (przesunięcie od stóp w górę): goleń i brzuch – postać niższa o 6 px, krępa; z bródą (domyślnie długa) */
+const DWARF_CUT: [number, number][] = [[-15, -12], [-34, -33]];
+const DWARF_H = DWARF_CUT.reduce((a, [lo, hi]) => a + hi - lo + 1, 0);
+/** y względem stóp po skróceniu */
+export const dwarfY = (dy: number) => dy + DWARF_CUT.reduce((a, [lo, hi]) => a + (dy < lo ? hi - lo + 1 : 0), 0);
+function dwarfify(f: FrameData): FrameData {
+  const keep: number[] = [];
+  for (let y = 0; y < f.h; y++) {
+    const dy = y - f.ay;
+    if (!DWARF_CUT.some(([lo, hi]) => dy >= lo && dy <= hi)) keep.push(y);
+  }
+  const cut = f.h - keep.length;
+  if (!cut) return f;
+  const px = new Uint8ClampedArray(f.w * keep.length * 4);
+  keep.forEach((y, i) => px.set(f.px.subarray(y * f.w * 4, (y + 1) * f.w * 4), i * f.w * 4));
+  // kotwica: stopy zostają, więc ay maleje o liczbę usuniętych wierszy nad stopami
+  const above = keep.filter((y) => y < f.ay).length;
+  void DWARF_H;
+  return { ...f, h: keep.length, ay: above, px };
 }

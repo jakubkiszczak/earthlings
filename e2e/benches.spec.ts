@@ -13,6 +13,12 @@ test('miasto: ławki, Mitrandus leczy, strażnicy patrolują', async ({ page }) 
   await page.evaluate(() => window.__game!.hurt(120));
   const hurt = await page.evaluate(() => window.__game!.vitals());
   expect(hurt.hp).toBeLessThan(hurt.hpMax);
+  // z daleka (ponad 5 kratek) – nie rozmawia
+  const mi = await page.evaluate(() => window.__game!.folk().find((f) => f.name === 'Mitrandus')!);
+  await page.evaluate(([u, v]) => window.__game!.place(u - 220, v), [mi.u, mi.v]);
+  await page.evaluate(() => window.__game!.talkTo('Mitrandus'));
+  expect((await page.evaluate(() => window.__game!.vitals())).hp).toBeLessThan(hurt.hpMax);
+  await page.evaluate(([u, v]) => window.__game!.place(u + 24, v), [mi.u, mi.v]);
   await page.evaluate(() => window.__game!.talkTo('Mitrandus'));
   const healed = await page.evaluate(() => window.__game!.vitals());
   expect(healed.hp).toBe(healed.hpMax);

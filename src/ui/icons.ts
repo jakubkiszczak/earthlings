@@ -81,10 +81,22 @@ export function itemIcon(id: string, legacy: Record<string, string>): string {
   if (id === 'lentil') return ICON_LENTIL;
   if (id.startsWith('bow')) return ICONS2.bow;
   if (id.startsWith('staff')) return ICONS.staff;
+  if (id.startsWith('mace')) return ICON_MACE;
   const map: Record<string, string> = { sword: 'sword', shield: 'shield', helm: 'helm', armor: 'chest', boots: 'boots', ring: 'ring', gloves: 'gloves', amulet: 'amulet' };
   const k = Object.keys(map).find((p) => id.startsWith(p));
   return legacy[`icon_${map[k ?? 'sword']}`];
 }
+
+/** maczuga uzdrowiciela: ukośny trzonek i żelazna głowica z piórami */
+export const ICON_MACE = icon((px) => {
+  for (let k = 0; k < 8; k++) { px(2 + k, 12 - k, '#9a6a36'); px(3 + k, 12 - k, '#5a3a1c'); }
+  px(2, 12, '#4a2a1a'); px(3, 11, '#4a2a1a');
+  for (let y = 1; y <= 6; y++) for (let x = 8; x <= 13; x++) {
+    const d = (x - 10.5) ** 2 + (y - 3.5) ** 2;
+    if (d <= 7) px(x, y, d < 1.5 ? '#e0e4ec' : x + y < 13 ? '#a8b0bc' : '#5a6270');
+  }
+  px(10, 0, '#a8b0bc'); px(14, 3, '#a8b0bc'); px(7, 4, '#a8b0bc'); px(11, 7, '#5a6270');
+});
 
 /** odskok: sylwetka z liniami ruchu */
 export const ICON_DASH = icon((px) => {

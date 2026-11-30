@@ -39,7 +39,8 @@ export class InventoryController {
   /** poziomy widocznych elementów ekwipunku (do wyglądu postaci) */
   gear() {
     const t = (s: Slot) => (this.inv.eq[s] ? ITEMS[this.inv.eq[s]!].tier : 0);
-    return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), helm: t('helm'), boots: t('boots'), gloves: this.inv.eq.gloves ? 1 : 0 };
+    const inv = this.inv;
+    return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), helm: t('helm'), boots: t('boots'), gloves: inv.eq.gloves ? 1 : 0, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
   }
 
   addItem(id: string): boolean {

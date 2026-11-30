@@ -536,6 +536,35 @@ export function staffImage(tier: number): Img {
   return { w: W, h: H, px };
 }
 
+/** maczuga uzdrowiciela rysowana kodem (wzdłuż +x od dłoni jak broń z paczki): drewniany trzonek z owijką, żelazna głowica
+ *  z piórami (2: z mosiężnymi okuciami, 3: kolczasta „gwiazda zaranna”) */
+export function maceImage(tier: number): Img {
+  const W = 24, H = 11, px = new Uint8ClampedArray(W * H * 4);
+  const put = (x: number, y: number, hex: string) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const o = (y * W + x) * 4, v = parseInt(hex.slice(1), 16);
+    px[o] = v >> 16; px[o + 1] = (v >> 8) & 255; px[o + 2] = v & 255; px[o + 3] = 255;
+  };
+  for (let x = 0; x < 15; x++) { put(x, 5, '#9a6a36'); put(x, 6, '#5a3a1c'); }               // trzonek
+  for (let x = 1; x < 6; x++) { put(x, 5, x % 2 ? '#4a2a1a' : '#6a3a22'); put(x, 6, '#2a160c'); }  // owijka
+  put(0, 5, '#8a8478'); put(0, 6, '#5a5448');                                                  // głowica rękojeści
+  const [hi, mid, lo, dk] = tier >= 2 ? ['#f0dc90', '#c8a040', '#8a6a20', '#4a3610'] : ['#e0e4ec', '#a8b0bc', '#6a7280', '#3a3e48'];
+  for (let y = 2; y <= 9; y++) for (let x = 15; x <= 21; x++) {
+    const d = (x - 18) ** 2 + ((y - 5.5) * 1.1) ** 2;
+    if (d > 11) continue;
+    put(x, y, d < 2 ? hi : x < 18 && y < 5 ? hi : d < 6 ? mid : y > 6 ? dk : lo);
+  }
+  for (const x of [16, 18, 20]) { put(x, 1, mid); put(x, 10, lo); }                         // pióra / kolce
+  if (tier >= 3) { put(22, 5, hi); put(23, 5, mid); put(22, 6, lo); put(18, 0, hi); put(18, 11 - 1, dk); }
+  return { w: W, h: H, px };
+}
+
+/** maczuga w prawej dłoni: kąt dłoni z klatki (jak miecz), kolejność warstw jak broń */
+export function maceTool(tier: number): (d: Dir8) => HandTool {
+  const img = maceImage(tier);
+  return () => ({ img, pivot: [3, 5], angle: null, z: null });
+}
+
 /** laska jako narzędzie w prawej dłoni (osobny kąt na każdy kierunek: pionowo, lekko w stronę patrzenia) */
 export function staffTool(tier: number): (d: Dir8) => HandTool {
   const img = staffImage(tier);
@@ -585,7 +614,7 @@ export function trim(img: Img, ax: number, ay: number): FrameData {
 export function equipmentFromGear(cls: string, gear: { weapon: number; shield: number; helm: number; boots: number }): Equipment {
   const bow = cls === 'hunter' && gear.weapon > 0;
   return {
-    weapon: gear.weapon > 0 && cls !== 'wizard' ? (cls === 'hunter' ? 'bow_short' : 'sword_short') : null,
+    weapon: gear.weapon > 0 && cls !== 'wizard' && cls !== 'healer' ? (cls === 'hunter' ? 'bow_short' : 'sword_short') : null,
     shield: gear.shield > 0 && !bow ? 'shield_round' : null,
     helmet: gear.helm > 0 ? 'helmet_spangen' : null,
     boots: gear.boots > 0 ? 'boots_leather' : null,

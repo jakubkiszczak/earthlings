@@ -1,6 +1,6 @@
 // Zapis postaci w przeglądarce (localStorage): format wersjonowany, walidacja przy odczycie, maks. 3 postacie.
 import {
-  CLASSES, MAX_LEVEL, RACES, normalizeLook, type Attributes, type ClassId, type Look, type Race,
+  CLASSES, classAllowed, MAX_LEVEL, RACES, normalizeLook, type Attributes, type ClassId, type Look, type Race,
 } from './character';
 import type { CellPos } from '../types';
 
@@ -46,6 +46,7 @@ function validChar(c: unknown): c is SavedChar {
   const alloc = o.alloc as Record<string, unknown> | undefined;
   return typeof o.id === 'string' && typeof o.name === 'string'
     && oneOf(o.race, Object.keys(RACES) as Race[]) && oneOf(o.cls, Object.keys(CLASSES) as ClassId[])
+    && classAllowed(o.race as Race, o.cls as ClassId)
     && !!look && typeof look === 'object'
     && !!alloc && ['str', 'dex', 'vit', 'ene'].every((k) => isNum(alloc[k]))
     && isNum(o.level) && o.level >= 1 && o.level <= MAX_LEVEL && isNum(o.exp) && isNum(o.gold)

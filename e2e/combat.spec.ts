@@ -130,8 +130,8 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await enterGame(page, 'Mag', 'human', 'wizard');
   const id = await nearWolf(page);
+  // bez trybu pokoju: w nim potwór „traci” gracza i od razu wraca do pełnego zdrowia (calmMob)
   await page.evaluate((i) => window.__game!.place(window.__game!.mobs().find((m) => m.id === i)!.u - 100, window.__game!.mobs().find((m) => m.id === i)!.v), id);
-  await page.evaluate(() => window.__game!.peace(true));
   const mana0 = (await page.evaluate(() => window.__game!.player())).mana;
   const hp0 = (await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.hp, id));
   await page.evaluate(() => window.__game!.skill(0));
@@ -161,5 +161,28 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   const t1 = await page.evaluate(() => window.__game!.hero());
   expect(Math.hypot(t1.u - t0.u, t1.v - t0.v)).toBeGreaterThan(20);
   expect(await page.evaluate(() => window.__game!.dashReady())).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('krasnolud-uzdrowiciel: maczuga, Leczenie siebie, Błogosławieństwo, zabija wilka maczugą', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await enterGame(page, 'Krasnal', 'dwarf', 'healer');
+  expect((await page.evaluate(() => window.__game!.inv())).eq.weapon).toBe('mace1');
+  await page.evaluate(() => window.__game!.peace(true));
+  await page.evaluate(() => window.__game!.hurt(120));
+  const hurt = (await page.evaluate(() => window.__game!.vitals())).hp;
+  await page.evaluate(() => window.__game!.skill(0));          // Leczenie – bez potwora pod kursorem: siebie
+  await expect.poll(async () => (await page.evaluate(() => window.__game!.vitals())).hp).toBeGreaterThan(hurt + 40);
+  const mana0 = (await page.evaluate(() => window.__game!.vitals())).mana;
+  await page.evaluate(() => window.__game!.skill(1));          // Błogosławieństwo siły (20 many)
+  expect(mana0 - (await page.evaluate(() => window.__game!.vitals())).mana).toBeGreaterThanOrEqual(19);
+  await page.evaluate(() => window.__game!.peace(false));
+  const id = await nearWolf(page);
+  await page.evaluate((i) => window.__game!.attack(i), id);
+  await page.waitForFunction(() => window.__game!.player().kills >= 1, null, { timeout: 120_000 });
+  await page.screenshot({ path: 'test-results/krasnolud_uzdrowiciel.png' });
   expect(errors).toEqual([]);
 });

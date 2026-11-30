@@ -35,6 +35,8 @@ export type CellImage = keyof typeof CELL_IMAGES;
 export interface CellAssets {
   meta: CellMeta;
   img: Record<CellImage, HTMLImageElement>;
+  /** piksele siatki chodzenia, mapy wyboru i wody (odczytane w workerze) oraz prostokąt wody [x0, y0, x1, y1] (x1 < 0 – brak) */
+  px: { walk: Uint8ClampedArray; pick: Uint8ClampedArray; water: Uint8ClampedArray; waterBox: [number, number, number, number] };
 }
 
 const cellPath = (c: CellInfo, file: string) => `generated/world/${c.dir}/${file}`;
@@ -42,13 +44,55 @@ const cellPath = (c: CellInfo, file: string) => `generated/world/${c.dir}/${file
 /** plik widoku r (obrót co 90°): ground_r1.webp itd.; siatka chodzenia wspólna dla wszystkich widoków */
 const rotFile = (file: string, r: number) => (r && file !== 'walk.png' ? file.replace(/\.(\w+)$/, `_r${r}.$1`) : file);
 
+// ---------------------------------------------------------------- odczyt pikseli w workerze
+type PixReply = { id: number; w: number; h: number; data: Uint8ClampedArray; box: [number, number, number, number] | null; error?: string };
+let worker: Worker | null | undefined;
+let nextId = 1;
+const waiting = new Map<number, (r: PixReply) => void>();
+function pixWorker(): Worker | null {
+  if (worker !== undefined) return worker;
+  try {
+    if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') throw new Error('no OffscreenCanvas');
+    worker = new Worker(new URL('./world/pixels.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<PixReply>) => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); f?.(e.data); };
+  } catch { worker = null; }
+  return worker;
+}
+
+/** piksele obrazu (i opcjonalnie prostokąt niezerowego kanału R) – w workerze; bez workera na głównym wątku */
+export async function pixelsOf(url: string, box = false): Promise<{ data: Uint8ClampedArray; box: [number, number, number, number] }> {
+  const w = pixWorker();
+  if (w) {
+    const r = await new Promise<PixReply>((res) => { const id = nextId++; waiting.set(id, res); w.postMessage({ id, url, box }); });
+    if (!r.error) return { data: r.data, box: r.box ?? [0, 0, -1, -1] };
+  }
+  const img = await loadImage(url), data = readPixels(img);
+  let bb: [number, number, number, number] = [0, 0, -1, -1];
+  if (box) {
+    let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) {
+      if (data[(y * img.width + x) * 4] === 0) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    bb = [x0, y0, x1, y1];
+  }
+  return { data, box: bb };
+}
+
 export async function loadCell(c: CellInfo, r = 0): Promise<CellAssets> {
   const keys = Object.keys(CELL_IMAGES) as CellImage[];
-  const [meta, ...imgs] = await Promise.all([
+  const url = (k: CellImage) => assetUrl(cellPath(c, rotFile(CELL_IMAGES[k], r)));
+  // obrazy do tekstur (walk i pick tylko jako piksele – bez dekodowania na głównym wątku)
+  const texKeys = keys.filter((k) => k !== 'walk' && k !== 'pick');
+  const [meta, walk, pick, water, ...imgs] = await Promise.all([
     loadJson<CellMeta>(cellPath(c, rotFile('meta.json', r))),
-    ...keys.map((k) => loadImage(assetUrl(cellPath(c, rotFile(CELL_IMAGES[k], r))))),
+    pixelsOf(url('walk')), pixelsOf(url('pick')), pixelsOf(url('water_a'), true),
+    ...texKeys.map((k) => loadImage(url(k))),
   ]);
-  return { meta: meta as CellMeta, img: Object.fromEntries(keys.map((k, i) => [k, imgs[i]])) as Record<CellImage, HTMLImageElement> };
+  const img = Object.fromEntries(texKeys.map((k, i) => [k, imgs[i]])) as Record<CellImage, HTMLImageElement>;
+  // dekodowanie przed użyciem (bez zacięcia przy pierwszym rysowaniu)
+  await Promise.all(Object.values(img).map((i) => i.decode().catch(() => undefined)));
+  return { meta: meta as CellMeta, img, px: { walk: walk.data, pick: pick.data, water: water.data, waterBox: water.box } };
 }
 
 const prefetched = new Set<string>();

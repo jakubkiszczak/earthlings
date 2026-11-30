@@ -1,5 +1,4 @@
 // Siatka chodzenia (walk.png), mapa wyboru (pick.png) i przeliczanie świat ↔ ekran.
-import { readPixels } from '../assets';
 import { findPath, nearestWalkable, smoothPath } from '../logic/pathfinding';
 import type { CellMeta } from '../types';
 import { rotLocal } from './view';
@@ -8,9 +7,10 @@ export class WorldGrid {
   private readonly walk: Uint8ClampedArray;
   private readonly pick: Uint8ClampedArray;
 
-  constructor(private readonly M: CellMeta, walkImg: HTMLImageElement, pickImg: HTMLImageElement) {
-    this.walk = readPixels(walkImg);
-    this.pick = readPixels(pickImg);
+  /** piksele walk.png i pick.png (odczytane w workerze przy wczytywaniu komórki) */
+  constructor(private readonly M: CellMeta, walk: Uint8ClampedArray, pick: Uint8ClampedArray) {
+    this.walk = walk;
+    this.pick = pick;
   }
 
   /** wysokość komórki + 1; 0 = nieprzechodnia */

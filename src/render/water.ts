@@ -1,8 +1,7 @@
 // Woda animowana na GPU (shader), w siatce pikseli świata – dane z water_a.png (poziom, dwa pola falowania) i water_b.png
 // (piana). Ten sam wzór co dawna wersja na CPU: pasma fal, piana przy brzegu, dithering Bayera, paleta 9 kolorów,
 // odświeżanie 10× na sekundę (pikselowy styl). Siatka obejmuje tylko prostokąt z wodą; komórka bez wody nic nie kosztuje.
-import { Container, Geometry, GlProgram, Mesh, Shader, Texture } from 'pixi.js';
-import { readPixels } from '../assets';
+import { Container, Geometry, GlProgram, Mesh, Shader, Texture, type TextureSource } from 'pixi.js';
 
 const fr = (v: number) => v - Math.floor(v);
 
@@ -52,22 +51,13 @@ void main() {
 let program: GlProgram | null = null;
 
 /** W×H – rozmiar obrazu komórki, WA – paleta wody, BY – macierz Bayera */
-export function createWater(W: number, H: number, WA: [number, number, number][], BY: number[][], imgA: HTMLImageElement, imgB: HTMLImageElement) {
-  // prostokąt z wodą (tylko on jest rysowany)
-  const A = readPixels(imgA);
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let y = 0; y < H; y++) {
-    const row = y * W * 4;
-    for (let x = 0; x < W; x++) {
-      if (A[row + x * 4] === 0) continue;
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (y < y0) y0 = y;
-      if (y > y1) y1 = y;
-    }
-  }
+export function createWater(W: number, H: number, WA: [number, number, number][], BY: number[][], imgA: HTMLImageElement, imgB: HTMLImageElement,
+  box: [number, number, number, number]) {
+  // prostokąt z wodą (tylko on jest rysowany) – policzony w workerze przy wczytywaniu komórki
+  void W; void H;
+  const [x0, y0, x1, y1] = box;
   const view = new Container();
-  if (x1 < 0) return { sprite: view, destroy() { view.destroy(); }, update() { /* brak wody */ } };
+  if (x1 < 0) return { sprite: view, sources: [] as TextureSource[], destroy() { view.destroy(); }, update() { /* brak wody */ } };
 
   const texA = Texture.from(imgA), texB = Texture.from(imgB);
   for (const t of [texA, texB]) { t.source.scaleMode = 'nearest'; t.source.autoGenerateMipmaps = false; }
@@ -107,6 +97,8 @@ export function createWater(W: number, H: number, WA: [number, number, number][]
   let acc = 0;
   return {
     sprite: view as Container,
+    /** tekstury do wysłania na GPU zawczasu */
+    sources: [texA.source, texB.source] as TextureSource[],
     destroy() { view.destroy({ children: true }); geometry.destroy(); texA.destroy(true); texB.destroy(true); },
     update(t: number, dt: number) {
       acc += dt;

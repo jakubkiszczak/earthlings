@@ -7,7 +7,7 @@ import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
+  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, healAmount, isUndead, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -39,6 +39,8 @@ const BAL_FB = BALANCE.firebolt;
 interface Cast { id: SpellId; sp: SpellDef; t: number; off: number; aim: Vec; target: number | null; dmg: number; released: boolean; sound: boolean; activated: boolean; charge: Sprite | null; chargeFrames: Texture[] }
 /** czas klatki teleportu i chwila przeskoku (teleport.js z paczki) */
 const TP_FRAME = 0.05, TP_JUMP = 0.2, TP_END = 0.4;
+/** zasięg Leczenia na potwora (6 kafli) */
+const HEAL_RANGE = 192;
 
 /** pomoc w celowaniu: pocisk leci do potwora najbliższego linii kursora w tym stożku (połowa kąta) */
 const AIM_CONE = (25 * Math.PI) / 180;
@@ -121,9 +123,11 @@ export class PlayerCombat {
   actionDef(a: ActionId): SlotDef | null {
     const ic = this.d.icons;
     if (a === 'attack') {
-      const name = this.cls === 'warrior' ? 'Sword Strike' : this.cls === 'hunter' ? 'Shoot' : 'Magic Bolt';
-      const icon = this.cls === 'warrior' ? ic.icon_sword : this.cls === 'hunter' ? ICONS2.bow : ICONS.staff;
-      const desc = this.cls === 'warrior' ? 'Swing your weapon towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.'
+      const staffHealer = this.cls === 'healer' && this.inv.stats.staff;
+      const name = this.cls === 'warrior' ? 'Sword Strike' : this.cls === 'hunter' ? 'Shoot' : this.cls === 'healer' ? (staffHealer ? 'Staff Strike' : 'Mace Strike') : 'Magic Bolt';
+      const icon = this.cls === 'warrior' ? ic.icon_sword : this.cls === 'hunter' ? ICONS2.bow : this.cls === 'healer' ? (staffHealer ? ICONS.staff : ic.icon_bash) : ICONS.staff;
+      const desc = this.cls === 'healer' ? 'Strike with your mace or staff towards the cursor (blunt damage). Hits up to 3 monsters next to you; the damage is split randomly between them.'
+        : this.cls === 'warrior' ? 'Swing your weapon towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.'
         : this.cls === 'hunter' ? 'Shoot an arrow towards the cursor (1 arrow). Aims at the monster closest to the cursor line.'
           : 'Cast a magic bolt towards the cursor (you stand still while casting). Aims at the monster closest to the cursor line. No ammo needed.';
       return { key: '', icon, name, desc, cd: PLAYER_ATTACK_EVERY };
@@ -137,7 +141,7 @@ export class PlayerCombat {
     const s = SKILLS[this.cls].find((x) => x.id === a);
     if (!s) return null;
     const icon = s.id === 'power' ? ic.icon_sword : s.id === 'knockdown' ? ic.icon_bash : s.id === 'double' ? ICONS.double
-      : s.id === 'firebolt' ? ICONS.firebolt : s.id === 'shield' ? ICONS.mshield : ICONS.push;
+      : s.id === 'firebolt' ? ICONS.firebolt : s.id === 'shield' ? ICONS.mshield : s.id === 'heal' ? ic.icon_heal : s.id === 'bless' ? ic.icon_light : ICONS.push;
     const hud = s.id === 'power' ? 'slash' : s.id === 'knockdown' ? 'shield_bash' : undefined;
     return { key: '', icon, hud, name: s.name, desc: s.desc, mana: s.mana, cd: s.cd };
   }
@@ -302,7 +306,7 @@ export class PlayerCombat {
     if (this.atkCd > 0 || this.cast) return;
     const ranged = this.ranged;
     if (ranged && !this.magic && this.arrows <= 0) { this.d.hud.float('No arrows', '#ffb08a'); this.atkCd = 0.5; return; }
-    const st = this.inv.stats, dmg = playerDamage(this.cls, st.attrs, st.weapon, this.rng);
+    const st = this.inv.stats, dmg = playerDamage(this.cls, this.dmgAttrs, st.weapon, this.rng);
     if (this.magic && this.d.spells?.ready) { this.startCast('magic_bolt', aim, dmg); this.atkCd = PLAYER_ATTACK_EVERY; return; }
     this.faceAim(aim);
     this.d.hero.attack(!ranged, this.bowShot);
@@ -325,6 +329,18 @@ export class PlayerCombat {
       return;
     }
     if (id === 'shield') { this.castShield(); return; }
+    if (id === 'heal' || id === 'bless') {
+      this.mana -= s.mana; this.cds[idx] = s.cd; this.atkCd = PLAYER_ATTACK_EVERY;
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#c8f0a0');
+      if (id === 'heal') this.castHeal(aim);
+      else {
+        this.blessT = BALANCE.bless.time;
+        this.d.hero.attack(); this.d.hero.glow();
+        this.d.effects.ring(0xffd84a);
+        sfx.play('skill');
+      }
+      return;
+    }
     if (id === 'firebolt' && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
     if (id === 'firebolt' && this.d.spells?.ready) {
       this.mana -= s.mana; this.cds[idx] = s.cd;
@@ -336,7 +352,7 @@ export class PlayerCombat {
     if (this.cls === 'hunter' && !this.ranged) { this.d.hud.float('Equip a bow', '#ffb08a'); return; }
     if (this.cls === 'wizard' && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
     if (this.cls === 'hunter' && this.arrows < (id === 'double' ? 2 : 1)) { this.d.hud.float('No arrows', '#ffb08a'); return; }
-    const st = this.inv.stats, roll = () => playerDamage(this.cls, st.attrs, st.weapon, this.rng);
+    const st = this.inv.stats, roll = () => playerDamage(this.cls, this.dmgAttrs, st.weapon, this.rng);
     const hero = this.d.hero;
     this.mana -= s.mana;
     this.cds[idx] = s.cd;
@@ -383,6 +399,7 @@ export class PlayerCombat {
     c.charge?.destroy();
     this.cast = null;
     this.d.hero.castFrame = null;
+    this.d.hero.rooted = false;
     if (this.shieldAnim?.kind === 'form') this.shieldAnim = null;
   }
 
@@ -402,7 +419,7 @@ export class PlayerCombat {
     const tl = c.t - c.off;                          // czas osi paczki (ujemny – ładowanie firebolta)
     const f = tl < 0 ? 6 : casterFrameAt(sp, tl);
     hero.castFrame = f === 'idle' ? null : FRAME_NAME[f] ?? null;
-    if (f !== 'idle') hero.holdT = Math.max(hero.holdT, 0.1);
+    hero.rooted = f !== 'idle';
     const tm = c.target != null ? this.d.mobs.mobs.get(c.target) : undefined;
     if (tm && tm.state !== 'dead') this.faceAim(tm.pos); else if (c.id !== 'magic_shield') this.faceAim(c.aim);
     if (!c.sound && tl >= 0) { c.sound = true; if (!sfx.sample(c.id, 1, 0, true)) sfx.play(c.id === 'firebolt' ? 'fire' : c.id === 'magic_shield' ? 'mshield' : 'magic'); }
@@ -435,7 +452,7 @@ export class PlayerCombat {
       this.shieldT = MAGIC_SHIELD_TIME;
       this.shieldAnim = { kind: 'activate', t: 0 };
     }
-    if (tl >= casterEnd(sp) && (!pj || c.released) && (!sh || c.activated)) { c.charge?.destroy(); this.cast = null; hero.castFrame = null; }
+    if (tl >= casterEnd(sp) && (!pj || c.released) && (!sh || c.activated)) { c.charge?.destroy(); this.cast = null; hero.castFrame = null; hero.rooted = false; }
   }
 
   /** pocisk czaru (sprite z paczki): stały czas lotu do celu – wybuch trafia w akcent dźwięku */
@@ -462,9 +479,9 @@ export class PlayerCombat {
     for (const m of this.d.mobs.mobs.values()) {
       const fl = this.flames.get(m.id);
       if (m.state === 'dead' || !(m.burn && m.burn > 0)) { if (fl) { fl.destroy(); this.flames.delete(m.id); } continue; }
-      m.burn -= dt;
+      // burn – pozostałe „tyknięcia” (po 1 s): dokładnie burnTime × burnDps obrażeń niezależnie od długości klatek
       m.burnAcc = (m.burnAcc ?? 0) + dt;
-      while (m.burnAcc >= 1 && m.hp > 0) { m.burnAcc -= 1; this.hit(m, BAL_FB.burnDps, { type: 'fire', quiet: true, burn: true }); }
+      while (m.burnAcc >= 1 && m.burn > 0 && m.hp > 0) { m.burnAcc -= 1; m.burn -= 1; this.hit(m, BAL_FB.burnDps, { type: 'fire', quiet: true, burn: true }); }
       if (m.burn <= 0 || m.hp <= 0) { m.burn = 0; fl?.destroy(); this.flames.delete(m.id); continue; }
       // płomyk nad potworem (klatki ładowania firebolta)
       const fx = this.d.spells;
@@ -538,7 +555,7 @@ export class PlayerCombat {
 
   private die() {
     this.cancelCast();
-    this.tp = null; this.d.hero.tpFrame = -1;
+    this.tp = null; this.d.hero.tpFrame = -1; this.d.hero.rooted = false;
     this.hp = 0;
     this.stand();
     this.dead = true;
@@ -592,7 +609,44 @@ export class PlayerCombat {
   }
 
   /** rodzaj obrażeń ciosu wręcz: broń obuchowa (maczuga) albo cięcie */
-  private get meleeType(): DmgType { return this.inv.stats.weapon.blunt ? 'blunt' : 'slash'; }
+  private get meleeType(): DmgType { return this.inv.stats.weapon.blunt || this.cls === 'healer' ? 'blunt' : 'slash'; }
+
+  /** Błogosławieństwo siły uzdrowiciela: pozostałe sekundy */
+  blessT = 0;
+  /** atrybuty do obrażeń (z Błogosławieństwem: +10% Siły) */
+  private get dmgAttrs() {
+    const a = this.inv.stats.attrs;
+    return this.blessT > 0 ? { ...a, str: Math.round(a.str * (1 + BALANCE.bless.pct)) } : a;
+  }
+
+  /** Leczenie: potwór pod kursorem (nieumarły – obrażenia) albo sam uzdrowiciel */
+  private castHeal(aim: Vec) {
+    const amt = healAmount(this.inv.stats.attrs.ene), hero = this.d.hero, p = this.heroPos();
+    let m: Mob | null = null, best = 14;
+    for (const mm of this.d.mobs.alive()) {
+      const d = Math.hypot(mm.pos[0] - aim[0], mm.pos[1] - aim[1]);
+      if (d < best && Math.hypot(mm.pos[0] - p[0], mm.pos[1] - p[1]) <= HEAL_RANGE) { best = d; m = mm; }
+    }
+    hero.attack(); hero.glow();
+    if (m) {
+      this.faceAim(m.pos);
+      const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
+      if (isUndead(m.kind)) {                        // światło rani nieumarłych
+        this.hit(m, amt, { type: 'magic' });
+        this.d.floaters.add(x, y - 70, 'holy light!', '#fff4b0');
+      } else {
+        const before = m.hp;
+        m.hp = Math.min(MOBS[m.kind].hp, m.hp + amt);
+        this.d.floaters.add(x, y - 40, `+${Math.round(m.hp - before)}`, '#8ae07a');
+      }
+    } else {
+      const before = this.hp;
+      this.hp = Math.min(this.hpMax, this.hp + amt);
+      this.d.effects.ring(0x8ae07a);
+      this.d.floaters.add(hero.sx, hero.sy - 40, `+${Math.round(this.hp - before)}`, '#8ae07a');
+    }
+    sfx.play('heal');
+  }
 
   /** cios wręcz: cel pod kursorem + do 2 innych potworów przy bohaterze; obrażenia dzielone losowo (razem 100%) */
   private cleave(aim: Vec, dmg: number): boolean {
@@ -647,6 +701,7 @@ export class PlayerCombat {
     this.potCd = Math.max(0, this.potCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
     this.parryCd = Math.max(0, this.parryCd - dt);
+    if (this.blessT > 0) { this.blessT = Math.max(0, this.blessT - dt); if (!this.blessT) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'blessing fades', '#ffd84a'); }
     this.invuln = Math.max(0, this.invuln - dt);
     if (this.shieldT > 0) {
       this.shieldT = Math.max(0, this.shieldT - dt);
@@ -840,8 +895,8 @@ export class PlayerCombat {
     }
     if (!T.moved && T.t >= TP_JUMP) { T.moved = true; h.u = T.to[0]; h.v = T.to[1]; }
     h.tpFrame = T.t >= TP_END ? -1 : Math.min(7, Math.floor(T.t / TP_FRAME));
-    h.holdT = Math.max(h.holdT, T.t < TP_END ? 0.05 : 0);
-    if (T.t >= TP_END) { this.tp = null; h.tpFrame = -1; }
+    h.rooted = T.t < TP_END;
+    if (T.t >= TP_END) { this.tp = null; h.tpFrame = -1; h.rooted = false; }
   }
 
   get dashing() { return !!this.dash || !!this.tp; }
@@ -900,6 +955,7 @@ export class PlayerCombat {
     const h = this.d.hud;
     h.setVitals(this.hp, this.hpMax, this.mana, this.manaMax);
     h.setResting(this.sitting);
+    h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${BALANCE.bless.pct * 100}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
     h.setBuff('mshield', this.shieldT > 0 ? { icon: 'mana', name: 'Magic Shield: absorbs 50% of damage', time: String(Math.ceil(this.shieldT)) } : null);
   }
 }

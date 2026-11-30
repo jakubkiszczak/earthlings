@@ -179,6 +179,8 @@ export class Hero {
   attack(swing = false, hold = false) { this.attackT = 0; this.path = []; this.swing = swing; if (hold) this.holdT = SHOT_HOLD; }
   /** strzał z łuku: postać stoi w miejscu przez cały strzał (WSAD nie przesuwa) */
   holdT = 0;
+  /** czar / teleport w toku: postać stoi w miejscu niezależnie od długości klatki */
+  rooted = false;
   private swing = false;
   /** czar czarodzieja: klatka z osi czasu paczki (np. 'atk0', 'pow3'); null – zwykła animacja */
   castFrame: string | null = null;
@@ -243,7 +245,7 @@ export class Hero {
       this.jumpZ = Math.round(J.st.z);
       jf = jumpFrame(J.st);
       if (!isJumping(J.st)) { this.jumpS = null; jf = -1; }
-    } else if (this.move && this.holdT <= 0) {
+    } else if (this.move && this.holdT <= 0 && !this.rooted) {
       this.path = [];
       const sp = HERO_SPEED * speed * dt;
       if (this.stepMove(grid, this.move[0] * sp, this.move[1] * sp)) {
@@ -255,7 +257,7 @@ export class Hero {
       // w czasie ataku postać patrzy w stronę celu (ustawioną przy ataku), potem w stronę ruchu
       if (this.attackT < 0) { const [sdx, sdy] = screenDir(this.move[0], this.move[1]); if (Math.hypot(sdx, sdy) > 0.2) this.faceScreen(sdx, sdy); }
     }
-    if (this.path.length && this.attackT < 0 && !this.jumpS) {
+    if (this.path.length && this.attackT < 0 && !this.jumpS && !this.rooted) {
       const [tu, tv] = this.path[0];
       const du = tu - this.u, dv = tv - this.v, dist = Math.hypot(du, dv);
       const sp = HERO_SPEED * speed * dt;

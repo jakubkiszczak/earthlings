@@ -21,8 +21,8 @@ export interface ItemDef {
   id: string; name: string; slot: ItemKind; tier: 1 | 2 | 3;
   /** wymagany poziom */
   level: number;
-  /** tylko dla klasy (broń, tarcza) */
-  cls?: ClassId;
+  /** tylko dla klasy / klas (broń, tarcza; laski – czarodziej i uzdrowiciel) */
+  cls?: ClassId | ClassId[];
   /** broń łowcy to łuk */
   bow?: boolean;
   /** broń czarodzieja to laska (pocisk magii, bez amunicji) */
@@ -54,9 +54,13 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'bow1', name: 'Short Bow', slot: 'weapon', tier: 1, level: 1, cls: 'hunter', bow: true, min: 10, max: 10, value: 40 }),
   I({ id: 'bow2', name: 'Hunting Bow', slot: 'weapon', tier: 2, level: 3, cls: 'hunter', bow: true, min: 14, max: 20, value: 160 }),
   I({ id: 'bow3', name: 'Elven Bow', slot: 'weapon', tier: 3, level: 5, cls: 'hunter', bow: true, min: 22, max: 30, value: 480 }),
-  I({ id: 'staff1', name: 'Apprentice Staff', slot: 'weapon', tier: 1, level: 1, cls: 'wizard', staff: true, min: 10, max: 10, value: 40 }),
-  I({ id: 'staff2', name: 'Oak Staff', slot: 'weapon', tier: 2, level: 3, cls: 'wizard', staff: true, min: 14, max: 20, value: 160 }),
-  I({ id: 'staff3', name: 'Staff of Embers', slot: 'weapon', tier: 3, level: 5, cls: 'wizard', staff: true, min: 22, max: 30, value: 480 }),
+  I({ id: 'staff1', name: 'Apprentice Staff', slot: 'weapon', tier: 1, level: 1, cls: ['wizard', 'healer'], staff: true, min: 10, max: 10, value: 40 }),
+  I({ id: 'staff2', name: 'Oak Staff', slot: 'weapon', tier: 2, level: 3, cls: ['wizard', 'healer'], staff: true, min: 14, max: 20, value: 160 }),
+  I({ id: 'staff3', name: 'Staff of Embers', slot: 'weapon', tier: 3, level: 5, cls: ['wizard', 'healer'], staff: true, min: 22, max: 30, value: 480 }),
+  // maczugi uzdrowiciela (broń obuchowa; uzdrowiciel bije też laskami)
+  I({ id: 'mace1', name: 'Iron Mace', slot: 'weapon', tier: 1, level: 1, cls: 'healer', blunt: true, min: 10, max: 10, value: 40 }),
+  I({ id: 'mace2', name: 'Flanged Mace', slot: 'weapon', tier: 2, level: 3, cls: 'healer', blunt: true, min: 14, max: 20, value: 160 }),
+  I({ id: 'mace3', name: 'Morning Star', slot: 'weapon', tier: 3, level: 5, cls: 'healer', blunt: true, min: 22, max: 30, value: 480 }),
   I({ id: 'shield1', name: 'Wooden Shield', slot: 'shield', tier: 1, level: 1, cls: 'warrior', armor: 5, value: 30 }),
   I({ id: 'shield2', name: 'Iron-bound Shield', slot: 'shield', tier: 2, level: 3, cls: 'warrior', armor: 12, value: 120 }),
   I({ id: 'shield3', name: 'Tower Shield', slot: 'shield', tier: 3, level: 5, cls: 'warrior', armor: 20, value: 360 }),
@@ -80,7 +84,11 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
 ].map((d) => [d.id, d]));
 
 /** nazwa klasy w liczbie mnogiej (wymagania przedmiotów) */
-export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards' };
+export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers' };
+/** czy klasa może założyć przedmiot */
+export const classOk = (d: ItemDef, cls: ClassId) => !d.cls || (Array.isArray(d.cls) ? d.cls.includes(cls) : d.cls === cls);
+/** wymaganie klasy słownie: „Wizards and Healers only” */
+export const classReq = (d: ItemDef) => (d.cls ? (Array.isArray(d.cls) ? d.cls : [d.cls]).map((c) => CLASS_PLURAL[c]).join(' and ') + ' only' : '');
 
 export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 3 ? '#4a8af0' : d.tier === 2 ? '#4ac04a' : '#b8b0a0');
 
@@ -96,7 +104,7 @@ export function describe(d: ItemDef, level: number, cls: ClassId): string {
   if (d.hpPct) lines.push(`+${Math.round(d.hpPct * 100)}% max health`);
   const req: string[] = [];
   if (d.level > 1) req.push(`<span style="color:${level >= d.level ? '#c8bca4' : '#ff8a7a'}">Requires level ${d.level}</span>`);
-  if (d.cls) req.push(`<span style="color:${cls === d.cls ? '#c8bca4' : '#ff8a7a'}">${CLASS_PLURAL[d.cls]} only</span>`);
+  if (d.cls) req.push(`<span style="color:${classOk(d, cls) ? '#c8bca4' : '#ff8a7a'}">${classReq(d)}</span>`);
   return [...lines, ...req, `<span class="t-dim">Value: ${d.value} gold</span>`].join('<br>');
 }
 
@@ -112,13 +120,13 @@ export interface Inventory {
 
 export function startInventory(cls: ClassId): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
-  eq.weapon = cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : 'staff1';
+  eq.weapon = cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : 'staff1';
   return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: { wood: 0, lentil: 0 } };
 }
 
 /** powód, dla którego nie można założyć przedmiotu, albo null */
 export function equipError(d: ItemDef, level: number, cls: ClassId): string | null {
-  if (d.cls && d.cls !== cls) return `${CLASS_PLURAL[d.cls]} only.`;
+  if (!classOk(d, cls)) return `${classReq(d)}.`;
   if (level < d.level) return `Requires level ${d.level}.`;
   return null;
 }

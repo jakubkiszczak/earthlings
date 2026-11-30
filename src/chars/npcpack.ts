@@ -79,8 +79,10 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
     const img = images.get(`${n}_${d}`)!;
     for (const [p, frames] of anims) {
       frames.forEach((fi0, k) => {
-        // karczmarka: klatka SW idle1 w paczce jest bez sukni i fartucha – zamiast niej idle0
-        const fi = n === 'karczmarka' && d === 'SW' && p === 'idle' && k === 1 ? frames[0] : fi0;
+        // karczmarka i Liwia (czarodziejka): klatki SW idle1 (i u Liwii SW sit1) w paczce są bez większości sukni
+        // – zamiast nich pierwsza klatka tej animacji
+        const bad = d === 'SW' && k === 1 && ((n === 'karczmarka' && p === 'idle') || (n === 'czarodziejka' && (p === 'idle' || p === 'sit')));
+        const fi = bad ? frames[0] : fi0;
         if ((fi + 1) * cw > img.width) return;
         ctx.clearRect(0, 0, cw, ch);
         ctx.drawImage(img, fi * cw, 0, cw, ch, 0, 0, cw, ch);
@@ -89,6 +91,7 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
         const px = new Uint8ClampedArray(ctx.getImageData(0, 0, cw, ch).data);
         if (n === 'czarodziej' && p !== 'dead' && p !== 'fall') robeEnhance(px, cw, ch, p === 'walk' ? k : -1);
         if (n === 'karczmarka' && p !== 'dead') stockings(px, cw, ch);
+        if (n === 'czarodziejka' && p !== 'dead') stockings(px, cw, ch, 67);      // Liwia: krótka sukienka – ciemne pończochy od rąbka
         data.set(name, { w: cw, h: ch, ax, ay, px });
       });
     }
@@ -100,8 +103,8 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
 // W klatkach paczki spod spódnicy w kroku wychodzą gołe nogi (kolor skóry) i wygląda, jakby podciągała suknię.
 // Przy wczytaniu (pliki paczki bez zmian) skóra poniżej pasa (y ≥ 70) dostaje kolor pończoch w tonach butów.
 const SKIN_TO_STOCKING: [number[], number[]][] = [[[238, 183, 121], [74, 62, 70]], [[218, 148, 92], [56, 46, 56]], [[186, 137, 91], [46, 38, 48]]];
-function stockings(px: Uint8ClampedArray, w: number, h: number) {
-  for (let y = 70; y < h; y++) for (let x = 0; x < w; x++) {
+function stockings(px: Uint8ClampedArray, w: number, h: number, y0 = 70) {
+  for (let y = y0; y < h; y++) for (let x = 0; x < w; x++) {
     const o = (y * w + x) * 4;
     if (!px[o + 3]) continue;
     for (const [f, t] of SKIN_TO_STOCKING) if (px[o] === f[0] && px[o + 1] === f[1] && px[o + 2] === f[2]) { px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; break; }

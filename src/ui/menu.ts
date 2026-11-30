@@ -10,7 +10,7 @@ import { CH, CW, type CharLook, type Gear } from '../chars/chargen';
 import { portraitArt } from './art';
 import { dollReady, lookLoaded, playerSheet, prepareLook } from '../chars/doll';
 import {
-  ATTRS, BEARDS, CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
+  ATTRS, BEARDS, CLASSES, classAllowed, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
   type AttrId, type Attributes, type ClassId, type Look, type Race,
 } from '../logic/character';
@@ -352,8 +352,12 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       return { w, sync: (disabled = false) => { build(); btns.forEach((b) => { b.classList.toggle('on', b.dataset.v === get()); b.disabled = disabled; }); } };
     };
     // zmiana rasy ustawia kolor skóry tej rasy (potem można go zmienić)
-    const cRace = choice((Object.keys(RACES) as Race[]).map((id) => ({ id, name: RACES[id].name })), () => race, (v) => { if (v !== race) look = { ...look, skin: v === 'elf' ? 'fair' : 'warm' }; race = v; });
-    const cCls = choice((Object.keys(CLASSES) as ClassId[]).map((id) => ({ id, name: CLASSES[id].name })), () => cls, (v) => { cls = v; });
+    const cRace = choice((Object.keys(RACES) as Race[]).map((id) => ({ id, name: RACES[id].name })), () => race, (v) => {
+      if (v !== race) look = { ...look, skin: v === 'elf' ? 'fair' : 'warm', beard: v === 'dwarf' && look.gender === 'male' && look.beard === 'none' ? 'long' : look.beard };
+      race = v;
+      if (!classAllowed(race, cls)) cls = RACE_CLASSES[race][0];         // krasnolud: wojownik, czarodziej, uzdrowiciel
+    });
+    const cCls = choice(() => RACE_CLASSES[race].map((id) => ({ id, name: CLASSES[id].name })), () => cls, (v) => { cls = v; });
     const cGender = choice(GENDERS, () => look.gender, (v) => { look = { ...look, gender: v }; });
     const cSkin = choice(SKINS, () => look.skin, (v) => { look = { ...look, skin: v }; }, SKIN_SWATCH);
     const cHair = choice(() => HAIR_STYLES[look.gender], () => look.hair, (v) => { look = { ...look, hair: v }; });
@@ -402,7 +406,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       look = normalizeLook(race, look);
       const beardOk = canHaveBeard(race, look.gender);
       cRace.sync(); cCls.sync(); cGender.sync(); cSkin.sync(); cHair.sync(); cHairColor.sync(); cBeard.sync(!beardOk); cBeardColor.sync(!beardOk || look.beard === 'none');
-      beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : '';
+      beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
       const base = baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total);
       for (const r of attrRows) {
         r.val.textContent = String(total[r.id]);

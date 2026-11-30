@@ -1,8 +1,8 @@
 // Postać: rasy, klasy, atrybuty i wartości pochodne (wg docs/PLAN_PROTOTYPU.md). Czysta logika, bez grafiki.
 import { BALANCE } from '../data/balance';
 
-export type Race = 'human' | 'elf';
-export type ClassId = 'warrior' | 'hunter' | 'wizard';
+export type Race = 'human' | 'elf' | 'dwarf';
+export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer';
 /** kolor włosów i brody (palety z assets/art/sprites/appearance/palettes.json) */
 export type HairColor = 'brown' | 'black' | 'blond' | 'red' | 'platinum' | 'gray';
 /** kolor skóry z grafik paczki: tony ciała człowieka albo elfa */
@@ -18,12 +18,22 @@ export interface Look { gender: Gender; skin: Skin; hair: string; hairColor: Hai
 export const RACES: Record<Race, { name: string; bonus: Partial<Attributes> }> = {
   human: { name: 'Human', bonus: { str: 2, vit: 2 } },
   elf: { name: 'Elf', bonus: { dex: 2, ene: 2 } },
+  dwarf: { name: 'Dwarf', bonus: { str: 1, vit: 3 } },
 };
+
+/** klasy dostępne dla rasy (krasnolud: wojownik, czarodziej, uzdrowiciel) */
+export const RACE_CLASSES: Record<Race, ClassId[]> = {
+  human: ['warrior', 'hunter', 'wizard', 'healer'],
+  elf: ['warrior', 'hunter', 'wizard', 'healer'],
+  dwarf: ['warrior', 'wizard', 'healer'],
+};
+export const classAllowed = (race: Race, cls: ClassId) => RACE_CLASSES[race].includes(cls);
 
 export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
   warrior: { name: 'Warrior', base: { str: 20, dex: 10, vit: 20, ene: 10, luc: 5 } },
   hunter: { name: 'Hunter', base: { str: 10, dex: 20, vit: 15, ene: 15, luc: 5 } },
   wizard: { name: 'Wizard', base: { str: 10, dex: 10, vit: 15, ene: 25, luc: 5 } },
+  healer: { name: 'Healer', base: { str: 15, dex: 10, vit: 20, ene: 20, luc: 5 } },
 };
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
@@ -103,9 +113,9 @@ export function nameError(name: string, taken: string[] = []): string | null {
 
 const OLD_COLOR: Record<string, HairColor> = { black: 'black', white: 'platinum', blond: 'blond', brown: 'brown', bald: 'brown' };
 const OLD_BEARD: Record<string, string> = { short: 'medium', long: 'long', mustache: 'mustache', none: 'none' };
-export const canHaveBeard = (race: Race, gender: Gender) => race === 'human' && gender === 'male';
+export const canHaveBeard = (race: Race, gender: Gender) => race !== 'elf' && gender === 'male';
 export const defaultLook = (race: Race, gender: Gender = 'male'): Look =>
-  ({ gender, skin: race === 'elf' ? 'fair' : 'warm', hair: HAIR_STYLES[gender][0].id, hairColor: 'brown', beard: 'none', beardColor: 'brown' });
+  ({ gender, skin: race === 'elf' ? 'fair' : 'warm', hair: HAIR_STYLES[gender][0].id, hairColor: 'brown', beard: race === 'dwarf' && gender === 'male' ? 'long' : 'none', beardColor: 'brown' });
 
 /** wygląd zgodny z rasą i płcią: elfy i kobiety bez brody, fryzura z listy danej płci; zapis w starym formacie
  *  (kolor włosów w polu hair, budowa ciała) zamieniany na nowy */

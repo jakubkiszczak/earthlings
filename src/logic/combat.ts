@@ -216,6 +216,11 @@ export function calmMob(m: Mob) {
 }
 
 /** Firebolt: obrażenia trafienia (podstawa + premia od ognia) */
+/** nieumarli – Leczenie zadaje im obrażenia */
+export const isUndead = (k: MobKind) => k === 'skeleton' || k === 'zombie';
+/** siła Leczenia uzdrowiciela */
+export const healAmount = (ene: number) => BALANCE.heal.base + Math.floor(BALANCE.heal.perEne * ene);
+
 export const fireboltDamage = () => Math.round(BALANCE.firebolt.dmg * (1 + BALANCE.firebolt.fireBonus));
 /** szansa (%) na trafienie krytyczne ze Szczęścia */
 export const critChance = (luck: number) => Math.min(BALANCE.crit.max, Math.round(luck * BALANCE.crit.perLuck * 10) / 10);
@@ -246,10 +251,11 @@ export const START_WEAPON: Record<ClassId, Weapon> = {
   warrior: { name: 'Short Sword', min: 10, max: 10 },
   hunter: { name: 'Short Bow', min: 10, max: 10 },
   wizard: { name: 'Apprentice Staff', min: 10, max: 10 },
+  healer: { name: 'Iron Mace', min: 10, max: 10, blunt: true },
 };
 
 /** atrybut obrażeń klasy: Siła (wręcz), Zręczność (łuk), Energia (magia) */
-const dmgAttr = (cls: ClassId, a: Attributes) => (cls === 'warrior' ? a.str : cls === 'hunter' ? a.dex : a.ene);
+const dmgAttr = (cls: ClassId, a: Attributes) => (cls === 'warrior' || cls === 'healer' ? a.str : cls === 'hunter' ? a.dex : a.ene);
 
 /** obrażenia jednego ciosu/strzału/pocisku: broń + Siła/2 (wręcz), Zręczność/2 (łuk) albo Energia/2 (magia) */
 export function playerDamage(cls: ClassId, a: Attributes, w: Weapon, rng: Rng): number {
@@ -271,7 +277,7 @@ export const afterShield = (dmg: number) => Math.max(1, Math.round(dmg * (1 - MA
 /** obrażenia po pancerzu: dmg × 100 / (100 + pancerz) */
 export const afterArmor = (dmg: number, armor: number) => Math.max(1, Math.round((dmg * 100) / (100 + armor)));
 
-export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield';
+export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield' | 'heal' | 'bless';
 export interface SkillDef { id: SkillId; name: string; mana: number; cd: number; desc: string }
 
 export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
@@ -287,6 +293,12 @@ export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
     { id: 'firebolt', name: 'Firebolt', mana: BALANCE.firebolt.mana, cd: BALANCE.firebolt.cooldown,
       desc: `Cast for ${BALANCE.firebolt.castTime} s (you stand still): ${BALANCE.firebolt.dmg} damage + ${BALANCE.firebolt.fireBonus * 100}% fire damage, sets the target on fire for ${BALANCE.firebolt.burnTime} s (${BALANCE.firebolt.burnDps} fire damage per second).` },
     { id: 'shield', name: 'Magic Shield', mana: 20, cd: 30, desc: 'Absorbs 50% of the damage you take for 15 s.' },
+  ],
+  healer: [
+    { id: 'heal', name: 'Heal', mana: BALANCE.heal.mana, cd: BALANCE.heal.cooldown,
+      desc: `Heals the monster under the cursor, or yourself (${BALANCE.heal.base} + Energy health). Undead (skeletons, zombies) take that much damage instead.` },
+    { id: 'bless', name: 'Blessing of Strength', mana: BALANCE.bless.mana, cd: BALANCE.bless.cooldown,
+      desc: `+${BALANCE.bless.pct * 100}% Strength for ${BALANCE.bless.time} s.` },
   ],
 };
 

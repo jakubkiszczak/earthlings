@@ -1,7 +1,7 @@
 // Świat 3×3: bieżąca komórka + jej sąsiedzi (widok bez pustki przy krawędziach).
 // Współrzędne gry są lokalne dla bieżącej komórki; sąsiedzi są przesunięci o (dx, dy) komórek.
 // Przejście przez krawędź przestawia środek bez przeładowania obrazu (płynnie), brakujących sąsiadów doczytuje w tle.
-import { Container, Graphics, ImageSource, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, ImageSource, Sprite, Texture, type TextureSource } from 'pixi.js';
 import { loadCell, prefetchCell, type CellAssets } from '../assets';
 import { subTexture, type Atlas } from '../render/atlas';
 import { createWater } from '../render/water';
@@ -129,7 +129,7 @@ export class World {
   /** siatka chodzenia bieżącej komórki (tworzona przy pierwszym użyciu) */
   get grid(): WorldGrid {
     const c = this.current;
-    return (c.grid ??= new WorldGrid(c.meta, c.assets.img.walk, c.assets.img.pick));
+    return (c.grid ??= new WorldGrid(c.meta, c.assets.px.walk, c.assets.px.pick));
   }
 
   isLoaded(cx: number, cy: number) { return this.cells.has(key(cx, cy)); }
@@ -146,7 +146,7 @@ export class World {
   gridAt(cx: number, cy: number): WorldGrid | null {
     const c = this.cells.get(key(cx, cy));
     if (!c) return null;
-    return (c.grid ??= new WorldGrid(c.meta, c.assets.img.walk, c.assets.img.pick));
+    return (c.grid ??= new WorldGrid(c.meta, c.assets.px.walk, c.assets.px.pick));
   }
 
   /** współrzędne globalne (teksele świata) → komórka i lokalne */
@@ -325,6 +325,28 @@ export class World {
   }
 
   // ------------------------------------------------------------------ wczytywanie i rozmieszczenie
+  /** kolejka budowy sąsiadów: każda następna dopiero w kolejnej klatce */
+  private buildChain: Promise<void> = Promise.resolve();
+  private buildSlot(): Promise<void> {
+    const next = this.buildChain.then(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+    this.buildChain = next;
+    return next;
+  }
+  /** wysłanie tekstur na GPU zawczasu, jedna na klatkę (ustawia gra: renderer.texture.initSource) */
+  uploader: ((src: TextureSource) => void) | null = null;
+  private readonly uploadQueue: TextureSource[] = [];
+  private pumping = false;
+  private pumpUploads() {
+    if (this.pumping || !this.uploader) return;
+    this.pumping = true;
+    const step = () => {
+      const src = this.uploadQueue.shift();
+      if (!src) { this.pumping = false; return; }
+      if (!src.destroyed) { try { this.uploader!(src); } catch { /* tekstura wyśle się przy pierwszym rysowaniu */ } }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   private ensure(cx: number, cy: number): Promise<LoadedCell> {
     const k = key(cx, cy);
     const have = this.cells.get(k);
@@ -334,7 +356,9 @@ export class World {
       const info = this.cellAt(cx, cy);
       if (!info) return Promise.reject(new Error(`No such cell ${k}`));
       const r = VIEW.r;
-      p = loadCell(info, info.biome === 'interior' ? 0 : r).then((assets) => {
+      // komórka, na którą wchodzimy, buduje się od razu; sąsiedzi – po jednej na klatkę (bez zacięć przy przejściu)
+      const urgent = !this.cells.size || (cx === this.want.cx && cy === this.want.cy);
+      p = loadCell(info, info.biome === 'interior' ? 0 : r).then((assets) => (urgent ? assets : this.buildSlot().then(() => assets))).then((assets) => {
         this.loading.delete(k);
         if (r !== VIEW.r) throw new StaleCell();                    // w międzyczasie zmieniono widok
         // w międzyczasie środek mógł odjechać – wtedy nie budujemy
@@ -342,6 +366,8 @@ export class World {
         const c = this.build(info, assets);
         this.cells.set(k, c);
         this.place(c);
+        for (const src of [...c.sources, ...c.water.sources]) this.uploadQueue.push(src);
+        this.pumpUploads();
         return c;
       });
       p.catch(() => this.loading.delete(k));
@@ -355,7 +381,7 @@ export class World {
     const groundSrc = new ImageSource({ resource: assets.img.ground, scaleMode: 'nearest' });
     const bandsSrc = new ImageSource({ resource: assets.img.bands, scaleMode: 'nearest' });
     const ground = new Sprite(new Texture({ source: groundSrc }));
-    const water = createWater(meta.W, meta.H, this.info.WA, this.info.BAYER, assets.img.water_a, assets.img.water_b);
+    const water = createWater(meta.W, meta.H, this.info.WA, this.info.BAYER, assets.img.water_a, assets.img.water_b, assets.px.waterBox);
     this.groundLayer.addChild(ground);
     this.waterLayer.addChild(water.sprite);
     const items: Item[] = [];

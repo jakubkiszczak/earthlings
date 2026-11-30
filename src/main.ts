@@ -101,7 +101,7 @@ const itemName = (id: string) => ITEMS[id]?.name ?? id;
 function invGear(c: SavedChar) {
   const inv = sanitizeInventory(c.inv, c.cls);
   const t = (s: keyof typeof inv.eq) => (inv.eq[s] ? ITEMS[inv.eq[s]!].tier : 0);
-  return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), helm: t('helm'), boots: t('boots'), gloves: inv.eq.gloves ? 1 : 0 };
+  return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), helm: t('helm'), boots: t('boots'), gloves: inv.eq.gloves ? 1 : 0, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
 }
 
 const TO_MENU_KEY = 'glastemia.toMenu';
@@ -163,6 +163,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const info = assets.world;
   const atlas = new Atlas(assets.sprites, info.frames);
   const world = new World(info, atlas);
+  // tekstury nowych komórek wysyłane na GPU zawczasu, po jednej na klatkę (bez zacięcia przy pierwszym rysowaniu)
+  const texSys = (app.renderer as unknown as { texture?: { initSource?: (s: unknown) => void } }).texture;
+  if (texSys?.initSource) world.uploader = (src) => texSys.initSource!(src);
 
   const stage = new Container();     // świat w pikselach obrazu bieżącej komórki (skalowany kamerą)
   const spin = new Container();      // obrót widoku: krótki „skręt kamery” wokół środka ekranu
@@ -691,8 +694,14 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     return true;
   }
 
+  /** Mitrandus (leczy): rozmowa tylko z bliska – w zasięgu 5 kratek */
+  const HEALER_TALK = 5 * 32;
   function talk(person: NonNullable<ReturnType<typeof folk.at>>) {
     combat!.setTarget(null);
+    if (person.def.heal && dist(person.pos, heroG()) > HEALER_TALK) {
+      hud.float(`Come closer to talk to ${person.def.name}`, '#c8bca4');
+      return;
+    }
     if (person.def.name === 'Liwia') { questUi.talk(); return; }     // Liwia: okno dialogu z zadaniem
     const line = folk.speak(person);
     hud.say(line, person.def.name);

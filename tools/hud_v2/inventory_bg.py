@@ -1,7 +1,9 @@
 """Tło okna ekwipunku gry wg projektu B2 z paczki hud_v2 (inventory_b2.py): ramy, panel postaci z runicznym kręgiem,
 miejsca ekwipunku z ikonami-cieniami, pergamin statystyk z ikonami wierszy, pasek efektów, siatka plecaka.
 Bez tekstu, bez postaci i przedmiotów – te rysuje gra (DOM). Zapisuje assets/art/ui/inventory/inventory_bg.png
-i inventory.json (pozycje elementów w pikselach natywnych, 680×470).
+i inventory.json (pozycje elementów w pikselach natywnych, 944×440).
+Układ szeroki i niski (trzy kolumny: postać | statystyki | efekty + plecak), żeby okno mieściło się w skali ×2 w oknie
+przeglądarki na ekranie 1080p (ok. 1920×950); miejsca na przedmioty o ok. 50% większe niż w projekcie B2.
 
 Uruchom z katalogu tools/hud_v2:  ../../.venv/bin/python inventory_bg.py
 """
@@ -18,7 +20,8 @@ from inventory_b2 import GOLDT, TH, gold_frame, rotate_button
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'assets' / 'art' / 'ui' / 'inventory'
-W, H = 680, 470
+W, H = 944, 440
+EQ, WP, BC = 45, 66, 40      # miejsce ekwipunku, broń/tarcza, komórka plecaka (było 30, 44, 27)
 
 
 def gloves():
@@ -68,116 +71,125 @@ def main():
     L['close'] = [W - 26, 7, 18, 18]
 
     # ---------------- panel postaci
-    lb = (12, 36, 262, H - 14)
+    lb = (12, 36, 296, H - 14)
     gold_frame(im, lb)
     for y in range(lb[1], lb[3] + 1):
         k = (y - lb[1]) / (lb[3] - lb[1])
         d.line([(lb[0], y), (lb[2], y)], fill=(int(22 + 14 * k), int(40 + 18 * k), int(34 + 8 * k), 255))
     rr = random.Random(4)
     for i in range(14):
-        x = lb[0] + rr.randint(0, lb[2] - lb[0]); hgt = rr.randint(50, 110); base = lb[1] + 220
+        x = lb[0] + rr.randint(0, lb[2] - lb[0]); hgt = rr.randint(50, 110); base = lb[1] + 200
         d.polygon([(x, base - hgt), (x - hgt // 5, base), (x + hgt // 5, base)], fill=(18 + i % 3 * 3, 34 + i % 3 * 3, 28, 255))
     noise(im, lb, 4, 12)
     for i in range(30):
-        x, y = rr.randint(lb[0] + 4, lb[2] - 4), rr.randint(lb[1] + 30, lb[1] + 200)
+        x, y = rr.randint(lb[0] + 4, lb[2] - 4), rr.randint(lb[1] + 56, lb[1] + 190)
         im.putpixel((x, y), (200, 230, 150, 255) if i % 3 else (255, 250, 200, 255))
     L['left'] = [lb[0], lb[1], lb[2] - lb[0], lb[3] - lb[1]]
     # pasek doświadczenia (wypełnienie rysuje gra)
-    xb = (lb[0] + 40, lb[1] + 38, lb[2] - 40, lb[1] + 46)
+    xb = (lb[0] + 50, lb[1] + 42, lb[2] - 50, lb[1] + 50)
     bevel(im, xb, (40, 28, 20), (24, 16, 10), (150, 120, 84))
     L['xp'] = [xb[0] + 1, xb[1] + 1, xb[2] - xb[0] - 2, xb[3] - xb[1] - 2]
-    cx, fy = (lb[0] + lb[2]) // 2, 292
+    cx, fy = (lb[0] + lb[2]) // 2, 262
     d.ellipse((cx - 52, fy - 12, cx + 52, fy + 12), fill=(30, 58, 40, 255), outline=(120, 190, 120, 255))
     d.ellipse((cx - 42, fy - 8, cx + 42, fy + 8), outline=(80, 150, 90, 255))
     for k in range(12):
         a = 2 * math.pi * k / 12
         im.putpixel((int(cx + 47 * math.cos(a)), int(fy + 10 * math.sin(a))), (190, 250, 180, 255))
     L['hero'] = [cx, fy]
-    rotate_button(im, cx - 34, fy + 24, True); rotate_button(im, cx + 34, fy + 24, False)
-    L['rotL'] = [cx - 34 - 9, fy + 24 - 9, 18, 18]; L['rotR'] = [cx + 34 - 9, fy + 24 - 9, 18, 18]
-    L['rotLabel'] = [cx, fy + 34]
+    rotate_button(im, cx - 40, fy + 22, True); rotate_button(im, cx + 40, fy + 22, False)
+    L['rotL'] = [cx - 40 - 9, fy + 22 - 9, 18, 18]; L['rotR'] = [cx + 40 - 9, fy + 22 - 9, 18, 18]
+    L['rotLabel'] = [cx, fy + 15]
     E = I.EQUIP
     # miejsca: klucz panelu gry, ikona-cień, zablokowane w prototypie
     left = [('helm', E['helm'], False), ('cape', E['peleryna'], True), ('chest', E['zbroja'], False), ('gloves', gloves, False), ('boots', E['buty'], False)]
     right = [('amulet', E['amulet'], False), ('ring', E['pierscien'], False), ('ring2', E['pierscien'], True), ('belt', E['pas'], True), ('talisman', E['talizman'], True)]
     slots = {}
-    for items, xs, anc in ((left, lb[0] + 8, 'l'), (right, lb[2] - 38, 'r')):
+    for items, xs, anc in ((left, lb[0] + 8, 'l'), (right, lb[2] - 8 - EQ, 'r')):
         for i, (key, fn, locked) in enumerate(items):
-            y = lb[1] + 56 + i * 44
-            empty_slot(im, xs, y, 30, 30, fn, 1, locked)
-            slots[key] = dict(r=[xs, y, 30, 30], label=[xs if anc == 'l' else xs + 30, y + 30], anchor=anc, locked=locked)
-    for (x, key, fn) in ((cx - 52, 'sword', E['bron']), (cx + 8, 'shield', E['tarcza'])):
-        empty_slot(im, x, fy + 46, 44, 44, fn, 2)
-        slots[key] = dict(r=[x, fy + 46, 44, 44], label=[x + 22, fy + 90], anchor='m', locked=False)
+            y = lb[1] + 62 + i * 60
+            empty_slot(im, xs, y, EQ, EQ, fn, 2, locked)
+            slots[key] = dict(r=[xs, y, EQ, EQ], label=[xs if anc == 'l' else xs + EQ, y + EQ + 1], anchor=anc, locked=locked)
+    for (x, key, fn) in ((cx - WP - 6, 'sword', E['bron']), (cx + 6, 'shield', E['tarcza'])):
+        empty_slot(im, x, fy + 40, WP, WP, fn, 3)
+        slots[key] = dict(r=[x, fy + 40, WP, WP], label=[x + WP // 2, fy + 40 + WP + 1], anchor='m', locked=False)
     L['eq'] = slots
     im.alpha_composite(I.coin(), (lb[0] + 8, lb[3] - 16))
     L['gold'] = [lb[0] + 22, lb[3] - 19]
     L['leftInfo'] = [lb[2] - 6, lb[3] - 19]
 
-    # ---------------- pergamin statystyk (3 kolumny)
-    sb = (272, 36, W - 14, 222)
+    # ---------------- pergamin statystyk (jedna kolumna: atrybuty, walka, szczegóły)
+    sb = (308, 36, 500, H - 14)
     gold_frame(im, sb)
     rect(im, sb, (226, 204, 160)); noise(im, sb, 8, 13); vignette(im, sb, 44)
-    cw = (sb[2] - sb[0]) // 3
-    for k in (1, 2):
-        x = sb[0] + k * cw
-        for y in range(sb[1] + 8, sb[3] - 8):
-            im.putpixel((x, y), (176, 146, 104, 255) if y % 3 else (226, 204, 160, 255))
-    cols = [sb[0] + 6, sb[0] + cw + 6, sb[0] + 2 * cw + 6]
-    L['stats'] = dict(cols=cols, colW=cw - 12, top=sb[1] + 3, lh=15)
+    LH = 19
+    x0, w_ = sb[0] + 6, sb[2] - sb[0] - 12
 
-    def rows(x, y, icons_, w):
+    def rows(x, y, icons_, w, img=im):
         out = []
         for i, fn in enumerate(icons_):
-            yy = y + i * 15
-            im.alpha_composite(fn(), (x, yy + 3))
+            yy = y + i * LH
+            img.alpha_composite(fn(), (x, yy + 4))
             if i < len(icons_) - 1:
                 for xx in range(x + 12, x + w, 2):
-                    im.putpixel((xx, yy + 13), (196, 172, 130, 255))
+                    img.putpixel((xx, yy + LH - 2), (196, 172, 130, 255))
             out.append(yy)
         return out
-    w_ = cw - 12
-    # kol. 1: atrybuty (4) i walka (obrażenia, pancerz, zasięg)
-    attr_y = rows(cols[0], sb[1] + 20, [I.i_attr((200, 70, 60)), I.i_attr((200, 60, 110)), I.i_attr((90, 180, 90)), I.i_attr((90, 130, 220))], w_)
-    free_y = attr_y[-1] + 15
-    combat_head = free_y + 16
-    combat_y = rows(cols[0], combat_head + 17, [I.i_sword, I.i_armor, I.i_range], w_)
-    # kol. 2: szczegóły
-    det_y = rows(cols[1], sb[1] + 20, [I.i_air, I.i_resist, I.i_attr((220, 190, 70)), I.i_heart, I.i_star], w_)
-    # kol. 3: regeneracja, paski, postać
-    reg_y = rows(cols[2], sb[1] + 20, [I.i_heart, I.i_star], w_)
-    yb = reg_y[-1] + 15
+
+    def sep(y):
+        for xx in range(sb[0] + 8, sb[2] - 8):
+            im.putpixel((xx, y), (176, 146, 104, 255) if xx % 3 else (226, 204, 160, 255))
+    top = sb[1] + 4
+    attr_y = rows(x0, top + 20, [I.i_attr((200, 70, 60)), I.i_attr((200, 60, 110)), I.i_attr((90, 180, 90)), I.i_attr((90, 130, 220))], w_)
+    free_y = attr_y[-1] + LH
+    combat_head = free_y + LH + 6
+    sep(combat_head - 5)
+    combat_y = rows(x0, combat_head + 20, [I.i_sword, I.i_armor, I.i_range], w_)
+    det_head = combat_y[-1] + LH + 10
+    sep(det_head - 5)
+    det_y = rows(x0, det_head + 20, [I.i_air, I.i_resist, I.i_attr((220, 190, 70)), I.i_heart, I.i_star], w_)
+
+    # ---------------- pergamin regeneracji i postaci (prawa kolumna, u góry)
+    rb2 = (508, 36, W - 14, 118)
+    gold_frame(im, rb2)
+    rect(im, rb2, (226, 204, 160)); noise(im, rb2, 8, 13); vignette(im, rb2, 30)
+    half = (rb2[0] + rb2[2]) // 2
+    for y in range(rb2[1] + 6, rb2[3] - 6):
+        im.putpixel((half, y), (176, 146, 104, 255) if y % 3 else (226, 204, 160, 255))
+    x2 = rb2[0] + 6
+    reg_y = rows(x2, rb2[1] + 24, [I.i_heart, I.i_star], half - rb2[0] - 12)
     bars = []
     for k, ic in enumerate((I.i_heart, I.i_star)):
-        b = (cols[2] + 12, yb + 8 + k * 20, sb[2] - 8, yb + 18 + k * 20)
+        b = (half + 20, rb2[1] + 28 + k * 22, rb2[2] - 8, rb2[1] + 40 + k * 22)
         bevel(im, b, (40, 28, 20), (24, 16, 10), (150, 120, 84))
-        im.alpha_composite(ic(), (b[0] - 11, b[1] + 1))
+        im.alpha_composite(ic(), (b[0] - 13, b[1] + 1))
         bars.append([b[0] + 1, b[1] + 1, b[2] - b[0] - 2, b[3] - b[1] - 2])
-    L['stats'].update(attr=attr_y, free=free_y, combatHead=combat_head, combat=combat_y, det=det_y, reg=reg_y, bars=bars,
-                      charHead=yb + 48, char=[yb + 64, yb + 79])
+    L['stats'] = dict(cols=[x0, x0, x2], colW=w_, top=top, lh=LH, attr=attr_y, free=free_y, combatHead=combat_head, combat=combat_y,
+                      detHead=det_head, det=det_y, regHead=rb2[1] + 4, reg=reg_y, regW=half - rb2[0] - 12, bars=bars,
+                      charHead=det_y[-1] + LH + 10, charX=x0, char=[det_y[-1] + 2 * LH + 10, det_y[-1] + 3 * LH + 10])
+    sep(det_y[-1] + LH + 5)
 
     # ---------------- pasek efektów
-    bfb = (272, 232, W - 14, 266)
+    bfb = (508, 126, W - 14, 156)
     gold_frame(im, bfb)
     rect(im, bfb, (26, 34, 24))
     buffs = []
-    for i in range(10):
-        x = bfb[0] + 120 + i * 27; y = bfb[1] + 3
-        ImageDraw.Draw(im).rectangle((x, y, x + 20, y + 20), outline=(60, 72, 56, 255))
-        buffs.append([x, y, 21, 21])
-    L['buffs'] = dict(label=[bfb[0] + 6, bfb[1] + 3], slots=buffs)
+    for i in range(12):
+        x = bfb[0] + 110 + i * 25; y = bfb[1] + 4
+        ImageDraw.Draw(im).rectangle((x, y, x + 21, y + 21), outline=(60, 72, 56, 255))
+        buffs.append([x, y, 22, 22])
+    L['buffs'] = dict(label=[bfb[0] + 6, bfb[1] + 8], slots=buffs)
 
-    # ---------------- plecak
-    bb = (272, 276, W - 14, H - 14)
+    # ---------------- plecak (10 × 6, komórka BC)
+    bb = (508, 164, W - 14, H - 14)
     gold_frame(im, bb)
     rect(im, bb, (32, 44, 30)); noise(im, bb, 3, 14)
-    gx, gy, cs, ncol, nrow = bb[0] + 6, bb[1] + 22, 27, 13, 5
+    gx, gy, cs, ncol, nrow = bb[0] + 6, bb[1] + 24, BC, 10, 6
     for r in range(nrow):
         for c in range(ncol):
             empty_slot(im, gx + c * cs, gy + r * cs, cs - 1, cs - 1)
     scrollbar(im, bb[2] - 13, gy, nrow * cs - 1, TH, pos=0, frac=1.0)
     L['bag'] = dict(box=[bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]], grid=[gx, gy], cell=cs, cols=ncol, rows=nrow,
-                    tabs=[bb[0] + 4, bb[1] + 2], count=[bb[2] - 6, bb[1] + 2])
+                    tabs=[bb[0] + 4, bb[1] + 3], count=[bb[2] - 6, bb[1] + 4])
 
     OUT.mkdir(parents=True, exist_ok=True)
     im.save(OUT / 'inventory_bg.png')

@@ -3,6 +3,7 @@ import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import type { Atlas } from '../render/atlas';
 import { CharSheet, type FrameSource } from '../chars/sheet';
 import { nameLabel } from '../ui/worldlabel';
+import { npcSheet, type NpcName } from '../chars/npcpack';
 import { depthOf, screenDir } from '../world/view';
 import { createJump, isJumping, jumpFrame, jumpStats, requestJump, shadowFor, stepJump, type JumpState } from '../logic/jump';
 import type { WorldGrid } from '../world/grid';
@@ -339,35 +340,122 @@ export class Dog {
   }
 }
 
-/** NPC stojący w miejscu (np. kupiec za ladą): oddech 2 klatki, zwrócony w stronę SE; wygląd z generatora postaci. */
+/** NPC we wnętrzu: kupiec, karczmarz, karczmarka (chodzi po trasie), bard (gra na lutni) */
+export interface NpcDef {
+  name: string;
+  u: number; v: number;
+  /** wysokość podłogi (NPC może stać poza siatką chodzenia, np. za ladą albo na scenie) */
+  h: number;
+  /** postać z paczki assets/art/npc (karczmarz, karczmarka, sklepikarz, bard); bez paczki – generator */
+  pack?: NpcName;
+  role?: 'shop' | 'inn' | 'talk';
+  /** kierunek patrzenia, gdy gracz jest daleko */
+  face?: [number, number];
+  /** gra na lutni (bard): pętla gry, co jakiś czas śpiew */
+  anim?: 'play';
+  /** trasa: punkty (u, v, postój w s) i prędkość (jednostki świata / s) */
+  route?: { pts: [number, number, number][]; speed: number };
+  /** za ladą (u < behind.u) postać jest rysowana pod ladą (zIndex poniżej obiektu o głębokości behind.z) */
+  behind?: { u: number; v1?: number; z: number };
+  /** stoi na podeście (scena): rysowany nad obiektem o głębokości above */
+  above?: number;
+  lines?: string[];
+}
+
 export class Npc {
   frameName = '';
   private readonly a: Actor;
   readonly sheet: CharSheet;
   readonly label: Text;
+  private readonly e8: boolean;
+  u: number;
+  v: number;
+  private face: [number, number];
+  private ri = 0;
+  private wait = 0.5;
+  private dist = 0;
+  private moving = false;
+  line = 0;
 
-  /** h – wysokość podłogi (NPC może stać poza siatką chodzenia, np. za ladą); role – kupiec albo karczmarz */
-  constructor(atlas: Atlas, layer: Container, public u: number, public v: number, private readonly h: number,
-    readonly role: 'shop' | 'inn' = 'shop', readonly name = 'Bronek the Merchant') {
+  constructor(atlas: Atlas, layer: Container, readonly def: NpcDef) {
+    const pack = def.pack ? npcSheet(def.pack) : null;
     const none = { weapon: 0, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0 };
-    this.sheet = new CharSheet(role === 'inn'
+    this.sheet = pack ?? new CharSheet(def.role === 'inn'
       ? { race: 'human', cls: 'warrior', hair: 'bald', build: 'stocky', beard: 'long', gear: none }
       : { race: 'human', cls: 'warrior', hair: 'brown', build: 'stocky', beard: 'mustache', gear: none });
+    this.e8 = !!pack;
+    this.u = def.u; this.v = def.v;
+    this.face = def.face ?? [1, 1];
+    if (def.route) this.ri = 1 % def.route.pts.length;      // stoi w pierwszym punkcie trasy – idzie do drugiego
     this.a = makeActor(atlas, layer, 1);
-    this.label = nameLabel(name);
+    this.label = nameLabel(def.name);
     this.a.c.addChild(this.label);
   }
 
+  get name() { return this.def.name; }
+  get role() { return this.def.role ?? 'talk'; }
   get view(): Container { return this.a.c; }
   get body(): Sprite { return this.a.s; }
 
-  update(grid: WorldGrid, at: number) {
-    const name = `hero_SE_idle${Math.floor(at * 1.4) % 2}`;
-    if (name !== this.frameName) { this.frameName = name; this.sheet.setFrame(this.a.s, name); }
-    const [x, y] = grid.toScreenAt(this.u, this.v, this.h);
-    this.a.c.position.set(Math.round(x), Math.round(y));
-    this.a.c.zIndex = actorZ(this.u, this.v);
+  /** krok trasy (karczmarka): idzie prosto do kolejnego punktu, stoi w nim pause s; gracz na drodze – czeka */
+  private walk(dt: number, hero: [number, number]) {
+    const r = this.def.route!;
+    this.moving = false;
+    if (this.wait > 0) { this.wait -= dt; return; }
+    const [tu, tv, pause] = r.pts[this.ri];
+    const du = tu - this.u, dv = tv - this.v, d = Math.hypot(du, dv);
+    const hu = hero[0] - this.u, hv = hero[1] - this.v;
+    if (Math.hypot(hu, hv) < 26 && hu * du + hv * dv > 0) { this.face = [hu, hv]; return; }
+    const sp = r.speed * dt;
+    if (d > 0.01) this.face = [du, dv];
+    if (d <= sp) {
+      this.u = tu; this.v = tv; this.dist += d;
+      this.ri = (this.ri + 1) % r.pts.length;
+      this.wait = pause;
+    } else { this.u += (du / d) * sp; this.v += (dv / d) * sp; this.dist += sp; }
+    this.moving = true;
   }
+
+  /** hero – pozycja gracza (lokalnie we wnętrzu): stojący NPC w pobliżu zwraca się do niego */
+  update(grid: WorldGrid, at: number, dt = 0, hero: [number, number] = [1e9, 1e9]) {
+    if (this.def.route) this.walk(dt, hero);
+    let name: string;
+    if (!this.e8) name = `hero_SE_idle${Math.floor(at * 1.4) % 2}`;
+    else if (this.def.anim === 'play') {
+      // bard: gra na lutni (7 kl./s), co 14 s śpiewa przez 6 s; patrzy na salę
+      const sing = at % 14 > 8;
+      name = `hero_${this.dirOf(this.def.face ?? [1, 0])}_${sing ? 'sing' : 'play'}${Math.floor(at * 7) % 4}`;
+    } else {
+      const near = Math.hypot(hero[0] - this.u, hero[1] - this.v) < 200;
+      if (!this.moving && near) this.face = [hero[0] - this.u, hero[1] - this.v];
+      else if (!this.moving && !this.def.route) this.face = this.def.face ?? [1, 1];
+      const dir = this.dirOf(this.face);
+      name = this.moving ? `hero_${dir}_walk${Math.floor(this.dist / 9) % 4}` : `hero_${dir}_idle${Math.floor(at * 1.4) % 2}`;
+    }
+    if (name !== this.frameName) { this.frameName = name; this.sheet.setFrame(this.a.s, name); }
+    const [x, y] = grid.toScreenAt(this.u, this.v, this.def.h);
+    this.a.c.position.set(Math.round(x), Math.round(y));
+    let z = actorZ(this.u, this.v);
+    const b = this.def.behind;
+    if (b && this.u < b.u && this.v < (b.v1 ?? 1e9)) z = Math.min(z, b.z * 10 - 1);
+    if (this.def.above != null) z = Math.max(z, this.def.above * 10 + 6);
+    this.a.c.zIndex = z;
+  }
+
+  private dirOf(f: [number, number]) {
+    const [sdx, sdy] = screenDir(f[0], f[1]);
+    const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
+    return DIR8[oct];
+  }
+
+  /** czy punkt widoku (kursor) jest nad postacią */
+  hit(wx: number, wy: number) {
+    const c = this.a.c;
+    return Math.abs(wx - c.x) <= 16 && wy <= c.y + 2 && wy >= c.y - 58;
+  }
+
+  /** kolejna kwestia */
+  speak(): string { const l = this.def.lines ?? ['Hello, traveller!']; return l[this.line++ % l.length]; }
 
   destroy() { this.a.c.destroy({ children: true }); }
 }

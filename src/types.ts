@@ -1,4 +1,6 @@
 // Dane świata z tools/worldgen.py (assets/generated/world/).
+import type { NpcDef } from './entities/actors';
+import type { NpcName } from './chars/npcpack';
 
 /** [x, y, w, h, pivotX, pivotY] w atlasie sprites.png */
 export type FrameRect = [number, number, number, number, number, number];
@@ -65,7 +67,12 @@ export interface InteriorInfo {
   /** rola NPC: kupiec (handel) albo karczmarz (rozmowa) */
   role?: 'shop' | 'inn';
   npcName?: string;
+  /** postać z paczki NPC (sklepikarz, karczmarz) i wysokość, na której stoi (podest za barem) */
+  npcPack?: NpcName;
+  npcH?: number;
   lines?: string[];
+  /** pozostali NPC we wnętrzu (karczmarka, bard) */
+  staff?: NpcDef[];
 }
 
 /** meta.json komórki: obraz terenu, pasma głębi, obiekty. Współrzędne (u, v) lokalne dla komórki. */

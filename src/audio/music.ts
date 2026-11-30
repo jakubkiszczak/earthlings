@@ -1,7 +1,7 @@
 // Muzyka stref: wioska (w murach miasta i w budynkach), poza miastem, cmentarzysko. Grający utwór należy do bieżącej strefy;
 // po zmianie strefy poprzedni cichnie przez 5 s i zatrzymuje się (przy powrocie gra dalej od tego miejsca), nowy narasta
 // przez 2 s. Po końcu utworu 15 s przerwy i od początku. Głośność osobna (ustawienia gry, localStorage „glastemia.music”),
-// wyciszenie (M) wspólne z efektami.
+// wyciszenie (M) wspólne z efektami. Karczma: własny podkład (muzyka i gwar, paczka glastemia_karczma_cellcog_20s) w pętli bez przerwy.
 import { assetUrl } from '../assets';
 import { sfx } from './sfx';
 
@@ -11,12 +11,15 @@ const GAP = 15;              // s przerwy po końcu utworu
 const LEVEL = 0.55;          // muzyka ciszej niż efekty
 const KEY = 'glastemia.music';
 
-export type MusicZone = 'town' | 'wild' | 'graveyard';
+export type MusicZone = 'town' | 'wild' | 'graveyard' | 'tavern';
 const FILES: Record<MusicZone, [string, string]> = {
   town: ['audio/village.ogg', 'audio/village.m4a'],
   wild: ['audio/wild.ogg', 'audio/wild.mp3'],
   graveyard: ['audio/graveyard.ogg', 'audio/graveyard.mp3'],
+  tavern: ['audio/tavern.ogg', 'audio/tavern.m4a'],
 };
+/** strefy grane w pętli (bez przerwy po końcu) */
+const LOOP: MusicZone[] = ['tavern'];
 
 class Track {
   el: HTMLAudioElement | null = null;
@@ -24,7 +27,7 @@ class Track {
   gapLeft = 0;               // > 0 – przerwa po końcu utworu
   restart = false;           // po przerwie zacznij od początku
   retry = 0;
-  constructor(private readonly files: [string, string]) {}
+  constructor(private readonly files: [string, string], private readonly loop = false) {}
 
   ensure(): HTMLAudioElement | null {
     if (this.el) return this.el;
@@ -33,7 +36,7 @@ class Track {
     const ogg = a.canPlayType('audio/ogg; codecs="vorbis"');
     a.src = assetUrl(ogg ? this.files[0] : this.files[1]);
     a.preload = 'auto';
-    a.loop = false;
+    a.loop = this.loop;
     a.volume = 0;
     a.addEventListener('ended', () => { this.gapLeft = GAP; this.restart = true; });
     this.el = a;
@@ -64,7 +67,7 @@ class Track {
 }
 
 class Music {
-  private readonly tracks: Record<MusicZone, Track> = { town: new Track(FILES.town), wild: new Track(FILES.wild), graveyard: new Track(FILES.graveyard) };
+  private readonly tracks = Object.fromEntries((Object.keys(FILES) as MusicZone[]).map((k) => [k, new Track(FILES[k], LOOP.includes(k))])) as Record<MusicZone, Track>;
   private zone: MusicZone | null = null;
   private vol = 0.6;
 

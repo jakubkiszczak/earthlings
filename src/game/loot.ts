@@ -71,7 +71,7 @@ export class LootManager {
       icon.scale.set(1.5);                      // przedmioty o 50% większe
       view.addChild(glow, icon);
       if (item || kind === 'quest') {
-        const label = new Text({ text: item ? ITEMS[item].name : roll.quest!, style: { fontFamily: 'Jersey', fontSize: 8, fill: item ? RARITY_COLOR(ITEMS[item]) : '#c89aff', stroke: { color: 0x0a0706, width: 2 } } });
+        const label = new Text({ text: item ? ITEMS[item].name : roll.quest!, style: { fontFamily: 'UI', fontWeight: '500', fontSize: 9, fill: item ? RARITY_COLOR(ITEMS[item]) : '#c89aff', stroke: { color: 0x0a0706, width: 2 } } });
         label.resolution = 4;
         label.anchor.set(0.5, 1);
         label.position.set(0, -24);

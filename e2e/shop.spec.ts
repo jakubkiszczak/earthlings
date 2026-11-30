@@ -24,6 +24,11 @@ test('wejście do sklepu przez portal, kupiec, wyjście portalem; kontur za budy
   await page.waitForFunction(() => window.__game!.cell().name === 'Shop' && !window.__game!.busy(), null, { timeout: 30_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: 'test-results/sklep.png' });
+  // sklepikarz z paczki NPC: podejście, okno handlu, zrzut
+  await page.evaluate(() => window.__game!.talkToMerchant());
+  await page.waitForFunction(() => window.__game!.shopOpen(), null, { timeout: 30_000 });
+  await page.screenshot({ path: 'test-results/sklep_kupiec.png' });
+  await page.keyboard.press('Escape');
   // kupiec stoi za ladą, ale nic go nie zasłania; bohater przy wejściu też nie
   expect(await page.evaluate(() => window.__game!.outlines())).toBe(0);
 

@@ -1,13 +1,13 @@
 // Postacie NPC z paczki assets/art/npc (strażnik, czarodziej, czarodziejka, szkielet): 8 kierunków bez odbić,
 // klatki z wyposażeniem w komórce 82×93, kotwica w stopach. Arkusz ma te same nazwy klatek co bohater:
 // <prefix>_<DIR>_idle0..1 / walk0..3 / atk0..1 / sit0..1 / pow0..3 / dead; szkielet także spin0..7 (obrót czaszki)
-// i fall0..7 (rozpad na kości).
+// i fall0..7 (rozpad na kości); bard także play0..3 / sing0..3 (gra na lutni stojąc) i splay0..3 / ssing0..3 (na siedząco).
 import { artUrl } from '../ui/art';
 import type { CharFrames, FrameData } from './chargen';
 import { PlayerSheet } from './doll';
 
-export type NpcName = 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie';
-const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie'];
+export type NpcName = 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie' | 'karczmarz' | 'karczmarka' | 'sklepikarz' | 'bard';
+const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard'];
 /** postacie z własnym opisem animacji (npc/npc_<nazwa>.json); pozostałe – npc/npc.json */
 const OWN_META: NpcName[] = ['zombie'];
 const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] as const;
@@ -18,6 +18,9 @@ interface PackMeta {
   animations: Record<string, number[]>;
   szkielet_extra?: { head_spin: number[]; death_collapse: number[] };
 }
+
+/** bard (paczka glastemia_npc_karczma_v2): klatki 15–30 w arkuszach barda – gra i śpiew na lutni, stojąc i siedząc */
+const BARD_EXTRA: [string, number[]][] = [['play', [15, 16, 17, 18]], ['sing', [19, 20, 21, 22]], ['splay', [23, 24, 25, 26]], ['ssing', [27, 28, 29, 30]]];
 
 const ANIM_PREFIX: Record<string, string> = { idle: 'idle', walk: 'walk', attack: 'atk', sit: 'sit', power_strike: 'pow' };
 const images = new Map<string, HTMLImageElement>();
@@ -71,6 +74,7 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
   if (n === 'szkielet' && M.szkielet_extra) {
     anims.push(['spin', M.szkielet_extra.head_spin], ['fall', M.szkielet_extra.death_collapse]);
   }
+  if (n === 'bard') anims.push(...BARD_EXTRA);
   for (const d of DIRS) {
     const img = images.get(`${n}_${d}`)!;
     for (const [p, frames] of anims) {

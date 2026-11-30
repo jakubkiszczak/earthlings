@@ -232,7 +232,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     ['party', 'Eryk', 'waiting by the tower'], ['trade', 'Thrain', 'selling iron ore x40'], ['general', 'Lysa', 'anyone seen the kraken by the cliffs?'],
   ];
   demo.forEach(([ch, a, t]) => addLine({ ch, author: a, html: t }));
-  sys('Welcome to Glastemia. Hold the mouse button to walk.');
+  sys('Welcome to Glastemia. WSAD to walk, F to talk.');
   const NPCS: [ChatChannel, string, string][] = [
     ['general', 'Grom', 'where is the blacksmith?'], ['trade', 'Mira', 'buying wolf pelts'],
     ['party', 'Eryk', 'heading to the ruins, want to join?'], ['guild', 'Borin', 'raid at 8 pm'], ['general', 'Thrain', 'lovely weather by the water'],
@@ -377,7 +377,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   function layout() {
     s = hudScale();
     hud.style.setProperty('--s', String(s));
-    for (const g of [gTL, gBL, gBC]) { g.style.zoom = String(s); g.style.setProperty('--ol', `${2 / s}px`); }
+    for (const g of [gTL, gBL, gBC]) { g.style.zoom = String(s); g.style.setProperty('--ol', `${1.5 / s}px`); }
     gBC.style.left = Math.round((innerWidth / s - BC_W) / 2) + 'px';
     gBC.style.width = BC_W + 'px';
     gBC.style.height = TH + 'px';

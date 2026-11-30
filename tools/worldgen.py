@@ -1462,13 +1462,34 @@ HEARTH_U = 212           # środek kominka przy tylnej ścianie v
 TAV_STAGE = (0, 86, 304, 398)      # scena z kotarami w kącie przy ścianie u (u0, u1, v0, v1), za barem – poza siatką chodzenia
 # pochodnie (u, v, wysokość nad podłogą) – na obu ścianach, ponad meblami i obok ozdób
 TAV_TORCHES = [(150, 0, 96), (300, 0, 96), (330, 0, 150), (430, 0, 160), (0, 40, 96), (0, 124, 124), (0, 206, 96), (0, 290, 96)]
-TAV_CANDELABRA = [(104, 290), (104, 392), (436, 60)]   # stojące kandelabry
+TAV_CANDELABRA = [(98, 306), (130, 396), (436, 60)]   # stojące kandelabry
 TAV_WALL = 228           # wysokość ścian sali (kominek, schody na antresolę i obrazy mieszczą się pod krawędzią)
 TAV_BAR = (56, 84, 40, 270)        # bar (u0, u1, v0, v1) – karczmarz za nim (mniejsze u), przed nim hokery
 TAV_STOOLS = [(94, 50 + 32 * k) for k in range(7)]
 # krzesła wokół stołu: (du, dv, strona, w którą patrzy siedzący – do stołu)
 TAV_CHAIRS = [(-13, -25, 'vp'), (13, -25, 'vp'), (-13, 25, 'vm'), (13, 25, 'vm'), (-34, 0, 'up'), (34, 0, 'um')]
 CHAIR_FACE = {'up': (1, 0), 'um': (-1, 0), 'vp': (0, 1), 'vm': (0, -1)}
+
+
+TAV_BARRELS = [('barrels3', 74), ('barrels3b', 234)]   # niskie stosy beczek za barem (u = 14, przy ścianie)
+TAV_STEP = (42, 152)       # podest karczmarza za barem (środek u, v) – krasnolud stoi wyżej i widać go zza lady
+TAV_STEP_H = 10
+
+
+def tavern_staff(bar_z, scv, stage_z):
+    """karczmarka (trasa: za barem przy beczułkach → koniec baru → przejścia między stołami i z powrotem) i bard na scenie"""
+    bu = TAV_BAR[1] + 26                          # przejście przed hokerami
+    pts = [(40, 226, 3.0), (40, 284, 0), (bu, 284, 0), (bu, 260, 0), (214, 260, 2.0), (322, 260, 2.5), (322, 160, 2.0),
+           (214, 160, 2.0), (bu, 160, 1.0), (bu, 260, 0), (bu, 284, 0), (40, 284, 0)]
+    maid = dict(name='Hanka the Barmaid', pack='karczmarka', u=40.0, v=226.0, h=BASE, role='talk',
+                route=dict(pts=[[float(a), float(b), c] for (a, b, c) in pts], speed=46.0),
+                behind=dict(u=TAV_BAR[0], v1=TAV_BAR[3] + 4, z=bar_z),
+                lines=['One ale for the traveller? Coming right up!', 'Mind the bard – he bites if you don\'t clap.',
+                       'Bogumił brews the beer himself. Don\'t tell him it\'s too strong.', 'Busy night… my feet are killing me.'])
+    bard = dict(name='Florian the Bard', pack='bard', u=36.0, v=float(scv) - 14, h=BASE + 12, role='talk', anim='play', face=[1.0, 0.55], above=stage_z,
+                lines=['A song for the brave one who walks in with mud on the boots!', 'I sing of dragons, but I have never seen one. Have you?',
+                       'Tips go in the hat. The hat is on my head. It\'s complicated.'])
+    return [maid, bard]
 
 
 def tavern_seats():
@@ -1550,8 +1571,10 @@ def gen_tavern():
     for (su, sv) in TAV_STOOLS:
         put('stool', su, sv)
     # piramidy leżących beczek za barem (dnem do sali)
-    for (nm, cv_) in (('barrels5', 84), ('barrels4', 176), ('barrels5', 266)):
-        put(nm, 24, cv_)                                             # odsunięte od ściany (nie wchodzą w nią)
+    # niskie stosy beczek przy ścianie (2 rzędy – nie wystają nad bar); między nimi podest karczmarza
+    for (nm, cv_) in TAV_BARRELS:
+        put(nm, 14, cv_, z=int(cv_))
+    put('barstep', TAV_STEP[0], TAV_STEP[1], z=int(TAV_STEP[0] + TAV_STEP[1]) - 40)
     put('barshelf', 1, 92, BASE + 66); put('barshelf', 1, 164, BASE + 66)
     put('bar2', (TAV_BAR[0] + TAV_BAR[1]) / 2, (TAV_BAR[2] + TAV_BAR[3]) / 2)
     put('fire2_0', HEARTH_U, 2, k='fire', ph=0.0)
@@ -1572,15 +1595,16 @@ def gen_tavern():
     scu, scv = (su0 + su1) / 2, (sv0 + sv1) / 2
     put('curtains_v', 0, scv, BASE + 12, z=int(scv))
     put('stage', scu, scv, z=int(scu + scv))
-    put('stool', 34, scv - 10, BASE + 12, z=int(scu + scv) + 2)
-    put('lute', 40, scv + 4, BASE + 12, z=int(scu + scv) + 3)
+    put('stool', 18, scv + 24, BASE + 12, z=int(18 + scv + 24))        # lutnia w rękach barda (NPC)
     meta = dict(cx=-1, cy=-1, name='Tavern', biome='interior', W=W_, H=HS_, X0=NT, Y0=HT + MI, OFF=MI, N=NT, CELL=CELLW, NC=NC,
                 size=max(TU, TV), bands=bands, ents=ents)
     json.dump(meta, open(d / 'meta.json', 'w'), separators=(',', ':'))
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(ROOT / 'build_tmp' / 'preview_tavern.png')
     print('wnętrze karczmy zapisane', flush=True)
-    return dict(dir='tavern', name='The Golden Tankard Inn', spawn=[380.0, 344.0], exit=[414.0, 370.0], npc=[38.0, 150.0], floor=BASE,
-                role='inn', npcName='Bogumił the Innkeeper', seats=tavern_seats(),
+    bar_z = int((TAV_BAR[0] + TAV_BAR[1]) / 2 + (TAV_BAR[2] + TAV_BAR[3]) / 2)
+    return dict(dir='tavern', name='The Golden Tankard Inn', spawn=[380.0, 344.0], exit=[414.0, 370.0],
+                npc=[float(TAV_STEP[0]), float(TAV_STEP[1])], npcH=BASE + TAV_STEP_H, npcPack='karczmarz', floor=BASE,
+                role='inn', npcName='Bogumił the Innkeeper', seats=tavern_seats(), staff=tavern_staff(bar_z, scv, int(scu + scv)),
                 lines=['Have a seat, traveller! Our brewery makes the best beer in Glastemia.',
                        'A guard brought that bear head back from the Crags. Says he did it with his bare hands…',
                        'Dragons? One was seen over the Ruins. Hence the paintings – as a warning.',
@@ -1627,7 +1651,7 @@ def main():
     ints = world.get('interiors', {})
     keep = lambda k: {x: ints.get(k, {})[x] for x in ('door', 'back') if x in ints.get(k, {})}   # drzwi z poprzedniego miasta
     if shop_int:
-        ints['shop'] = dict(shop_int, role='shop', npcName='Bronek the Merchant', **keep('shop'))
+        ints['shop'] = dict(shop_int, role='shop', npcName='Bronek the Merchant', npcPack='sklepikarz', **keep('shop'))
     if tav_int:
         ints['tavern'] = dict(tav_int, **keep('tavern'))
     if town:

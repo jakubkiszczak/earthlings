@@ -161,6 +161,15 @@ def barrel_stack(nb=5, rows=3, r=9, L=24, seed=0):
     return g.p.done(), g.P(L / 2, V / 2, 0)
 
 
+def barstep(L=78, D=26, Hh=10):
+    """podest z desek za barem (krasnolud-karczmarz stoi wyżej): rama z belek, deski w poprzek, stopień z boku"""
+    g = Iso(L + D + 30, (L + D) // 2 + Hh + 30, (L + D) // 2 + 8, (L + D) // 4 + Hh + 6)
+    g.box(-D / 2, D / 2, -L / 2, L / 2, 0, Hh, '#9a6230', '#7a4a20', '#4a2c14',
+          lambda f, a, b: '#5a3418' if (f == 't' and int(b + 80) % 7 < 1) or (f != 't' and b < 2) else None)
+    g.box(D / 2, D / 2 + 7, -12, 12, 0, Hh / 2, '#8a5626', '#6a3e1c', '#4a2c14')
+    return g.p.done(), g.P(0, 0, 0)
+
+
 def shelf_rack(seed, W=64):
     """regał przy tylnej ścianie (wzdłuż u, plecy przy v = 0): 4 półki z butelkami (zielone, brązowe, czerwone wino),
     krążki sera (jeden nadkrojony), gliniane dzbany i słoje; boki i wieniec z ciemnego drewna"""
@@ -494,6 +503,9 @@ def all_sprites():
     spr['bar2'] = bar2()
     spr['barrels5'] = barrel_stack(5, 3)
     spr['barrels4'] = barrel_stack(4, 3, seed=1)
+    spr['barrels3'] = barrel_stack(4, 2, seed=2)
+    spr['barrels3b'] = barrel_stack(4, 2, seed=3)
+    spr['barstep'] = barstep()
     for k in range(2):
         spr[f'rack{k}'] = shelf_rack(20 + k)
     spr['stairs'] = stairs()

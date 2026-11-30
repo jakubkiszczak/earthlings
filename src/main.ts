@@ -69,7 +69,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -124,7 +124,8 @@ async function main() {
   loadingScreen = new LoadingScreen();
   let started = false;
   await Promise.all([loadArtManifest(), loadDoll(), loadHeroActions()]);
-  await Promise.all([loadNpcPack(), loadWolfPack()]);
+  // czcionka gry (Fira Sans Condensed) przed pierwszymi napisami Pixi
+  await Promise.all([loadNpcPack(), loadWolfPack(), document.fonts.load("500 16px UI").catch(() => [])]);
   const menu = createMenu(store, (c) => {
     if (started) return;
     started = true;
@@ -197,7 +198,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const curDoor = () => doors.find((d) => d.cell.cx === world.cx && d.cell.cy === world.cy) ?? null;
   const exitPos = (d: Door) => ({ cx: d.door.cx, cy: d.door.cy, u: d.door.u + d.back[0], v: d.door.v + d.back[1] });
   let npc: Npc | null = null;
-  let innLine = 0;
+  /** pozostali NPC wnętrza (karczmarka, bard) */
+  let staff: { n: Npc; t: Parameters<Xray['add']>[0] }[] = [];
 
   const bridge: GameBridge = {
     speed: 1,
@@ -586,12 +588,25 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       clouds.sprite.visible = !world.inInterior;
       // kupiec tylko we wnętrzu sklepu
       if (npc) { xray.remove(npcTarget!); npc.destroy(); npc = null; npcTarget = null; }
+      for (const st of staff) { xray.remove(st.t); st.n.destroy(); }
+      staff = [];
       const here = curDoor();
       if (here) {
-        const n = new Npc(atlas, world.layer, here.it.npc[0], here.it.npc[1], here.it.floor ?? 48, here.it.role ?? 'shop', here.it.npcName ?? 'Bronek the Merchant');
+        const it = here.it;
+        const n = new Npc(atlas, world.layer, {
+          name: it.npcName ?? 'Bronek the Merchant', u: it.npc[0], v: it.npc[1], h: it.npcH ?? it.floor ?? 48,
+          pack: it.npcPack, role: it.role ?? 'shop', face: [1, 1], lines: it.lines,
+        });
         npc = n;
+        // karczmarz za barem bez obrysu przez ladę (widać go nad nią)
         npcTarget = { view: n.view, body: n.body, frame: () => n.frameName || 'hero_SE_idle0', kind: 'npc', source: n.sheet };
-        xray.add(npcTarget);
+        if (n.role !== 'inn') xray.add(npcTarget);
+        for (const d of it.staff ?? []) {
+          const m = new Npc(atlas, world.layer, d);
+          const t = { view: m.view, body: m.body, frame: () => m.frameName || 'hero_SE_idle0', kind: 'npc' as const, source: m.sheet };
+          xray.add(t);
+          staff.push({ n: m, t });
+        }
       }
       for (const d of doors) d.enter.armed = d.exit.armed = false;
       snapCamera();
@@ -622,6 +637,41 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       sfx.play('heal');
       floaters.add(hero.sx, hero.sy - 40, 'full health and mana', '#8ae07a');
     }
+  }
+
+  /** punkt dymka nad NPC; po wyjściu z budynku (NPC usunięty) – ostatnia pozycja */
+  function npcAnchor(n: Npc): () => [number, number] {
+    let p: [number, number] = [n.view.x, n.view.y - 66];
+    return () => { if (!n.view.destroyed) p = [n.view.x, n.view.y - 66]; return p; };
+  }
+
+  /** kupiec / karczmarz: handel albo rozmowa */
+  function useNpc(n: Npc) {
+    combat!.stand();
+    hero.path = [];
+    hero.faceTo(n.u, n.v);
+    if (n.role === 'inn') { sayNpc(n); return; }
+    shopMsg = '';
+    shop.show(shopState());
+    floaters.say(npcAnchor(n), n.name, 'Welcome, traveller! What do you need?');
+    hud.say('Welcome, traveller! What do you need?', n.name);
+  }
+
+  /** NPC wnętrza mówi kolejną kwestię (dymek nad głową i czat) */
+  function sayNpc(n: Npc) {
+    const line = n.speak();
+    floaters.say(npcAnchor(n), n.name, line);
+    hud.say(line, n.name);
+  }
+
+  /** rozmowa z NPC wskazanym kursorem (LPM nad postacią): karczmarz, karczmarka, bard, kupiec, mieszkańcy */
+  function talkHovered(): boolean {
+    const h = hovered;
+    if (!h) return false;
+    const hg = heroG();
+    if (Math.hypot(h.at[0] - hg[0], h.at[1] - hg[1]) > 260) { hud.float('Too far away to talk', '#c8bca4'); return true; }
+    h.run();
+    return true;
   }
 
   function goBench(bench: (typeof benches)[number]) {
@@ -693,6 +743,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** akcja przypisana do klawisza / przycisku myszy; first – pierwsze naciśnięcie (nie przytrzymanie) */
   function doAction(k: BindKey, first: boolean) {
     if (busy || combat!.dead) return;
+    if (k === 'LMB' && first && talkHovered()) return;
     const a = binds[k];
     if (!a) return;
     if (first) hud.flash(k);
@@ -738,6 +789,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   /** najbliższy obiekt do interakcji (F) w zasięgu: rozmowa, handel, skrzynia, ławka, krzesło, drzewo */
   type Interact = { label: string; at: [number, number]; run: () => void };
+  /** postać do rozmowy pod kursorem */
+  let hovered: { at: [number, number]; run: () => void } | null = null;
   function nearestInteract(): Interact | null {
     const C = world.size, h = heroG();
     const cands: (Interact & { d: number })[] = [];
@@ -747,8 +800,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     };
     if (npc && world.inInterior) {
       const n = npc;
-      add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => { combat!.stand(); wantShop = true; hero.path = []; });
+      add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => useNpc(n));
     }
+    if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, `Talk to ${n.name.split(' ')[0]}`, () => sayNpc(n));
     for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, `Talk to ${f.def.name}`, () => talk(f));
     if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => { combat!.stand(); stashMsg = ''; stashWin.show(stashState()); });
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
@@ -779,8 +833,15 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     for (const f of folk.folk) f.label.visible = f === person;
     const guard = mob || person ? null : guards.at(wx, wy);
     for (const g of guards.guards) g.label.visible = g === guard;
-    if (npc) npc.label.visible = !mob && Math.abs(wx - npc.view.x) <= 18 && wy <= npc.view.y + 2 && wy >= npc.view.y - 64;
-    heroLabel.visible = !mob && !person && !guard && Math.abs(wx - hero.sx) <= 14 && wy <= hero.sy + 2 && wy >= hero.sy - 62;
+    // NPC wnętrza pod kursorem: nazwa, kursor „rozmowa”, LPM – rozmowa (bez podchodzenia, np. zza baru)
+    const C = world.size, inn = world.inInterior;
+    const inNpc = mob || person || !inn ? null : [npc, ...staff.map((x) => x.n)].find((n) => n?.hit(wx, wy)) ?? null;
+    if (npc) npc.label.visible = inNpc === npc;
+    for (const { n } of staff) n.label.visible = inNpc === n;
+    hovered = inNpc ? { at: [world.cx * C + inNpc.u, world.cy * C + inNpc.v], run: () => (inNpc === npc ? useNpc(inNpc) : sayNpc(inNpc)) }
+      : person ? { at: person.pos, run: () => talk(person) } : null;
+    app.stage.cursor = hovered ? 'pointer' : 'crosshair';
+    heroLabel.visible = !mob && !person && !guard && !inNpc && Math.abs(wx - hero.sx) <= 14 && wy <= hero.sy + 2 && wy >= hero.sy - 62;
   });
 
   window.__game = {
@@ -794,6 +855,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     shop: () => ({ u: info.shop.u, v: info.shop.v }),
     door: (key) => { const d = doors.find((x) => x.key === key); return d ? { u: d.door.u, v: d.door.v } : null; },
     npcName: () => npc?.name ?? null,
+    staff: () => staff.map(({ n }) => ({ name: n.name, u: n.u, v: n.v, frame: n.frameName })),
+    npcScreen: () => { if (!npc) return null; const p = npc.view.getGlobalPosition(); return [p.x, p.y - 40 * camera.zoom]; },
     rot: () => world.rot,
     rotate: (dir) => rotateView(dir),
     mobs: () => mobs.alive().map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, state: m.state, u: m.pos[0] - world.cx * world.size, v: m.pos[1] - world.cy * world.size })),
@@ -941,26 +1004,14 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         if (!busy && d.exit.check(hero.u, hero.v)) { const e = exitPos(d); void jump(e.cx, e.cy, [e.u, e.v]); }
       }
     }
+    if (world.inInterior) for (const st of staff) st.n.update(world.grid, at, dt, [hero.u, hero.v]);
     if (npc && world.inInterior) {
-      npc.update(world.grid, at);
+      npc.update(world.grid, at, dt, [hero.u, hero.v]);
       const dn = Math.hypot(hero.u - npc.u, hero.v - npc.v);
       if (wantShop && dn < 96) {
         wantShop = false;
         hero.path = [];
-        hero.faceTo(npc.u, npc.v);
-        const n = npc;
-        if (n.role === 'inn') {
-          // karczmarz: kolejna kwestia w dymku i na czacie
-          const lines = inside?.it.lines ?? ['Welcome to the tavern!'];
-          const line = lines[innLine++ % lines.length];
-          floaters.say(() => [n.view.x, n.view.y - 66], n.name, line);
-          hud.say(line, n.name);
-        } else {
-          shopMsg = '';
-          shop.show(shopState());
-          floaters.say(() => [n.view.x, n.view.y - 66], n.name, 'Welcome, traveller! What do you need?');
-          hud.say('Welcome, traveller! What do you need?', n.name);
-        }
+        useNpc(npc);
       }
       if (shop.open && dn > 140) shop.hide();
     } else if (shop.open) shop.hide();
@@ -1036,7 +1087,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const inTown = world.inInterior || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m);
       const cem = info.cemetery, gu = world.cx * C + hero.u, gv = world.cy * C + hero.v;
       const inCem = !!cem && gu > cem.u0 - 120 && gu < cem.u1 + 120 && gv > cem.v0 - 120 && gv < cem.v1 + 120;
-      music.setZone(inTown ? 'town' : inCem ? 'graveyard' : 'wild');
+      music.setZone(world.inInterior && curDoor()?.key === 'tavern' ? 'tavern' : inTown ? 'town' : inCem ? 'graveyard' : 'wild');
       music.update(dt);
     }
     mobs.render(world.layer);

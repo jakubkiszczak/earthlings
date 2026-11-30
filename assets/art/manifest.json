@@ -10426,8 +10426,8 @@
    "path": "assets/art/ui/inventory/inventory_bg.png",
    "role": "ui-inventory",
    "size": [
-    680,
-    470
+    944,
+    440
    ],
    "filter": "nearest",
    "source": {
@@ -10436,7 +10436,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "36dde555093b0e5e"
+   "sha256": "35b49f9eed49fdfd"
   },
   {
    "path": "assets/art/ui/inventory/inventory.json",
@@ -11137,6 +11137,518 @@
    },
    "status": "approved",
    "sha256": "e96d371be938dc2c"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarz_S.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1d25c68f956edbec"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarz_SE.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "010bb04e80cece91"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarz_E.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6366f768f19dd5d3"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarz_NE.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d8069aa4ceea92c6"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarz_N.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e0489d5133486e87"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarz_NW.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b878c33a242bda7c"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarz_W.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2b0656757d9c8733"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarz_SW.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bb23e52953984054"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarka_S.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0040ab0731daee35"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarka_SE.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d46f228ae470229b"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarka_E.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a0e670840ceed433"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarka_NE.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f208e43d94a54a5c"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarka_N.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a8f31d9b6b528a02"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarka_NW.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2a5ed2d510449d43"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarka_W.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1e8f660066506116"
+  },
+  {
+   "path": "assets/art/npc/npc_karczmarka_SW.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0b412c366da01342"
+  },
+  {
+   "path": "assets/art/npc/npc_sklepikarz_S.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d8546093f44e35e7"
+  },
+  {
+   "path": "assets/art/npc/npc_sklepikarz_SE.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4ebdf787b6ba6f5a"
+  },
+  {
+   "path": "assets/art/npc/npc_sklepikarz_E.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "38339f5dbbeb6e28"
+  },
+  {
+   "path": "assets/art/npc/npc_sklepikarz_NE.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "663c8cb3a82e3bdd"
+  },
+  {
+   "path": "assets/art/npc/npc_sklepikarz_N.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "67cee9a743b9a7d5"
+  },
+  {
+   "path": "assets/art/npc/npc_sklepikarz_NW.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "71c1f1cf335e45f3"
+  },
+  {
+   "path": "assets/art/npc/npc_sklepikarz_W.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f34795eeae785b6d"
+  },
+  {
+   "path": "assets/art/npc/npc_sklepikarz_SW.png",
+   "role": "npc",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f98c6a4b28cdcd6d"
+  },
+  {
+   "path": "assets/art/npc/npc_bard_S.png",
+   "role": "npc",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a79b8829d3e93275"
+  },
+  {
+   "path": "assets/art/npc/npc_bard_SE.png",
+   "role": "npc",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "641836b3704cd617"
+  },
+  {
+   "path": "assets/art/npc/npc_bard_E.png",
+   "role": "npc",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "061987bdb4d79b96"
+  },
+  {
+   "path": "assets/art/npc/npc_bard_NE.png",
+   "role": "npc",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "56b4a815803f7416"
+  },
+  {
+   "path": "assets/art/npc/npc_bard_N.png",
+   "role": "npc",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "fae36fc6d1acbea7"
+  },
+  {
+   "path": "assets/art/npc/npc_bard_NW.png",
+   "role": "npc",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c063d89a66bb3b2c"
+  },
+  {
+   "path": "assets/art/npc/npc_bard_W.png",
+   "role": "npc",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ba61eec8d21002b9"
+  },
+  {
+   "path": "assets/art/npc/npc_bard_SW.png",
+   "role": "npc",
+   "size": [
+    2542,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_npc_karczma_v2.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "db60afa394a270b5"
   }
  ]
 }

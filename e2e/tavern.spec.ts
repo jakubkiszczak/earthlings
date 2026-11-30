@@ -18,6 +18,14 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   await page.evaluate(([u, v]) => { window.__game!.place(u, v + 30); window.__game!.goTo(u, v); }, [door.u, door.v]);
   await page.waitForFunction(() => window.__game!.cell().name.endsWith('Inn') && !window.__game!.busy(), null, { timeout: 40_000 });
   expect(await page.evaluate(() => window.__game!.npcName())).toBe('Bogumił the Innkeeper');
+  // karczmarka chodzi po sali, bard gra na scenie; w karczmie własny podkład w pętli
+  const staff0 = await page.evaluate(() => window.__game!.staff());
+  expect(staff0.map((s) => s.name)).toEqual(['Hanka the Barmaid', 'Florian the Bard']);
+  await page.waitForTimeout(3000);
+  const staff1 = await page.evaluate(() => window.__game!.staff());
+  expect(Math.hypot(staff1[0].u - staff0[0].u, staff1[0].v - staff0[0].v)).toBeGreaterThan(5);
+  expect(staff1[1].frame).toMatch(/_(play|sing)\d$/);
+  expect(await page.evaluate(() => window.__game!.music().zone)).toBe('tavern');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/karczma.png' });
   // rozmowa z karczmarzem – dymek
@@ -26,6 +34,17 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   await page.evaluate(() => window.__game!.talkToMerchant());
   await expect(page.locator('.wbubble')).toContainText('Innkeeper', { timeout: 60_000 });
   await page.screenshot({ path: 'test-results/karczma_rozmowa.png' });
+  // kursor nad karczmarzem (zza baru) + LPM – kolejna kwestia
+  const [nx, ny] = (await page.evaluate(() => window.__game!.npcScreen()))!;
+  await page.mouse.move(nx, ny);
+  await page.mouse.move(nx + 1, ny);
+  await page.mouse.down(); await page.mouse.up();
+  await expect(page.locator('.wbubble').last()).toContainText('bear head', { timeout: 10_000 });
+  await page.screenshot({ path: 'test-results/karczma_kursor.png' });
+  // scena z bardem
+  await page.evaluate(() => window.__game!.place(104, 286));
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'test-results/karczma_scena.png' });
   // krzesło przy stole i hoker przy barze: postać podchodzi i siada; X – wstaje obok
   expect(await page.evaluate(() => window.__game!.seats())).toBeGreaterThan(40);
   await page.evaluate(() => window.__game!.useSeat(0));

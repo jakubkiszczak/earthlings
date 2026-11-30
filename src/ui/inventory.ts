@@ -1,5 +1,5 @@
 // Okno ekwipunku (projekt B2 z paczki hud_v2): tło z assets/art/ui/inventory/inventory_bg.png (tools/hud_v2/inventory_bg.py),
-// na nim tekst, przedmioty, statystyki i podgląd postaci rysowane kodem. Pozycje z inventory.json (piksele natywne 680×470),
+// na nim tekst, przedmioty, statystyki i podgląd postaci rysowane kodem. Pozycje z inventory.json (piksele natywne 944×440),
 // okno powiększane całkowicie (CSS zoom). Klik w przedmiot w plecaku – załóż, w założony – zdejmij; „+” – punkt atrybutu.
 import { assetUrl } from '../assets';
 import type { CharSheet } from '../chars/sheet';
@@ -12,7 +12,9 @@ interface Layout {
   eq: Record<string, { r: number[]; label: [number, number]; anchor: 'l' | 'r' | 'm'; locked: boolean }>;
   gold: [number, number]; leftInfo: [number, number];
   stats: { cols: number[]; colW: number; top: number; lh: number; attr: number[]; free: number; combatHead: number; combat: number[];
-    det: number[]; reg: number[]; bars: number[][]; charHead: number; char: number[] };
+    det: number[]; reg: number[]; bars: number[][]; charHead: number; char: number[];
+    /** nagłówki sekcji w jednej kolumnie (brak – u góry kolumny), szerokość kolumny regeneracji, kolumna opisu postaci */
+    detHead?: number; regHead?: number; regW?: number; charX?: number };
   buffs: { label: [number, number]; slots: number[][] };
   bag: { box: number[]; grid: [number, number]; cell: number; cols: number; rows: number; tabs: [number, number]; count: [number, number] };
 }
@@ -81,7 +83,7 @@ export class InventoryWindow {
     const L = this.L;
     if (!L) return;
     const [w, h] = L.size;
-    const s = Math.max(1, Math.floor(Math.min(innerWidth / (w + 20), innerHeight / (h + 20))));
+    const s = Math.max(1, Math.floor(Math.min(innerWidth / (w + 8), innerHeight / (h + 8))));
     this.root.style.zoom = String(s);
     this.root.style.left = Math.round((innerWidth / s - w) / 2) + 'px';
     this.root.style.top = Math.round((innerHeight / s - h) / 2) + 'px';
@@ -133,11 +135,11 @@ export class InventoryWindow {
     // statystyki
     const S = L.stats, [c0, c1, c2] = S.cols, cw = S.colW;
     const head = (x: number, y: number, t: string) => r.append(at(el('div', 'it ihead', t), x, y));
-    const row = (x: number, y: number, key: string, name: string, plus?: string) => {
-      r.append(at(el('div', 'it ink', name), x + 12, y - 1));
-      P[key] = r.appendChild(at(el('div', 'it ink val r'), x, y - 1, cw - (plus ? 13 : 0)));
+    const row = (x: number, y: number, key: string, name: string, plus?: string, w = cw) => {
+      r.append(at(el('div', 'it ink', name), x + 13, y + 1));
+      P[key] = r.appendChild(at(el('div', 'it ink val r'), x, y + 1, w - (plus ? 16 : 0)));
       if (plus) {
-        const b = at(el('button', 'ibtn iplus', '+'), x + cw - 10, y + 2, 10, 10);
+        const b = at(el('button', 'ibtn iplus', '+'), x + w - 13, y + 3, 13, 13);
         b.setAttribute('aria-label', `${name} plus`);
         b.dataset.a = plus;
         b.addEventListener('click', () => this.game.addPoint(plus));
@@ -150,18 +152,19 @@ export class InventoryWindow {
     P.free = r.appendChild(at(el('div', 'it ifree'), c0, S.free));
     head(c0, S.combatHead, 'COMBAT');
     row(c0, S.combat[0], 's_dmg', 'Damage'); row(c0, S.combat[1], 's_armor', 'Armor'); row(c0, S.combat[2], 's_range', 'Bow range');
-    head(c1, S.top, 'DETAILS');
+    head(c1, S.detHead ?? S.top, 'DETAILS');
     row(c1, S.det[0], 's_speed', 'Speed'); row(c1, S.det[1], 's_dodge', 'Dodge'); row(c1, S.det[2], 's_luck', 'Luck');
     row(c1, S.det[3], 's_hpmax', 'Max health'); row(c1, S.det[4], 's_mpmax', 'Max mana');
-    head(c2, S.top, 'REGENERATION');
-    row(c2, S.reg[0], 's_hpreg', 'Health'); row(c2, S.reg[1], 's_mpreg', 'Mana');
+    head(c2, S.regHead ?? S.top, 'REGENERATION');
+    row(c2, S.reg[0], 's_hpreg', 'Health', undefined, S.regW ?? cw); row(c2, S.reg[1], 's_mpreg', 'Mana', undefined, S.regW ?? cw);
     S.bars.forEach((b, i) => {
       P['bar' + i] = r.appendChild(at(el('div', 'ibar ' + (i ? 'mp' : 'hp')), b[0], b[1], 0, b[3]));
-      P['barT' + i] = r.appendChild(at(el('div', 'it c ibart'), b[0], b[1] - 3, b[2]));
+      P['barT' + i] = r.appendChild(at(el('div', 'it c ibart'), b[0], b[1] - 2, b[2]));
     });
-    head(c2, S.charHead, 'CHARACTER');
-    P.race = r.appendChild(at(el('div', 'it ink'), c2, S.char[0]));
-    P.cls2 = r.appendChild(at(el('div', 'it ink'), c2, S.char[1]));
+    const cx2 = S.charX ?? c2;
+    head(cx2, S.charHead, 'CHARACTER');
+    P.race = r.appendChild(at(el('div', 'it ink'), cx2, S.char[0] + 1));
+    P.cls2 = r.appendChild(at(el('div', 'it ink'), cx2, S.char[1] + 1));
     // efekty
     r.append(at(el('div', 'it ihead light', 'ACTIVE<br>EFFECTS'), L.buffs.label[0], L.buffs.label[1]));
     P.buffs = r.appendChild(el('div', 'ibuffs'));

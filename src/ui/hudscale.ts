@@ -1,9 +1,10 @@
-// Skala HUD v2: zawsze całkowita, floor(min(w/640, h/300)) – 2 przy 1280×720, 3 przy 1920×1080, 4 przy 2560×1440.
+// Skala HUD v2: zawsze całkowita, round(min(w/820, h/460)) – 2 przy 1280×720 i 1920×1080 (także okno przeglądarki ~1920×950),
+// 3 przy 2560×1440. Dawniej floor(min(w/640, h/300)) dawało 3 już przy 1080p – HUD był za duży.
 import { assetUrl } from '../assets';
 
 export const NATIVE_W = 640;
 export const NATIVE_H = 300;
-export const hudScale = (): number => Math.max(1, Math.floor(Math.min(innerWidth / NATIVE_W, innerHeight / NATIVE_H)));
+export const hudScale = (): number => Math.max(1, Math.round(Math.min(innerWidth / 820, innerHeight / 460)));
 
 /** adres grafiki HUD (assets/art/ui/hud/…) */
 export const hudArt = (name: string): string => assetUrl(`art/ui/hud/${name}.png`);

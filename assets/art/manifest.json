@@ -11126,6 +11126,17 @@
    },
    "status": "approved",
    "sha256": "6a2b22e7a0dc74ab"
+  },
+  {
+   "path": "assets/art/fx/fx_kurz_ladowanie.png",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_skok.zip – kurz przy lądowaniu, 4 klatki 32×16 (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e96d371be938dc2c"
   }
  ]
 }

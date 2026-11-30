@@ -60,13 +60,13 @@ test('łowca: strzały, podwójny strzał zużywa 2 strzały, odrzut', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('odskok pod prawym przyciskiem myszy: 2 kafle, potem odnowienie 10 s', async ({ page }) => {
+test('unik pod środkowym przyciskiem myszy: 2 kafle, potem odnowienie 10 s', async ({ page }) => {
   test.setTimeout(120_000);
   await enterGame(page, 'Skoczek');
   await page.evaluate(() => window.__game!.peace(true));
   const before = await page.evaluate(() => window.__game!.hero());
-  // kliknięcie prawym przyciskiem na lewo od postaci (na prawo stoi fontanna na placu)
-  await page.mouse.click(280, 400, { button: 'right' });
+  // kliknięcie kółkiem na lewo od postaci (na prawo stoi fontanna na placu) – unik w stronę kursora
+  await page.mouse.click(280, 400, { button: 'middle' });
   // poczekaj, aż odskok się skończy (w wolnej przeglądarce trwa dłużej niż 0,4 s)
   let after = await page.evaluate(() => window.__game!.hero());
   for (let i = 0; i < 20; i++) {
@@ -80,7 +80,7 @@ test('odskok pod prawym przyciskiem myszy: 2 kafle, potem odnowienie 10 s', asyn
   expect(d).toBeLessThanOrEqual(66);
   expect(await page.evaluate(() => window.__game!.dashReady())).toBe(false);
   // drugi odskok od razu nie działa
-  await page.mouse.click(1000, 400, { button: 'right' });
+  await page.mouse.click(1000, 400, { button: 'middle' });
   await page.waitForTimeout(600);
   const again = await page.evaluate(() => window.__game!.hero());
   expect(Math.hypot(again.u - after.u, again.v - after.v)).toBeLessThan(2);
@@ -94,13 +94,13 @@ test('siedzenie: szybsza regeneracja, bez ataku, wstawanie po ataku potwora i kl
   expect(await page.evaluate(() => window.__game!.sitting())).toBe(true);
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/siedzenie.png' });
-  // kliknięcie w mapę w siadzie: postać wstaje i idzie we wskazane miejsce
-  const vp = page.viewportSize()!;
+  // ruch (WSAD) w siadzie: postać wstaje i idzie
   const p0 = await page.evaluate(() => window.__game!.hero());
-  await page.mouse.click(vp.width / 2 - 160, vp.height / 2 + 90);
-  await page.waitForTimeout(150);
+  await page.keyboard.down('a');
+  await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.__game!.sitting())).toBe(false);
   await page.waitForFunction((p) => { const h = window.__game!.hero(); return Math.hypot(h.u - p.u, h.v - p.v) > 10; }, p0, { timeout: 20_000 });
+  await page.keyboard.up('a');
   await page.keyboard.press('x');
   expect(await page.evaluate(() => window.__game!.sitting())).toBe(true);
   // 100/min w siadzie + regeneracja z Witalności (60/min) ≈ 2,7 HP/s (czas gry; wolna przeglądarka – dłużej)

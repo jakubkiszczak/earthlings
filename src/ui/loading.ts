@@ -4,7 +4,7 @@ import { assetUrl } from '../assets';
 import './loading.css';
 
 const TIPS = [
-  'The right mouse button is a dash – once every 10 seconds you take no damage for a moment.',
+  'Click the mouse wheel to dodge – once every 10 seconds you take no damage for a moment. Space jumps.',
   'Sit down (X) to regain health faster – but a monster will get you back on your feet.',
   'The guards at the town gates will deal with any monster that comes too close.',
   'The chest by the fountain is shared by all your characters.',

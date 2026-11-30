@@ -2,6 +2,7 @@
 // Minimapa – osobny moduł (minimap.ts). Grafiki 1x z assets/art/ui/hud, każda grupa powiększana całkowicie (CSS zoom = skala),
 // pozycje w pikselach natywnych jak w makiecie (640×300). Tekst pisany kodem (Jersey 15).
 // Panel ekwipunku, dymki, napisy nad postacią – jak dotąd.
+import { keyLabel, type BindKey } from '../logic/actions';
 import type { Assets } from '../assets';
 import type { GameBridge, HudApi } from '../types';
 import { COLORS, hudArt, hudScale } from './hudscale';
@@ -62,8 +63,12 @@ const fmtInt = (n: number) => Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /** ikony z paczki HUD dla miejsc tacy (zamiast ikon 14 px gry, gdy pasują) */
-const TRAY = { slots: 10, size: 20, gap: 2, y: 3, backPad: 3, pagerGap: 4 };
-const TRAY_W = TRAY.slots * TRAY.size + (TRAY.slots - 1) * TRAY.gap;
+const TRAY = { size: 20, gap: 2, backPad: 3, mouseGap: 8 };
+/** układ tacy: górny rząd Q…Tab, dolny 1…0, obok dolnego przyciski myszy (LPM, PPM) */
+const ROW_TOP: BindKey[] = ['Q', 'E', 'R', 'T', 'Z', 'C', 'Ctrl', 'Shift', 'Tab'];
+const ROW_BOT: BindKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+const STEP = TRAY.size + TRAY.gap;
+const TRAY_W = ROW_BOT.length * STEP - TRAY.gap + TRAY.mouseGap + 2 * STEP - TRAY.gap;
 
 export function createHud(assets: Assets, game: GameBridge): HudApi {
   void assets;
@@ -256,38 +261,67 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     } else if (e.key === 'Escape') inp.blur();
   });
 
-  // ================= taca umiejętności (środek dołu)
-  const TH = 30, ty = (y: number) => TH - 27 + y;   // grupa: tło od y=0, miejsca od y=3
+  // ================= taca (środek dołu): 19 klawiszy + LPM/PPM; kliknięcie miejsca – okienko wyboru akcji
+  const TH = 2 * STEP + 2 * TRAY.backPad + 1;
   const trayEl = el('div', 'tray');
   const x0 = TRAY.backPad;
-  trayEl.append(at(el('div', 'tback hit'), 0, ty(0) - TRAY.backPad, TRAY_W + TRAY.backPad * 2, TRAY.size + TRAY.backPad * 2));
-  const SK: Skill[] = [];
-  for (let i = 0; i < TRAY.slots; i++) {
-    const x = x0 + i * (TRAY.size + TRAY.gap);
-    const b = at(el('button', 'skill hit'), x, ty(TRAY.y) - TRAY.backPad, TRAY.size, TRAY.size);
+  trayEl.append(at(el('div', 'tback hit'), 0, 0, TRAY_W + TRAY.backPad * 2, TH));
+  const SK = new Map<BindKey, Skill>();
+  const slotAt = (k: BindKey, x: number, y: number, mouse = false) => {
+    const b = at(el('button', 'skill hit' + (mouse ? ' mouse' : '')), x, y, TRAY.size, TRAY.size);
     const frame = img(hudArt('slot_normal'), 'frame'), icon = img('', 'ic');
     icon.hidden = true;
-    const cdEl = el('span', 'cd'), cdn = el('span', 't cdn'), cnt = el('span', 't cnt'), key = el('span', 't key');
+    const cdEl = el('span', 'cd'), cdn = el('span', 't cdn'), cnt = el('span', 't cnt'), key = el('span', 't key', keyLabel(k));
     b.append(frame, icon, cdEl, cdn, cnt, key);
-    const sk: Skill = { k: '', n: '', cd: 0, mp: 0, d: '', left: 0, off: false, el: b, frame, icon, key, cdEl, cdn, cnt, active: false, empty: true };
+    const sk: Skill = { k, n: '', cd: 0, mp: 0, d: '', left: 0, off: false, el: b, frame, icon, key, cdEl, cdn, cnt, active: false, empty: true };
+    b.dataset.key = k;
     b.addEventListener('mouseenter', () => { if (!sk.active) frame.src = hudArt('slot_hover'); });
     b.addEventListener('mouseleave', () => { frame.src = hudArt(sk.active ? 'slot_selected' : 'slot_normal'); });
-    b.addEventListener('click', () => use(i));
-    tip(b, () => sk.n ? `<b class="t-rare">${sk.n}</b> <span class="t-dim">[${sk.k}]</span><br>${sk.mp ? `Mana: ${sk.mp} · ` : ''}${sk.cd ? `Cooldown: ${sk.cd} s` : ''}<br><span class="t-dim">${sk.d}</span>` : '<span class="t-dim">Empty slot</span>');
+    b.addEventListener('click', (e) => { e.stopPropagation(); openPicker(k, b); });
+    b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); game.bind(k, null); });
+    tip(b, () => (sk.n ? `<b class="t-rare">${sk.n}</b> <span class="t-dim">[${keyLabel(k)}]</span><br>${sk.mp ? `Mana: ${sk.mp} · ` : ''}${sk.cd ? `Cooldown: ${sk.cd} s` : ''}<br><span class="t-dim">${sk.d}</span><br><span class="t-dim">Click to change · right-click to clear</span>`
+      : `<span class="t-dim">Empty slot [${keyLabel(k)}]<br>Click to assign</span>`));
     trayEl.append(b);
-    SK.push(sk);
-  }
-  const pagerX = x0 + TRAY_W + TRAY.pagerGap;
-  const pager = at(el('div', 'pager hit'), pagerX, ty(TRAY.y) - TRAY.backPad, 9, 20);
-  pager.append(img(hudArt('tray_pager')), el('span', 't c pg', '1'));
-  tip(pager, () => '<b>Tray page 1</b><br><span class="t-dim">More pages – coming soon</span>');
-  trayEl.append(pager);
+    SK.set(k, sk);
+  };
+  ROW_TOP.forEach((k, i) => slotAt(k, x0 + i * STEP, TRAY.backPad));
+  ROW_BOT.forEach((k, i) => slotAt(k, x0 + i * STEP, TRAY.backPad + STEP));
+  const mx = x0 + ROW_BOT.length * STEP - TRAY.gap + TRAY.mouseGap;
+  slotAt('LMB', mx, TRAY.backPad + STEP, true);
+  slotAt('RMB', mx + STEP, TRAY.backPad + STEP, true);
+  trayEl.append(at(el('div', 't c mlab', 'Mouse'), mx, TRAY.backPad + 6, 2 * STEP - TRAY.gap));
   gBC.append(trayEl);
-  const BC_W = pagerX + 9 + TRAY.backPad;
-  function use(i: number) {
-    const sk = SK[i];
+  const BC_W = TRAY_W + TRAY.backPad * 2;
+
+  // okienko wyboru akcji dla miejsca tacy (umiejętności, zwykły atak, unik, siad, mikstury, broń z plecaka)
+  const picker = el('div', 'picker panel9');
+  hud.append(picker);
+  let pickKey: BindKey | null = null;
+  function closePicker() { picker.classList.remove('open'); pickKey = null; }
+  function openPicker(k: BindKey, anchor: HTMLElement) {
+    if (pickKey === k) { closePicker(); return; }
+    pickKey = k;
+    picker.innerHTML = `<div class="ph">${k === 'LMB' ? 'Left mouse button' : k === 'RMB' ? 'Right mouse button' : `Slot [${keyLabel(k)}]`}</div>`;
+    for (const o of game.bindOptions(k)) {
+      const row = el('button', 'prow' + (o.current ? ' cur' : ''));
+      const ic = img(o.hud ? hudArt(`skills/${o.hud}`) : o.icon, 'pic');
+      row.append(ic, el('span', 'pn', esc(o.name)));
+      row.addEventListener('click', (e) => { e.stopPropagation(); game.bind(k, o.action); closePicker(); });
+      picker.append(row);
+    }
+    const clr = el('button', 'prow clr', '<span class="pn">Clear slot</span>');
+    clr.addEventListener('click', (e) => { e.stopPropagation(); game.bind(k, null); closePicker(); });
+    picker.append(clr);
+    const r = anchor.getBoundingClientRect();
+    picker.classList.add('open');
+    const pr = picker.getBoundingClientRect();
+    picker.style.left = Math.max(8, Math.min(innerWidth - pr.width - 8, r.left + r.width / 2 - pr.width / 2)) + 'px';
+    picker.style.top = Math.max(8, r.top - pr.height - 8) + 'px';
+  }
+  addEventListener('pointerdown', (e) => { if (pickKey && !picker.contains(e.target as Node)) closePicker(); });
+  function flash(k: BindKey) {
+    const sk = SK.get(k);
     if (!sk || !sk.n) return;
-    game.useSlot(i);
     sk.el.classList.add('press');
     setTimeout(() => sk.el.classList.remove('press'), 120);
   }
@@ -381,16 +415,13 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     }
     const k = e.key.toLowerCase();
     if (k === 'i') { shortcut('inventory'); return; }
-    if (k === 'c') { shortcut('attributes'); return; }
     if (k === 'h') { shortcut('chat'); return; }
     if (k === 'k') { shortcut('skills'); return; }
-    if (k === 'f') { shortcut('friends'); return; }
-    const i = SK.findIndex((x) => x.n && x.k.toLowerCase() === k);
-    if (i >= 0) use(i);
+    // klawisze tacy, ruch (WSAD), skok, interakcja (F) – obsługuje gra
   });
 
   // ---------------- pętla HUD
-  let restT = 0;
+  let restT = 0, resting = false;
   return {
     setInventory(v) {
       invWin.set(v);
@@ -402,20 +433,19 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     setHeroSheet(sheet) { invWin.setSheet(sheet); },
     toggleInventory() { invOpen(); },
     setSlots(defs) {
-      SK.forEach((sk, i) => {
-        const d = defs[i];
-        Object.assign(sk, { k: d?.key ?? '', n: d?.name ?? '', d: d?.desc ?? '', mp: d?.mana ?? 0, cd: d?.cd ?? 0, left: 0, empty: !d });
-        const src = d ? (d.hud ? hudArt(`skills/${d.hud}`) : d.icon) : '';
+      for (const [k, sk] of SK) {
+        const d = defs[k] ?? null;
+        Object.assign(sk, { n: d?.name ?? '', d: d?.desc ?? '', mp: d?.mana ?? 0, cd: d?.cd ?? 0, left: -1, empty: !d });
         sk.icon.hidden = !d;
-        if (d) sk.icon.src = src;
+        if (d) sk.icon.src = d.hud ? hudArt(`skills/${d.hud}`) : d.icon;
         sk.icon.classList.toggle('big', !!d?.hud);
-        sk.key.textContent = d?.key ?? '';
         sk.cnt.textContent = d?.count != null ? String(d.count) : '';
-      });
+        sk.el.classList.toggle('empty', !d);
+      }
     },
-    setSlotState(i, left, cd, count, off) {
-      const sk = SK[i];
-      if (!sk) return;
+    setSlotState(k, left, cd, count, off) {
+      const sk = SK.get(k);
+      if (!sk || sk.empty) return;
       if (left !== sk.left) {
         sk.left = left;
         sk.cdEl.style.background = left > 0 && cd > 0 ? `conic-gradient(rgba(0,0,0,.65) ${(left / cd) * 360}deg, transparent 0)` : 'none';
@@ -425,18 +455,20 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       if (sk.cnt.textContent !== cs) sk.cnt.textContent = cs;
       if (off !== sk.off) { sk.off = off; sk.el.classList.toggle('off', off); }
     },
-    setSlotActive(i, on) {
-      const sk = SK[i];
+    setSlotActive(k, on) {
+      const sk = SK.get(k);
       if (!sk || sk.active === on) return;
       sk.active = on;
       sk.frame.src = hudArt(on ? 'slot_selected' : 'slot_normal');
       sk.el.classList.toggle('active', on);
-      // siedzenie = odpoczynek: buff regeneracji
-      if (sk.k === 'X') {
-        restT = 0;
-        setBuff('rest', on ? { icon: 'regen', name: 'Resting: +100 health per minute' } : null);
-      }
     },
+    setResting(on) {
+      if (on === resting) return;
+      resting = on;
+      restT = 0;
+      setBuff('rest', on ? { icon: 'regen', name: 'Resting: +100 health per minute' } : null);
+    },
+    flash(k) { flash(k); },
     setBuff(key, b) { setBuff(key, b); },
     setVitals(hp, hpMax, mp, mpMax) { st.hp = hp; st.hpMax = hpMax; st.mp = mp; st.mpMax = mpMax; },
     setExp(exp, expMax) { st.xp = exp; st.xpMax = expMax; },

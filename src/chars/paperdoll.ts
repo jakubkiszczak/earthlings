@@ -456,6 +456,58 @@ export function frameNames(reg: Registry, bow: boolean): [string, Sheet, number]
   return out;
 }
 
+// ------------------------------------------------------------------ skok (paczka glastemia_skok, make_jump.py)
+// Pasek 7 klatek z klatek stania / chodu: przysiad (usunięte wiersze kolan i goleni), wyprost (powielone wiersze nóg),
+// pochylenie tułowia w stronę patrzenia, ugięcie przy lądowaniu; obrys domknięty. Broń, tarcza i laska w złożonej
+// klatce przechodzą to samo przekształcenie co ciało. Wysokość skoku robi kod (oś z).
+const JUMP_LEAN: Record<Dir8, number> = { S: 0, SE: 1, E: 1, NE: 1, N: 0, NW: -1, W: -1, SW: -1 };
+/** (klatka źródłowa arkusza, nogi: − przysiad / + wyprost, pochylenie, ugięcie) – kolejność jak FRAME w logic/jump.ts */
+const JUMP_POSES: [number, number, number, number][] = [[0, -3, 1, 1], [0, 2, 1, 0], [3, -2, 1, 0], [3, -4, 0, 0], [5, 1, 0, 0], [0, -4, 0, 1], [0, -2, 0, 0]];
+const JUMP_OUT = [22, 16, 18];
+
+/** klatka skoku nr pose z klatki 82×93 (stopy w (41, 82)) – dokładnie jak make_strip w make_jump.py */
+export function jumpPose(src: Img, d: Dir8, pose: number): Img {
+  const [, legs, lpx, bob] = JUMP_POSES[pose];
+  const { w, h } = src, feetY = FEET[1] + PAD, sc = h / 93;
+  const hip = feetY - Math.round(17 * sc);
+  const legRows = [5, 8, 11, 14, 7, 10].map((r) => feetY - Math.round(r * sc));
+  const row = (img: Img, y: number) => img.px.subarray(y * w * 4, (y + 1) * w * 4);
+  let rows: Uint8ClampedArray[] = Array.from({ length: h }, (_, y) => row(src, y).slice());
+  const empty = () => new Uint8ClampedArray(w * 4);
+  if (legs < 0) {                                         // przysiad: usuń k wierszy nóg, dopełnij od góry
+    const k = -legs, cut = new Set(legRows.slice(0, k));
+    rows = [...Array.from({ length: k }, empty), ...rows.filter((_, y) => !cut.has(y))];
+  } else if (legs > 0) {                                  // wyprost: powiel k wierszy nóg, obetnij od góry
+    for (const y of [...legRows.slice(0, legs)].sort((a, b) => b - a)) rows.splice(y, 0, rows[y].slice());
+    rows = rows.slice(legs);
+  }
+  if (bob) { rows = [empty(), ...rows.slice(0, hip - 1), ...rows.slice(hip)]; }   // tułów i głowa 1 px niżej
+  const px = JUMP_LEAN[d] * lpx;
+  if (px) {                                               // pochylenie: wszystko nad biodrami w bok
+    for (let y = 0; y < hip; y++) {
+      const r = rows[y], o = empty();
+      if (px > 0) o.set(r.subarray(0, (w - px) * 4), px * 4); else o.set(r.subarray(-px * 4), 0);
+      rows[y] = o;
+    }
+  }
+  const out = blank(w, h);
+  rows.forEach((r, y) => out.px.set(r, y * w * 4));
+  // domknięcie obrysu: piksele obok ciała (poza obrysem) dostają kolor obrysu
+  const a = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && out.px[(y * w + x) * 4 + 3] > 0;
+  const body = (x: number, y: number) => {
+    if (!a(x, y)) return false;
+    const o = (y * w + x) * 4;
+    return !(out.px[o] === JUMP_OUT[0] && out.px[o + 1] === JUMP_OUT[1] && out.px[o + 2] === JUMP_OUT[2]);
+  };
+  const add: number[] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (a(x, y)) continue;
+    if (body(x - 1, y) || body(x + 1, y) || body(x, y - 1) || body(x, y + 1)) add.push((y * w + x) * 4);
+  }
+  for (const o of add) { out.px[o] = JUMP_OUT[0]; out.px[o + 1] = JUMP_OUT[1]; out.px[o + 2] = JUMP_OUT[2]; out.px[o + 3] = 255; }
+  return out;
+}
+
 /** wszystkie klatki postaci: hero_<DIR>_<anim><k> (8 kierunków), hero_<DIR>_dead, z łukiem także hero_<DIR>_shoot<k>;
  *  kotwica w stopach */
 /** laska czarodzieja rysowana kodem (pixel art, wzdłuż +x od dłoni jak broń z paczki): drzewce z owijką, okute
@@ -504,6 +556,13 @@ export function buildFrames(A: DollAssets, look: Appearance, eq: Equipment, pref
       }
       data.set(`${prefix}_${d}_${n}`, fd);
     }
+    // skok: 7 klatek z klatek stania i chodu (te same co w paczce: 0, 3, 5)
+    const src = new Map<number, Img>();
+    JUMP_POSES.forEach(([fi], k) => {
+      let im = src.get(fi);
+      if (!im) { im = composeFrame(A, look, eq, d, fi, 'anim', tool?.(d)); src.set(fi, im); }
+      data.set(`${prefix}_${d}_jump${k}`, trim(jumpPose(im, d, k), FEET[0] + PAD, FEET[1] + PAD));
+    });
   }
   return { names: [...data.keys()], data };
 }

@@ -1,44 +1,88 @@
-// Mysz: kliknięcie = idź; przytrzymanie = cel odświeżany co 0,15 s.
+// Sterowanie: WSAD – ruch, LPM / PPM – akcje przypisane do przycisków myszy (przytrzymanie powtarza), klawisze tacy
+// (1–0, Q, E, R, T, Z, C, lewy Ctrl, lewy Shift, Tab), Spacja – skok, F – interakcja, X – siad.
+// Środkowy przycisk (kółko): samo kliknięcie – unik; wciśnięte kółko + ruch myszą w bok – obrót mapy o 90°.
 import type { Application } from 'pixi.js';
+import { keyOfCode, type BindKey } from './logic/actions';
 
-const HOLD_REPEAT = 0.15;
+/** przesunięcie myszy w bok (px ekranu) z wciśniętym kółkiem, po którym mapa się obraca */
+const ROTATE_DRAG = 48;
 
-export class PointerInput {
-  private down = false;
-  private x = 0;
-  private y = 0;
-  private t = 0;
+export interface ControlHandlers {
+  /** naciśnięcie przycisku z akcją (LPM, PPM albo klawisz tacy) */
+  press(k: BindKey): void;
+  jump(): void;
+  interact(): void;
+  sit(): void;
+  dash(): void;
+  rotate(dir: 1 | -1): void;
+}
 
-  /** onTarget(x, y, showMark) – punkt ekranu, w który gracz chce iść; onRight – prawy przycisk (odskok) */
-  constructor(app: Application, private readonly onTarget: (x: number, y: number, showMark: boolean) => void, onRight?: (x: number, y: number) => void) {
-    app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+const typing = () => {
+  const a = document.activeElement as HTMLElement | null;
+  return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
+};
+
+export class Controls {
+  private readonly keys = new Set<string>();
+  /** pozycja kursora na ekranie (piksele canvasu) */
+  x = 0;
+  y = 0;
+  lmb = false;
+  rmb = false;
+  private mid: { x: number; rotated: boolean } | null = null;
+
+  constructor(app: Application, h: ControlHandlers) {
+    const cv = app.canvas;
+    cv.addEventListener('contextmenu', (e) => e.preventDefault());
+    cv.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });   // bez autoprzewijania
     const stage = app.stage;
     stage.eventMode = 'static';
     stage.hitArea = app.screen;
-    stage.cursor = 'pointer';
+    stage.cursor = 'crosshair';
     stage.on('pointerdown', (e) => {
-      if (e.button === 2) { onRight?.(e.global.x, e.global.y); return; }
-      if (e.button !== 0) return;
-      this.down = true;
-      this.x = e.global.x;
-      this.y = e.global.y;
-      this.t = 0;
-      onTarget(this.x, this.y, true);
+      this.x = e.global.x; this.y = e.global.y;
+      if (e.button === 0) { this.lmb = true; h.press('LMB'); }
+      else if (e.button === 2) { this.rmb = true; h.press('RMB'); }
+      else if (e.button === 1) this.mid = { x: e.global.x, rotated: false };
     });
-    stage.on('globalpointermove', (e) => { this.x = e.global.x; this.y = e.global.y; });
-    const up = () => {
-      if (!this.down) return;
-      this.down = false;
-      onTarget(this.x, this.y, true);
+    stage.on('globalpointermove', (e) => {
+      this.x = e.global.x; this.y = e.global.y;
+      const m = this.mid;
+      if (m && !m.rotated && Math.abs(e.global.x - m.x) > ROTATE_DRAG) { m.rotated = true; h.rotate(e.global.x > m.x ? 1 : -1); }
+    });
+    const up = (e: { button: number }) => {
+      if (e.button === 0) this.lmb = false;
+      else if (e.button === 2) this.rmb = false;
+      else if (e.button === 1) { if (this.mid && !this.mid.rotated) h.dash(); this.mid = null; }
     };
     stage.on('pointerup', up);
     stage.on('pointerupoutside', up);
-    addEventListener('blur', () => { this.down = false; });
+    addEventListener('keydown', (e) => {
+      if (typing()) return;
+      const k = keyOfCode(e.code);
+      if (k || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+      if (e.repeat) return;
+      this.keys.add(e.code);
+      if (k) { h.press(k); return; }
+      if (e.code === 'Space') h.jump();
+      else if (e.code === 'KeyF') h.interact();
+      else if (e.code === 'KeyX') h.sit();
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => { this.keys.clear(); this.lmb = this.rmb = false; this.mid = null; });
   }
 
-  update(dt: number) {
-    if (!this.down) return;
-    this.t += dt;
-    if (this.t > HOLD_REPEAT) { this.t = 0; this.onTarget(this.x, this.y, false); }
+  /** czy klawisz tacy / przycisk myszy jest wciśnięty (przytrzymanie powtarza akcję) */
+  held(k: BindKey): boolean {
+    if (k === 'LMB') return this.lmb;
+    if (k === 'RMB') return this.rmb;
+    return false;
+  }
+
+  /** kierunek ruchu na ekranie z WSAD (x w prawo, y w dół), nieznormalizowany; [0, 0] – stoi */
+  moveScreen(): [number, number] {
+    if (typing()) return [0, 0];
+    const k = this.keys;
+    return [(k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0), (k.has('KeyS') ? 1 : 0) - (k.has('KeyW') ? 1 : 0)];
   }
 }

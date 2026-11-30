@@ -1,0 +1,58 @@
+// Przypisania akcji do przycisków myszy i klawiszy tacy (sterowanie WSAD). Czysta logika – bez grafiki i DOM.
+// Akcje: zwykły atak, umiejętności klasy, unik, siad, mikstury, broń z plecaka (zmiana broni).
+import type { ClassId } from './character';
+import { SKILLS, type SkillId } from './combat';
+
+export type ActionId = 'attack' | SkillId | 'dash' | 'sit' | 'pot:hp' | 'pot:mp' | `item:${string}`;
+
+/** przyciski z akcją: mysz (LPM, PPM) i 19 klawiszy tacy */
+export const MOUSE_KEYS = ['LMB', 'RMB'] as const;
+export const TRAY_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'E', 'R', 'T', 'Z', 'C', 'Ctrl', 'Shift', 'Tab'] as const;
+export type BindKey = (typeof MOUSE_KEYS)[number] | (typeof TRAY_KEYS)[number];
+export const BIND_KEYS: readonly BindKey[] = [...MOUSE_KEYS, ...TRAY_KEYS];
+export type Binds = Partial<Record<BindKey, ActionId>>;
+
+/** KeyboardEvent.code → klawisz tacy (tylko lewy Ctrl i lewy Shift) */
+export function keyOfCode(code: string): BindKey | null {
+  if (/^Digit\d$/.test(code)) return code.slice(5) as BindKey;
+  const m: Record<string, BindKey> = {
+    KeyQ: 'Q', KeyE: 'E', KeyR: 'R', KeyT: 'T', KeyZ: 'Z', KeyC: 'C', ControlLeft: 'Ctrl', ShiftLeft: 'Shift', Tab: 'Tab',
+  };
+  return m[code] ?? null;
+}
+
+/** krótki napis klawisza na tacy */
+export const keyLabel = (k: BindKey) => (k === 'Shift' ? 'Shft' : k);
+
+/** akcje do wyboru dla klasy (bez broni z plecaka – te dochodzą z ekwipunku) */
+export function classActions(cls: ClassId): ActionId[] {
+  const [a, b] = SKILLS[cls];
+  return ['attack', a.id, b.id, 'dash', 'sit', 'pot:hp', 'pot:mp'];
+}
+
+/** domyślne przypisania: LPM – zwykły atak, PPM – pierwsza umiejętność, 1–2 umiejętności, Q/E mikstury */
+export function defaultBinds(cls: ClassId): Binds {
+  const [a, b] = SKILLS[cls];
+  return { LMB: 'attack', RMB: a.id, '1': a.id, '2': b.id, Q: 'pot:hp', E: 'pot:mp' };
+}
+
+/** czy akcja jest poprawna dla klasy (broń: dowolny przedmiot – sprawdzany przy użyciu) */
+export function validAction(a: unknown, cls: ClassId): a is ActionId {
+  if (typeof a !== 'string') return false;
+  if (a.startsWith('item:')) return a.length > 5;
+  return classActions(cls).includes(a as ActionId);
+}
+
+/** przypisania z zapisu: nieznane klawisze i akcje innej klasy znikają; brak zapisu → domyślne */
+export function sanitizeBinds(raw: unknown, cls: ClassId): Binds {
+  if (!raw || typeof raw !== 'object') return defaultBinds(cls);
+  const out: Binds = {};
+  for (const k of BIND_KEYS) {
+    const v = (raw as Record<string, unknown>)[k];
+    if (validAction(v, cls)) out[k] = v;
+  }
+  return out;
+}
+
+/** odległość skoku (teksele): 3 kafle, powyżej 30 Zręczności +1 kafel za każde pełne 15 punktów */
+export const jumpDistance = (dex: number, tile = 32) => (3 + Math.floor(Math.max(0, dex - 30) / 15)) * tile;

@@ -13,7 +13,7 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
 
   await enterGame(page);
   await expect(page.locator('.fatal')).toHaveCount(0);
-  await expect(page.locator('#hud .skill')).toHaveCount(10);
+  await expect(page.locator('#hud .skill')).toHaveCount(21);   // 19 klawiszy tacy + LPM, PPM
   // HUD: ramka postaci, minimapa, czat, taca
   await expect(page.locator('.pname')).toContainText('Tester');
   await expect(page.getByLabel('Minimap', { exact: true })).toBeVisible();
@@ -28,10 +28,11 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
   expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 1, cy: 1, name: 'Stilden' });
   await expect(page.locator('.mmlabel')).toHaveText('Stilden');
 
-  // klik obok bohatera → bohater rusza
+  // klawisz D (WSAD) → bohater rusza
   const before = await page.evaluate(() => window.__game!.hero());
-  await page.mouse.click(760, 470);
-  await page.waitForTimeout(1500);
+  await page.keyboard.down('d');
+  await page.waitForTimeout(1200);
+  await page.keyboard.up('d');
   const after = await page.evaluate(() => window.__game!.hero());
   expect(Math.hypot(after.u - before.u, after.v - before.v)).toBeGreaterThan(3);
 

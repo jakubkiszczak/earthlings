@@ -28,6 +28,8 @@ export interface SavedChar {
   inv?: unknown;
   /** stan zadań (sprawdzany przy wczytaniu, np. questFromSave) */
   quests?: unknown;
+  /** przypisania akcji do myszy i tacy (sprawdzane przy wczytaniu – sanitizeBinds) */
+  binds?: unknown;
   created: number;
   played: number;
 }

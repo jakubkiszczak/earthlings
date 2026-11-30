@@ -1,7 +1,7 @@
 // Łup na ziemi: złoto, mikstury, przedmioty. Złoto i mikstury podnoszą się same po wejściu na nie,
 // przedmioty – po kliknięciu (postać podchodzi). Znikają po 2 minutach.
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { ITEMS, RARITY_COLOR, isMaterial, type LootRoll } from '../logic/items';
+import { ITEMS, RARITY_COLOR, type LootRoll } from '../logic/items';
 import type { Vec } from '../logic/combat';
 import type { World } from '../world/world';
 import { depthOf } from '../world/view';
@@ -20,6 +20,8 @@ export class LootManager {
   private readonly tex = new Map<string, Texture>();
   /** przedmiot, po który postać idzie */
   wanted: number | null = null;
+  /** przedmioty pominięte (pełny plecak) do czasu odejścia od nich */
+  readonly skip = new Set<number>();
 
   constructor(private readonly world: World, private readonly layer: Container, private readonly iconUrl: (kind: DropKind, item: string | null) => string) {}
 
@@ -120,7 +122,10 @@ export class LootManager {
 
   /** łup w zasięgu podniesienia (auto: złoto i mikstury; przedmiot – tylko wskazany) */
   inReach(p: Vec): Drop[] {
-    return this.drops.filter((d) => d.view.visible && Math.hypot(d.pos[0] - p[0], d.pos[1] - p[1]) < PICK_RADIUS && (d.kind !== 'item' || d.id === this.wanted || (!!d.item && isMaterial(d.item))));
+    // wszystko podnosi się samo po najściu; przedmiot, który nie zmieścił się w plecaku, czeka, aż postać odejdzie
+    const near = this.drops.filter((d) => d.view.visible && Math.hypot(d.pos[0] - p[0], d.pos[1] - p[1]) < PICK_RADIUS);
+    for (const id of this.skip) if (!near.some((d) => d.id === id)) this.skip.delete(id);
+    return near.filter((d) => !this.skip.has(d.id));
   }
 
   take(d: Drop) {

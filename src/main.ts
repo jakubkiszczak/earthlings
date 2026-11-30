@@ -1,11 +1,11 @@
 // Glastemia – punkt wejścia: wczytanie danych, świat 3×3 (bieżąca komórka), pętla gry.
-import { Application, Graphics, Container, Rectangle, Sprite, TextureStyle } from 'pixi.js';
-import { loadAssets, type Assets } from './assets';
+import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle } from 'pixi.js';
+import { loadAssets, loadImage, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
 import { ITEMS, MATERIALS, sanitizeInventory, type MaterialId } from './logic/items';
 import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
-import { loadArtManifest } from './ui/art';
+import { artUrl, loadArtManifest } from './ui/art';
 import { dollReady, heroActionsReady, loadDoll, loadHeroActions, playerSheet, prepareLook } from './chars/doll';
 import { loadNpcPack, loadWolfPack } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
@@ -16,7 +16,8 @@ import { isMaterial } from './logic/items';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
 import { Hero, Npc, HERO_SPEED } from './entities/actors';
-import { PointerInput } from './input';
+import { Controls } from './input';
+import { BIND_KEYS, classActions, jumpDistance, sanitizeBinds, type ActionId, type BindKey, type Binds } from './logic/actions';
 import { cellStep } from './logic/cells';
 import { Atlas } from './render/atlas';
 import { createClouds } from './render/clouds';
@@ -33,7 +34,7 @@ import { PlayerCombat } from './game/combat';
 import { InventoryController } from './game/inventory';
 import { LootManager } from './game/loot';
 import { rollLoot } from './logic/items';
-import { CURSOR_GRAB, ICON_BOOK, ICONS, ICONS2 } from './ui/icons';
+import { ICON_BOOK, ICONS, ICONS2 } from './ui/icons';
 import { QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
 import { ShopWindow, type ShopRow, type ShopState } from './ui/shop';
 import { StashWindow, type StashState } from './ui/stash';
@@ -48,7 +49,7 @@ import { LoadingScreen } from './ui/loading';
 import { OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial, sellPotion, sellPrice } from './logic/shop';
 import { RARITY_COLOR } from './logic/items';
 import { itemIcon } from './ui/icons';
-import { deathPenalty, dist, seeded, type MobEvent } from './logic/combat';
+import { SKILLS, deathPenalty, dist, seeded, type MobEvent, type Vec } from './logic/combat';
 import { World, type Item } from './world/world';
 import { depthOf, unrotVec } from './world/view';
 import './style.css';
@@ -68,7 +69,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -155,7 +156,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const world = new World(info, atlas);
 
   const stage = new Container();     // świat w pikselach obrazu bieżącej komórki (skalowany kamerą)
-  app.stage.addChild(stage);
+  const spin = new Container();      // obrót widoku: krótki „skręt kamery” wokół środka ekranu
+  spin.addChild(stage);
+  app.stage.addChild(spin);
   stage.addChild(world.view);
   const clouds = createClouds(16, 16, info.BAYER);
   stage.addChild(clouds.sprite);
@@ -203,7 +206,22 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       void jump(start.cx, start.cy, [start.u, start.v]);
     },
     ring(color) { effects.ring(color); },
-    useSlot(i) { combat?.useSlot(i); },
+    bindOptions(key) {
+      const opts: ReturnType<GameBridge['bindOptions']> = [];
+      for (const a of classActions(char.cls)) {
+        const d = combat?.actionDef(a);
+        if (d) opts.push({ action: a, name: d.name, icon: d.icon, hud: d.hud, current: binds[key] === a });
+      }
+      // broń z plecaka i założona – szybka zmiana broni z tacy
+      const ids = new Set([invc.inv.eq.weapon, ...invc.inv.bag].filter((x): x is string => !!x && ITEMS[x]?.slot === 'weapon'));
+      for (const id of ids) opts.push({ action: `item:${id}`, name: `Equip: ${ITEMS[id].name}`, icon: itemIcon(id, assets.icons), current: binds[key] === `item:${id}` });
+      return opts;
+    },
+    bind(key, action) {
+      if (action) binds[key] = action; else delete binds[key];
+      refreshTray();
+      savePos();
+    },
     invClick(kind, key) { invc.click(kind, key); },
     addPoint(a) { invc.addPoint(a); },
   };
@@ -267,6 +285,21 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (book) hud.say('<span style="color:#c89aff">The zombie dropped Liwia\'s Magic Book!</span>');
     },
   }, invc);
+  // przypisania akcji do myszy i tacy (zapis postaci)
+  const binds: Binds = sanitizeBinds(char.binds, char.cls);
+  function slotDef(a: ActionId) {
+    if (a.startsWith('item:')) {
+      const id = a.slice(5), it = ITEMS[id];
+      return it ? { key: '', icon: itemIcon(id, assets.icons), name: it.name, desc: 'Equip this weapon from your backpack.' } : null;
+    }
+    return combat!.actionDef(a);
+  }
+  function refreshTray() {
+    const defs: Partial<Record<BindKey, ReturnType<typeof slotDef>>> = {};
+    for (const k of BIND_KEYS) { const a = binds[k]; defs[k] = a ? slotDef(a) : null; }
+    hud.setSlots(defs);
+  }
+  refreshTray();
   const lootRng = seeded(Date.now() & 0xfffff);
   const loot = new LootManager(world, world.layer, (kind, item) =>
     kind === 'quest' ? ICON_BOOK : kind === 'gold' ? ICONS2.gold : kind === 'hp' ? assets.icons.icon_hp : kind === 'mp' ? assets.icons.icon_mp : itemIcon(item!, assets.icons));
@@ -368,7 +401,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let wantChop: ReturnType<typeof trees.at> = null;
   let chopSwing = 0;
   let nearCrypt = false;
-  let lastTreeClick: { tree: NonNullable<ReturnType<typeof trees.at>>; t: number } | null = null;
   let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
   const hasAxe = () => invc.inv.bag.includes('axe');
   function goChop(tree: NonNullable<ReturnType<typeof trees.at>>) {
@@ -381,31 +413,15 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     wantChop = tree;
     goToWorld(tu + (du / l) * 20, tv + (dv / l) * 20, true);
   }
-  const benchLabel = nameLabel('Sit on the bench', 0xffe6a0);
-  const benchAt = (wx: number, wy: number) => {
-    if (world.inInterior) return null;
-    for (const b of benches) {
-      const [sx, sy] = world.toScreenGlobalH(b.g[0], b.g[1], TOWN_FLOOR);
-      if (Math.abs(wx - sx) <= 26 && wy <= sy + 12 && wy >= sy - 22) return b;
-    }
-    return null;
-  };
+  // podpowiedź interakcji nad najbliższym obiektem: „[F] Talk”, „[F] Chop the tree”…
+  const promptLabel = nameLabel('', 0xffe6a0);
+  let promptT = 0;
   // krzesła i hokery we wnętrzu (karczma)
   const interiorSeats = () => {
     const d = world.inInterior ? curDoor() : null;
     if (!d) return [];
     const C = world.size;
     return (d.it.seats ?? []).map((s) => ({ g: [world.cx * C + s.u, world.cy * C + s.v] as [number, number], face: s.face, h: s.h, front: !!s.front }));
-  };
-  const chairAt = (wx: number, wy: number) => {
-    const fl = curDoor()?.it.floor ?? TOWN_FLOOR;
-    let best: ReturnType<typeof interiorSeats>[number] | null = null, bd = 1e9;
-    for (const s of interiorSeats()) {
-      const [sx, sy] = world.toScreenGlobalH(s.g[0], s.g[1], fl);
-      const d = Math.hypot(wx - sx, (wy - (sy - s.h - 6)) * 1.4);
-      if (Math.abs(wx - sx) <= 9 && wy <= sy + 4 && wy >= sy - s.h - 22 && d < bd) { best = s; bd = d; }
-    }
-    return best;
   };
   const prevChange = invc.onChange;
   invc.onChange = (g) => { prevChange(g); if (shop.open) shop.render(shopState()); };
@@ -452,7 +468,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cd = curDoor();
     const p = world.inInterior && cd ? exitPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest } });
+    store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest } });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -502,13 +518,17 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
   }
 
-  /** obrót widoku świata o 90° (przecinek / kropka); we wnętrzach wyłączony */
+  /** obrót widoku świata o 90° (wciśnięte kółko + ruch myszą w bok, albo , .); we wnętrzach wyłączony.
+   *  Bez ekranu wczytywania: zdjęcie starego widoku zostaje na ekranie, potem skręca w stronę obrotu i znika,
+   *  a nowy widok wjeżdża z przeciwnej strony (0,45 s). */
   async function rotateView(dir: 1 | -1) {
     if (busy || world.inInterior) return;
     busy = true;
-    // bez ekranu wczytywania: zdjęcie obecnego widoku zostaje na wierzchu i płynnie przenika w nowy widok
-    const snap = app.renderer.generateTexture({ target: app.stage, frame: new Rectangle(0, 0, app.screen.width, app.screen.height) });
+    const W = app.screen.width, H = app.screen.height;
+    const snap = app.renderer.generateTexture({ target: app.stage, frame: new Rectangle(0, 0, W, H) });
     const veil = new Sprite(snap);
+    veil.anchor.set(0.5);
+    veil.position.set(W / 2, H / 2);
     app.stage.addChild(veil);
     try {
       await world.rotate(dir);
@@ -522,14 +542,22 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       console.error(err);
     } finally {
       busy = false;
-      const t0 = performance.now();
-      const fade = () => {
-        veil.alpha = 1 - (performance.now() - t0) / 350;
-        if (veil.alpha > 0) return;
-        app.ticker.remove(fade);
+      const t0 = performance.now(), T = 450, A = (dir * 14 * Math.PI) / 180;
+      spin.pivot.set(W / 2, H / 2);
+      spin.position.set(W / 2, H / 2);
+      const anim = () => {
+        const k = Math.min(1, (performance.now() - t0) / T), e = 1 - (1 - k) ** 3;
+        veil.rotation = -A * e;
+        veil.scale.set(1 + 0.06 * e);
+        veil.alpha = 1 - e;
+        spin.rotation = A * (1 - e);
+        spin.scale.set(1.06 - 0.06 * e);
+        if (k < 1) return;
+        app.ticker.remove(anim);
+        spin.rotation = 0; spin.scale.set(1); spin.pivot.set(0, 0); spin.position.set(0, 0);
         veil.destroy({ texture: true, textureSource: true });
       };
-      app.ticker.add(fade);
+      app.ticker.add(anim);
     }
   }
   addEventListener('keydown', (e) => {
@@ -619,75 +647,133 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     goSeat({ g: c.g, side, face: c.face, off: c.front ? 0 : 2, h: c.h, front: c.front, dist: 16 });
   }
 
-  const input = new PointerInput(app, (gx, gy, showMark) => {
-    if (busy || combat!.dead) return;
-    const wx = Math.floor((gx - stage.x) / camera.zoom), wy = Math.floor((gy - stage.y) / camera.zoom);
-    // kupiec we wnętrzu sklepu: podejdź do lady i otwórz handel
-    if (npc && world.inInterior && Math.abs(wx - npc.view.x) <= 18 && wy <= npc.view.y + 2 && wy >= npc.view.y - 64 && showMark) {
-      combat!.stand();
-      wantShop = true;
-      goToWorld(npc.u + 64, npc.v, true);
-      return;
-    }
-    wantShop = false;
-    // skrzynia przy fontannie
-    if (stashPos && !world.inInterior && showMark) {
-      const [sx, sy] = world.toScreenGlobalH(stashPos[0], stashPos[1], TOWN_FLOOR);
-      if (Math.abs(wx - sx) <= 20 && wy <= sy + 4 && wy >= sy - 30) {
-        combat!.stand();
-        combat!.setTarget(null);
-        wantStash = true;
-        goToWorld(stashPos[0] - world.cx * world.size + 28, stashPos[1] - world.cy * world.size, true);
-        return;
-      }
-    }
-    wantStash = false;
-    const bench = showMark ? benchAt(wx, wy) : null;
-    if (bench) { goBench(bench); return; }
-    const chair = showMark ? chairAt(wx, wy) : null;
-    if (chair) { goChair(chair); return; }
-    wantBench = null;
-    // mieszkańcy: kliknięcie – rozmowa (postać podchodzi, kwestia na czacie i nad głową)
-    const person = showMark ? folk.at(wx, wy) : null;
-    if (person) { talk(person); return; }
+  // ---------------- sterowanie: WSAD, akcje myszy i tacy, skok, unik, interakcja (F)
+  const heroG = (): Vec => [world.cx * world.size + hero.u, world.cy * world.size + hero.v];
+  /** wektor ekranu (px obrazu świata) → kierunek w układzie świata (u, v), z obrotem widoku */
+  const screenToWorld = (dx: number, dy: number): [number, number] => unrotVec(dy + dx / 2, dy - dx / 2);
+  /** punkt celowania (globalnie): potwór pod kursorem albo punkt w kierunku kursora od postaci */
+  function aimPoint(): Vec {
+    const wx = Math.floor((controls.x - stage.x) / camera.zoom), wy = Math.floor((controls.y - stage.y) / camera.zoom);
     const m = mobs.at(wx, wy);
-    if (m) { combat!.setTarget(m); loot.wanted = null; return; }
-    // drzewo: ścinanie dopiero po podwójnym kliknięciu (pierwsze – zwykłe podejście)
-    const tree = showMark ? trees.at(wx, wy) : null;
-    if (tree && trees.chopping?.tree === tree) return;
-    if (showMark) { trees.cancel(); wantChop = null; }
-    if (tree) {
-      const now = performance.now();
-      if (lastTreeClick && lastTreeClick.tree === tree && now - lastTreeClick.t < 500) { lastTreeClick = null; goChop(tree); return; }
-      lastTreeClick = { tree, t: now };
-    } else if (showMark) lastTreeClick = null;
-    const drop = loot.at(wx, wy);
-    if (drop && showMark) {
-      combat!.setTarget(null);
-      loot.wanted = drop.id;
-      const C = world.size;
-      goToWorld(drop.pos[0] - world.cx * C, drop.pos[1] - world.cy * C, true);
+    if (m) return [m.pos[0], m.pos[1]];
+    const [du, dv] = screenToWorld(wx - hero.sx, wy - (hero.sy - 16));
+    const h = heroG();
+    return [h[0] + du, h[1] + dv];
+  }
+  /** kierunek ruchu z WSAD w układzie świata (wektor jednostkowy) albo null */
+  function moveDir(): [number, number] | null {
+    const [sx, sy] = controls.moveScreen();
+    if (!sx && !sy) return null;
+    const [du, dv] = screenToWorld(sx, sy / 2);              // ekran 2:1 – „w górę” to pół piksela w pionie na piksel w bok
+    const l = Math.hypot(du, dv) || 1;
+    return [du / l, dv / l];
+  }
+  // kurz przy lądowaniu po skoku (paczka glastemia_skok: 4 klatki 32×16, 15 kl./s)
+  const dustFrames: Texture[] = [];
+  const dustUrl = artUrl('fx/fx_kurz_ladowanie.png');
+  if (dustUrl) {
+    try {
+      const base = Texture.from(await loadImage(dustUrl));
+      base.source.scaleMode = 'nearest';
+      for (let i = 0; i < 4; i++) dustFrames.push(new Texture({ source: base.source, frame: new Rectangle(i * 32, 0, 32, 16) }));
+    } catch { /* bez kurzu */ }
+  }
+  const dusts: { s: Sprite; t: number }[] = [];
+  function landDust() {
+    if (!dustFrames.length) return;
+    const sp = new Sprite(dustFrames[0]);
+    sp.anchor.set(0.5, 1);
+    sp.position.set(Math.round(hero.sx), Math.round(hero.sy) + 2);
+    sp.zIndex = hero.view.zIndex + 1;
+    world.layer.addChild(sp);
+    dusts.push({ s: sp, t: 0 });
+  }
+  const standable = (h0: number) => (u: number, v: number) => { const g = world.grid, c = g.cellH(...g.cellOf(u, v)); return c > 0 && Math.abs(c - 1 - h0) <= 8; };
+
+  /** akcja przypisana do klawisza / przycisku myszy; first – pierwsze naciśnięcie (nie przytrzymanie) */
+  function doAction(k: BindKey, first: boolean) {
+    if (busy || combat!.dead) return;
+    const a = binds[k];
+    if (!a) return;
+    if (first) hud.flash(k);
+    if (a === 'dash') { if (first) dash(); return; }
+    if (a.startsWith('item:')) {
+      if (!first) return;
+      const id = a.slice(5), bi = invc.inv.bag.indexOf(id);
+      if (invc.inv.eq.weapon === id) hud.float(`${ITEMS[id]?.name ?? id} is already equipped`, '#c8bca4');
+      else if (bi < 0) hud.float('That weapon is not in your backpack', '#ffb08a');
+      else invc.click('bag', bi);
       return;
     }
-    if (!showMark && combat!.target != null) return;      // przytrzymanie po kliknięciu w potwora – zostaje cel
-    const target = world.grid.pickAt(wx, wy);
-    if (target && combat!.sitting && !showMark) return;   // przytrzymanie przycisku nie podnosi siedzącego – tylko kliknięcie
-    if (target) { combat!.stand(); combat!.setTarget(null); goToWorld(target[0], target[1], showMark); }
-  }, (gx, gy) => {
-    // odskok w stronę kursora: wektor ekranowy → kierunek w układzie świata (u, v)
-    if (busy) return;
-    const hx = stage.x + hero.sx * camera.zoom, hy = stage.y + (hero.sy - 16) * camera.zoom;
-    const dx = gx - hx, dy = gy - hy;
-    const g = world.grid, h0 = g.heightAt(hero.u, hero.v);
-    const [ddu, ddv] = unrotVec(dy + dx / 2, dy - dx / 2);         // wektor ekranu → świat (z obrotem widoku)
-    combat!.dodge(ddu, ddv, (u, v) => { const c = g.cellH(...g.cellOf(u, v)); return c > 0 && Math.abs(c - 1 - h0) <= 8; });
+    if (!first && (a === 'sit' || a === 'pot:hp' || a === 'pot:mp')) return;
+    if (a !== 'sit') { trees.cancel(); wantChop = null; }
+    combat!.perform(a, aimPoint());
+  }
+
+  function dash() {
+    if (busy || combat!.dead) return;
+    // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
+    let d = moveDir();
+    if (!d) { const a = aimPoint(), h = heroG(); d = [a[0] - h[0], a[1] - h[1]]; }
+    combat!.dodge(d[0], d[1], standable(world.grid.heightAt(hero.u, hero.v)));
+  }
+
+  function jumpNow() {
+    if (busy || combat!.dead || hero.jumping || combat!.dashing) return;
+    if (hero.swimming) { hud.float("You can't jump while swimming", '#9ad0ff'); return; }
+    if (combat!.sitting) combat!.stand();
+    let d = moveDir();
+    if (!d) { const a = aimPoint(), h = heroG(), l = Math.hypot(a[0] - h[0], a[1] - h[1]) || 1; d = [(a[0] - h[0]) / l, (a[1] - h[1]) / l]; }
+    // skok po prostej: 3 kafle (+1 za każde 15 Zręczności ponad 30), zatrzymuje się przed przeszkodą
+    const D = jumpDistance(invc.stats.attrs.dex), ok = standable(world.grid.heightAt(hero.u, hero.v));
+    let to: [number, number] = [hero.u, hero.v];
+    for (let s = 4; s <= D; s += 4) {
+      const p: [number, number] = [hero.u + d[0] * s, hero.v + d[1] * s];
+      if (!ok(p[0], p[1])) break;
+      to = p;
+    }
+    trees.cancel(); wantChop = null;
+    hero.startJump(to);
+  }
+
+  /** najbliższy obiekt do interakcji (F) w zasięgu: rozmowa, handel, skrzynia, ławka, krzesło, drzewo */
+  type Interact = { label: string; at: [number, number]; run: () => void };
+  function nearestInteract(): Interact | null {
+    const C = world.size, h = heroG();
+    const cands: (Interact & { d: number })[] = [];
+    const add = (gx: number, gy: number, r: number, label: string, run: () => void) => {
+      const d = Math.hypot(gx - h[0], gy - h[1]);
+      if (d <= r) cands.push({ d, label, at: [gx, gy], run });
+    };
+    if (npc && world.inInterior) {
+      const n = npc;
+      add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => { combat!.stand(); wantShop = true; hero.path = []; });
+    }
+    for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, `Talk to ${f.def.name}`, () => talk(f));
+    if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => { combat!.stand(); stashMsg = ''; stashWin.show(stashState()); });
+    if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
+    for (const c of interiorSeats()) add(c.g[0], c.g[1], 30, c.front ? 'Sit on the stool' : 'Sit on the chair', () => goChair(c));
+    for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, hasAxe() ? 'Chop the tree' : 'Chop (needs an axe)', () => goChop(t));
+    cands.sort((a, b) => a.d - b.d);
+    return cands[0] ?? null;
+  }
+
+  const controls = new Controls(app, {
+    press: (k) => doAction(k, true),
+    jump: () => jumpNow(),
+    interact: () => {
+      if (busy || combat!.dead) return;
+      const it = nearestInteract();
+      if (it) it.run(); else hud.float('Nothing to interact with here', '#c8bca4');
+    },
+    sit: () => { if (!busy && !combat!.dead && !hero.swimming) combat!.toggleSit(); },
+    dash: () => dash(),
+    rotate: (dir) => { void rotateView(dir); },
   });
-  // kursor nad potworem
+  // kursor nad potworem: nazwy pod postaciami tylko po najechaniu myszką
   app.stage.on('globalpointermove', (e) => {
     const wx = Math.floor((e.global.x - stage.x) / camera.zoom), wy = Math.floor((e.global.y - stage.y) / camera.zoom);
     const mob = mobs.at(wx, wy);
-    app.stage.cursor = mob ? 'crosshair' : loot.at(wx, wy) ? CURSOR_GRAB : 'pointer';
-    // nazwy pod postaciami tylko po najechaniu myszką
     mobs.hoverId = mob ? mob.id : null;
     const person = mob ? null : folk.at(wx, wy);
     for (const f of folk.folk) f.label.visible = f === person;
@@ -695,33 +781,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     for (const g of guards.guards) g.label.visible = g === guard;
     if (npc) npc.label.visible = !mob && Math.abs(wx - npc.view.x) <= 18 && wy <= npc.view.y + 2 && wy >= npc.view.y - 64;
     heroLabel.visible = !mob && !person && !guard && Math.abs(wx - hero.sx) <= 14 && wy <= hero.sy + 2 && wy >= hero.sy - 62;
-    // ławka: podpowiedź nad nią
-    const bench = mob || person || guard ? null : benchAt(wx, wy);
-    const chair = mob || bench ? null : chairAt(wx, wy);
-    const tree = mob || person || guard || bench || chair || loot.at(wx, wy) ? null : trees.at(wx, wy);
-    benchLabel.visible = !!bench || !!chair || !!tree;
-    if (tree) {
-      app.stage.cursor = 'pointer';
-      const t = hasAxe() ? 'Double-click to chop' : 'Double-click to chop (needs an axe)';
-      if (benchLabel.text !== t) benchLabel.text = t;
-      benchLabel.position.set(tree.obj.x, tree.obj.y + Math.max(-150, tree.by0) - 18);
-      benchLabel.zIndex = 1e7;
-      if (benchLabel.parent !== world.layer) world.layer.addChild(benchLabel);
-    }
-    if (chair) {
-      const [bx, by] = world.toScreenGlobalH(chair.g[0], chair.g[1], curDoor()?.it.floor ?? TOWN_FLOOR);
-      const t = chair.front ? 'Sit on the stool' : 'Sit on the chair';
-      if (benchLabel.text !== t) benchLabel.text = t;
-      benchLabel.position.set(bx, by - chair.h - 30);
-      benchLabel.zIndex = 1e7;
-      if (benchLabel.parent !== world.layer) world.layer.addChild(benchLabel);
-    } else if (bench) {
-      if (benchLabel.text !== 'Sit on the bench') benchLabel.text = 'Sit on the bench';
-      const [bx, by] = world.toScreenGlobalH(bench.g[0], bench.g[1], TOWN_FLOOR);
-      benchLabel.position.set(bx, by - 30);
-      benchLabel.zIndex = 1e7;
-      if (benchLabel.parent !== world.layer) world.layer.addChild(benchLabel);
-    }
   });
 
   window.__game = {
@@ -738,9 +797,16 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     rot: () => world.rot,
     rotate: (dir) => rotateView(dir),
     mobs: () => mobs.alive().map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, state: m.state, u: m.pos[0] - world.cx * world.size, v: m.pos[1] - world.cy * world.size })),
-    attack: (id) => { const m = mobs.mobs.get(id); if (m) combat!.setTarget(m); },
+    attack: (id) => { if (mobs.mobs.get(id)) combat!.autoTarget = id; },
     player: () => ({ hp: combat!.hp, hpMax: combat!.hpMax, mana: combat!.mana, level: combat!.progress.level, exp: combat!.progress.exp, kills: combat!.kills, dead: combat!.dead, arrows: combat!.arrows, gold: combat!.gold }),
-    skill: (i) => combat!.useSlot(i),
+    skill: (i) => {
+      // umiejętność klasy (0 – pierwsza) wycelowana w atakowanego (autoTarget) albo najbliższego potwora
+      const id = SKILLS[char.cls][i]?.id;
+      if (!id) return;
+      const h = heroG(), t = combat!.autoTarget != null ? mobs.mobs.get(combat!.autoTarget) : undefined;
+      const m = t ?? mobs.alive().sort((a, b) => dist(a.pos, h) - dist(b.pos, h))[0];
+      combat!.perform(id, m ? [m.pos[0], m.pos[1]] : [h[0] + 30, h[1]]);
+    },
     hurt: (n) => combat!.takeDamage(n),
     peace: (on) => { peaceful = on; },
     dashReady: () => combat!.dashReady,
@@ -775,6 +841,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     talkTo: (name: string) => { const p = folk.folk.find((f) => f.def.name === name); if (p) talk(p); },
     onBench: () => !!hero.seat && combat!.sitting,
     heroDir: () => hero.dir,
+    heroFrame: () => hero.frameName,
+    binds: () => ({ ...binds }) as Record<string, string>,
     vitals: () => ({ hp: combat!.hp, hpMax: combat!.hpMax, mana: combat!.mana, manaMax: combat!.manaMax }),
     drops: () => loot.drops.map((d) => ({ id: d.id, kind: d.kind, item: d.item, u: d.pos[0] - world.cx * world.size, v: d.pos[1] - world.cy * world.size })),
     give: (id) => invc.addItem(id),
@@ -793,7 +861,14 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     saveT += dt;
     if (saveT > AUTOSAVE && !busy) { saveT = 0; savePos(); }
     clouds.update(t, cloudOx, cloudOy);
-    input.update(dt);
+    // sterowanie: ruch WSAD (przerywa ścieżkę, wstaje z siedzenia), przytrzymane przyciski myszy powtarzają akcję
+    if (!busy && !combat.dead) {
+      const md = combat.dashing ? null : moveDir();
+      if (md && combat.sitting) combat.stand();
+      if (md) { wantBench = null; wantShop = false; wantChop = null; trees.cancel(); }
+      hero.move = md;
+      for (const k of ['LMB', 'RMB'] as const) if (controls.held(k)) doAction(k, false);
+    } else hero.move = null;
     if (!busy) {
       const grid = world.grid;
       const C = world.size;
@@ -814,6 +889,11 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (hero.swimming && hero.moving) { splashT -= dt; if (splashT <= 0) { splashT = 0.57; sfx.play('splash'); } } else splashT = 0.2;
       wasSwimming = hero.swimming;
       hero.update(grid, t, at, dt, bridge.speed * (hero.swimming ? 0.6 : 1));
+      if (hero.landed) { landDust(); sfx.play('dodge'); }
+      for (let i = dusts.length - 1; i >= 0; i--) {
+        const d = dusts[i], f = Math.floor((d.t += dt) * 15);
+        if (f >= dustFrames.length) { d.s.destroy(); dusts.splice(i, 1); } else d.s.texture = dustFrames[f];
+      }
       // podnoszenie łupu
       if (!combat.dead) for (const d of loot.inReach([world.cx * C + hero.u, world.cy * C + hero.v])) {
         sfx.play(d.kind === 'gold' ? 'coin' : 'pickup');
@@ -827,7 +907,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
           savePos();
         }
         else if (d.item && isMaterial(d.item)) { invc.addMaterial(d.item); floaters.add(hero.sx, hero.sy - 44, `+1 ${ITEMS[d.item].name}`, '#e8d0a0'); }
-        else if (d.item) { if (!invc.addItem(d.item)) { loot.wanted = null; continue; } hud.say(`You got: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
+        else if (d.item) { if (!invc.addItem(d.item)) { loot.skip.add(d.id); continue; } hud.say(`You got: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
         loot.take(d);
       }
       const step = world.inInterior ? null : cellStep(world.cx, world.cy, hero.u, hero.v, world.size, world.gridSize);
@@ -891,6 +971,21 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (stashWin.open && ds > 110) stashWin.hide();
     } else if (stashWin.open) stashWin.hide();
     trees.update(dt);
+    promptT -= dt;
+    if (promptT <= 0) {
+      promptT = 0.15;
+      const it = busy || combat.dead || combat.sitting || trees.chopping ? null : nearestInteract();
+      promptLabel.visible = !!it;
+      if (it) {
+        const t = `[F] ${it.label}`;
+        if (promptLabel.text !== t) promptLabel.text = t;
+        const fl = world.inInterior ? curDoor()?.it.floor ?? TOWN_FLOOR : world.heightGlobal(it.at[0], it.at[1]);
+        const [px, py] = world.toScreenGlobalH(it.at[0], it.at[1], fl);
+        promptLabel.position.set(px, py - 74);
+        promptLabel.zIndex = 1e7;
+        if (promptLabel.parent !== world.layer) world.layer.addChild(promptLabel);
+      }
+    }
     hero.chopping = !!trees.chopping && !hero.path.length;
     // wejście do krypty na cmentarzysku (wnętrze – wkrótce)
     if (info.crypt && !world.inInterior) {
@@ -962,6 +1057,20 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     xray.update();
     combat.syncHud();
+    // stan tacy: odnowienia, liczby (mikstury, strzały), wyszarzenie; aktywne – siad, Tarcza magii, założona broń
+    for (const k of BIND_KEYS) {
+      const a = binds[k];
+      if (!a) continue;
+      if (a.startsWith('item:')) {
+        const id = a.slice(5), on = invc.inv.eq.weapon === id;
+        hud.setSlotState(k, 0, 0, undefined, !on && !invc.inv.bag.includes(id));
+        hud.setSlotActive(k, on);
+        continue;
+      }
+      const [left, cd, cnt, off] = combat.actionState(a);
+      hud.setSlotState(k, left, cd, cnt, off);
+      hud.setSlotActive(k, (a === 'sit' && combat.sitting) || (a === 'shield' && combat.shieldT > 0));
+    }
     floaters.update(stage.x, stage.y, camera.zoom, dt);
     effects.update(dt, hero.sx, hero.sy);
     camera.update(stage, app.screen, hero.sx, hero.sy + 4, dt);

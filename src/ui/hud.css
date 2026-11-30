@@ -157,3 +157,18 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .islot.locked { cursor: default; }
 .islot.dim img { opacity: .45; filter: grayscale(.6); }
 .inv .icnt { position: absolute; right: 1px; bottom: 0; font-size: 10px; line-height: 10px; color: #fffaeb; }
+
+/* taca: przyciski myszy (LPM/PPM), okienko przypisania akcji */
+.hg .mlab { color: #c8bca4; font-size: 6px; }
+.hg .skill.mouse .key { color: #9ad0ff; }
+.hg .skill.empty .frame { opacity: .7; }
+.picker { position: fixed; display: none; pointer-events: auto; z-index: 12; min-width: 170px; max-height: 60vh; overflow-y: auto;
+  padding: calc(var(--s) * 1px); font-size: .9em; }
+.picker.open { display: block; }
+.picker .ph { color: #ffde78; padding: 2px 4px 4px; }
+.picker .prow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 4px; background: none; border: 0;
+  color: #e8e2d4; font: inherit; text-align: left; cursor: pointer; }
+.picker .prow:hover { background: rgba(255, 222, 120, .14); }
+.picker .prow.cur { color: #ffde78; }
+.picker .prow.clr { color: #c8bca4; border-top: 1px solid rgba(184, 134, 40, .4); margin-top: 2px; }
+.picker .pic { width: 28px; height: 28px; image-rendering: pixelated; }

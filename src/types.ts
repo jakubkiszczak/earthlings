@@ -104,8 +104,10 @@ export interface GameBridge {
   speed: number;
   teleport(): void;
   ring(color: number): void;
-  /** użycie miejsca z tacy (umiejętność, mikstura) */
-  useSlot(i: number): void;
+  /** akcje do wyboru w okienku przypisania (bieżąca zaznaczona) */
+  bindOptions(key: import('./logic/actions').BindKey): { action: import('./logic/actions').ActionId; name: string; icon: string; hud?: string; current?: boolean }[];
+  /** przypisanie akcji do przycisku myszy / miejsca tacy (null – wyczyść) */
+  bind(key: import('./logic/actions').BindKey, action: import('./logic/actions').ActionId | null): void;
   /** kliknięcie w panelu ekwipunku: założony przedmiot (klucz miejsca) albo plecak (indeks) */
   invClick(kind: 'eq' | 'bag', key: string | number): void;
   /** dodanie punktu atrybutu */
@@ -154,12 +156,17 @@ export interface HudApi {
   /** arkusz postaci do podglądu w oknie ekwipunku */
   setHeroSheet(sheet: import('./chars/sheet').CharSheet): void;
   toggleInventory(): void;
-  setSlots(defs: (SlotDef | null)[]): void;
+  /** miejsca tacy wg klawisza (LMB, RMB, 1–0, Q, E, R, T, Z, C, Ctrl, Shift, Tab) */
+  setSlots(defs: Partial<Record<import('./logic/actions').BindKey, SlotDef | null>>): void;
   /** stan miejsca: pozostałe odnowienie, pełny czas, liczba (np. strzał), wyszarzenie */
-  setSlotState(i: number, left: number, cd: number, count: number | undefined, off: boolean): void;
+  setSlotState(key: import('./logic/actions').BindKey, left: number, cd: number, count: number | undefined, off: boolean): void;
   setVitals(hp: number, hpMax: number, mp: number, mpMax: number): void;
-  /** podświetlenie aktywnego miejsca (np. siedzenie) */
-  setSlotActive(i: number, on: boolean): void;
+  /** podświetlenie aktywnego miejsca (np. siedzenie, Tarcza magii) */
+  setSlotActive(key: import('./logic/actions').BindKey, on: boolean): void;
+  /** odpoczynek w siadzie (buff regeneracji) */
+  setResting(on: boolean): void;
+  /** mignięcie miejsca przy użyciu */
+  flash(key: import('./logic/actions').BindKey): void;
   /** buff pod ramką postaci (klucz, ikona z assets/art/ui/hud/buffs, czas); null – usuń */
   setBuff(key: string, b: { icon: string; name: string; time?: string } | null): void;
   setExp(exp: number, expMax: number): void;

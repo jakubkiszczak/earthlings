@@ -81,7 +81,14 @@ export const BALANCE = {
   /** straganiarka na targu: ceny jedzenia i kwiatów */
   market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6 },
   /** łowienie ryb wędką: czas (s), szansa % = base + perLuck × (Szczęście − fromLuck), min / max; łowisko w zasięgu range tekseli */
-  fishing: { time: 6, base: 20, perLuck: 1, fromLuck: 5, min: 5, max: 95, range: 130 },
+  fishing: { time: 6, base: 20, perLuck: 1, fromLuck: 5, min: 5, max: 95, range: 130,
+    /** trafiona minigierka: +10 pkt % do szansy złowienia */
+    greenBonus: 10,
+    /** który gatunek: poziom ryby t ≤ poziom łowiska, waga poziomu = q^(t−1) – każdy wyższy poziom rzadszy;
+     *  q = rare + rarePerLuck × (Szczęście − 5), od rareMin do rareMax (Szczęście → częściej rzadkie ryby) */
+    rare: 0.6, rarePerLuck: 0.005, rareMin: 0.5, rareMax: 0.75,
+    /** w obrębie poziomu: waga gatunku = (najtańszy / cena)^valuePow – droższy gatunek rzadszy */
+    valuePow: 0.7 },
   /** jedzenie: +HP; ryba także +3 Siły i +3 Witalności na 60 s */
   food: { fish: { hp: 20, str: 3, vit: 3, time: 60 }, apple: { hp: 10 }, bread: { hp: 15 }, potato: { hp: 8 } } as Record<string, { hp: number; str?: number; vit?: number; time?: number }>,
   /** ścinanie drzew: czas (s), odrost (s), szansa na soczewicę */

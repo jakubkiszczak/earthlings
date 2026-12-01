@@ -78,3 +78,4 @@
 .craft .sfoot b { color: #ffd84a; font-weight: normal; }
 .craft .smsg { color: #ff9a8a; font-size: .9em; }
 .craft .smsg.ok { color: #9af07a; }
+.craft .cinfo { color: #8a8478; font-size: .68em; line-height: 1.15; margin: calc(var(--s) * 1px) 0 calc(var(--s) * 2px); }

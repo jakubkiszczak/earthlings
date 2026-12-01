@@ -17,8 +17,8 @@ import { FishingManager, type FishSpot } from './game/fishing';
 import { Minigame } from './game/minigame';
 import { CraftingWindow } from './ui/crafting';
 import { bobberOffset } from './chars/fishing';
-import { fishChance } from './logic/fishing';
-import { CRAFT_NAMES, TREE_LEVEL, WOOD, canTrain, fishOfLevel, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
+import { fishChance, rollFish } from './logic/fishing';
+import { CRAFT_NAMES, TREE_LEVEL, WOOD, canTrain, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
 import { Hero, Npc, HERO_SPEED } from './entities/actors';
@@ -519,6 +519,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const fishing = new FishingManager(world.layer, world, (info.fishing ?? []).map((f) => ({ u: f.u, v: f.v, h: f.h ?? info.seaH ?? 44, lvl: f.lvl ?? 1 })));
   const hasRod = () => toolReach(invc.inv.bag, 'rod') > 0;
   let fishHp = 0;
+  /** minigierka przy łowieniu trafiona – szansa złowienia +10% */
+  let fishGreen = false;
   let wantFish: { spot: FishSpot; at: [number, number] } | null = null;
   /** miejsce na brzegu, z którego spławik (stała odległość rzutu w kierunku patrzenia) spada w łowisko */
   function fishStand(spot: FishSpot): [number, number] {
@@ -547,7 +549,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     wantFish = null;
     hero.faceTo(spot.u - world.cx * C, spot.v - world.cy * C);
     fishHp = combat!.hp;
-    fishing.start(spot, Math.random() < fishChance(invc.stats.luck));
+    fishGreen = false;
+    fishing.start(spot, () => Math.random() < fishChance(invc.stats.luck, fishGreen));
     minigame.start(crafting.fishing.lvl);
     hud.float('Press SPACE when the marker is on green!', '#c8e0a0');
     sfx.play('swing');
@@ -1037,8 +1040,9 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       // spacja w minigierce (łowienie, ścinanie) zamiast skoku
       const hit = minigame.press();
       if (hit === null) { jumpNow(); return; }
-      if (hit) { fishing.hurry(); trees.speed = 2; floaters.add(hero.sx, hero.sy - 96, 'Perfect – twice as fast!', '#9af07a'); sfx.play('coin'); }
+      if (hit) { fishing.hurry(); trees.speed = 2; fishGreen = true; floaters.add(hero.sx, hero.sy - 96, fishing.active ? 'Perfect – faster, +10% catch chance!' : 'Perfect – twice as fast!', '#9af07a'); sfx.play('coin'); }
       else floaters.add(hero.sx, hero.sy - 96, 'Missed', '#ff8a7a');
+      fishing.resolve();
     },
     interact: () => {
       if (busy || combat!.dead) return;
@@ -1293,10 +1297,10 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     const fished = fishing.update(dt);
     hero.fishFrame = fishing.frame();
     if (!fishing.active && !trees.chopping && minigame.active) minigame.stop();
-    minigame.update(dt, hero.sx + 36, hero.sy - 44 - seatLift());          // koło obok postaci (nad nią są paski i podpowiedzi)
+    if (minigame.update(dt, hero.sx + 36, hero.sy - 44 - seatLift())) fishing.resolve();      // minigierka minęła bez spacji – wynik bez premii          // koło obok postaci (nad nią są paski i podpowiedzi)
     if (fished != null) { craftExp('fishing'); minigame.stop(); }
     if (fished === true) {
-      const kinds = fishOfLevel(lastSpot?.lvl ?? 1), f = kinds[Math.floor(Math.random() * kinds.length)];
+      const f = rollFish(lastSpot?.lvl ?? 1, invc.stats.luck, Math.random);
       invc.addMaterial(f.id);
       floaters.add(hero.sx, hero.sy - 80, `+1 ${f.name}`, '#9ad0ff');
       sfx.play('splash');

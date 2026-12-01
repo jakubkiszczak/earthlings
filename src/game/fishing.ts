@@ -7,7 +7,13 @@ import type { World } from '../world/world';
 import { depthOf } from '../world/view';
 
 export interface FishSpot { u: number; v: number; h: number; /** wymagany poziom łowienia */ lvl: number }
-interface Active { spot: FishSpot; seq: number[]; t: number; caught: boolean; /** tempo (minigierka trafiona – ×2) */ speed: number }
+interface Active {
+  spot: FishSpot; seq: number[]; t: number; caught: boolean | null; /** tempo (minigierka trafiona – ×2) */ speed: number;
+  /** losowanie wyniku (po minigierce – trafienie zwiększa szansę) */ decide: () => boolean;
+}
+/** wspólny początek osi złowionej i uciekłej ryby (zarzut, czekanie, branie, zacięcie) – wynik musi zapaść przed jego końcem */
+const PREFIX = FISH_CATCH.findIndex((v, i) => FISH_ESCAPE[i] !== v);
+const PREFIX_T = FISH_CATCH.slice(0, PREFIX).reduce((a, i) => a + FISH_FRAME_TIME[i], 0);
 
 export class FishingManager {
   active: Active | null = null;
@@ -25,7 +31,14 @@ export class FishingManager {
     return best;
   }
 
-  start(spot: FishSpot, caught: boolean) { this.active = { spot, seq: caught ? FISH_CATCH : FISH_ESCAPE, t: 0, caught, speed: 1 }; }
+  /** zarzut; wynik losuje decide() – po minigierce (resolve) albo najpóźniej przed końcem zacięcia */
+  start(spot: FishSpot, decide: () => boolean) { this.active = { spot, seq: FISH_CATCH, t: 0, caught: null, speed: 1, decide }; }
+  resolve() {
+    const a = this.active;
+    if (!a || a.caught != null) return;
+    a.caught = a.decide();
+    a.seq = a.caught ? FISH_CATCH : FISH_ESCAPE;
+  }
   /** minigierka trafiona: łowienie dwa razy szybciej */
   hurry() { if (this.active) this.active.speed = 2; }
   cancel() { this.active = null; }
@@ -46,10 +59,11 @@ export class FishingManager {
     const a = this.active;
     if (!a) return null;
     a.t += dt * a.speed;
+    if (a.caught == null && a.t >= PREFIX_T - 0.05) this.resolve();
     const len = a.seq.reduce((s, i) => s + FISH_FRAME_TIME[i], 0);
     if (a.t < len) return null;
     this.active = null;
-    return a.caught;
+    return !!a.caught;
   }
 
   /** łowiska widoczne na wodzie: rozchodzące się kręgi i co jakiś czas pluśnięcie ryby */

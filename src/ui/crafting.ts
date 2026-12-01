@@ -6,6 +6,12 @@ import { CRAFT_EXP, CRAFT_MAX, CRAFT_NAMES, canTrain, craftProgress, fishOfLevel
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const fmt = (n: number) => n.toLocaleString('en-US');
 
+/** zasady w skrócie (logic/fishing.ts, minigierka) */
+const INFO: Record<CraftId, string> = {
+  fishing: 'A spot holds fish of its level and all lower ones – the higher the level and the price, the rarer the fish. Luck: more bites and rarer fish. Green in the minigame: twice as fast and +10% catch chance.',
+  woodcutting: 'The tree decides the wood. Green in the minigame: the tree falls twice as fast.',
+};
+
 export class CraftingWindow {
   private readonly root = document.createElement('div');
   open = false;
@@ -50,7 +56,7 @@ export class CraftingWindow {
         ? `<button class="mbtn ctrain" data-train="${id}"${canTrain(s) && gold >= trainFee(next) ? '' : ' disabled'}>Learn level ${next} – ${fmt(trainFee(next))} gold</button>` : '';
       return `<div class="ccol"><div class="chead"><b>${CRAFT_NAMES[id]}</b><span>Level ${s.lvl} / ${CRAFT_MAX}</span></div>`
         + `<div class="cbar"><i style="width:${Math.round((p / need) * 100)}%"></i><span>${max ? 'max' : `${fmt(s.exp)} / ${fmt(CRAFT_EXP[s.lvl])} exp`}</span></div>`
-        + `<div class="cnext">${nextTxt}</div>${btn}<div class="ctree">${tiers}</div></div>`;
+        + `<div class="cnext">${nextTxt}</div>${btn}<div class="cinfo">${INFO[id]}</div><div class="ctree">${tiers}</div></div>`;
     };
     const title = this.trainer ? this.trainer.name : 'Crafting skills';
     const greet = this.trainer ? `“Show me what you have learned, and I will teach you more.”`

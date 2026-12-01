@@ -12,9 +12,11 @@ const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 const FLOOR = 48;
 
 export interface FolkDef {
-  cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder' | 'vendor' | 'guard'; lines: string[]; face: [number, number]; heal?: boolean;
+  cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder' | 'vendor' | 'guard' | 'fisher' | 'woodcutter'; lines: string[]; face: [number, number]; heal?: boolean;
   /** handel (straganiarka: 'market') */
   shop?: string;
+  /** trener rzemiosła (łowienie / ścinanie) */
+  train?: 'fishing' | 'woodcutting';
 }
 interface Walk { route: Vec[]; ri: number; path: Vec[]; wait: number; pause: number; speed: number; dist: number; moving: boolean }
 interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk }
@@ -29,7 +31,8 @@ export class Townfolk {
     const C = world.size;
     for (const def of defs) {
       // z paczki NPC: starzec → czarodziej, kobieta → czarodziejka, straganiarka (z karczmarki), strażnik bez hełmu na murze
-      const pack = npcSheet(def.kind === 'elder' ? 'czarodziej' : def.kind === 'vendor' ? 'straganiarka' : def.kind === 'guard' ? 'straznik_bez_helmu' : 'czarodziejka');
+      const pack = npcSheet(def.kind === 'elder' ? 'czarodziej' : def.kind === 'vendor' ? 'straganiarka' : def.kind === 'guard' ? 'straznik_bez_helmu'
+        : def.kind === 'fisher' ? 'rybak' : def.kind === 'woodcutter' ? 'drwal' : 'czarodziejka');
       const sheet = pack ?? new CharSheet({
         race: 'human', cls: 'warrior', hair: def.kind === 'elder' ? 'white' : 'brown', build: 'thin',
         beard: def.kind === 'elder' ? 'long' : 'none', kind: def.kind === 'elder' ? 'elder' : 'woman',

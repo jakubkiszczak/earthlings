@@ -14,8 +14,11 @@ import { TreeManager } from './game/trees';
 import { BALANCE } from './data/balance';
 import { isMaterial } from './logic/items';
 import { FishingManager, type FishSpot } from './game/fishing';
+import { Minigame } from './game/minigame';
+import { CraftingWindow } from './ui/crafting';
 import { bobberOffset } from './chars/fishing';
 import { fishChance } from './logic/fishing';
+import { CRAFT_NAMES, TREE_LEVEL, WOOD, canTrain, fishOfLevel, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
 import { Hero, Npc, HERO_SPEED } from './entities/actors';
@@ -75,7 +78,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number }[]; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -264,6 +267,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       savePos();
     },
     invClick(kind, key) { invc.click(kind, key); },
+    openCrafting() { craftWin.toggle(); },
     stackClick(key) {
       const [k, id] = key.split(':');
       if (k === 'pot') combat?.drink(id as 'hp' | 'mp');
@@ -280,6 +284,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const hud = createHud(assets, bridge);
   // zadanie Liwii (stan w zapisie postaci)
   const quest = questFromSave(char.quests);
+  const crafting = sanitizeCrafting(char.crafting);
   const questUi = new QuestUi({
     host: document.querySelector<HTMLElement>('#hud')!,
     state: quest,
@@ -388,11 +393,23 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
   };
   invc.onMessage = (msg) => hud.float(msg, '#ffb08a');
+  // umiejętności rzemieślnicze: okno (K) i nauka u trenerów
+  const craftWin = new CraftingWindow(document.querySelector<HTMLElement>('#hud')!, () => ({ crafting, gold: invc.gold }), (id) => {
+    const w = { gold: invc.gold };
+    const err = trainCraft(crafting, id, w);
+    invc.gold = w.gold;
+    craftWin.message = err ?? `You learned ${CRAFT_NAMES[id]} level ${crafting[id].lvl}!`;
+    sfx.play(err ? 'click' : 'levelup');
+    if (!err) { floaters.add(hero.sx, hero.sy - 90, `${CRAFT_NAMES[id]} level ${crafting[id].lvl}!`, '#ffe27a', true); invc.onChange(false); savePos(); }
+    craftWin.refresh();
+  });
 
   // sklep: okno handlu u kupca
   let shopMsg = '';
   /** straganiarka, u której otwarty jest handel (null – kupiec Bronek) */
   let market: NonNullable<ReturnType<typeof folk.at>> | null = null;
+  /** trener, u którego otwarte jest okno nauki */
+  let trainerNear: NonNullable<ReturnType<typeof folk.at>> | null = null;
   const shopState = (): ShopState => {
     const c = combat!;
     const offers = market ? MARKET : OFFERS;
@@ -486,10 +503,21 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let chopSwing = 0;
   let nearCrypt = false;
   let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
-  const hasAxe = () => invc.inv.bag.includes('axe');
+  const hasAxe = () => toolReach(invc.inv.bag, 'axe') > 0;
+  const treeLevel = (t: { kind: string }) => TREE_LEVEL[t.kind] ?? 1;
+  // minigierka przy łowieniu i ścinaniu (spacja na zielonym polu – czynność o połowę krótsza)
+  const minigame = new Minigame(world.layer);
+  /** PD rzemiosła; po przekroczeniu progu – podpowiedź o nauce u trenera */
+  function craftExp(id: CraftId) {
+    const s = crafting[id], before = canTrain(s);
+    gainCraftExp(crafting, id);
+    floaters.add(hero.sx + 18, hero.sy - 60, `+10 ${CRAFT_NAMES[id]} exp`, '#c8e0a0');
+    if (!before && canTrain(s)) hud.say(`You can now learn ${CRAFT_NAMES[id]} level ${s.lvl + 1} from the ${id === 'fishing' ? 'fishing' : 'woodcutting'} trainer (${trainFee(s.lvl + 1)} gold).`);
+    craftWin.refresh();
+  }
   // łowienie ryb: łowiska z world.json, wędka w plecaku, 6 s, szansa ze Szczęścia
-  const fishing = new FishingManager(world.layer, world, (info.fishing ?? []).map((f) => ({ u: f.u, v: f.v, h: f.h ?? info.seaH ?? 44 })));
-  const hasRod = () => invc.inv.bag.includes('rod');
+  const fishing = new FishingManager(world.layer, world, (info.fishing ?? []).map((f) => ({ u: f.u, v: f.v, h: f.h ?? info.seaH ?? 44, lvl: f.lvl ?? 1 })));
+  const hasRod = () => toolReach(invc.inv.bag, 'rod') > 0;
   let fishHp = 0;
   let wantFish: { spot: FishSpot; at: [number, number] } | null = null;
   /** miejsce na brzegu, z którego spławik (stała odległość rzutu w kierunku patrzenia) spada w łowisko */
@@ -504,6 +532,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (fishing.active) return;
     if (!hasRod()) { hud.float('You need a fishing rod – buy one at the shop', '#ffb08a'); return; }
     if (hero.swimming) { hud.float("You can't fish while swimming", '#c8bca4'); return; }
+    if (crafting.fishing.lvl < spot.lvl) { hud.float(`Requires Fishing level ${spot.lvl}`, '#ffb08a'); return; }
+    if (toolReach(invc.inv.bag, 'rod') < spot.lvl) { hud.float(`Your rod is too weak for this spot (level ${spot.lvl})`, '#ffb08a'); return; }
     trees.cancel(); wantChop = null;
     combat!.stand();
     combat!.setTarget(null);
@@ -518,11 +548,16 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hero.faceTo(spot.u - world.cx * C, spot.v - world.cy * C);
     fishHp = combat!.hp;
     fishing.start(spot, Math.random() < fishChance(invc.stats.luck));
+    minigame.start(crafting.fishing.lvl);
+    hud.float('Press SPACE when the marker is on green!', '#c8e0a0');
     sfx.play('swing');
   }
   function goChop(tree: NonNullable<ReturnType<typeof trees.at>>) {
     trees.cancel();
     if (!hasAxe()) { hud.float('You need an axe – buy one at the shop', '#ffb08a'); return; }
+    const tl = treeLevel(tree);
+    if (crafting.woodcutting.lvl < tl) { hud.float(`Requires Woodcutting level ${tl}`, '#ffb08a'); return; }
+    if (toolReach(invc.inv.bag, 'axe') < tl) { hud.float(`Your axe is too weak for this tree (level ${tl})`, '#ffb08a'); return; }
     combat!.stand();
     combat!.setTarget(null);
     const C = world.size, tu = tree.gu - world.cx * C, tv = tree.gv - world.cy * C;
@@ -586,7 +621,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cd = curDoor();
     const p = combat?.dead ? respawnAt : world.inInterior && cd ? exitPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest } });
+    store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest }, crafting });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -755,6 +790,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       return;
     }
     if (person.def.name === 'Liwia') { questUi.talk(); return; }     // Liwia: okno dialogu z zadaniem
+    if (person.def.train) {                                             // trener rzemiosła: okno nauki
+      craftWin.show({ id: person.def.train, name: person.def.name });
+      trainerNear = person;
+      floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, folk.speak(person));
+      return;
+    }
     if (person.def.shop === 'market') {                                // straganiarka: handel jedzeniem i kwiatami
       shopMsg = '';
       market = person;
@@ -976,15 +1017,15 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => useNpc(n));
     }
     if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, `Talk to ${n.name.split(' ')[0]}`, () => sayNpc(n));
-    for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, f.def.shop ? `Trade with ${f.def.name}` : `Talk to ${f.def.name}`, () => talk(f));
+    for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, f.def.shop ? `Trade with ${f.def.name}` : f.def.train ? `Train with ${f.def.name.replace(/ the .*/, '')}` : `Talk to ${f.def.name}`, () => talk(f));
     if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => openStash());
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
     for (const c of interiorSeats()) add(c.g[0], c.g[1], 30, c.front ? 'Sit on the stool' : 'Sit on the chair', () => goChair(c));
-    for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, hasAxe() ? 'Chop the tree' : 'Chop (needs an axe)', () => goChop(t));
+    for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, !hasAxe() ? 'Chop (needs an axe)' : crafting.woodcutting.lvl < treeLevel(t) ? `Chop (needs Woodcutting ${treeLevel(t)})` : t.kind === 'oak' ? 'Chop the oak' : 'Chop the tree', () => goChop(t));
     if (!world.inInterior && !hero.swimming && !fishing.active) {
       const sp = fishing.near(h[0], h[1]);
       // łowisko ma pierwszeństwo przed drzewami nad brzegiem (liczy się jak bardzo bliski obiekt)
-      if (sp) cands.push({ d: 12, label: hasRod() ? 'Fish' : 'Fish (needs a fishing rod)', at: [sp.u, sp.v], run: () => startFishing(sp) });
+      if (sp) cands.push({ d: 12, label: !hasRod() ? 'Fish (needs a fishing rod)' : crafting.fishing.lvl < sp.lvl ? `Fish (needs Fishing ${sp.lvl})` : `Fish (level ${sp.lvl} spot)`, at: [sp.u, sp.v], run: () => startFishing(sp) });
     }
     cands.sort((a, b) => a.d - b.d);
     return cands[0] ?? null;
@@ -992,7 +1033,13 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
 
   const controls = new Controls(app, {
     press: (k) => doAction(k, true),
-    jump: () => jumpNow(),
+    jump: () => {
+      // spacja w minigierce (łowienie, ścinanie) zamiast skoku
+      const hit = minigame.press();
+      if (hit === null) { jumpNow(); return; }
+      if (hit) { fishing.hurry(); trees.speed = 2; floaters.add(hero.sx, hero.sy - 96, 'Perfect – twice as fast!', '#9af07a'); sfx.play('coin'); }
+      else floaters.add(hero.sx, hero.sy - 96, 'Missed', '#ff8a7a');
+    },
     interact: () => {
       if (busy || combat!.dead) return;
       const it = nearestInteract();
@@ -1077,7 +1124,11 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     swimming: () => hero.swimming,
     chopState: () => ({ p: trees.chopping?.p ?? -1, want: wantChop ? [wantChop.gu - world.cx * world.size, wantChop.gv - world.cy * world.size] : null, path: hero.path.length, sit: combat!.sitting, target: combat!.target }),
     mats: () => ({ ...invc.inv.mats }),
-    fishSpots: () => fishing.spots.map((f) => ({ u: f.u, v: f.v })),
+    fishSpots: () => fishing.spots.map((f) => ({ u: f.u, v: f.v, lvl: f.lvl })),
+    crafting: () => JSON.parse(JSON.stringify(crafting)),
+    minigame: () => minigame.active,
+    setCraftExp: (id, exp) => { crafting[id as CraftId].exp = exp; craftWin.refresh(); },
+    setGold: (g) => { invc.gold = g; invc.onChange(false); },
     fishState: () => ({ active: !!fishing.active, frame: hero.frameName }),
     fishNear: () => { const it = nearestInteract(); if (!it || !it.label.startsWith('Fish')) return null; it.run(); return it.label; },
     eat: (id) => combat!.eat(id as MaterialId),
@@ -1085,7 +1136,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     attrs: () => ({ ...invc.stats.attrs }),
     chopNearest: () => {
       const C = world.size, h: [number, number] = [world.cx * C + hero.u, world.cy * C + hero.v];
-      const t = world.treeRefs().filter((x) => !trees.isDown(x) && x.obj.visible).sort((a, b) => Math.hypot(a.gu - h[0], a.gv - h[1]) - Math.hypot(b.gu - h[0], b.gv - h[1]))[0];
+      const t = world.treeRefs().filter((x) => !trees.isDown(x) && x.obj.visible && treeLevel(x) <= crafting.woodcutting.lvl).sort((a, b) => Math.hypot(a.gu - h[0], a.gv - h[1]) - Math.hypot(b.gu - h[0], b.gv - h[1]))[0];
       if (!t) return false;
       goChop(t);
       return true;
@@ -1205,6 +1256,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       }
       if (shop.open && dn > 140) shop.hide();
     } else if (shop.open && (!market || dist(market.pos, heroG()) > 140)) { shop.hide(); market = null; }
+    if (craftWin.open && trainerNear && dist(trainerNear.pos, heroG()) > 160) { craftWin.hide(); }
     // skrzynia: otwórz po podejściu, zamknij po odejściu
     if (stashPos && !world.inInterior) {
       const C = world.size, ds = Math.hypot(world.cx * C + hero.u - stashPos[0], world.cy * C + hero.v - stashPos[1]);
@@ -1237,13 +1289,18 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const w = wantFish;
       if (Math.hypot(hero.u - w.at[0], hero.v - w.at[1]) < 14 && !combat.dead) startFishing(w.spot); else wantFish = null;
     }
+    const lastSpot = fishing.active?.spot ?? null;
     const fished = fishing.update(dt);
     hero.fishFrame = fishing.frame();
+    if (!fishing.active && !trees.chopping && minigame.active) minigame.stop();
+    minigame.update(dt, hero.sx + 36, hero.sy - 44 - seatLift());          // koło obok postaci (nad nią są paski i podpowiedzi)
+    if (fished != null) { craftExp('fishing'); minigame.stop(); }
     if (fished === true) {
-      invc.addMaterial('fish');
-      floaters.add(hero.sx, hero.sy - 80, '+1 Fish', '#9ad0ff');
+      const kinds = fishOfLevel(lastSpot?.lvl ?? 1), f = kinds[Math.floor(Math.random() * kinds.length)];
+      invc.addMaterial(f.id);
+      floaters.add(hero.sx, hero.sy - 80, `+1 ${f.name}`, '#9ad0ff');
       sfx.play('splash');
-      hud.say('You caught a fish! (Eat it from your backpack: +20 health, +3 Strength and Vitality for a minute.)');
+      hud.say(`You caught a ${f.name}! ${ITEMS[f.id].desc ?? ''}`);
     } else if (fished === false) floaters.add(hero.sx, hero.sy - 80, 'The fish got away', '#c8bca4');
     // wejście do krypty na cmentarzysku (wnętrze – wkrótce)
     if (info.crypt && !world.inInterior) {
@@ -1253,7 +1310,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     }
     if (wantChop && !hero.path.length && !combat.dead) {
       const C = world.size, tu = wantChop.gu - world.cx * C, tv = wantChop.gv - world.cy * C;
-      if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop); chopSwing = 0; }
+      if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop); chopSwing = 0; minigame.start(crafting.woodcutting.lvl); hud.float('Press SPACE when the marker is on green!', '#c8e0a0'); }
       wantChop = null;
     }
     if (trees.chopping) {
@@ -1266,7 +1323,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         const felled = trees.chop(dt);
         if (felled) {
           if (!sfx.sample('tree_fall', 1)) sfx.play('die_skeleton');
-          loot.spawn([felled.gu, felled.gv], { gold: 0, hpPot: false, mpPot: false, item: 'wood' });
+          loot.spawn([felled.gu, felled.gv], { gold: 0, hpPot: false, mpPot: false, item: WOOD[treeLevel(felled) - 1].id });
+          craftExp('woodcutting');
           if (lootRng() < BALANCE.lentilChance) loot.spawn([felled.gu + 6, felled.gv + 6], { gold: 0, hpPot: false, mpPot: false, item: 'lentil' });
           hud.say('The tree falls. It will grow back in a minute.');
         }

@@ -7,10 +7,39 @@ import type { CharFrames, FrameData } from './chargen';
 import { PlayerSheet } from './doll';
 
 export type NpcName = 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie' | 'karczmarz' | 'karczmarka' | 'sklepikarz' | 'bard'
-  | 'straznik_bez_helmu' | 'straganiarka';
+  | 'straznik_bez_helmu' | 'straganiarka' | 'rybak' | 'drwal';
 const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu'];
 /** postacie bez własnych plików: arkusze innej postaci + zmiana wyglądu przy wczytaniu (straganiarka = karczmarka) */
-const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka' };
+const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka', rybak: 'sklepikarz', drwal: 'karczmarz' };
+type Swap = [number[], number[]][];
+/** trenerzy rzemiosła: zamiana kolorów ubrania w całej klatce i włosów / brody w wierszach głowy (pliki paczki bez zmian) */
+const TRAINER_LOOK: Partial<Record<NpcName, { all: Swap; head: Swap }>> = {
+  // rybak (z kupca): szata w kolorze morskim zamiast bordowej, siwa broda i włosy
+  rybak: {
+    all: [[[118, 38, 54], [40, 96, 104]], [[88, 26, 40], [28, 70, 80]], [[148, 54, 68], [58, 130, 134]], [[60, 16, 28], [18, 48, 56]], [[180, 78, 90], [96, 170, 170]]],
+    head: [[[98, 70, 48], [150, 150, 156]], [[76, 52, 36], [118, 118, 126]], [[124, 92, 64], [184, 184, 190]], [[54, 36, 26], [84, 84, 92]],
+      [[150, 116, 84], [214, 214, 220]], [[84, 56, 38], [126, 126, 134]], [[60, 40, 30], [92, 92, 100]]],
+  },
+  // drwal (z karczmarza-krasnoluda): zielona koszula, ciemne włosy i broda
+  drwal: {
+    all: [[[42, 62, 90], [40, 76, 40]], [[74, 104, 142], [80, 130, 64]], [[56, 82, 116], [56, 100, 50]]],
+    head: [[[194, 84, 36], [92, 60, 40]], [[198, 62, 18], [80, 50, 32]], [[234, 98, 30], [120, 80, 52]], [[66, 22, 10], [34, 22, 16]], [[220, 116, 58], [132, 92, 62]],
+      [[146, 38, 12], [62, 40, 26]], [[156, 58, 24], [70, 46, 30]], [[255, 190, 108], [160, 120, 84]], [[110, 38, 16], [48, 32, 22]]],
+  },
+};
+function trainerLook(px: Uint8ClampedArray, w: number, h: number, L: { all: Swap; head: Swap }) {
+  let y0 = -1;
+  for (let y = 0; y < h && y0 < 0; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3]) { y0 = y; break; }
+  const lim = y0 + 34;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 4;
+    if (!px[o + 3]) continue;
+    for (const tbl of y < lim ? [L.all, L.head] : [L.all]) {
+      const hit = tbl.find(([f]) => px[o] === f[0] && px[o + 1] === f[1] && px[o + 2] === f[2]);
+      if (hit) { px[o] = hit[1][0]; px[o + 1] = hit[1][1]; px[o + 2] = hit[1][2]; break; }
+    }
+  }
+}
 const src = (n: NpcName) => ALIAS[n] ?? n;
 /** postacie z własnym opisem animacji (npc/npc_<nazwa>.json); pozostałe – npc/npc.json */
 const OWN_META: NpcName[] = ['zombie'];
@@ -96,6 +125,8 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
         if (n === 'czarodziej' && p !== 'dead' && p !== 'fall') robeEnhance(px, cw, ch, p === 'walk' ? k : -1);
         if (src(n) === 'karczmarka' && p !== 'dead') stockings(px, cw, ch);
         if (n === 'straganiarka') vendorLook(px, cw, ch, d.startsWith('N'));        // ciemna karnacja, białe włosy z kokiem
+        const tl = TRAINER_LOOK[n];
+        if (tl) trainerLook(px, cw, ch, tl);
         if (n === 'czarodziejka' && p !== 'dead') stockings(px, cw, ch, 67);      // Liwia: krótka sukienka – ciemne pończochy od rąbka
         if (n === 'bard' && p !== 'dead') bardDress(px, cw, ch);                  // Ellie: spodnie barda → czerwona suknia do butów
         data.set(name, { w: cw, h: ch, ax, ay, px });

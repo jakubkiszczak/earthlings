@@ -71,7 +71,9 @@ export class TreeManager {
     return best;
   }
 
-  start(tr: TreeRef) { this.chopping = { tree: tr, p: 0 }; }
+  /** tempo rąbania (minigierka trafiona – ×2) */
+  speed = 1;
+  start(tr: TreeRef) { this.chopping = { tree: tr, p: 0 }; this.speed = 1; }
   cancel() { this.chopping = null; this.bar.clear(); this.bar.removeFromParent(); }
 
   /** rąbanie: zwraca ścięte drzewo (gdy pasek doszedł do zera) */
@@ -79,7 +81,7 @@ export class TreeManager {
     const c = this.chopping;
     if (!c) return null;
     if (c.tree.obj.destroyed || !c.tree.obj.visible || this.isDown(c.tree)) { this.cancel(); return null; }
-    c.p = Math.min(1, c.p + dt / BALANCE.chopTime);
+    c.p = Math.min(1, c.p + (dt * this.speed) / BALANCE.chopTime);
     // pasek nad drzewem: zielony maleje, liczba sekund
     const o = c.tree.obj, w = 30, top = Math.max(-150, c.tree.by0) - 8;
     if (this.bar.parent !== this.layer) this.layer.addChild(this.bar);

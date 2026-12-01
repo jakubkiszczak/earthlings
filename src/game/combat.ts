@@ -20,6 +20,7 @@ import type { ActionId } from '../logic/actions';
 import type { MobManager } from './mobs';
 import type { InventoryController } from './inventory';
 import type { MaterialId } from '../logic/items';
+import { FISH_BY_ID } from '../logic/crafting';
 
 /** sekundy w wodzie bez utraty zdrowia */
 export const SWIM_SAFE = 20;
@@ -780,21 +781,29 @@ export class PlayerCombat {
   /** posiłek z premią do atrybutów (ryba): pozostałe sekundy */
   foodT = 0;
 
-  /** zjedzenie jedzenia z plecaka: +HP, ryba – premia do Siły i Witalności na minutę (odnawia czas) */
+  /** posiłek z premią: nazwa (do buffa w HUD) */
+  private foodName = '';
+
+  /** zjedzenie jedzenia z plecaka: +HP / +mana; ryby z łowienia od 3 poziomu i ryba z targu – premia do atrybutów na czas
+   *  (nowy posiłek zastępuje poprzednią premię) */
   eat(id: MaterialId) {
-    const f = BALANCE.food[id];
-    if (!f || this.dead) return;
+    const fd = FISH_BY_ID[id], f = BALANCE.food[id];
+    if ((!fd && !f) || this.dead) return;
     if (!this.inv.takeFood(id)) { this.d.hud.float('Nothing to eat', '#c8bca4'); return; }
     sfx.play('potion');
-    if (f.str || f.vit) {
-      this.foodT = f.time ?? 60;
-      this.inv.bonus = { str: f.str ?? 0, vit: f.vit ?? 0 };
+    const hp = fd ? fd.hp ?? 0 : f.hp, mana = fd?.mana ?? 0;
+    const attrs = fd ? fd.attrs : f.str || f.vit ? { str: f.str ?? 0, vit: f.vit ?? 0 } : undefined;
+    if (attrs) {
+      this.foodT = (fd ? fd.time : f.time) ?? 60;
+      this.foodName = fd?.name ?? 'Fish meal';
+      this.inv.bonus = { ...attrs };
       this.inv.recompute();
       this.inv.onChange(false);
     }
-    this.hp = Math.min(this.hpMax, this.hp + f.hp);
-    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${f.hp}`, '#8ae07a');
+    if (hp) { this.hp = Math.min(this.hpMax, this.hp + hp); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${hp}`, '#8ae07a'); }
+    if (mana) { this.mana = Math.min(this.manaMax, this.mana + mana); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${mana}`, '#8ab0ff'); }
   }
+
   /** atrybuty do obrażeń (z Błogosławieństwem: +10% Siły) */
   private get dmgAttrs() {
     const a = this.inv.stats.attrs;
@@ -1178,7 +1187,9 @@ export class PlayerCombat {
     const h = this.d.hud;
     h.setVitals(this.hp, this.hpMax, this.mana, this.manaMax);
     h.setResting(this.sitting);
-    h.setBuff('food', this.foodT > 0 ? { icon: 'regen', name: `Fish meal: +${BALANCE.food.fish.str} Strength, +${BALANCE.food.fish.vit} Vitality`, time: String(Math.ceil(this.foodT)) } : null);
+    const NAMES: Record<string, string> = { str: 'Strength', dex: 'Dexterity', vit: 'Vitality', ene: 'Intelligence', luc: 'Luck' };
+    const bon = Object.entries(this.inv.bonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${NAMES[k]}`).join(', ');
+    h.setBuff('food', this.foodT > 0 ? { icon: 'regen', name: `${this.foodName}: ${bon}`, time: String(Math.ceil(this.foodT)) } : null);
     h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${BALANCE.bless.pct * 100}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
     h.setBuff('mshield', this.shieldT > 0 ? { icon: 'mana', name: 'Magic Shield: absorbs 50% of damage', time: String(Math.ceil(this.shieldT)) } : null);
   }

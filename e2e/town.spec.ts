@@ -11,7 +11,7 @@ test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu'
   expect(await page.evaluate(() => window.__game!.guards().length)).toBe(10);    // 8 przy bramach + 2 na patrolu
   // mieszkańcy: młoda kobieta i dziadek, kliknięcie → kwestia na czacie
   const folk = await page.evaluate(() => window.__game!.folk());
-  expect(folk.map((f) => f.name).sort()).toEqual(['Amara', 'Liwia', 'Mitrandus', 'Wall Guard']);
+  expect(folk.map((f) => f.name).sort()).toEqual(['Amara', 'Gorm the Woodcutter', 'Liwia', 'Mitrandus', 'Old Tomas', 'Wall Guard']);
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/miasto_fontanna.png' });
 

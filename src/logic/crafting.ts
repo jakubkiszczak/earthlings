@@ -1,0 +1,138 @@
+// Umiejętności rzemieślnicze (łowienie ryb, ścinanie drzew): poziomy 1–10, doświadczenie z wykonywania czynności,
+// nauka u trenera (wymagane PD + opłata), gatunki ryb i rodzaje drewna wg poziomu, minigierka (szerokość zielonego pola).
+// Czysta logika – stan w zapisie postaci (`crafting`).
+import { BALANCE } from '../data/balance';
+import type { AttrId } from './character';
+
+export type CraftId = 'fishing' | 'woodcutting';
+export const CRAFTS: CraftId[] = ['fishing', 'woodcutting'];
+export const CRAFT_NAMES: Record<CraftId, string> = { fishing: 'Fishing', woodcutting: 'Woodcutting' };
+export const CRAFT_MAX = 10;
+
+export interface CraftState { lvl: number; exp: number }
+export type Crafting = Record<CraftId, CraftState>;
+
+/** PD potrzebne do nauki poziomu L (indeks L − 1; poziom 1 od początku) */
+export const CRAFT_EXP = BALANCE.crafting.exp;
+/** opłata u trenera za naukę poziomu L: tyle tysięcy złota, ile wynosi poziom */
+export const trainFee = (lvl: number) => lvl * BALANCE.crafting.feePerLevel;
+
+export const newCrafting = (): Crafting => ({ fishing: { lvl: 1, exp: 0 }, woodcutting: { lvl: 1, exp: 0 } });
+
+/** walidacja zapisu (brak / uszkodzony → poziom 1, 0 PD) */
+export function sanitizeCrafting(raw: unknown): Crafting {
+  const out = newCrafting();
+  if (!raw || typeof raw !== 'object') return out;
+  for (const id of CRAFTS) {
+    const s = (raw as Record<string, Partial<CraftState>>)[id];
+    if (!s) continue;
+    out[id].lvl = Number.isInteger(s.lvl) ? Math.min(CRAFT_MAX, Math.max(1, s.lvl!)) : 1;
+    out[id].exp = Number.isFinite(s.exp) ? Math.max(0, Math.floor(s.exp!)) : 0;
+  }
+  return out;
+}
+
+/** PD za wykonanie czynności (złowienie / próba, ścięte drzewo) */
+export function gainCraftExp(c: Crafting, id: CraftId, n = BALANCE.crafting.expPerAction): number {
+  c[id].exp += n;
+  return n;
+}
+
+/** postęp do następnego poziomu: [obecne PD ponad próg poziomu, potrzebne do następnego] (poziom 10 – pełny) */
+export function craftProgress(s: CraftState): [number, number] {
+  if (s.lvl >= CRAFT_MAX) return [1, 1];
+  const lo = CRAFT_EXP[s.lvl - 1], hi = CRAFT_EXP[s.lvl];
+  return [Math.min(hi - lo, Math.max(0, s.exp - lo)), hi - lo];
+}
+
+/** czy można się uczyć następnego poziomu (PD) – opłatę sprawdza trener */
+export const canTrain = (s: CraftState) => s.lvl < CRAFT_MAX && s.exp >= CRAFT_EXP[s.lvl];
+
+/** nauka u trenera; zwraca błąd albo null (poziom +1, złoto pobrane) */
+export function train(c: Crafting, id: CraftId, wallet: { gold: number }): string | null {
+  const s = c[id];
+  if (s.lvl >= CRAFT_MAX) return `You have mastered ${CRAFT_NAMES[id]}.`;
+  const need = CRAFT_EXP[s.lvl];
+  if (s.exp < need) return `You need ${need - s.exp} more ${CRAFT_NAMES[id]} experience.`;
+  const fee = trainFee(s.lvl + 1);
+  if (wallet.gold < fee) return `Training costs ${fee} gold – you need ${fee - wallet.gold} more.`;
+  wallet.gold -= fee;
+  s.lvl++;
+  return null;
+}
+
+/** minigierka: szerokość zielonego pola (stopnie) – im niższy poziom, tym węższe */
+export const greenArc = (lvl: number) => BALANCE.crafting.arcMin + (BALANCE.crafting.arcMax - BALANCE.crafting.arcMin) * (Math.min(CRAFT_MAX, lvl) - 1) / (CRAFT_MAX - 1);
+/** czy znacznik (kąt, stopnie) jest w zielonym polu o środku center */
+export function inGreen(angle: number, center: number, arc: number): boolean {
+  const d = Math.abs(((angle - center) % 360 + 540) % 360 - 180);
+  return d <= arc / 2;
+}
+
+// ------------------------------------------------------------------ ryby (3 gatunki na poziom)
+export interface FishDef {
+  id: string; name: string; lvl: number;
+  /** przywraca zdrowie albo manę */
+  hp?: number; mana?: number;
+  /** premia do atrybutów na czas (s) */
+  attrs?: Partial<Record<AttrId, number>>; time?: number;
+  value: number;
+}
+const ATTR_ALL: AttrId[] = ['str', 'dex', 'vit', 'ene', 'luc'];
+const pick = (n: number, ...ids: AttrId[]) => Object.fromEntries(ids.map((a) => [a, n])) as Partial<Record<AttrId, number>>;
+/** [poziom, przywrócenie HP / many, premia atrybutu, czas premii, wartość] */
+const TIER: [number, number, number, number, number][] = [
+  [1, 10, 0, 0, 4], [2, 30, 0, 0, 12], [3, 60, 3, 90, 30], [4, 100, 4, 90, 60], [5, 150, 5, 120, 110],
+  [6, 200, 6, 120, 180], [7, 260, 8, 150, 280], [8, 330, 10, 150, 420], [9, 410, 12, 180, 650], [10, 500, 15, 180, 1000],
+];
+/** gatunki: nazwa, co przywraca, które atrybuty wzmacnia (od 3 poziomu) */
+const SPECIES: [string, string, 'hp' | 'mana', AttrId[]][][] = [
+  [['bleak', 'Bleak', 'hp', []], ['roach', 'Roach', 'mana', []], ['pumpkinseed', 'Pumpkinseed Sunfish', 'hp', []]],
+  [['rudd', 'Rudd', 'hp', []], ['perch', 'Perch', 'mana', []], ['prussian_carp', 'Prussian Carp', 'hp', []]],
+  [['bream', 'Bream', 'hp', ['str']], ['white_bream', 'White Bream', 'mana', ['ene']], ['bullhead', 'Black Bullhead', 'hp', ['vit']]],
+  [['pike', 'Pike', 'hp', ['dex']], ['mackerel', 'Mackerel', 'mana', ['ene']], ['tilapia', 'Tilapia', 'hp', ['vit']]],
+  [['tench', 'Tench', 'hp', ['vit']], ['chub', 'Chub', 'hp', ['str']], ['ide', 'Ide', 'mana', ['luc']]],
+  [['zander', 'Zander', 'hp', ['str', 'dex']], ['asp', 'Asp', 'mana', ['dex', 'ene']], ['barbel', 'Barbel', 'hp', ['vit', 'str']]],
+  [['carp', 'Carp', 'hp', ['vit', 'luc']], ['trout', 'Trout', 'mana', ['dex', 'ene']], ['grayling', 'Grayling', 'hp', ['str', 'dex']]],
+  [['wels', 'Wels Catfish', 'hp', ['str', 'vit']], ['salmon', 'Salmon', 'mana', ['ene', 'vit']], ['huchen', 'Huchen', 'hp', ['dex', 'luc']]],
+  [['tarpon', 'Tarpon', 'hp', ['str', 'dex', 'vit']], ['halibut', 'Halibut', 'mana', ['vit', 'ene', 'luc']], ['sailfish', 'Sailfish', 'hp', ['dex', 'ene', 'luc']]],
+  [['marlin', 'Marlin', 'hp', ['str', 'dex', 'vit']], ['giant_tuna', 'Giant Tuna', 'mana', ['vit', 'ene', 'luc', 'str']], ['shark', 'Shark', 'hp', ATTR_ALL]],
+];
+export const FISH: FishDef[] = SPECIES.flatMap((row, i) => row.map(([id, name, res, at]) => {
+  const [lvl, amt, bonus, time, value] = TIER[i];
+  const d: FishDef = { id: `f_${id}`, name, lvl, value: id === 'shark' ? value * 12 : id === 'giant_tuna' ? value * 3 : value };
+  if (res === 'hp') d.hp = amt; else d.mana = amt;
+  if (bonus && at.length) { d.attrs = pick(bonus, ...at); d.time = time; }
+  return d;
+}));
+export const FISH_BY_ID: Record<string, FishDef> = Object.fromEntries(FISH.map((f) => [f.id, f]));
+export const fishOfLevel = (lvl: number) => FISH.filter((f) => f.lvl === lvl);
+
+/** opis efektu ryby (tooltip) */
+export function fishEffect(f: FishDef): string {
+  const parts = [f.hp ? `+${f.hp} health` : `+${f.mana} mana`];
+  if (f.attrs) {
+    const names: Record<AttrId, string> = { str: 'Strength', dex: 'Dexterity', vit: 'Vitality', ene: 'Intelligence', luc: 'Luck' };
+    const keys = Object.keys(f.attrs) as AttrId[];
+    parts.push(`${keys.length === 5 ? 'all attributes' : keys.map((k) => names[k]).join(', ')} +${f.attrs[keys[0]]} for ${Math.round(f.time! / 60 * 10) / 10} min`);
+  }
+  return `Eat it: ${parts.join('; ')}.`;
+}
+
+// ------------------------------------------------------------------ drewno (rodzaj wg poziomu drzewa)
+export interface WoodDef { id: string; name: string; lvl: number; value: number }
+const WOODS: [string, string][] = [['wood', 'Pine Wood'], ['oak_wood', 'Oak Wood'], ['ash_wood', 'Ash Wood'], ['maple_wood', 'Maple Wood'], ['yew_wood', 'Yew Wood'],
+  ['ironwood', 'Ironwood'], ['ebony_wood', 'Ebony'], ['silverleaf_wood', 'Silverleaf Wood'], ['dragonwood', 'Dragonwood'], ['elderheart_wood', 'Elderheart Wood']];
+export const WOOD: WoodDef[] = WOODS.map(([id, name], i) => ({ id, name, lvl: i + 1, value: [4, 12, 30, 60, 110, 180, 280, 420, 650, 1000][i] }));
+/** drzewa w świecie: generator, sosna, jabłoń – poziom 1 (sosnowe drewno); dąb z paczki – poziom 2 (dębowe) */
+export const TREE_LEVEL: Record<string, number> = { tree: 1, pine: 1, apple: 1, oak: 2 };
+export const treeKindOf = (sprite: string) => (sprite.startsWith('ptree_dab') ? 'oak' : sprite.startsWith('ptree_sosna') ? 'pine' : sprite.startsWith('ptree_jablon') ? 'apple' : 'tree');
+
+// ------------------------------------------------------------------ narzędzia: wędki i siekiery (do jakiego poziomu łowiska / drzewa)
+export const TOOL_REACH: Record<string, number> = { rod: 3, rod2: 6, rod3: 10, axe: 3, axe2: 6, axe3: 10 };
+/** najwyższy poziom łowiska / drzewa, na który pozwalają narzędzia z plecaka (0 – brak narzędzia) */
+export function toolReach(bag: (string | null)[], kind: 'rod' | 'axe'): number {
+  let r = 0;
+  for (const id of bag) if (id && id.startsWith(kind)) r = Math.max(r, TOOL_REACH[id] ?? 0);
+  return r;
+}

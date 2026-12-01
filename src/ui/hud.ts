@@ -378,7 +378,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     if (id === 'inventory' || id === 'attributes') invOpen();
     else if (id === 'chat') setChatOpen(!chatOpen);
     else if (id === 'settings') setsOpen(!sets.classList.contains('open'));
-    else if (id === 'skills') { setChatOpen(true); sys('Skill book – coming soon.'); }
+    else if (id === 'skills') game.openCrafting();
     else if (id === 'friends') { setChatOpen(true); sys('Friends list – coming soon.'); }
   }
 

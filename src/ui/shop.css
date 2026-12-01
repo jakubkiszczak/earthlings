@@ -42,3 +42,39 @@
 .stash2.drop .sgrid { outline: calc(var(--s) * 1px) dashed #c48e3e; outline-offset: calc(var(--s) * 1px); }
 .stash2 .sfoot { display: flex; justify-content: space-between; margin-top: calc(var(--s) * 3px); color: #c8bca4; font-size: .85em; gap: calc(var(--s) * 4px); }
 .stash2 .smsg { color: #ff9a8a; }
+
+/* okno umiejętności rzemieślniczych (K) i trenera: poziom, pasek PD, drzewko 10 poziomów */
+.craft { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); width: calc(var(--s) * 260px); max-width: 96vw;
+  pointer-events: auto; z-index: 7; padding: calc(var(--s) * 4px); }
+.craft .shead { display: flex; justify-content: space-between; align-items: center; color: #f2d27a; font-size: 1.2em; letter-spacing: .06em; }
+.craft .sclose { color: #f2d27a; font-size: 1.1em; }
+.craft .sgreet { color: #b8ac98; font-size: .8em; margin: calc(var(--s) * 2px) 0 calc(var(--s) * 3px); }
+.craft .ccols { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 6px); }
+.craft .ccols.one { grid-template-columns: 1fr; }
+.craft .chead { display: flex; justify-content: space-between; color: #e8e2d4; }
+.craft .chead b { color: #f2d27a; font-weight: normal; }
+.craft .cbar { position: relative; height: calc(var(--s) * 7px); background: #1a171e; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #3a3040; margin: calc(var(--s) * 1px) 0; }
+.craft .cbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#8ae07a, #3a9a3a); }
+.craft .cbar span { position: relative; display: block; text-align: center; font-size: .7em; line-height: calc(var(--s) * 7px); color: #fff; text-shadow: 0 1px 0 #000; }
+.craft .cnext { color: #b8ac98; font-size: .75em; min-height: 2.2em; }
+.craft .ctrain { display: block; width: 100%; margin: calc(var(--s) * 1px) 0 calc(var(--s) * 2px); background: #2b2731; color: #fff1c4; padding: calc(var(--s) * 1px);
+  box-shadow: inset 0 calc(var(--s) * 1px) 0 #5f5864; cursor: pointer; }
+.craft .ctrain:hover:not(:disabled) { background: #2a5a24; }
+.craft .ctrain:disabled { opacity: .45; cursor: default; }
+.craft .ctree { display: grid; justify-items: stretch; max-height: calc(var(--s) * 118px); overflow-y: auto; scrollbar-width: thin; }
+.craft .ctier { display: grid; grid-template-columns: calc(var(--s) * 10px) 1fr; gap: calc(var(--s) * 3px); align-items: center; padding: calc(var(--s) * 1px) calc(var(--s) * 2px);
+  background: #1a171e; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #3a3040; }
+.craft .ctier .cl { display: grid; place-items: center; width: calc(var(--s) * 10px); height: calc(var(--s) * 10px); border-radius: 50%; background: #2b2731; color: #8a8478; font-size: .8em; }
+.craft .ctier .cw { font-size: .78em; color: #8a8478; line-height: 1.1; }
+.craft .ctier .cw small { display: block; font-size: .85em; color: #6a6460; }
+.craft .ctier.done { box-shadow: inset 0 0 0 calc(var(--s) * 1px) #8a6a2a; }
+.craft .ctier.done .cl { background: #c48e3e; color: #1a1210; }
+.craft .ctier.done .cw { color: #e8e2d4; }
+.craft .ctier.ready { box-shadow: inset 0 0 0 calc(var(--s) * 1px) #5ad04a; }
+.craft .ctier.ready .cl { background: #3a9a3a; color: #fff; }
+.craft .ctier.ready .cw { color: #c8f0b0; }
+.craft .clink { width: calc(var(--s) * 2px); height: calc(var(--s) * 3px); background: #3a3040; margin-left: calc(var(--s) * 6px); }
+.craft .sfoot { display: flex; justify-content: space-between; gap: calc(var(--s) * 4px); margin-top: calc(var(--s) * 3px); color: #c8bca4; }
+.craft .sfoot b { color: #ffd84a; font-weight: normal; }
+.craft .smsg { color: #ff9a8a; font-size: .9em; }
+.craft .smsg.ok { color: #9af07a; }

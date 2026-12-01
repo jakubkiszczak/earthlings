@@ -44,7 +44,7 @@ export interface WorldInfo {
   /** wejście do krypty (globalne) */
   crypt?: { u: number; v: number };
   /** łowiska ryb w morzu i strumieniu (globalne teksele świata) */
-  fishing?: { u: number; v: number; h?: number }[];
+  fishing?: { u: number; v: number; h?: number; lvl?: number }[];
   /** straganiarka na targu (komórka miasta) i strażnik bez hełmu na murze */
   vendor?: CellPos & { face?: [number, number] };
   wallGuard?: CellPos & { h: number; face?: [number, number] };
@@ -128,6 +128,8 @@ export interface GameBridge {
   invClick(kind: 'eq' | 'bag', key: string | number): void;
   /** klik w stos plecaka: mikstura – wypij, jedzenie – zjedz */
   stackClick(key: string): void;
+  /** okno umiejętności rzemieślniczych (K) */
+  openCrafting(): void;
   /** dodanie punktu atrybutu */
   addPoint(attr: string): void;
   /** zapis i powrót do wyboru postaci */

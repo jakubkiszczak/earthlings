@@ -2,6 +2,7 @@
 import { BALANCE } from '../data/balance';
 import { derived, type Attributes, type ClassId } from './character';
 import type { MobKind, Rng, Weapon } from './combat';
+import { FISH, FISH_BY_ID, WOOD, fishEffect } from './crafting';
 
 export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'gloves' | 'boots' | 'ring' | 'ring2' | 'amulet';
 export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'gloves', 'boots', 'ring', 'ring2', 'amulet'];
@@ -14,10 +15,11 @@ export const BAG_SIZE = 60;
 /** rodzaj przedmiotu poza ekwipunkiem: narzędzie (siekiera – w plecaku) i materiał (drewno, soczewica – licznik jak mikstury) */
 export type ItemKind = Slot | 'tool' | 'material';
 export const KIND_NAMES: Record<'tool' | 'material', string> = { tool: 'Tool', material: 'Material' };
-export const MATERIALS = ['wood', 'lentil', 'fish', 'apple', 'potato', 'bread', 'flowers'] as const;
+/** materiały i jedzenie – liczniki (drewno wszystkich rodzajów, soczewica, ryby z łowienia, jedzenie z targu) */
+export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 'apple', 'potato', 'bread', 'flowers', ...FISH.map((f) => f.id)];
 /** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
-export const isFood = (id: string) => id in BALANCE.food;
-export type MaterialId = (typeof MATERIALS)[number];
+export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID;
+export type MaterialId = string;
 export const isMaterial = (id: string): id is MaterialId => (MATERIALS as readonly string[]).includes(id);
 export const isEquip = (d: ItemDef): d is ItemDef & { slot: Slot } => (SLOTS as string[]).includes(d.slot);
 
@@ -80,11 +82,16 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   // nagroda za zadanie Liwii (nie wypada z potworów)
   I({ id: 'ring2', name: "Liwia's Ring", slot: 'ring', tier: 2, level: 1, luck: 3, value: 150, special: true, quest: true }),
   // narzędzia i materiały (ścinanie drzew)
-  I({ id: 'axe', name: 'Woodcutter\'s Axe', slot: 'tool', tier: 1, level: 1, value: 60, desc: 'Lets you chop down trees. Keep it in your backpack.', quest: true }),
-  I({ id: 'wood', name: 'Wood', slot: 'material', tier: 1, level: 1, value: 4, desc: 'A log from a felled tree.', quest: true }),
+  I({ id: 'axe', name: 'Woodcutter\'s Axe', slot: 'tool', tier: 1, level: 1, value: 60, desc: 'Lets you chop down trees up to level 3. Keep it in your backpack.', quest: true }),
+  ...WOOD.map((w) => I({ id: w.id, name: w.name, slot: 'material', tier: 1, level: 1, value: w.value, desc: `Building material (woodcutting level ${w.lvl}).`, quest: true })),
+  ...FISH.map((f) => I({ id: f.id, name: f.name, slot: 'material', tier: 1, level: 1, value: f.value, desc: `${fishEffect(f)} (fishing level ${f.lvl})`, quest: true })),
   I({ id: 'lentil', name: 'Lentils', slot: 'material', tier: 1, level: 1, value: 10, desc: 'A handful of lentils found by a tree.', quest: true }),
   // łowienie ryb i targ (jedzenie)
-  I({ id: 'rod', name: 'Fishing Rod', slot: 'tool', tier: 1, level: 1, value: 40, desc: 'Lets you fish at fishing spots in the sea and the stream. Keep it in your backpack.', quest: true }),
+  I({ id: 'rod', name: 'Fishing Rod', slot: 'tool', tier: 1, level: 1, value: 40, desc: 'Lets you fish at fishing spots up to level 3. Keep it in your backpack.', quest: true }),
+  I({ id: 'rod2', name: 'Sturdy Fishing Rod', slot: 'tool', tier: 2, level: 1, value: 800, desc: 'Fishing spots up to level 6. Keep it in your backpack.', quest: true }),
+  I({ id: 'rod3', name: 'Master Fishing Rod', slot: 'tool', tier: 3, level: 1, value: 5000, desc: 'Fishing spots up to level 10. Keep it in your backpack.', quest: true }),
+  I({ id: 'axe2', name: 'Steel Axe', slot: 'tool', tier: 2, level: 1, value: 800, desc: 'Fells trees up to level 6. Keep it in your backpack.', quest: true }),
+  I({ id: 'axe3', name: 'Master Axe', slot: 'tool', tier: 3, level: 1, value: 5000, desc: 'Fells trees up to level 10. Keep it in your backpack.', quest: true }),
   I({ id: 'fish', name: 'Fish', slot: 'material', tier: 1, level: 1, value: 10, desc: 'Eat it: +20 health and +3 Strength, +3 Vitality for 1 minute.', quest: true }),
   I({ id: 'apple', name: 'Apple', slot: 'material', tier: 1, level: 1, value: 3, desc: 'Eat it: +10 health.', quest: true }),
   I({ id: 'potato', name: 'Potato', slot: 'material', tier: 1, level: 1, value: 2, desc: 'Eat it: +8 health.', quest: true }),

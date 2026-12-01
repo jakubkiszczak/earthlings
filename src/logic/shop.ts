@@ -14,7 +14,11 @@ export const OFFERS: Offer[] = [
   { id: 'boots1', name: ITEMS.boots1.name, price: BALANCE.prices.boots1, desc: 'Armor 5, +5% movement speed.', item: 'boots1' },
   { id: 'boots2', name: ITEMS.boots2.name, price: BALANCE.prices.boots2, desc: 'Armor 10, +10% movement speed. Requires level 3.', item: 'boots2' },
   { id: 'axe', name: ITEMS.axe.name, price: BALANCE.prices.axe, desc: 'Lets you chop down trees for wood (keep it in your backpack).', item: 'axe' },
-  { id: 'rod', name: ITEMS.rod.name, price: BALANCE.prices.rod, desc: 'Lets you fish at fishing spots (keep it in your backpack).', item: 'rod' },
+  { id: 'rod', name: ITEMS.rod.name, price: BALANCE.prices.rod, desc: 'Lets you fish at fishing spots up to level 3 (keep it in your backpack).', item: 'rod' },
+  { id: 'rod2', name: ITEMS.rod2.name, price: BALANCE.prices.rod2, desc: 'Fishing spots up to level 6.', item: 'rod2' },
+  { id: 'rod3', name: ITEMS.rod3.name, price: BALANCE.prices.rod3, desc: 'Fishing spots up to level 10.', item: 'rod3' },
+  { id: 'axe2', name: ITEMS.axe2.name, price: BALANCE.prices.axe2, desc: 'Fells trees up to level 6.', item: 'axe2' },
+  { id: 'axe3', name: ITEMS.axe3.name, price: BALANCE.prices.axe3, desc: 'Fells trees up to level 10.', item: 'axe3' },
 ];
 
 /** stragan na targu: jedzenie i kwiaty (liczniki) */

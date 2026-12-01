@@ -1,6 +1,7 @@
 // Świat 3×3: bieżąca komórka + jej sąsiedzi (widok bez pustki przy krawędziach).
 // Współrzędne gry są lokalne dla bieżącej komórki; sąsiedzi są przesunięci o (dx, dy) komórek.
 // Przejście przez krawędź przestawia środek bez przeładowania obrazu (płynnie), brakujących sąsiadów doczytuje w tle.
+import { treeKindOf } from '../logic/crafting';
 import { Container, Graphics, ImageSource, Sprite, Texture, type TextureSource } from 'pixi.js';
 import { loadCell, prefetchCell, type CellAssets } from '../assets';
 import { subTexture, type Atlas } from '../render/atlas';
@@ -15,7 +16,7 @@ export const depthZ = (z: number, offset: number) => z * 10 + offset;
 /** obiekt warstwy głębi: pozycja bazowa (w komórce), z, prostokąt względem pozycji (do wykrywania zasłaniania) */
 export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number }
 /** drzewo w świecie (do ścinania): id z pozycji globalnej (to samo we wszystkich widokach), kontener i obrys */
-export interface TreeRef { id: string; gu: number; gv: number; obj: Container; bx0: number; by0: number; bx1: number; by1: number }
+export interface TreeRef { id: string; gu: number; gv: number; obj: Container; bx0: number; by0: number; bx1: number; by1: number; /** rodzaj (ścinanie: poziom i drewno) */ kind: string }
 
 const BUCKET = 128;
 
@@ -452,7 +453,7 @@ export class World {
         // widok → lokalne (u, v) świata: odwrotny obrót; id z pozycji globalnej (stałe przy obrocie widoku)
         const [lu, lv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);
         const gu = info.cx * C + lu, gv = info.cy * C + lv;
-        trees.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, obj: c, bx0, by0, bx1, by1 });
+        trees.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, obj: c, bx0, by0, bx1, by1, kind: treeKindOf(e.s[0] ?? '') });
       }
     }
     for (const it of items) this.layer.addChild(it.obj);

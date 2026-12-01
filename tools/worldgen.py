@@ -101,8 +101,9 @@ def stream_v(gu):
 STREAM_BRIDGES = [(700, 'kladka_z_porecza'), (CTR, 'most_kamienny_lukowy'), (2520, 'most_kamienny'), (3150, 'most_drewniany')]
 SB_HALF_L, SB_HALF_W = 44, 10
 # łowiska ryb (globalne u): strumień – z dala od mostów STREAM_BRIDGES; morze – wzdłuż brzegu (poza cmentarzem)
-FISH_STREAM_U = [1000, 1600, 2230, 2850]           # łąki i ruiny – w gęstym lesie korony drzew zasłaniają wodę
-FISH_SEA_U = [1350, 1900, 2500, 3200]
+# (u, wymagany poziom łowienia); w strumieniu łąki i ruiny – w gęstym lesie korony drzew zasłaniają wodę
+FISH_STREAM_U = [(1000, 1), (1600, 1), (2230, 2), (2850, 3)]
+FISH_SEA_U = [(1350, 1), (1900, 2), (2500, 4), (3200, 5)]
 
 
 def on_stream_bridge(gu, gv, pad=0):
@@ -498,6 +499,13 @@ def rect(cu, cv, hu, hv):
 TOWN_WALL = (C + 120, 2 * C - 120)       # mur miejski: kwadrat (oś muru)
 GATE = 44                                # połowa szerokości bramy
 # strażnik bez hełmu na murze (północny odcinek v = a0, na chodniku muru), patrzy na zewnątrz
+# trenerzy rzemiosła: rybak przy bramie północnej (droga nad strumień), drwal przy bramie zachodniej (las)
+TOWNFOLK.append(dict(name='Old Tomas', kind='fisher', u=CTR + 60, v=TOWN_WALL[0] + 80, face=(0, 1), train='fishing',
+                     lines=['Patience, a steady hand and a quick strike – that is fishing.', 'Bring me proof of your catches and I will teach you more.',
+                            'The big ones live in deep water. You need a better rod for them.']))
+TOWNFOLK.append(dict(name='Gorm the Woodcutter', kind='woodcutter', u=TOWN_WALL[0] + 80, v=CTR + 60, face=(1, 0), train='woodcutting',
+                     lines=['Pine is soft, oak is hard. Learn the trees before they learn you.', 'Every log you cut teaches your arms something.',
+                            'Oaks need a practised woodcutter – come back when you are ready.']))
 TOWNFOLK.append(dict(name='Wall Guard', kind='guard', u=CTR - 300, v=TOWN_WALL[0], face=(0, -1),
                      lines=['Quiet out there today. Too quiet.', 'Lost my helmet in a card game. Don\'t tell the captain.',
                             'From up here you can see the stream and the meadows.']))
@@ -1699,8 +1707,8 @@ def main():
     world['cemetery'] = dict(u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'], v1=CEM['v1'])         # globalne
     world['seaH'] = SEA_H
     # łowiska ryb: w strumieniu (środek koryta, z dala od mostów) i w morzu (kawałek od brzegu); h – poziom tafli
-    fish = [dict(u=float(u_), v=round(float(stream_v(np.array([u_]))[0]), 1), h=STREAM_H) for u_ in FISH_STREAM_U]
-    fish += [dict(u=float(u_), v=round(float(river_v(np.array([u_]))[0]) - 10, 1), h=SEA_H) for u_ in FISH_SEA_U]
+    fish = [dict(u=float(u_), v=round(float(stream_v(np.array([u_]))[0]), 1), h=STREAM_H, lvl=l_) for (u_, l_) in FISH_STREAM_U]
+    fish += [dict(u=float(u_), v=round(float(river_v(np.array([u_]))[0]) - 10, 1), h=SEA_H, lvl=l_) for (u_, l_) in FISH_SEA_U]
     world['fishing'] = fish
     world['crypt'] = dict(u=float(CRYPT_DOOR[0]), v=float(CRYPT_DOOR[1]))
     world['stoneHead'] = dict(cx=int(HEAD_U // C), cy=0, u=float(HEAD_U - (HEAD_U // C) * C), v=hv_, h=BASE)

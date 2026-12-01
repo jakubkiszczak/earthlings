@@ -6,8 +6,8 @@ import { BALANCE } from '../data/balance';
 import type { World } from '../world/world';
 import { depthOf } from '../world/view';
 
-export interface FishSpot { u: number; v: number; h: number }
-interface Active { spot: FishSpot; seq: number[]; t: number; caught: boolean }
+export interface FishSpot { u: number; v: number; h: number; /** wymagany poziom łowienia */ lvl: number }
+interface Active { spot: FishSpot; seq: number[]; t: number; caught: boolean; /** tempo (minigierka trafiona – ×2) */ speed: number }
 
 export class FishingManager {
   active: Active | null = null;
@@ -25,7 +25,9 @@ export class FishingManager {
     return best;
   }
 
-  start(spot: FishSpot, caught: boolean) { this.active = { spot, seq: caught ? FISH_CATCH : FISH_ESCAPE, t: 0, caught }; }
+  start(spot: FishSpot, caught: boolean) { this.active = { spot, seq: caught ? FISH_CATCH : FISH_ESCAPE, t: 0, caught, speed: 1 }; }
+  /** minigierka trafiona: łowienie dwa razy szybciej */
+  hurry() { if (this.active) this.active.speed = 2; }
   cancel() { this.active = null; }
 
   /** klatka łowienia (indeks klatki paczki) albo -1 */
@@ -43,7 +45,7 @@ export class FishingManager {
     this.drawMarks();
     const a = this.active;
     if (!a) return null;
-    a.t += dt;
+    a.t += dt * a.speed;
     const len = a.seq.reduce((s, i) => s + FISH_FRAME_TIME[i], 0);
     if (a.t < len) return null;
     this.active = null;

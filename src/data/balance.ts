@@ -74,7 +74,10 @@ export const BALANCE = {
   sellRate: 0.25,
   potionValue: 20,
   arrowPack: 100,
-  prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60, rod: 40 },
+  prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60, rod: 40, rod2: 800, rod3: 5000, axe2: 800, axe3: 5000 },
+  /** rzemiosło (łowienie, ścinanie): PD do nauki poziomów 2–10 (indeks = poziom − 1), opłata u trenera = poziom × feePerLevel,
+   *  PD za czynność; minigierka: zielone pole od arcMin° (poziom 1) do arcMax° (poziom 10), obrót znacznika (s), maks. obrotów */
+  crafting: { exp: [0, 300, 800, 1800, 3300, 5000, 7500, 10000, 15000, 30000], feePerLevel: 1000, expPerAction: 10, arcMin: 24, arcMax: 100, spin: 1.1, spins: 3 },
   /** straganiarka na targu: ceny jedzenia i kwiatów */
   market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6 },
   /** łowienie ryb wędką: czas (s), szansa % = base + perLuck × (Szczęście − fromLuck), min / max; łowisko w zasięgu range tekseli */

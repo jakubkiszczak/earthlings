@@ -1,3 +1,4 @@
+import { FISH_BY_ID, WOOD } from '../logic/crafting';
 // Ikony 14×14 rysowane kodem (pixel art) dla umiejętności łowcy i strzał – jako data URL do <img>.
 const S = 14;
 
@@ -80,6 +81,7 @@ export function itemIcon(id: string, legacy: Record<string, string>): string {
   if (id === 'wood') return ICON_WOOD;
   if (id === 'lentil') return ICON_LENTIL;
   if (id in FOOD_ICONS) return FOOD_ICONS[id];
+  if (id.startsWith('f_') || id.endsWith('wood') || id === 'ironwood' || id.startsWith('rod') || id.startsWith('axe')) return craftIcon(id);
   if (id.startsWith('bow')) return ICONS2.bow;
   if (id.startsWith('staff')) return ICONS.staff;
   if (id.startsWith('mace')) return ICON_MACE;
@@ -232,3 +234,39 @@ const ICON_FLOWERS = icon((px) => {
   fl(3, 4, '#e84a8a'); fl(7, 2, '#f0f0f8'); fl(10, 5, '#8a6ae8'); fl(6, 6, '#e8604a');
 });
 const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS };
+
+// ryby z łowienia i drewno: ten sam rysunek w kolorach poziomu (1 – szare/zielonkawe … 10 – złote/purpurowe)
+const LEVEL_TINT = ['#7a9aa8', '#6a9a6a', '#5a8ab8', '#4a7ad0', '#3aa0a0', '#8a7ad0', '#c07a40', '#c04a4a', '#a04ac0', '#e0b030'];
+const craftCache = new Map<string, string>();
+function shade(hex: string, k: number) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+function craftIcon(id: string): string {
+  let u = craftCache.get(id);
+  if (u) return u;
+  if (id.startsWith('rod') || id.startsWith('axe')) u = id.startsWith('rod') ? ICON_ROD : ICON_AXE;
+  else if (id.startsWith('f_')) {
+    const lvl = FISH_LEVEL(id), c = LEVEL_TINT[lvl - 1];
+    const big = lvl >= 8;
+    u = icon((px) => {
+      const rows = big ? ['...ooooo....', '.oohhbbbbo.o', 'ohebbbbbbbooo', 'obbbbbbbbdoo.', '.obbbbbddo.oo', '..oooooo....'] : ['..ooooo...', '.ohhbbbo.oo', 'ohebbbbbboo', 'obbbbbbdoo.', '.obbbddo.oo', '..ooooo...'];
+      const cm: Record<string, string> = { o: shade(c, 0.45), h: '#e8f0f2', b: c, d: shade(c, 1.4), e: '#141414' };
+      rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') px(big ? x : 1 + x, 4 + y, cm[ch]); }));
+      if (id === 'f_shark') { px(5, 2, shade(c, 0.6)); px(6, 3, shade(c, 0.6)); px(5, 3, shade(c, 0.6)); }
+    });
+  } else {
+    const lvl = WOOD_LEVEL(id), c = ['#94602e', '#7a5a34', '#c8a878', '#b06a3a', '#a07a4a', '#5a5a60', '#2a2028', '#c8ccd4', '#a03a2a', '#d8b860'][lvl - 1];
+    u = icon((px) => {
+      const log = (x0: number, y0: number) => {
+        for (let x = 0; x < 9; x++) for (let y = 0; y < 4; y++) px(x0 + x, y0 + y, y === 0 ? shade(c, 1.25) : y === 3 ? shade(c, 0.6) : x % 4 === 1 ? shade(c, 0.82) : c);
+        for (let y = 0; y < 4; y++) { px(x0 + 9, y0 + y, shade(c, 1.6)); px(x0 + 10, y0 + y, shade(c, 1.45)); }
+      };
+      log(1, 3); log(3, 8);
+    });
+  }
+  craftCache.set(id, u);
+  return u;
+}
+const FISH_LEVEL = (id: string) => FISH_BY_ID[id]?.lvl ?? 1;
+const WOOD_LEVEL = (id: string) => WOOD.find((w) => w.id === id)?.lvl ?? 1;

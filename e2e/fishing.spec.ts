@@ -19,7 +19,7 @@ test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na tar
   // łowisko w morzu: bohater na plaży, kawałek od łowiska
   const spots = await page.evaluate(() => window.__game!.fishSpots());
   expect(spots.length).toBeGreaterThan(5);
-  const sea = spots.filter((s) => s.v > 2560).sort((a, b) => a.u - b.u)[1];
+  const sea = spots.filter((s) => s.v > 2560 && s.lvl === 1)[0];
   const cx = Math.floor(sea.u / 1280), cy = Math.floor(sea.v / 1280);
   await page.evaluate(([cx, cy, u, v]) => window.__game!.warp(cx, cy, u, v), [cx, cy, sea.u - cx * 1280, sea.v - 85 - cy * 1280]);
   await page.waitForFunction((c) => window.__game!.cell().cy === c && !window.__game!.busy(), cy, { timeout: 60_000 });
@@ -27,11 +27,32 @@ test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na tar
   expect(await page.evaluate(() => window.__game!.fishNear())).toContain('needs a fishing rod');
   await expect(page.locator('.floats')).toContainText('You need a fishing rod');
   expect(await page.evaluate(() => window.__game!.give('rod'))).toBe(true);
-  expect(await page.evaluate(() => window.__game!.fishNear())).toBe('Fish');
-  await page.waitForFunction(() => window.__game!.fishState().frame.includes('_fish'), null, { timeout: 10_000 });
+  expect(await page.evaluate(() => window.__game!.fishNear())).toBe('Fish (level 1 spot)');
+  await page.waitForFunction(() => window.__game!.fishState().frame.includes('_fish'), null, { timeout: 30_000 });
+  // minigierka: spacja – trafienie (dwa razy szybciej) albo pudło; skok nie następuje
+  expect(await page.evaluate(() => window.__game!.minigame())).toBe(true);
+  await page.keyboard.press('Space');
+  expect(await page.evaluate(() => window.__game!.minigame())).toBe(false);
+  expect(await page.evaluate(() => window.__game!.fishState().active)).toBe(true);        // spacja nie skacze (skok przerwałby łowienie)
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/lowienie.png' });
   await page.waitForFunction(() => !window.__game!.fishState().active, null, { timeout: 40_000 });
+  expect((await page.evaluate(() => window.__game!.crafting())).fishing.exp).toBe(10);
+  // okno umiejętności (K): łowienie i ścinanie, poziom 1
+  await page.keyboard.press('k');
+  await expect(page.locator('.craft')).toContainText('Fishing');
+  await expect(page.locator('.craft')).toContainText('Woodcutting');
+  await expect(page.locator('.craft')).toContainText('Bleak');
+  await page.keyboard.press('k');
+  // trener: przy 300 PD i 5000 złota uczy poziomu 2 za 2000
+  await page.evaluate(() => { window.__game!.setCraftExp('fishing', 300); window.__game!.setGold(5000); });
+  await page.evaluate(() => window.__game!.warp(1, 1, 700, 240));
+  await page.waitForFunction(() => window.__game!.cell().name === 'Stilden' && !window.__game!.busy(), null, { timeout: 60_000 });
+  await page.evaluate(() => window.__game!.talkTo('Old Tomas'));
+  await page.locator('.craft .ctrain').click();
+  expect((await page.evaluate(() => window.__game!.crafting())).fishing.lvl).toBe(2);
+  expect((await page.evaluate(() => window.__game!.player())).gold).toBe(3000);
+  await page.screenshot({ path: 'test-results/trener.png' });
   // ryba: +20 HP, +3 Siły i Witalności
   await page.evaluate(() => window.__game!.addMat('fish'));
   const a0 = await page.evaluate(() => window.__game!.attrs());

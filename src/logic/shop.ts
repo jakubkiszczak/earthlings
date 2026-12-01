@@ -7,25 +7,32 @@ export const SELL_RATE = BALANCE.sellRate;
 export const POTION_VALUE = BALANCE.potionValue;
 export const ARROW_PACK = BALANCE.arrowPack;
 
-export interface Offer { id: string; name: string; price: number; desc: string; item?: string; arrows?: number; cls?: ClassId }
+export interface Offer { id: string; name: string; price: number; desc: string; item?: string; arrows?: number; cls?: ClassId; /** materiał / jedzenie (licznik) */ mat?: MaterialId }
 
 export const OFFERS: Offer[] = [
   { id: 'arrows', name: `Arrows ×${ARROW_PACK}`, price: BALANCE.prices.arrows, desc: 'Hunters use 1 arrow per shot.', arrows: ARROW_PACK, cls: 'hunter' },
   { id: 'boots1', name: ITEMS.boots1.name, price: BALANCE.prices.boots1, desc: 'Armor 5, +5% movement speed.', item: 'boots1' },
   { id: 'boots2', name: ITEMS.boots2.name, price: BALANCE.prices.boots2, desc: 'Armor 10, +10% movement speed. Requires level 3.', item: 'boots2' },
   { id: 'axe', name: ITEMS.axe.name, price: BALANCE.prices.axe, desc: 'Lets you chop down trees for wood (keep it in your backpack).', item: 'axe' },
+  { id: 'rod', name: ITEMS.rod.name, price: BALANCE.prices.rod, desc: 'Lets you fish at fishing spots (keep it in your backpack).', item: 'rod' },
 ];
+
+/** stragan na targu: jedzenie i kwiaty (liczniki) */
+export const MARKET: Offer[] = (Object.keys(BALANCE.market) as (keyof typeof BALANCE.market)[]).map((m) => ({
+  id: m, name: ITEMS[m].name, price: BALANCE.market[m], desc: ITEMS[m].desc ?? '', mat: m as MaterialId,
+}));
 
 export interface Wallet { gold: number; arrows: number; inv: Inventory; cls: ClassId }
 
 /** kupno; zwraca błąd albo null (portfel zmieniony) */
-export function buy(w: Wallet, offerId: string): string | null {
-  const o = OFFERS.find((x) => x.id === offerId);
+export function buy(w: Wallet, offerId: string, offers: Offer[] = OFFERS): string | null {
+  const o = offers.find((x) => x.id === offerId);
   if (!o) return 'No such item for sale.';
   if (o.cls && o.cls !== w.cls) return 'You don\'t need this (hunters only).';
   if (w.gold < o.price) return `You need ${o.price - w.gold} more gold.`;
   if (o.item && !addToBag(w.inv, o.item)) return 'Your backpack is full.';
   if (o.arrows) w.arrows += o.arrows;
+  if (o.mat) w.inv.mats[o.mat]++;
   w.gold -= o.price;
   return null;
 }

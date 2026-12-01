@@ -97,6 +97,8 @@ export class Hero {
   /** rąbanie drzewa: cykl klatek siekiery; chopHit – właśnie uderzyła (dźwięk) */
   chopping = false;
   chopHit = false;
+  /** łowienie ryb: klatka paczki 0–18 (hero_<DIR>_fish<k>) albo -1 */
+  fishFrame = -1;
   private chopT = 0;
   private swimT = 0;
 
@@ -307,6 +309,9 @@ export class Hero {
       this.frameName = this.moving ? `hero_${this.dir}_swim${Math.floor(this.swimT * 7) % 8}` : `hero_${this.dir}_swimidle${Math.floor(this.swimT * 4) % 4}`;
       this.sheet.setFrame(this.a.s, this.frameName);
       this.a.s.scale.x = 1;
+    } else if (this.fishFrame >= 0 && !this.dead && this.eightDir && has(`hero_${this.dir}_fish0`)) {
+      this.frameName = `hero_${this.dir}_fish${this.fishFrame}`;
+      this.sheet.setFrame(this.a.s, this.frameName);
     } else if (this.chopping && !this.dead && this.eightDir && has(`hero_${this.dir}_chop0`)) {
       const k0 = chopFrame(this.chopT);
       this.chopT += dt;
@@ -322,7 +327,9 @@ export class Hero {
     shadow.alpha = this.jumpZ > 0 ? sh.alpha / 0.45 : 1;
     shadow.scale.set(this.jumpZ > 0 ? sh.scale : 1);
     this.a.s.y = (swim && !swimPack ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.seat && this.sitting ? -this.seat.lift : 0) - this.jumpZ;
-    this.headMark.position.set(0, -74 + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
+    // znacznik nad głową: na siedzisku razem z uniesieniem postaci, nad niższą (siedzącą) głową
+    const seatUp = this.seat && this.sitting ? this.seat.lift - 16 : 0;
+    this.headMark.position.set(0, -74 - seatUp + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
   }
 }
 

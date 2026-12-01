@@ -11,7 +11,11 @@ import type { World } from '../world/world';
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 const FLOOR = 48;
 
-export interface FolkDef { cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder'; lines: string[]; face: [number, number]; heal?: boolean }
+export interface FolkDef {
+  cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder' | 'vendor' | 'guard'; lines: string[]; face: [number, number]; heal?: boolean;
+  /** handel (straganiarka: 'market') */
+  shop?: string;
+}
 interface Walk { route: Vec[]; ri: number; path: Vec[]; wait: number; pause: number; speed: number; dist: number; moving: boolean }
 interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk }
 /** spacer: punkty trasy (lokalnie w komórce mieszkańca), szybkość (jednostki świata / s), postój w punktach (s) */
@@ -24,11 +28,11 @@ export class Townfolk {
   constructor(private readonly world: World, atlas: Atlas, layer: Container, defs: FolkDef[]) {
     const C = world.size;
     for (const def of defs) {
-      // z paczki NPC: starzec → czarodziej, kobieta → czarodziejka
-      const pack = npcSheet(def.kind === 'elder' ? 'czarodziej' : 'czarodziejka');
+      // z paczki NPC: starzec → czarodziej, kobieta → czarodziejka, straganiarka (z karczmarki), strażnik bez hełmu na murze
+      const pack = npcSheet(def.kind === 'elder' ? 'czarodziej' : def.kind === 'vendor' ? 'straganiarka' : def.kind === 'guard' ? 'straznik_bez_helmu' : 'czarodziejka');
       const sheet = pack ?? new CharSheet({
         race: 'human', cls: 'warrior', hair: def.kind === 'elder' ? 'white' : 'brown', build: 'thin',
-        beard: def.kind === 'elder' ? 'long' : 'none', kind: def.kind,
+        beard: def.kind === 'elder' ? 'long' : 'none', kind: def.kind === 'elder' ? 'elder' : 'woman',
       });
       const c = new Container();
       const sh = atlas.sprite('shadow');
@@ -87,7 +91,8 @@ export class Townfolk {
       else if (f.walk) f.walk.moving = false;
       if (near) f.face = [dx, dy];
       else if (!f.walk) f.face = [...f.def.face] as Vec;
-      const [x, y] = this.world.toScreenGlobalH(f.pos[0], f.pos[1], FLOOR);
+      // wysokość terenu pod stopami (strażnik stoi na murze); poza siatką chodzenia – poziom gruntu
+      const [x, y] = this.world.toScreenGlobalH(f.pos[0], f.pos[1], this.world.heightGlobal(f.pos[0], f.pos[1]) || FLOOR);
       f.c.position.set(Math.round(x), Math.round(y));
       f.c.zIndex = Math.round(depthOf(f.pos[0] - this.world.cx * C, f.pos[1] - this.world.cy * C)) * 10 + 6;
       const [sdx, sdy] = screenDir(f.face[0], f.face[1]);

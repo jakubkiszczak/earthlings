@@ -14,7 +14,9 @@ export const BAG_SIZE = 60;
 /** rodzaj przedmiotu poza ekwipunkiem: narzędzie (siekiera – w plecaku) i materiał (drewno, soczewica – licznik jak mikstury) */
 export type ItemKind = Slot | 'tool' | 'material';
 export const KIND_NAMES: Record<'tool' | 'material', string> = { tool: 'Tool', material: 'Material' };
-export const MATERIALS = ['wood', 'lentil'] as const;
+export const MATERIALS = ['wood', 'lentil', 'fish', 'apple', 'potato', 'bread', 'flowers'] as const;
+/** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
+export const isFood = (id: string) => id in BALANCE.food;
 export type MaterialId = (typeof MATERIALS)[number];
 export const isMaterial = (id: string): id is MaterialId => (MATERIALS as readonly string[]).includes(id);
 export const isEquip = (d: ItemDef): d is ItemDef & { slot: Slot } => (SLOTS as string[]).includes(d.slot);
@@ -81,6 +83,13 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'axe', name: 'Woodcutter\'s Axe', slot: 'tool', tier: 1, level: 1, value: 60, desc: 'Lets you chop down trees. Keep it in your backpack.', quest: true }),
   I({ id: 'wood', name: 'Wood', slot: 'material', tier: 1, level: 1, value: 4, desc: 'A log from a felled tree.', quest: true }),
   I({ id: 'lentil', name: 'Lentils', slot: 'material', tier: 1, level: 1, value: 10, desc: 'A handful of lentils found by a tree.', quest: true }),
+  // łowienie ryb i targ (jedzenie)
+  I({ id: 'rod', name: 'Fishing Rod', slot: 'tool', tier: 1, level: 1, value: 40, desc: 'Lets you fish at fishing spots in the sea and the stream. Keep it in your backpack.', quest: true }),
+  I({ id: 'fish', name: 'Fish', slot: 'material', tier: 1, level: 1, value: 10, desc: 'Eat it: +20 health and +3 Strength, +3 Vitality for 1 minute.', quest: true }),
+  I({ id: 'apple', name: 'Apple', slot: 'material', tier: 1, level: 1, value: 3, desc: 'Eat it: +10 health.', quest: true }),
+  I({ id: 'potato', name: 'Potato', slot: 'material', tier: 1, level: 1, value: 2, desc: 'Eat it: +8 health.', quest: true }),
+  I({ id: 'bread', name: 'Bread', slot: 'material', tier: 1, level: 1, value: 4, desc: 'Eat it: +15 health.', quest: true }),
+  I({ id: 'flowers', name: 'Flowers', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A small bouquet from the market.', quest: true }),
   I({ id: 'gloves1', name: 'Archer\'s Gloves', slot: 'gloves', tier: 2, level: 2, dex: 5, value: 180, special: true }),
   I({ id: 'amulet1', name: 'Tower Amulet', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
 ].map((d) => [d.id, d]));
@@ -96,7 +105,7 @@ export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 
 
 /** opis przedmiotu do podpowiedzi (HTML) */
 export function describe(d: ItemDef, level: number, cls: ClassId): string {
-  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
+  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : isFood(d.id) ? 'Food' : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.slot === 'weapon' && twoHanded(d)) lines.push('<span class="t-dim">Two-handed (no shield)</span>');
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
@@ -124,7 +133,7 @@ export interface Inventory {
 export function startInventory(cls: ClassId): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
   eq.weapon = cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : 'staff1';
-  return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: { wood: 0, lentil: 0 } };
+  return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: Object.fromEntries(MATERIALS.map((m) => [m, 0])) as Record<MaterialId, number> };
 }
 
 /** powód, dla którego nie można założyć przedmiotu, albo null */

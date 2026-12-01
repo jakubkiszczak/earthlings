@@ -19,6 +19,7 @@ import { depthOf, screenDir } from '../world/view';
 import type { ActionId } from '../logic/actions';
 import type { MobManager } from './mobs';
 import type { InventoryController } from './inventory';
+import type { MaterialId } from '../logic/items';
 
 /** sekundy w wodzie bez utraty zdrowia */
 export const SWIM_SAFE = 20;
@@ -776,6 +777,24 @@ export class PlayerCombat {
 
   /** Błogosławieństwo siły uzdrowiciela: pozostałe sekundy */
   blessT = 0;
+  /** posiłek z premią do atrybutów (ryba): pozostałe sekundy */
+  foodT = 0;
+
+  /** zjedzenie jedzenia z plecaka: +HP, ryba – premia do Siły i Witalności na minutę (odnawia czas) */
+  eat(id: MaterialId) {
+    const f = BALANCE.food[id];
+    if (!f || this.dead) return;
+    if (!this.inv.takeFood(id)) { this.d.hud.float('Nothing to eat', '#c8bca4'); return; }
+    sfx.play('potion');
+    if (f.str || f.vit) {
+      this.foodT = f.time ?? 60;
+      this.inv.bonus = { str: f.str ?? 0, vit: f.vit ?? 0 };
+      this.inv.recompute();
+      this.inv.onChange(false);
+    }
+    this.hp = Math.min(this.hpMax, this.hp + f.hp);
+    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${f.hp}`, '#8ae07a');
+  }
   /** atrybuty do obrażeń (z Błogosławieństwem: +10% Siły) */
   private get dmgAttrs() {
     const a = this.inv.stats.attrs;
@@ -878,6 +897,10 @@ export class PlayerCombat {
     this.potCd = Math.max(0, this.potCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
     this.parryCd = Math.max(0, this.parryCd - dt);
+    if (this.foodT > 0) {
+      this.foodT = Math.max(0, this.foodT - dt);
+      if (!this.foodT) { this.inv.bonus = {}; this.inv.recompute(); this.clampVitals(); this.inv.onChange(false); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'the meal wears off', '#c8bca4'); }
+    }
     if (this.blessT > 0) { this.blessT = Math.max(0, this.blessT - dt); if (!this.blessT) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'blessing fades', '#ffd84a'); }
     this.invuln = Math.max(0, this.invuln - dt);
     if (this.shieldT > 0) {
@@ -1155,6 +1178,7 @@ export class PlayerCombat {
     const h = this.d.hud;
     h.setVitals(this.hp, this.hpMax, this.mana, this.manaMax);
     h.setResting(this.sitting);
+    h.setBuff('food', this.foodT > 0 ? { icon: 'regen', name: `Fish meal: +${BALANCE.food.fish.str} Strength, +${BALANCE.food.fish.vit} Vitality`, time: String(Math.ceil(this.foodT)) } : null);
     h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${BALANCE.bless.pct * 100}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
     h.setBuff('mshield', this.shieldT > 0 ? { icon: 'mana', name: 'Magic Shield: absorbs 50% of damage', time: String(Math.ceil(this.shieldT)) } : null);
   }

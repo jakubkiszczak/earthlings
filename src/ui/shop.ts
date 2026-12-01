@@ -2,7 +2,7 @@
 import './shop.css';
 
 export interface ShopRow { key: string; icon: string; name: string; price: number; color?: string; note?: string; disabled?: boolean; count?: number }
-export interface ShopState { gold: number; buy: ShopRow[]; sell: ShopRow[]; message?: string }
+export interface ShopState { gold: number; buy: ShopRow[]; sell: ShopRow[]; message?: string; /** nazwa sprzedawcy i powitanie */ title?: string; greet?: string }
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -34,8 +34,8 @@ export class ShopWindow {
       `<img class="px" src="${r.icon}" alt=""><span class="sname" style="color:${r.color ?? '#e8e2d4'}">${esc(r.name)}${r.count != null ? ` <small>×${r.count}</small>` : ''}</span>` +
       `<b class="sprice">${attr === 'buy' ? '' : '+'}${r.price} gold</b></button>`;
     this.root.innerHTML =
-      `<div class="shead"><span>Bronek the Merchant</span><button class="sclose" aria-label="Close">×</button></div>` +
-      `<div class="sgreet">“Arrows, boots for the road… and I’ll gladly buy whatever you bring back from the wilds.”</div>` +
+      `<div class="shead"><span>${esc(s.title ?? 'Bronek the Merchant')}</span><button class="sclose" aria-label="Close">×</button></div>` +
+      `<div class="sgreet">“${esc(s.greet ?? 'Arrows, boots for the road… and I’ll gladly buy whatever you bring back from the wilds.')}”</div>` +
       `<div class="scols"><div class="scol"><h4>Buy</h4>${s.buy.map((r) => row(r, 'buy')).join('')}</div>` +
       `<div class="scol"><h4>Sell <small>(25% of value)</small></h4>${s.sell.length ? s.sell.map((r) => row(r, 'sell')).join('') : '<div class="sempty">You have nothing to sell.</div>'}</div></div>` +
       `<div class="sfoot"><span class="smsg">${esc(s.message ?? '')}</span><span>Gold: <b>${s.gold.toLocaleString('en-US')}</b></span></div>`;

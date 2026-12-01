@@ -79,6 +79,7 @@ export function itemIcon(id: string, legacy: Record<string, string>): string {
   if (id === 'axe') return ICON_AXE;
   if (id === 'wood') return ICON_WOOD;
   if (id === 'lentil') return ICON_LENTIL;
+  if (id in FOOD_ICONS) return FOOD_ICONS[id];
   if (id.startsWith('bow')) return ICONS2.bow;
   if (id.startsWith('staff')) return ICONS.staff;
   if (id.startsWith('mace')) return ICON_MACE;
@@ -185,3 +186,49 @@ export const ICON_LENTIL = icon((px) => {
   for (const [x, y] of seeds) { px(x, y, '#d8a048'); }
   px(6, 2, '#f0c870'); px(8, 4, '#f0c870'); px(5, 5, '#b8802c');
 });
+
+/** wędka: ukośny kij z kołowrotkiem, żyłka i czerwony spławik */
+export const ICON_ROD = icon((px) => {
+  for (let k = 0; k < 11; k++) px(1 + k, 12 - k, k < 3 ? '#5a3a1c' : k < 7 ? '#8a5a2c' : '#b08050');
+  px(3, 11, '#9aa0ac'); px(4, 11, '#6a707c');
+  for (let y = 2; y < 10; y++) px(12, y, '#dcdcd4');
+  px(12, 10, '#c82828'); px(11, 10, '#f05a50'); px(12, 11, '#f4f2ec');
+});
+/** ryba: srebrnoniebieska, ogon z prawej */
+const ICON_FISH = icon((px) => {
+  const rows = ['..ooooo...', '.ohhbbbo.oo', 'ohebbbbbboo', 'obbbbbbdoo.', '.obbbddo.oo', '..ooooo...'];
+  const c: Record<string, string> = { o: '#284660', h: '#e2f0f6', b: '#5482a0', d: '#96c4d6', e: '#141414' };
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') px(1 + x, 4 + y, c[ch]); }));
+});
+/** jabłko: czerwone z ogonkiem i listkiem */
+const ICON_APPLE = icon((px) => {
+  for (let y = 4; y <= 12; y++) for (let x = 2; x <= 11; x++) {
+    const d = ((x - 6.5) / 4.6) ** 2 + ((y - 8.3) / 4.2) ** 2;
+    if (d <= 1 && !(y === 4 && Math.abs(x - 6.5) < 1)) px(x, y, d < 0.18 && x < 6 ? '#ffb0a0' : x + y < 13 ? '#e84a3a' : d > 0.65 ? '#8a1a1a' : '#c42a24');
+  }
+  px(7, 3, '#6a4020'); px(7, 2, '#6a4020'); px(8, 2, '#5ab040'); px(9, 1, '#5ab040'); px(9, 2, '#3a8a2a');
+});
+/** ziemniak: brązowa bulwa z oczkami */
+const ICON_POTATO = icon((px) => {
+  for (let y = 4; y <= 11; y++) for (let x = 1; x <= 12; x++) {
+    const d = ((x - 6.5) / 5.6) ** 2 + ((y - 7.6) / 3.6) ** 2;
+    if (d <= 1) px(x, y, x + y < 11 ? '#d8b070' : d > 0.6 ? '#8a6230' : '#b88a4c');
+  }
+  px(4, 7, '#6a4a22'); px(8, 6, '#6a4a22'); px(9, 9, '#6a4a22');
+});
+/** chleb: bochenek z nacięciami */
+const ICON_BREAD = icon((px) => {
+  for (let y = 4; y <= 11; y++) for (let x = 1; x <= 12; x++) {
+    const d = ((x - 6.5) / 5.8) ** 2 + ((y - 8) / 4) ** 2;
+    if (d <= 1 && y >= 5) px(x, y, y > 9 ? '#8a5420' : x + y < 12 ? '#e8b060' : '#c8863a');
+  }
+  for (const x of [4, 7, 10]) { px(x, 6, '#f4dca0'); px(x - 1, 7, '#f4dca0'); }
+});
+/** bukiet kwiatów */
+const ICON_FLOWERS = icon((px) => {
+  for (let y = 7; y <= 13; y++) { px(6, y, '#3a8a2a'); px(7, y, '#2a6a20'); }
+  px(4, 9, '#3a8a2a'); px(9, 9, '#3a8a2a');
+  const fl = (cx: number, cy: number, c: string) => { px(cx, cy - 1, c); px(cx - 1, cy, c); px(cx + 1, cy, c); px(cx, cy + 1, c); px(cx, cy, '#f8d848'); };
+  fl(3, 4, '#e84a8a'); fl(7, 2, '#f0f0f8'); fl(10, 5, '#8a6ae8'); fl(6, 6, '#e8604a');
+});
+const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS };

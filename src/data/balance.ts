@@ -74,7 +74,13 @@ export const BALANCE = {
   sellRate: 0.25,
   potionValue: 20,
   arrowPack: 100,
-  prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60 },
+  prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60, rod: 40 },
+  /** straganiarka na targu: ceny jedzenia i kwiatów */
+  market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6 },
+  /** łowienie ryb wędką: czas (s), szansa % = base + perLuck × (Szczęście − fromLuck), min / max; łowisko w zasięgu range tekseli */
+  fishing: { time: 6, base: 20, perLuck: 1, fromLuck: 5, min: 5, max: 95, range: 130 },
+  /** jedzenie: +HP; ryba także +3 Siły i +3 Witalności na 60 s */
+  food: { fish: { hp: 20, str: 3, vit: 3, time: 60 }, apple: { hp: 10 }, bread: { hp: 15 }, potato: { hp: 8 } } as Record<string, { hp: number; str?: number; vit?: number; time?: number }>,
   /** ścinanie drzew: czas (s), odrost (s), szansa na soczewicę */
   chopTime: 10, treeRespawn: 60, lentilChance: 0.25,
 } as const;

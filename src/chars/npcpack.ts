@@ -6,8 +6,12 @@ import { artUrl } from '../ui/art';
 import type { CharFrames, FrameData } from './chargen';
 import { PlayerSheet } from './doll';
 
-export type NpcName = 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie' | 'karczmarz' | 'karczmarka' | 'sklepikarz' | 'bard';
-const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard'];
+export type NpcName = 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie' | 'karczmarz' | 'karczmarka' | 'sklepikarz' | 'bard'
+  | 'straznik_bez_helmu' | 'straganiarka';
+const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu'];
+/** postacie bez własnych plików: arkusze innej postaci + zmiana wyglądu przy wczytaniu (straganiarka = karczmarka) */
+const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka' };
+const src = (n: NpcName) => ALIAS[n] ?? n;
 /** postacie z własnym opisem animacji (npc/npc_<nazwa>.json); pozostałe – npc/npc.json */
 const OWN_META: NpcName[] = ['zombie'];
 const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] as const;
@@ -54,8 +58,8 @@ export async function loadNpcPack(): Promise<void> {
   }
 }
 
-const metaOf = (n: NpcName) => metas.get(n) ?? meta;
-export const npcPackReady = (n: NpcName) => !!metaOf(n) && DIRS.every((d) => images.has(`${n}_${d}`));
+const metaOf = (n: NpcName) => metas.get(src(n)) ?? meta;
+export const npcPackReady = (n: NpcName) => !!metaOf(n) && DIRS.every((d) => images.has(`${src(n)}_${d}`));
 
 /** arkusz postaci z paczki (null, gdy paczki nie ma) */
 export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
@@ -76,12 +80,12 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
   }
   if (n === 'bard') anims.push(...BARD_EXTRA);
   for (const d of DIRS) {
-    const img = images.get(`${n}_${d}`)!;
+    const img = images.get(`${src(n)}_${d}`)!;
     for (const [p, frames] of anims) {
       frames.forEach((fi0, k) => {
         // karczmarka i Liwia (czarodziejka): klatki SW idle1 (i u Liwii SW sit1) w paczce są bez większości sukni
         // – zamiast nich pierwsza klatka tej animacji
-        const bad = d === 'SW' && k === 1 && ((n === 'karczmarka' && p === 'idle') || (n === 'czarodziejka' && (p === 'idle' || p === 'sit')));
+        const bad = d === 'SW' && k === 1 && ((src(n) === 'karczmarka' && p === 'idle') || (n === 'czarodziejka' && (p === 'idle' || p === 'sit')));
         const fi = bad ? frames[0] : fi0;
         if ((fi + 1) * cw > img.width) return;
         ctx.clearRect(0, 0, cw, ch);
@@ -90,7 +94,8 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
         names.push(name);
         const px = new Uint8ClampedArray(ctx.getImageData(0, 0, cw, ch).data);
         if (n === 'czarodziej' && p !== 'dead' && p !== 'fall') robeEnhance(px, cw, ch, p === 'walk' ? k : -1);
-        if (n === 'karczmarka' && p !== 'dead') stockings(px, cw, ch);
+        if (src(n) === 'karczmarka' && p !== 'dead') stockings(px, cw, ch);
+        if (n === 'straganiarka') vendorLook(px, cw, ch, d.startsWith('N'));        // ciemna karnacja, białe włosy z kokiem
         if (n === 'czarodziejka' && p !== 'dead') stockings(px, cw, ch, 67);      // Liwia: krótka sukienka – ciemne pończochy od rąbka
         if (n === 'bard' && p !== 'dead') bardDress(px, cw, ch);                  // Ellie: spodnie barda → czerwona suknia do butów
         data.set(name, { w: cw, h: ch, ax, ay, px });
@@ -109,6 +114,40 @@ function stockings(px: Uint8ClampedArray, w: number, h: number, y0 = 70) {
     const o = (y * w + x) * 4;
     if (!px[o + 3]) continue;
     for (const [f, t] of SKIN_TO_STOCKING) if (px[o] === f[0] && px[o + 1] === f[1] && px[o + 2] === f[2]) { px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; break; }
+  }
+}
+
+// ------------------------------------------------------------------ straganiarka: z karczmarki (Hanki)
+// Arkusze karczmarki; przy wczytaniu ciemna karnacja, białe włosy (tylko w wierszach głowy – brązy fartucha zostają)
+// i kok na czubku głowy (inna fryzura). Pliki paczki bez zmian.
+const VENDOR_SKIN: [number[], number[]][] = [[[238, 183, 121], [132, 86, 56]], [[218, 148, 92], [102, 64, 42]], [[232, 199, 158], [150, 104, 72]], [[186, 137, 91], [88, 54, 36]]];
+const VENDOR_HAIR: [number[], number[]][] = [[[176, 124, 78], [240, 240, 244]], [[150, 98, 58], [214, 214, 222]], [[122, 76, 44], [178, 178, 190]],
+  [[96, 58, 32], [140, 140, 154]], [[70, 40, 24], [100, 100, 114]], [[46, 26, 16], [66, 64, 76]]];
+const BUN: [number, number][] = [[-2, -3], [-1, -3], [0, -3], [1, -3], [-3, -2], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2],
+  [-3, -1], [-2, -1], [-1, -1], [0, -1], [1, -1], [2, -1], [-1, 0], [0, 0]];
+function vendorLook(px: Uint8ClampedArray, w: number, h: number, back: boolean) {
+  let y0 = -1;
+  for (let y = 0; y < h && y0 < 0; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3]) { y0 = y; break; }
+  if (y0 < 0) return;
+  const lim = y0 + (back ? 32 : 24);
+  const swap = (o: number, tbl: [number[], number[]][]) => {
+    for (const [f, t] of tbl) if (px[o] === f[0] && px[o + 1] === f[1] && px[o + 2] === f[2]) { px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; return true; }
+    return false;
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 4;
+    if (!px[o + 3]) continue;
+    if (!swap(o, VENDOR_SKIN) && y < lim) swap(o, VENDOR_HAIR);
+  }
+  // kok: środek najwyższego wiersza głowy
+  let x0 = w, x1 = -1;
+  for (let x = 0; x < w; x++) if (px[(y0 * w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+  const cx = (x0 + x1) >> 1;
+  const set = (x: number, y: number, c: number[]) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const o = (y * w + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; };
+  for (const [dx, dy] of BUN) set(cx + dx, y0 + dy, dy < -1 && dx < 1 ? [240, 240, 244] : [200, 200, 210]);
+  for (const [dx, dy] of BUN) for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const x = cx + dx + ox, y = y0 + dy + oy;
+    if (x >= 0 && y >= 0 && x < w && y < h && !px[(y * w + x) * 4 + 3]) set(x, y, [22, 16, 18]);
   }
 }
 

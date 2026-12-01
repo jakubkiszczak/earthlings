@@ -13,6 +13,9 @@ import { faceOf } from './chars/face';
 import { TreeManager } from './game/trees';
 import { BALANCE } from './data/balance';
 import { isMaterial } from './logic/items';
+import { FishingManager, type FishSpot } from './game/fishing';
+import { bobberOffset } from './chars/fishing';
+import { fishChance } from './logic/fishing';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
 import { Hero, Npc, HERO_SPEED } from './entities/actors';
@@ -49,7 +52,7 @@ import { sfx } from './audio/sfx';
 import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
-import { OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial, sellPotion, sellPrice } from './logic/shop';
+import { MARKET, OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial, sellPotion, sellPrice } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { SKILLS, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
@@ -72,7 +75,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number }[]; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -83,6 +86,10 @@ declare global {
 const FADE = 0.25;   // s – wygaszenie przy przejściu między komórkami
 
 const AUTOSAVE = 10;  // s
+/** środek postaci nad stopami (piksele świata) – cel kamery */
+const HERO_MID = 28;
+/** paski HP/many nad siedzącą postacią (niższa niż stojąca: 78) */
+const SIT_BARS = 60;
 let loadingScreen: LoadingScreen;
 
 /** krótkie wygaszenie ekranu (przejście bez wczytywania, np. drzwi budynku) */
@@ -257,6 +264,11 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       savePos();
     },
     invClick(kind, key) { invc.click(kind, key); },
+    stackClick(key) {
+      const [k, id] = key.split(':');
+      if (k === 'pot') combat?.drink(id as 'hp' | 'mp');
+      else if (k === 'mat') combat?.eat(id as MaterialId);
+    },
     addPoint(a) { invc.addPoint(a); },
     itemDrop(key) { if (stashWin.open && key.startsWith('stash:')) stashMove(key); },
     exitToMenu() {
@@ -379,21 +391,24 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   // sklep: okno handlu u kupca
   let shopMsg = '';
+  /** straganiarka, u której otwarty jest handel (null – kupiec Bronek) */
+  let market: NonNullable<ReturnType<typeof folk.at>> | null = null;
   const shopState = (): ShopState => {
     const c = combat!;
-    const buy = OFFERS.map((o) => {
+    const offers = market ? MARKET : OFFERS;
+    const buy = offers.map((o) => {
       const wrongCls = !!o.cls && o.cls !== char.cls;
       return {
         key: o.id, name: o.name, price: o.price, note: wrongCls ? 'Hunters only' : o.desc,
-        icon: o.arrows ? ICONS.arrows : itemIcon(o.item!, assets.icons), color: o.item ? RARITY_COLOR(ITEMS[o.item]) : undefined,
-        disabled: wrongCls || invc.gold < o.price, count: o.arrows && char.cls === 'hunter' ? c.arrows : undefined,
+        icon: o.arrows ? ICONS.arrows : itemIcon(o.item ?? o.mat!, assets.icons), color: o.item ? RARITY_COLOR(ITEMS[o.item]) : o.mat ? '#d8c8a8' : undefined,
+        disabled: wrongCls || invc.gold < o.price, count: o.arrows && char.cls === 'hunter' ? c.arrows : o.mat ? invc.inv.mats[o.mat] : undefined,
       };
     });
     const sell: ShopRow[] = invc.inv.bag.flatMap((id, i) => (id ? [{ key: `bag:${i}`, name: ITEMS[id].name, price: sellPrice(id), icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]) }] : []));
     if (invc.inv.hpPot) sell.push({ key: 'pot:hp', name: 'Health Potion', price: potionSellPrice(), icon: assets.icons.icon_hp, color: '#ff8a8a', count: invc.inv.hpPot });
     if (invc.inv.mpPot) sell.push({ key: 'pot:mp', name: 'Mana Potion', price: potionSellPrice(), icon: assets.icons.icon_mp, color: '#8ab0ff', count: invc.inv.mpPot });
     for (const m of MATERIALS) if (invc.inv.mats[m]) sell.push({ key: `mat:${m}`, name: ITEMS[m].name, price: sellPrice(m), icon: itemIcon(m, assets.icons), color: '#d8c8a8', count: invc.inv.mats[m] });
-    return { gold: invc.gold, buy, sell, message: shopMsg };
+    return { gold: invc.gold, buy, sell, message: shopMsg, ...(market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread and flowers – the best on the square!' } : {}) };
   };
   const trade = (fn: (w: { gold: number; arrows: number; inv: typeof invc.inv; cls: typeof char.cls }) => string | null) => {
     const w = { gold: invc.gold, arrows: combat!.arrows, inv: invc.inv, cls: char.cls };
@@ -407,13 +422,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (!err) savePos();
   };
   const shop = new ShopWindow(document.querySelector<HTMLElement>('#hud')!,
-    (key) => trade((w) => shopBuy(w, key)),
+    (key) => trade((w) => shopBuy(w, key, market ? MARKET : OFFERS)),
     (key) => trade((w) => {
       const [k, v] = key.split(':');
       const got = k === 'bag' ? sellBag(w, Number(v)) : k === 'mat' ? sellMaterial(w, v as MaterialId) : sellPotion(w, v as 'hp' | 'mp');
       return got ? null : 'Nothing to sell.';
     }),
-    () => shop.hide());
+    () => { shop.hide(); market = null; });
   let wantShop = false;
 
   // skrzynia przy fontannie (wspólna dla postaci z tej przeglądarki)
@@ -472,6 +487,39 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let nearCrypt = false;
   let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
   const hasAxe = () => invc.inv.bag.includes('axe');
+  // łowienie ryb: łowiska z world.json, wędka w plecaku, 6 s, szansa ze Szczęścia
+  const fishing = new FishingManager(world.layer, world, (info.fishing ?? []).map((f) => ({ u: f.u, v: f.v, h: f.h ?? info.seaH ?? 44 })));
+  const hasRod = () => invc.inv.bag.includes('rod');
+  let fishHp = 0;
+  let wantFish: { spot: FishSpot; at: [number, number] } | null = null;
+  /** miejsce na brzegu, z którego spławik (stała odległość rzutu w kierunku patrzenia) spada w łowisko */
+  function fishStand(spot: FishSpot): [number, number] {
+    const C = world.size, su = spot.u - world.cx * C, sv = spot.v - world.cy * C;
+    hero.faceTo(su, sv);
+    const [bx, by] = bobberOffset(hero.dir);
+    const [du, dv] = unrotVec((bx + 2 * by) / 2, (2 * by - bx) / 2);          // piksele ekranu → wektor świata
+    return [su - du, sv - dv];
+  }
+  function startFishing(spot: FishSpot) {
+    if (fishing.active) return;
+    if (!hasRod()) { hud.float('You need a fishing rod – buy one at the shop', '#ffb08a'); return; }
+    if (hero.swimming) { hud.float("You can't fish while swimming", '#c8bca4'); return; }
+    trees.cancel(); wantChop = null;
+    combat!.stand();
+    combat!.setTarget(null);
+    hero.path = [];
+    // podejście nad wodę: spławik ma spaść w łowisko (gdy tam nie da się stanąć – łowi z miejsca)
+    const at = fishStand(spot), C = world.size;
+    if (!wantFish && Math.hypot(at[0] - hero.u, at[1] - hero.v) > 8 && world.landGlobal(world.cx * C + at[0], world.cy * C + at[1]) && goToWorld(at[0], at[1], false)) {
+      wantFish = { spot, at };
+      return;
+    }
+    wantFish = null;
+    hero.faceTo(spot.u - world.cx * C, spot.v - world.cy * C);
+    fishHp = combat!.hp;
+    fishing.start(spot, Math.random() < fishChance(invc.stats.luck));
+    sfx.play('swing');
+  }
   function goChop(tree: NonNullable<ReturnType<typeof trees.at>>) {
     trees.cancel();
     if (!hasAxe()) { hud.float('You need an axe – buy one at the shop', '#ffb08a'); return; }
@@ -554,8 +602,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   }
   function snapCamera() {
     const [x, y] = world.grid.toScreen(hero.u, hero.v);
-    camera.snap(x, y + 4);
+    camera.snap(x, y - HERO_MID - seatLift());
   }
+  /** uniesienie siedzącej postaci (ławka, krzesło, hoker) – paski HP/many i kamera idą z nią w górę */
+  function seatLift() { return hero.sitting && hero.seat ? hero.seat.lift : 0; }
   fitClouds();
   snapCamera();
   hud.zone(world.name);
@@ -705,6 +755,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       return;
     }
     if (person.def.name === 'Liwia') { questUi.talk(); return; }     // Liwia: okno dialogu z zadaniem
+    if (person.def.shop === 'market') {                                // straganiarka: handel jedzeniem i kwiatami
+      shopMsg = '';
+      market = person;
+      shop.show(shopState());
+      floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, person.def.lines[0]);
+      return;
+    }
     const line = folk.speak(person);
     hud.say(line, person.def.name);
     floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, line);
@@ -728,6 +785,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hero.faceTo(n.u, n.v);
     if (n.role === 'inn') { sayNpc(n); return; }
     shopMsg = '';
+    market = null;
     shop.show(shopState());
     floaters.say(npcAnchor(n), n.name, 'Welcome, traveller! What do you need?');
     hud.say('Welcome, traveller! What do you need?', n.name);
@@ -819,7 +877,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** akcja przypisana do klawisza / przycisku myszy; first – pierwsze naciśnięcie (nie przytrzymanie) */
   // ---------------- wybór celu (uzdrowiciel): Leczenie i Błogosławieństwo – okrągły kursor, klik na postać
   let pickSkill: 'heal' | 'bless' | null = null;
-  const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" shape-rendering="crispEdges"><circle cx="16" cy="16" r="11" fill="none" stroke="#000" stroke-width="4"/><circle cx="16" cy="16" r="11" fill="none" stroke="#8ae07a" stroke-width="2"/><rect x="15" y="15" width="2" height="2" fill="#8ae07a"/></svg>')}") 16 16, crosshair`;
+const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" shape-rendering="crispEdges"><circle cx="16" cy="16" r="11" fill="none" stroke="#000" stroke-width="4"/><circle cx="16" cy="16" r="11" fill="none" stroke="#8ae07a" stroke-width="2"/><rect x="15" y="15" width="2" height="2" fill="#8ae07a"/></svg>')}") 16 16, crosshair`;
   const setPick = (s: typeof pickSkill) => {
     pickSkill = s;
     app.stage.cursor = s ? TARGET_CURSOR : 'crosshair';
@@ -918,11 +976,16 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => useNpc(n));
     }
     if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, `Talk to ${n.name.split(' ')[0]}`, () => sayNpc(n));
-    for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, `Talk to ${f.def.name}`, () => talk(f));
+    for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, f.def.shop ? `Trade with ${f.def.name}` : `Talk to ${f.def.name}`, () => talk(f));
     if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => openStash());
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
     for (const c of interiorSeats()) add(c.g[0], c.g[1], 30, c.front ? 'Sit on the stool' : 'Sit on the chair', () => goChair(c));
     for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, hasAxe() ? 'Chop the tree' : 'Chop (needs an axe)', () => goChop(t));
+    if (!world.inInterior && !hero.swimming && !fishing.active) {
+      const sp = fishing.near(h[0], h[1]);
+      // łowisko ma pierwszeństwo przed drzewami nad brzegiem (liczy się jak bardzo bliski obiekt)
+      if (sp) cands.push({ d: 12, label: hasRod() ? 'Fish' : 'Fish (needs a fishing rod)', at: [sp.u, sp.v], run: () => startFishing(sp) });
+    }
     cands.sort((a, b) => a.d - b.d);
     return cands[0] ?? null;
   }
@@ -1014,6 +1077,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     swimming: () => hero.swimming,
     chopState: () => ({ p: trees.chopping?.p ?? -1, want: wantChop ? [wantChop.gu - world.cx * world.size, wantChop.gv - world.cy * world.size] : null, path: hero.path.length, sit: combat!.sitting, target: combat!.target }),
     mats: () => ({ ...invc.inv.mats }),
+    fishSpots: () => fishing.spots.map((f) => ({ u: f.u, v: f.v })),
+    fishState: () => ({ active: !!fishing.active, frame: hero.frameName }),
+    fishNear: () => { const it = nearestInteract(); if (!it || !it.label.startsWith('Fish')) return null; it.run(); return it.label; },
+    eat: (id) => combat!.eat(id as MaterialId),
+    addMat: (id) => invc.addMaterial(id as MaterialId),
+    attrs: () => ({ ...invc.stats.attrs }),
     chopNearest: () => {
       const C = world.size, h: [number, number] = [world.cx * C + hero.u, world.cy * C + hero.v];
       const t = world.treeRefs().filter((x) => !trees.isDown(x) && x.obj.visible).sort((a, b) => Math.hypot(a.gu - h[0], a.gv - h[1]) - Math.hypot(b.gu - h[0], b.gv - h[1]))[0];
@@ -1048,7 +1117,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (!busy && !combat.dead) {
       const md = combat.dashing ? null : moveDir();
       if (md && combat.sitting) combat.stand();
-      if (md) { wantBench = null; wantShop = false; wantChop = null; trees.cancel(); }
+      if (md) { wantBench = null; wantShop = false; wantChop = null; wantFish = null; trees.cancel(); if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
       hero.move = md;
       for (const k of ['LMB', 'RMB'] as const) if (controls.held(k)) doAction(k, false);
     } else hero.move = null;
@@ -1135,7 +1204,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         useNpc(npc);
       }
       if (shop.open && dn > 140) shop.hide();
-    } else if (shop.open) shop.hide();
+    } else if (shop.open && (!market || dist(market.pos, heroG()) > 140)) { shop.hide(); market = null; }
     // skrzynia: otwórz po podejściu, zamknij po odejściu
     if (stashPos && !world.inInterior) {
       const C = world.size, ds = Math.hypot(world.cx * C + hero.u - stashPos[0], world.cy * C + hero.v - stashPos[1]);
@@ -1159,6 +1228,23 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       }
     }
     hero.chopping = !!trees.chopping && !hero.path.length;
+    // łowienie: przerywa je ruch, cios potwora, śmierć, siad i wejście do budynku
+    if (fishing.active && (combat.dead || combat.sitting || world.inInterior || hero.path.length || combat.hp < fishHp)) {
+      fishing.cancel();
+      if (!combat.dead) hud.float('You stop fishing', '#c8bca4');
+    }
+    if (wantFish && !hero.path.length) {
+      const w = wantFish;
+      if (Math.hypot(hero.u - w.at[0], hero.v - w.at[1]) < 14 && !combat.dead) startFishing(w.spot); else wantFish = null;
+    }
+    const fished = fishing.update(dt);
+    hero.fishFrame = fishing.frame();
+    if (fished === true) {
+      invc.addMaterial('fish');
+      floaters.add(hero.sx, hero.sy - 80, '+1 Fish', '#9ad0ff');
+      sfx.play('splash');
+      hud.say('You caught a fish! (Eat it from your backpack: +20 health, +3 Strength and Vitality for a minute.)');
+    } else if (fished === false) floaters.add(hero.sx, hero.sy - 80, 'The fish got away', '#c8bca4');
     // wejście do krypty na cmentarzysku (wnętrze – wkrótce)
     if (info.crypt && !world.inInterior) {
       const C = world.size, d = Math.hypot(world.cx * C + hero.u - info.crypt.u, world.cy * C + hero.v - info.crypt.v);
@@ -1245,7 +1331,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     floaters.update(stage.x, stage.y, camera.zoom, dt);
     effects.update(dt, hero.sx, hero.sy);
-    camera.update(stage, app.screen, hero.sx, hero.sy + 4, dt);
+    // kamera na środku postaci (nie na stopach) – przybliżenie kieruje na postać, także na ławce / krześle (uniesienie)
+    camera.update(stage, app.screen, hero.sx, hero.sy - HERO_MID - seatLift(), dt);
     // rysowanie tylko obiektów blisko ekranu (10× na sekundę – kamera nie ucieka dalej niż margines)
     cullT -= dt;
     if (cullT <= 0) {
@@ -1269,7 +1356,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         north: [xn - x0, yn - y0], east: [xe - x0, ye - y0], ground: world.groundImages(), markers,
       };
     });
-    hud.update(stage.x + hero.sx * camera.zoom, stage.y + (hero.sy - 78 + (hero.swimming ? 48 : 0)) * camera.zoom, camera.zoom, dt);
+    hud.update(stage.x + hero.sx * camera.zoom, stage.y + (hero.sy - (seatLift() ? SIT_BARS : 78) - seatLift() + (hero.swimming ? 48 : 0)) * camera.zoom, camera.zoom, dt);
   });
 }
 

@@ -43,6 +43,11 @@ export interface WorldInfo {
   cemetery?: { u0: number; u1: number; v0: number; v1: number };
   /** wejście do krypty (globalne) */
   crypt?: { u: number; v: number };
+  /** łowiska ryb w morzu i strumieniu (globalne teksele świata) */
+  fishing?: { u: number; v: number; h?: number }[];
+  /** straganiarka na targu (komórka miasta) i strażnik bez hełmu na murze */
+  vendor?: CellPos & { face?: [number, number] };
+  wallGuard?: CellPos & { h: number; face?: [number, number] };
   /** wysokość tafli morza (komórka siatki chodzenia o tej wysokości = pływanie) */
   seaH?: number;
   /** ławki (axis – oś długości ławki w układzie świata) */
@@ -121,6 +126,8 @@ export interface GameBridge {
   bind(key: import('./logic/actions').BindKey, action: import('./logic/actions').ActionId | null): void;
   /** kliknięcie w panelu ekwipunku: założony przedmiot (klucz miejsca) albo plecak (indeks) */
   invClick(kind: 'eq' | 'bag', key: string | number): void;
+  /** klik w stos plecaka: mikstura – wypij, jedzenie – zjedz */
+  stackClick(key: string): void;
   /** dodanie punktu atrybutu */
   addPoint(attr: string): void;
   /** zapis i powrót do wyboru postaci */

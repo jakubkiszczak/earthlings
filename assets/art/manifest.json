@@ -11792,6 +11792,134 @@
    },
    "status": "approved",
    "sha256": "6a28b682e1f0632d"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_bez_helmu_S.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "derived",
+    "tool": "tools/make_guard_bare.py (npc_straznik + funkcje paczki glastemia_lowienie_ryb/make_drinker.py)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "635ec7476ac0ef84"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_bez_helmu_SE.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "derived",
+    "tool": "tools/make_guard_bare.py (npc_straznik + funkcje paczki glastemia_lowienie_ryb/make_drinker.py)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "5d5709aafa67f2aa"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_bez_helmu_E.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "derived",
+    "tool": "tools/make_guard_bare.py (npc_straznik + funkcje paczki glastemia_lowienie_ryb/make_drinker.py)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "3cc692582e7c49ec"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_bez_helmu_NE.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "derived",
+    "tool": "tools/make_guard_bare.py (npc_straznik + funkcje paczki glastemia_lowienie_ryb/make_drinker.py)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "0797c11869dc76d5"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_bez_helmu_N.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "derived",
+    "tool": "tools/make_guard_bare.py (npc_straznik + funkcje paczki glastemia_lowienie_ryb/make_drinker.py)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "767d3dde93670f0d"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_bez_helmu_NW.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "derived",
+    "tool": "tools/make_guard_bare.py (npc_straznik + funkcje paczki glastemia_lowienie_ryb/make_drinker.py)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "c380c410f606725a"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_bez_helmu_W.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "derived",
+    "tool": "tools/make_guard_bare.py (npc_straznik + funkcje paczki glastemia_lowienie_ryb/make_drinker.py)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "3e71258935979fe4"
+  },
+  {
+   "path": "assets/art/npc/npc_straznik_bez_helmu_SW.png",
+   "role": "npc-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "derived",
+    "tool": "tools/make_guard_bare.py (npc_straznik + funkcje paczki glastemia_lowienie_ryb/make_drinker.py)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "fb1f8f9933c83cb3"
   }
  ]
 }

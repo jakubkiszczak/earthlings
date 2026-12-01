@@ -4,11 +4,12 @@
 import { assetUrl, loadImage, readPixels } from '../assets';
 import { START_GEAR, type FrameData, type Gear } from './chargen';
 import {
-  buildActionFrames, buildFrames, commonFiles, composeFrame, DIRS8, equipmentFromGear, FEET, lookFiles, maceTool, normalizeAppearance, PAD, staffTips, staffTool,
+  buildActionFrames, buildFrames, commonFiles, composeFrame, DIRS8, equipmentFromGear, FEET, lookFiles, maceTool, normalizeAppearance, PAD, SKIN_TONES, staffTips, staffTool,
   teleportStrip, trim,
   type Appearance, type DollAssets, type HeroActionImages, type HeroActionsMeta, type Img, type Palettes, type Registry,
 } from './paperdoll';
 import { CharSheet } from './sheet';
+import { fishingFrames } from './fishing';
 
 const DIR = 'art/sprites/';
 let assets: DollAssets | null = null;
@@ -116,6 +117,17 @@ export function playerSheet(look: DollLook & { cls: string; gear?: Gear }, gear?
   }
   const dwarf = look.race === 'dwarf';
   if (dwarf) for (const [n, f] of fr.data) if (!/_(dead|swim|swimidle)\d*$/.test(n)) fr.data.set(n, dwarfify(f));
+  // łowienie ryb: wędka dorysowana do klatki stania bez broni i tarczy (krasnolud – z już skróconej postaci)
+  const bare = { ...eq, weapon: null, shield: null };
+  const B = ap.gender === 'female' ? assets.reg.body_female : assets.reg.body;
+  const skin = SKIN_TONES[ap.skin].map((h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)) as [number, number, number]);
+  for (const d of DIRS8) {
+    let body = trim(composeFrame(assets, ap, bare, d, 0), FEET[0] + PAD, FEET[1] + PAD);
+    if (dwarf) body = dwarfify(body);
+    const hr = assets.anchors[B.anchors[d]].frames[0].hand_r;
+    const hand: [number, number] = [hr.x - FEET[0], dwarf ? dwarfY(hr.y - FEET[1]) : hr.y - FEET[1]];
+    fishingFrames(body, hand, d, skin).forEach((f, i) => { const n = `hero_${d}_fish${i}`; fr.data.set(n, trim({ w: f.w, h: f.h, px: f.px }, f.ax, f.ay)); fr.names.push(n); });
+  }
   const sh = new PlayerSheet(fr);
   if (tool && (look.cls === 'wizard')) {
     sh.tips = staffTips(assets, ap, tool);

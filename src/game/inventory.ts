@@ -1,7 +1,7 @@
 // Ekwipunek gracza w grze: przedmioty, mikstury, złoto, punkty atrybutów → statystyki i widok panelu.
 import { CLASSES, RACES, addAttrs, baseAttributes, type AttrId, type Attributes, type ClassId, type Race } from '../logic/character';
 import {
-  ITEMS, MATERIALS, POTION_PCT, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
+  ITEMS, MATERIALS, POTION_PCT, isFood, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
   type Inventory, type MaterialId, type Slot, type Stats,
 } from '../logic/items';
 import { TILE, MELEE_RANGE, bowRange, staffRange, damageRange, hpRegen, critChance } from '../logic/combat';
@@ -32,7 +32,13 @@ export class InventoryController {
   }
 
   get cls() { return this.o.cls; }
-  get baseAttrs(): Attributes { return addAttrs(baseAttributes(this.o.race, this.o.cls), this.alloc); }
+  /** czasowa premia do atrybutów (zjedzona ryba: +3 Siły, +3 Witalności) */
+  bonus: Partial<Attributes> = {};
+  get baseAttrs(): Attributes {
+    const a = addAttrs(baseAttributes(this.o.race, this.o.cls), this.alloc);
+    for (const k of Object.keys(this.bonus) as AttrId[]) a[k] += this.bonus[k] ?? 0;
+    return a;
+  }
 
   recompute() { this.stats = computeStats(this.baseAttrs, this.inv); }
 
@@ -50,6 +56,14 @@ export class InventoryController {
   }
 
   addMaterial(id: MaterialId) { this.inv.mats[id]++; this.onChange(false); }
+
+  /** zjedzenie jednej sztuki jedzenia z licznika; false – brak */
+  takeFood(id: MaterialId): boolean {
+    if (!isFood(id) || !(this.inv.mats[id] > 0)) return false;
+    this.inv.mats[id]--;
+    this.onChange(false);
+    return true;
+  }
 
   addPotion(kind: 'hp' | 'mp') { if (kind === 'hp') this.inv.hpPot++; else this.inv.mpPot++; this.onChange(false); }
 
@@ -114,7 +128,8 @@ export class InventoryController {
     pot('hp', this.inv.hpPot); pot('mp', this.inv.mpPot);
     for (const m of MATERIALS) {
       const n = this.inv.mats[m];
-      if (n > 0) stacks.push({ key: `mat:${m}`, count: n, icon: itemIcon(m, this.icons), color: '#d8c8a8', tab: 'other', tip: describe(ITEMS[m], this.level(), this.cls).replace('</b>', `</b> ×${n}`) });
+      if (n > 0) stacks.push({ key: `mat:${m}`, count: n, icon: itemIcon(m, this.icons), color: '#d8c8a8', tab: isFood(m) ? 'potions' : 'other',
+        tip: describe(ITEMS[m], this.level(), this.cls).replace('</b>', `</b> ×${n}`) + (isFood(m) ? '<br><span class="t-dim">Click to eat</span>' : '') });
     }
     const stats: InvView['stats'] = {
       attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((this.cls === 'hunter' && st.bow ? bowRange(a.dex) : this.cls === 'wizard' && st.staff ? staffRange(a.ene) : MELEE_RANGE) / TILE) * 10) / 10,

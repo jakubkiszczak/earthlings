@@ -329,6 +329,7 @@ export class InventoryWindow {
         const st = stacks[k - items.length];
         this.fill(cell, st, st.count);
         cell.classList.add('stack');
+        cell.addEventListener('click', () => this.game.stackClick(st.key));
       }
       this.tip(cell, () => cell.dataset.tip || '');
       g.append(cell);

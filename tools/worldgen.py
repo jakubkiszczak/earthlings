@@ -100,6 +100,9 @@ def stream_v(gu):
 # (u środka mostu, rodzaj); mosty biegną wzdłuż v (w poprzek strumienia), pół-długość pomostu, pół-szerokość
 STREAM_BRIDGES = [(700, 'kladka_z_porecza'), (CTR, 'most_kamienny_lukowy'), (2520, 'most_kamienny'), (3150, 'most_drewniany')]
 SB_HALF_L, SB_HALF_W = 44, 10
+# łowiska ryb (globalne u): strumień – z dala od mostów STREAM_BRIDGES; morze – wzdłuż brzegu (poza cmentarzem)
+FISH_STREAM_U = [1000, 1600, 2230, 2850]           # łąki i ruiny – w gęstym lesie korony drzew zasłaniają wodę
+FISH_SEA_U = [1350, 1900, 2500, 3200]
 
 
 def on_stream_bridge(gu, gv, pad=0):
@@ -227,6 +230,9 @@ TOWNFOLK = [
     dict(name='Mitrandus', kind='elder', u=CTR + 98, v=CTR + 30, face=(-1, 0), heal=True,
          lines=['May the light heal you, traveller.', 'In my day, dragons flew over the Ruins…', 'The cathedral was built before the skeletons came.',
                 'Come back when your wounds start to trouble you.']),
+    # straganiarka obok pierwszego straganu (z boku – za nim zasłaniałby ją daszek) – handel: jabłka, ziemniaki, ryby, chleb, kwiaty
+    dict(name='Amara', kind='vendor', u=CTR - 96 + 4, v=CTR - 126 - 44, face=(1, 1), shop='market',
+         lines=['Apples, potatoes, fresh fish, bread and flowers!', 'Fish from the stream – caught this morning.', 'Take some bread for the road, traveller.']),
 ]
  # przy katedrze: donice z kwiatami wzdłuż ściany +v i przy drzwiach; mały ogród na południe od nawy
 CHURCH_PLANTERS = [(CTR + du, CTR + 344) for du in (-400, -340, -280, -220)] + [(CTR - 150, CTR + 214), (CTR - 150, CTR + 306)]
@@ -321,7 +327,37 @@ def town_wall(gu, gv):
         rim = bt & ((np.abs(gu - pu_) > r_ - 5) | (np.abs(gv - pv_) > r_ - 5))
         Hw[rim & ((((gu + gv) // 8) % 2) == 0)] = BASE + h_ + 10
         walk &= ~bt
+    # schody z chodnika muru na baszty przy bramach: rampa ze stopniami (4 w górę co 4 teksele) w zewnętrznej połowie
+    # chodnika (wewnętrzna zostaje płaska – tam dochodzą schody z miasta), przejście w blankach i przechodni dach baszty
+    for (ax, wpos, along0, sg) in tower_stairs():
+        across, along = (gu, gv) if ax == 'u' else (gv, gu)
+        out_dir = -1 if wpos == a0 else 1
+        d = (across - wpos) * out_dir                                    # >0 na zewnątrz
+        e = (along - along0) * sg                                        # 0 przy baszcie, rośnie od niej
+        lane = (d >= -2) & (d < WALL_W - 5)
+        ramp = lane & (e >= 0) & (e < TSTAIR_L)
+        k = (TSTAIR_L - 1 - e) // 4
+        Hw[ramp] = BASE + WALL_H + np.clip((k + 1) * 4, 0, GATE_TH - WALL_H)[ramp].astype(np.int32)
+        walk |= ramp
+        pu_, pv_ = (wpos, along0 - sg * GATE_T) if ax == 'u' else (along0 - sg * GATE_T, wpos)
+        top = (np.abs(gu - pu_) < GATE_T - 5) & (np.abs(gv - pv_) < GATE_T - 5)
+        gap = lane & (e < 0) & (e >= -6)                                 # przejście w blankach baszty
+        Hw[gap] = BASE + GATE_TH
+        walk |= top | gap
     return Hw, walk, gate
+
+
+TSTAIR_L = (GATE_TH - WALL_H) // 4 * 4                    # długość rampy na basztę (40 = 10 stopni)
+
+
+def tower_stairs():
+    """rampy z muru na baszty bramne: (oś muru, pozycja muru, krawędź baszty wzdłuż muru, kierunek od baszty)"""
+    a0, a1 = TOWN_WALL
+    out = []
+    for (ax, wpos) in (('u', a0), ('u', a1), ('v', a0), ('v', a1)):
+        for sg in (-1, 1):
+            out.append((ax, wpos, CTR + sg * (GATE + 2 * GATE_T), sg))
+    return out
 
 
 def wall_damage():
@@ -461,6 +497,10 @@ def rect(cu, cv, hu, hv):
 
 TOWN_WALL = (C + 120, 2 * C - 120)       # mur miejski: kwadrat (oś muru)
 GATE = 44                                # połowa szerokości bramy
+# strażnik bez hełmu na murze (północny odcinek v = a0, na chodniku muru), patrzy na zewnątrz
+TOWNFOLK.append(dict(name='Wall Guard', kind='guard', u=CTR - 300, v=TOWN_WALL[0], face=(0, -1),
+                     lines=['Quiet out there today. Too quiet.', 'Lost my helmet in a card game. Don\'t tell the captain.',
+                            'From up here you can see the stream and the meadows.']))
 # Domy: (środek u, v względem środka miasta, pół-wymiary hu, hv, wysokość okapu (przed skalą BLD_HS), dach, paleta dachu,
 #        ściany, ściana z drzwiami ('u' = +u, 'v' = +v), okna na ścianie +v, okna na ścianie +u, znacznik)
 # dach: gable_u – dwuspadowy z kalenicą wzdłuż u, gable_v – wzdłuż v, hip – czterospadowy; palety: TR.ROOF_PAL
@@ -1658,6 +1698,10 @@ def main():
     hv_ = float(north_cliff_v(np.array([HEAD_U]))[0])
     world['cemetery'] = dict(u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'], v1=CEM['v1'])         # globalne
     world['seaH'] = SEA_H
+    # łowiska ryb: w strumieniu (środek koryta, z dala od mostów) i w morzu (kawałek od brzegu); h – poziom tafli
+    fish = [dict(u=float(u_), v=round(float(stream_v(np.array([u_]))[0]), 1), h=STREAM_H) for u_ in FISH_STREAM_U]
+    fish += [dict(u=float(u_), v=round(float(river_v(np.array([u_]))[0]) - 10, 1), h=SEA_H) for u_ in FISH_SEA_U]
+    world['fishing'] = fish
     world['crypt'] = dict(u=float(CRYPT_DOOR[0]), v=float(CRYPT_DOOR[1]))
     world['stoneHead'] = dict(cx=int(HEAD_U // C), cy=0, u=float(HEAD_U - (HEAD_U // C) * C), v=hv_, h=BASE)
     ints = world.get('interiors', {})

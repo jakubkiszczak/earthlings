@@ -665,7 +665,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         const it = here.it;
         const n = new Npc(atlas, world.layer, {
           name: it.npcName ?? 'Bronek the Merchant', u: it.npc[0], v: it.npc[1], h: it.npcH ?? it.floor ?? 48,
-          pack: it.npcPack, role: it.role ?? 'shop', face: [1, 1], lines: it.lines,
+          pack: it.npcPack, role: it.role ?? 'shop', face: [1, 1], lines: it.lines, behind: it.npcBehind,
         });
         npc = n;
         // karczmarz za barem bez obrysu przez ladę (widać go nad nią)

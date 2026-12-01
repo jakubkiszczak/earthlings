@@ -3,10 +3,12 @@ import { BALANCE } from '../data/balance';
 import { derived, type Attributes, type ClassId } from './character';
 import type { MobKind, Rng, Weapon } from './combat';
 
-export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'gloves' | 'boots' | 'ring' | 'amulet';
-export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'gloves', 'boots', 'ring', 'amulet'];
+export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'gloves' | 'boots' | 'ring' | 'ring2' | 'amulet';
+export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'gloves', 'boots', 'ring', 'ring2', 'amulet'];
+/** miejsce w ekwipunku dla rodzaju przedmiotu: pierścień pasuje do obu miejsc na pierścienie */
+export const slotFits = (kind: string, slot: Slot) => kind === slot || (kind === 'ring' && slot === 'ring2');
 export const SLOT_NAMES: Record<Slot, string> = {
-  weapon: 'Weapon', shield: 'Shield', helm: 'Helmet', armor: 'Armor', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet',
+  weapon: 'Weapon', shield: 'Shield', helm: 'Helmet', armor: 'Armor', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', ring2: 'Ring', amulet: 'Amulet',
 };
 export const BAG_SIZE = 60;
 /** rodzaj przedmiotu poza ekwipunkiem: narzędzie (siekiera – w plecaku) i materiał (drewno, soczewica – licznik jak mikstury) */
@@ -155,8 +157,10 @@ export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cl
     if (free < 0) return 'Your backpack is full (the shield must go there – this weapon is two-handed).';
     inv.bag[free] = inv.eq.shield; inv.eq.shield = null;
   }
-  inv.bag[bagIndex] = inv.eq[d.slot];
-  inv.eq[d.slot] = d.id;
+  // pierścień: wolne miejsce (pierwsze albo drugie), przy obu zajętych zamiana z pierwszym
+  const slot: Slot = d.slot === 'ring' && inv.eq.ring && !inv.eq.ring2 ? 'ring2' : d.slot;
+  inv.bag[bagIndex] = inv.eq[slot];
+  inv.eq[slot] = d.id;
   return null;
 }
 
@@ -179,7 +183,7 @@ export function sanitizeInventory(raw: unknown, cls: ClassId): Inventory {
   const ok = (x: unknown): x is string => typeof x === 'string' && x in ITEMS;
   if (r.eq && typeof r.eq === 'object') for (const s of SLOTS) {
     const v = (r.eq as Record<string, unknown>)[s];
-    inv.eq[s] = ok(v) && ITEMS[v].slot === s ? v : null;
+    inv.eq[s] = ok(v) && slotFits(ITEMS[v].slot, s) ? v : null;
   }
   if (Array.isArray(r.bag)) for (let i = 0; i < BAG_SIZE; i++) inv.bag[i] = ok(r.bag[i]) ? r.bag[i] : null;
   inv.hpPot = Number.isInteger(r.hpPot) && r.hpPot! >= 0 ? r.hpPot! : 0;

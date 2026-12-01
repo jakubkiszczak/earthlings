@@ -7,7 +7,7 @@ export type FrameRect = [number, number, number, number, number, number];
 
 export interface Band { z: number; x: number; y: number; ax: number; ay: number; w: number; h: number }
 /** big – mocniejsza, ciepła poświata (pochodnie i świece w karczmie) */
-export interface WorldEnt { k: string; s: string[]; x: number; y: number; z: number; ph?: number; big?: number }
+export interface WorldEnt { k: string; s: string[]; x: number; y: number; z: number; ph?: number; big?: number; /** głębokość rysowania inna niż z (np. bar karczmy i to, co za nim) */ zd?: number }
 
 export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string }
 export interface CellPos { cx: number; cy: number; u: number; v: number }
@@ -72,6 +72,8 @@ export interface InteriorInfo {
   /** postać z paczki NPC (sklepikarz, karczmarz) i wysokość, na której stoi (podest za barem) */
   npcPack?: NpcName;
   npcH?: number;
+  /** karczmarz za ladą: rysowany pod barem (jak NpcDef.behind) */
+  npcBehind?: { u: number; v1?: number; z: number };
   lines?: string[];
   /** pozostali NPC we wnętrzu (karczmarka, bard) */
   staff?: NpcDef[];

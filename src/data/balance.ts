@@ -17,8 +17,15 @@ export const BALANCE = {
   /** po tylu sekundach pościgu za nieosiągalnym graczem potwór wraca */
   mobGiveUp: 3,
 
-  /** walka gracza */
+  /** potwór przestaje gonić, gdy bohater ucieknie na tyle tekseli (15 kafli) – wraca do domu */
+  mobLeash: 480,
+
+  /** walka gracza: odstęp czarów / umiejętności (s) */
   playerAttackEvery: 1.0,
+  /** szybkość ataku łukiem i bronią ręczną: przy 10 Zręczności 1 atak na 3 s, każdy kolejny punkt −0,025 s (min. 0,5 s) */
+  attackSpeed: { base: 3, atDex: 10, perDex: 0.025, min: 0.5 },
+  /** rzucanie czarów: każde pełne 10 Zręczności ponad 10 skraca czas o 0,5 s (do min. 25% czasu) */
+  castDex: { fromDex: 10, perTen: 0.5, minPart: 0.25 },
   meleeRange: 34,
   /** cios wręcz trafia do 3 potworów przy bohaterze; obrażenia dzielone losowo (razem 100%) */
   cleaveTargets: 3,
@@ -29,8 +36,8 @@ export const BALANCE = {
   staffRange: 208,                 // 160 × 1,3 – zasięg czarów o 30% większy
   knockback: 320,
   stunTime: 3,
-  /** uzdrowiciel: Leczenie (HP = base + perEne × Energia; nieumarli – tyle samo obrażeń), Błogosławieństwo siły (+10% Siły) */
-  heal: { base: 30, perEne: 1, mana: 15, cooldown: 3 },
+  /** uzdrowiciel: Leczenie (HP = base × (1 + 2% za każdy punkt Inteligencji ponad 20); nieumarli – tyle samo obrażeń), Błogosławieństwo siły (+10% Siły) */
+  heal: { base: 30, perInt: 0.02, fromInt: 20, mana: 15, cooldown: 3 },
   bless: { pct: 0.1, time: 60, mana: 20, cooldown: 60 },
   /** Trzęsienie ziemi czarodzieja: 1 s rzucania, 3 kafle wokół, powala małe potwory na 2 s, 10 obrażeń od ziemi każdemu */
   quake: { mana: 40, castTime: 1, radius: 96, stun: 2, dmg: 10, cooldown: 10 },

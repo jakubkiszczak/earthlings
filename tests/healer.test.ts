@@ -22,8 +22,10 @@ describe('uzdrowiciel', () => {
     expect(SKILLS.healer.map((s) => s.id)).toEqual(['heal', 'bless']);
     expect(classActions('healer')).toContain('dash');
   });
-  it('Leczenie: 30 + Energia; nieumarli to szkielet i zombie', () => {
-    expect(healAmount(20)).toBe(50);
+  it('Leczenie: 30, +2% za każdy punkt Inteligencji ponad 20; nieumarli to szkielet i zombie', () => {
+    expect(healAmount(20)).toBe(30);
+    expect(healAmount(30)).toBe(36);
+    expect(healAmount(70)).toBe(60);
     expect(isUndead('skeleton')).toBe(true);
     expect(isUndead('zombie')).toBe(true);
     expect(isUndead('wolf')).toBe(false);

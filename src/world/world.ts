@@ -447,7 +447,7 @@ export class World {
         glows.push({ g, ph: (e.x * 0.37 + e.y * 0.11) % 6.28 });
       }
       if (e.k === 'flag') torches.push({ s: c.children[0] as Sprite, ph: e.ph ?? 0, flag: e.s[0].replace(/_\d+$/, '') });
-      items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.z, 5), bx0, by0, bx1, by1 });
+      items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.zd ?? e.z, 5), bx0, by0, bx1, by1 });
       if (isTree && info.cx < INTERIOR_BASE) {
         // widok → lokalne (u, v) świata: odwrotny obrót; id z pozycji globalnej (stałe przy obrocie widoku)
         const [lu, lv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);

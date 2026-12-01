@@ -529,7 +529,7 @@ def hearth3(frame):
     hw = W / 2
     D_LOW, D_HOOD, D_RECESS = 16, 10, 5            # głębokość dolnej części, okapu i tylnej ściany paleniska
     MANTEL = 92                                    # wysokość gzymsu (z) – w rysunku wiersz 58
-    g = Iso(W + 110, H + 50, hw + 44, H + 14)
+    g = Iso(W + 110, H + 90, hw + 44, H + 14)        # zapas pod spodem – prawy dół filaru nie jest ucinany
     EPS = 0.001                                    # bez „kropkowania” przy zaokrąglaniu połówek
     ox0, ox1, top = 20, W - 20, 86                 # łuk paleniska z hearth2 (x, y)
     def opening(x, y):

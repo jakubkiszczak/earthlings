@@ -51,6 +51,17 @@ export const MELEE_RANGE = BALANCE.meleeRange;
 export const BOW_RANGE = BALANCE.bowRange;       // ok. 5,6 kafla na start (8 kafli − 30%)
 export const TILE = 32;
 export const PLAYER_ATTACK_EVERY = BALANCE.playerAttackEvery;
+/** odstęp zwykłych ataków łukiem i bronią ręczną (s) ze Zręczności */
+export const attackInterval = (dex: number) => {
+  const a = BALANCE.attackSpeed;
+  return Math.max(a.min, Math.round((a.base - a.perDex * (dex - a.atDex)) * 1000) / 1000);
+};
+/** o ile sekund Zręczność skraca rzucanie czarów */
+export const castCut = (dex: number) => Math.floor(Math.max(0, dex - BALANCE.castDex.fromDex) / 10) * BALANCE.castDex.perTen;
+/** czas rzucania czaru o bazowym czasie t przy danej Zręczności */
+export const castTime = (t: number, dex: number) => Math.max(t * BALANCE.castDex.minPart, t - castCut(dex));
+/** potwór przestaje gonić bohatera dalej niż tyle tekseli */
+export const MOB_LEASH = BALANCE.mobLeash;
 export const KNOCKBACK = BALANCE.knockback;       // 10 kafli
 export const STUN_TIME = BALANCE.stunTime;
 /** odskok (prawy przycisk myszy) */
@@ -175,7 +186,8 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     return;
   }
   if (m.state === 'chase') {
-    if (!player.alive) { calmMob(m); return; }              // bez smyczy: goni po całej mapie; po śmierci gracza zostaje na miejscu
+    if (!player.alive) { calmMob(m); return; }              // po śmierci gracza zostaje na miejscu
+    if (dp > MOB_LEASH) { m.state = 'return'; m.unreachT = 0; return; }   // bohater uciekł na 15 kafli – koniec pościgu
     faceTo(m, player.pos);
     if (!reachable && dp <= def.range * 4) {
       // pod murem: nie atakuje; po chwili rezygnuje i wraca
@@ -224,7 +236,7 @@ export function calmMob(m: Mob) {
 /** nieumarli – Leczenie zadaje im obrażenia */
 export const isUndead = (k: MobKind) => k === 'skeleton' || k === 'zombie';
 /** siła Leczenia uzdrowiciela */
-export const healAmount = (ene: number) => BALANCE.heal.base + Math.floor(BALANCE.heal.perEne * ene);
+export const healAmount = (ene: number) => Math.round(BALANCE.heal.base * (1 + BALANCE.heal.perInt * Math.max(0, ene - BALANCE.heal.fromInt)));
 
 /** teleport czarodzieja: +2% odległości za każde 10 Inteligencji, od 20 (20 → +2%, 30 → +4%…) */
 export const teleportDist = (int: number) => {
@@ -312,14 +324,14 @@ export const SKILLS: Record<ClassId, SkillDef[]> = {
   ],
   wizard: [
     { id: 'firebolt', name: 'Firebolt', mana: BALANCE.firebolt.mana, cd: BALANCE.firebolt.cooldown,
-      desc: `Cast for ${BALANCE.firebolt.castTime} s (you stand still): ${BALANCE.firebolt.dmg} damage + ${BALANCE.firebolt.fireBonus * 100}% fire damage, sets the target on fire for ${BALANCE.firebolt.burnTime} s (${BALANCE.firebolt.burnDps} fire damage per second).` },
+      desc: `Cast for ${BALANCE.firebolt.castTime} s (you stand still; every 10 Dexterity above 10 makes it ${BALANCE.castDex.perTen} s shorter): ${BALANCE.firebolt.dmg} damage + ${BALANCE.firebolt.fireBonus * 100}% fire damage, sets the target on fire for ${BALANCE.firebolt.burnTime} s (${BALANCE.firebolt.burnDps} fire damage per second).` },
     { id: 'shield', name: 'Magic Shield', mana: 20, cd: 30, desc: 'Absorbs 50% of the damage you take for 30 s.' },
     { id: 'quake', name: 'Earthquake', mana: BALANCE.quake.mana, cd: BALANCE.quake.cooldown,
-      desc: `Cast for ${BALANCE.quake.castTime} s: the ground shakes ${BALANCE.quake.radius / 32} tiles around you – ${BALANCE.quake.dmg} earth damage to every monster nearby, small monsters (wolves) are knocked down for ${BALANCE.quake.stun} s.` },
+      desc: `Cast for ${BALANCE.quake.castTime} s (shorter with Dexterity): the ground shakes ${BALANCE.quake.radius / 32} tiles around you – ${BALANCE.quake.dmg} earth damage to every monster nearby, small monsters (wolves) are knocked down for ${BALANCE.quake.stun} s.` },
   ],
   healer: [
     { id: 'heal', name: 'Heal', mana: BALANCE.heal.mana, cd: BALANCE.heal.cooldown,
-      desc: `Heals you (${BALANCE.heal.base} + Intelligence health). Cast on an undead monster under the cursor (skeleton, zombie), it deals that much damage instead. Living monsters are never healed.` },
+      desc: `Heals you (${BALANCE.heal.base} health, +${BALANCE.heal.perInt * 100}% for every point of Intelligence above ${BALANCE.heal.fromInt}). Cast on an undead monster under the cursor (skeleton, zombie), it deals that much damage instead. Living monsters are never healed.` },
     { id: 'bless', name: 'Blessing of Strength', mana: BALANCE.bless.mana, cd: BALANCE.bless.cooldown,
       desc: `+${BALANCE.bless.pct * 100}% Strength for ${BALANCE.bless.time} s.` },
   ],

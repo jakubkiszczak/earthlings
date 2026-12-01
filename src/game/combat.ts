@@ -7,7 +7,7 @@ import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
+  afterArmor, attackInterval, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -38,7 +38,7 @@ interface Projectile {
 }
 const BAL_FB = BALANCE.firebolt;
 /** czar w trakcie rzucania (oś czasu z paczki; firebolt – oś przesunięta o czas ładowania) */
-interface Cast { id: SpellId; sp: SpellDef; t: number; off: number; aim: Vec; target: number | null; dmg: number; released: boolean; sound: boolean; activated: boolean; charge: Sprite | null; chargeFrames: Texture[] }
+interface Cast { id: SpellId; sp: SpellDef; t: number; off: number; aim: Vec; target: number | null; dmg: number; released: boolean; sound: boolean; activated: boolean; charge: Sprite | null; chargeFrames: Texture[]; /** tempo osi czasu (Zręczność skraca rzucanie) */ k: number }
 /** czas klatki teleportu i chwila przeskoku (teleport.js z paczki) */
 const TP_FRAME = 0.05, TP_JUMP = 0.2, TP_END = 0.4;
 /** zasięg Leczenia na potwora (6 kafli) */
@@ -139,7 +139,7 @@ export class PlayerCombat {
         : this.cls === 'warrior' ? 'Swing your weapon towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.'
         : this.cls === 'hunter' ? 'Shoot an arrow towards the cursor (1 arrow). Aims at the monster closest to the cursor line.'
           : 'Cast a magic bolt towards the cursor (you stand still while casting). Aims at the monster closest to the cursor line. No ammo needed.';
-      return { key: '', icon, name, desc, cd: PLAYER_ATTACK_EVERY };
+      return { key: '', icon, name, desc, cd: this.attackEvery };
     }
     if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${parryChance(this.inv.stats.attrs.dex)}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
     if (a === 'dash' && this.cls === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: `Middle mouse button: blink ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles in a flash of light (+2% per 10 Intelligence from 20). Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
@@ -264,7 +264,7 @@ export class PlayerCombat {
 
   /** odnowienie akcji (s) i pełny czas – do tacy */
   cooldownOf(a: ActionId): [number, number] {
-    if (a === 'attack') return [this.atkCd, PLAYER_ATTACK_EVERY];
+    if (a === 'attack') return [this.atkCd, this.attackEvery];
     if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : DASH_CD];
     if (a === 'parry') return [this.parryCd, PARRY_CD];
     if (a === 'pot:hp' || a === 'pot:mp') return [this.potCd, 1];
@@ -320,10 +320,13 @@ export class PlayerCombat {
     if (this.magic && this.d.spells?.ready) { this.startCast('magic_bolt', aim, dmg); this.atkCd = PLAYER_ATTACK_EVERY; return; }
     this.faceAim(aim);
     this.d.hero.attack(!ranged, this.bowShot);
-    this.atkCd = PLAYER_ATTACK_EVERY;
+    this.atkCd = this.attackEvery;
     if (ranged) { this.fire(aim, dmg, false, 0, this.magic ? 'magic' : 'arrow'); return; }
     if (!this.cleave(aim, dmg)) sfx.play('swing');      // zamach w powietrze
   }
+
+  /** odstęp zwykłych ataków: łuk i broń ręczna ze Zręczności, pocisk magii – stały */
+  get attackEvery() { return this.magic ? PLAYER_ATTACK_EVERY : attackInterval(this.inv.stats.attrs.dex); }
 
   /** umiejętność klasy w stronę kursora (Tarcza magii – na siebie) */
   private castSkill(id: SkillId, aim: Vec) {
@@ -403,7 +406,10 @@ export class PlayerCombat {
     const off = id === 'firebolt' && sp.projectile ? Math.max(0, BAL_FB.castTime - sp.projectile.spawn) : 0;
     const ch = sp.charge_fx;
     const charge = ch ? fx.sprite(1e9 - 3) : null;
-    this.cast = { id, sp, t: 0, off, aim, target: m ? m.id : null, dmg, released: false, sound: false, activated: false, charge, chargeFrames: ch ? fx.frames(ch.sheet, 24, 24) : [] };
+    // Zręczność skraca rzucanie: cała oś czasu biegnie szybciej (czas do wystrzału / aktywacji / uderzenia)
+    const base = off + (sp.projectile?.spawn ?? sp.shield?.activate.t ?? sp.quake?.t ?? 1);
+    const k = base / castTime(base, this.inv.stats.attrs.dex);
+    this.cast = { id, sp, t: 0, off, aim, target: m ? m.id : null, dmg, released: false, sound: false, activated: false, charge, chargeFrames: ch ? fx.frames(ch.sheet, 24, 24) : [], k };
     if (id === 'magic_shield') this.shieldAnim = { kind: 'form', t: 0 };
     this.d.hero.path = [];
     this.updateCast(0);
@@ -433,7 +439,7 @@ export class PlayerCombat {
     const c = this.cast;
     if (!c) return;
     const hero = this.d.hero, sp = c.sp;
-    c.t += dt;
+    c.t += dt * c.k;
     const tl = c.t - c.off;                          // czas osi paczki (ujemny – ładowanie firebolta)
     const f = tl < 0 ? 6 : casterFrameAt(sp, tl);
     hero.castFrame = f === 'idle' ? null : FRAME_NAME[f] ?? null;
@@ -659,6 +665,8 @@ export class PlayerCombat {
       sfx.play('dodge');
       return;
     }
+    // trafienie przerywa rzucanie czaru (przed wystrzałem / aktywacją)
+    if (this.cast && !this.cast.released && !this.cast.activated) this.cancelCast();
     this.takeDamage(afterArmor(e.dmg, this.inv.stats.armor));
     if (this.target == null) this.setTarget(e.mob);
   }

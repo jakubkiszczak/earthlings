@@ -92,6 +92,7 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
         if (n === 'czarodziej' && p !== 'dead' && p !== 'fall') robeEnhance(px, cw, ch, p === 'walk' ? k : -1);
         if (n === 'karczmarka' && p !== 'dead') stockings(px, cw, ch);
         if (n === 'czarodziejka' && p !== 'dead') stockings(px, cw, ch, 67);      // Liwia: krótka sukienka – ciemne pończochy od rąbka
+        if (n === 'bard' && p !== 'dead') bardDress(px, cw, ch);                  // Ellie: spodnie barda → czerwona suknia do butów
         data.set(name, { w: cw, h: ch, ax, ay, px });
       });
     }
@@ -108,6 +109,44 @@ function stockings(px: Uint8ClampedArray, w: number, h: number, y0 = 70) {
     const o = (y * w + x) * 4;
     if (!px[o + 3]) continue;
     for (const [f, t] of SKIN_TO_STOCKING) if (px[o] === f[0] && px[o + 1] === f[1] && px[o + 2] === f[2]) { px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; break; }
+  }
+}
+
+// ------------------------------------------------------------------ bardka Ellie: suknia zamiast spodni
+// Paczka ma barda w jasnych spodniach. Przy wczytaniu (pliki paczki bez zmian) spodnie (wiersze nóg, y 64–75) przechodzą
+// w czerwień tuniki, a każdy wiersz nóg staje się jednym pasem sukni: szpara i wewnętrzne obrysy nóg zamalowane, pas
+// rozszerza się w dół (krój „A”, +1 px na stronę co 3 wiersze), z obrysem po bokach i ciemnym rąbkiem nad butami.
+const TROUSER_TO_DRESS: [number[], number[]][] = [[[214, 204, 170], [222, 104, 54]], [[204, 192, 166], [202, 84, 40]], [[176, 162, 136], [168, 58, 30]]];
+const DRESS_FILL = [140, 44, 24], DRESS_HEM = [96, 30, 18], DRESS_LINE = [22, 16, 18];
+function bardDress(px: Uint8ClampedArray, w: number, h: number) {
+  const set = (o: number, c: number[]) => { px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; };
+  const isDress = (o: number) => TROUSER_TO_DRESS.some(([, t]) => px[o] === t[0] && px[o + 1] === t[1] && px[o + 2] === t[2]);
+  const rows: [number, number, number][] = [];
+  for (let y = 64; y < Math.min(h, 76); y++) {
+    let x0 = -1, x1 = -1;
+    for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      if (!px[o + 3]) continue;
+      for (const [f, t] of TROUSER_TO_DRESS) if (px[o] === f[0] && px[o + 1] === f[1] && px[o + 2] === f[2]) {
+        set(o, t);
+        if (x0 < 0) x0 = x;
+        x1 = x;
+        break;
+      }
+    }
+    if (x0 >= 0) rows.push([y, x0, x1]);
+  }
+  if (!rows.length) return;
+  const y0 = rows[0][0], yl = rows[rows.length - 1][0];
+  for (const [y, x0, x1] of rows) {
+    const e = Math.floor((y - y0) / 3), L = Math.max(0, x0 - 1 - e), R = Math.min(w - 1, x1 + 1 + e);
+    for (let x = L + 1; x < R; x++) {
+      const o = (y * w + x) * 4;
+      const dark = px[o + 3] && px[o] < 40 && px[o + 1] < 40 && px[o + 2] < 40;
+      if (!px[o + 3] || dark) set(o, y === yl ? DRESS_HEM : DRESS_FILL);
+      else if (y === yl && isDress(o)) set(o, DRESS_HEM);
+    }
+    set((y * w + L) * 4, DRESS_LINE); set((y * w + R) * 4, DRESS_LINE);
   }
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enterGame } from './helpers';
+import { enterGame, keepAlive } from './helpers';
 
 /** wejście na Łąki (wilki), bohater obok najbliższego wilka; zwraca id wilka */
 async function nearWolf(page: Page): Promise<number> {
@@ -21,6 +21,7 @@ test('wojownik zabija wilka: obrażenia, exp, odrodzenie po śmierci w mieście'
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await enterGame(page, 'Wojak');
+  await keepAlive(page);
   const id = await nearWolf(page);
   await page.evaluate((i) => window.__game!.attack(i), id);
   await page.evaluate(() => window.__game!.skill(0));      // super uderzenie
@@ -50,6 +51,7 @@ test('łowca: strzały, podwójny strzał zużywa 2 strzały, odrzut', async ({ 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await enterGame(page, 'Strzelec', 'elf', 'hunter');
+  await keepAlive(page);
   const id = await nearWolf(page);
   // wilk może zaatakować od razu (łowca odpowiada strzałami), więc liczymy od bieżącego stanu
   const arrows0 = (await page.evaluate(() => window.__game!.player())).arrows;
@@ -130,8 +132,13 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await enterGame(page, 'Mag', 'human', 'wizard');
   const id = await nearWolf(page);
-  // bez trybu pokoju: w nim potwór „traci” gracza i od razu wraca do pełnego zdrowia (calmMob)
-  await page.evaluate((i) => window.__game!.place(window.__game!.mobs().find((m) => m.id === i)!.u - 100, window.__game!.mobs().find((m) => m.id === i)!.v), id);
+  // bez trybu pokoju: w nim potwór „traci” gracza i od razu wraca do pełnego zdrowia (calmMob);
+  // wilk trzymany 240 tekseli od maga (poza zasięgiem zauważenia 192, w zasięgu Firebolta 256) – atak przerwałby rzucanie
+  await page.evaluate((i) => window.__game!.place(window.__game!.mobs().find((m) => m.id === i)!.u - 240, window.__game!.mobs().find((m) => m.id === i)!.v), id);
+  const hold = async () => { const h = await page.evaluate(() => window.__game!.hero()); await page.evaluate(([i, u, v]) => window.__game!.moveMob(i, u + 240, v), [id, h.u, h.v]); };
+  // kamera oddalona o poziom (×2) – przy ×3 wilk 240 tekseli dalej jest poza ekranem i kursor nie stanie nad nim
+  await page.mouse.move(640, 300); await page.mouse.wheel(0, 200); await page.waitForTimeout(400);
+  await hold();
   const mana0 = (await page.evaluate(() => window.__game!.player())).mana;
   const hp0 = (await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.hp, id));
   // Firebolt spada tam, gdzie na koniec rzucania jest kursor – kursor nad wilkiem
@@ -143,13 +150,15 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   // rzucanie: postać stoi w miejscu (WSAD nie przesuwa), pocisk dopiero po ok. 4 s
   const p0 = await page.evaluate(() => window.__game!.hero());
   await page.keyboard.down('a');
-  await page.waitForTimeout(1500);
+  for (let k = 0; k < 6; k++) { await hold(); await page.waitForTimeout(250); }
   await page.keyboard.up('a');
   const p1 = await page.evaluate(() => window.__game!.hero());
-  for (let k = 0; k < 8; k++) { await aimAt(); await page.waitForTimeout(250); }
   expect(Math.hypot(p1.u - p0.u, p1.v - p0.v)).toBeLessThan(1);
+  expect(await page.evaluate(() => window.__game!.casting())).toBe(true);           // po ok. 1,5 s – jeszcze rzuca
   expect(await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.hp, id)).toBe(hp0);
   await page.screenshot({ path: 'test-results/czarodziej_firebolt.png' });
+  // do końca rzucania wilk stoi w miejscu, kursor nad nim
+  while (await page.evaluate(() => window.__game!.casting())) { await hold(); await aimAt(); await page.waitForTimeout(150); }
   // trafienie 45 (krytyk – więcej) i podpalenie
   await page.waitForFunction((i) => window.__game!.mobs().find((m) => m.id === i)!.hp < 104, id, { timeout: 30_000 });
   expect(await page.evaluate((i) => window.__game!.mobBurn(i), id)).toBeGreaterThan(0);
@@ -185,7 +194,7 @@ test('krasnolud-uzdrowiciel: maczuga, Leczenie siebie, Błogosławieństwo, bije
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('body > canvas')!).cursor)).toContain('url(');
   const hs = await page.evaluate(() => window.__game!.heroScreen());
   await page.mouse.click(hs[0], hs[1]);
-  await expect.poll(async () => (await page.evaluate(() => window.__game!.vitals())).hp).toBeGreaterThan(hurt + 40);
+  await expect.poll(async () => (await page.evaluate(() => window.__game!.vitals())).hp).toBeGreaterThan(hurt + 25);          // Leczenie 30 przy 20 Inteligencji
   const mana0 = (await page.evaluate(() => window.__game!.vitals())).mana;
   await page.evaluate(() => window.__game!.skill(1));          // Błogosławieństwo siły (20 many)
   expect(mana0 - (await page.evaluate(() => window.__game!.vitals())).mana).toBeGreaterThanOrEqual(19);

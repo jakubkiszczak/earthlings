@@ -527,6 +527,8 @@ CRYPT = dict(u0=CEM['u0'] + 70, u1=CEM['u0'] + 176, v0=int(CEM['v0'] + 24 * 15 -
 CRYPT_DOOR = (CRYPT['u1'] + 10, (CRYPT['v0'] + CRYPT['v1']) / 2)
 CROSS_U = (CEM['u0'] + CEM['u1']) / 2 + 40                                   # aleja poprzeczna (północ–południe)
 CEM_MID = (CEM['v0'] + CEM['v1']) / 2
+# brakujące odcinki płotu (indeksy odcinków po 48): u – 22 odcinki (północ v0, południe v1), v – 15 (zachód u0, wschód u1 z bramą w 7)
+CEM_HOLES = dict(n=(5, 11, 17), s=(4, 10, 16), w=(2, 5, 11), e=(2, 4, 11))     # zachód: nie za kryptą
 CEM_PROPS = dict(grob='otwarty_grob', krzyz='przechylony_krzyz', nagrobek='przewrocony_nagrobek')
 
 
@@ -546,13 +548,18 @@ def cemetery_plan():
     plot_u / plot_v (odcinek płotu wzdłuż osi), brama."""
     out = []
     u0, u1, v0, v1 = CEM['u0'], CEM['u1'], CEM['v0'], CEM['v1']
+    # dziury w płocie: po 3 brakujące odcinki na każdej stronie (przechodzą bohater i potwory; wschód – obok bramy)
     for k in range(int((u1 - u0) // 48)):
-        out.append(('plot_u', u0 + 24 + 48 * k, v0, 0))
-        out.append(('plot_u', u0 + 24 + 48 * k, v1, 0))
+        if k not in CEM_HOLES['n']:
+            out.append(('plot_u', u0 + 24 + 48 * k, v0, 0))
+        if k not in CEM_HOLES['s']:
+            out.append(('plot_u', u0 + 24 + 48 * k, v1, 0))
     nv = int((v1 - v0) // 48)
     for k in range(nv):
-        out.append(('plot_v', u0, v0 + 24 + 48 * k, 0))
-        out.append(('brama' if k == nv // 2 else 'plot_v', u1, v0 + 24 + 48 * k, 0))
+        if k not in CEM_HOLES['w']:
+            out.append(('plot_v', u0, v0 + 24 + 48 * k, 0))
+        if k not in CEM_HOLES['e']:
+            out.append(('brama' if k == nv // 2 else 'plot_v', u1, v0 + 24 + 48 * k, 0))
     # latarnie: przy bramie (na zewnątrz), w rogach, wzdłuż alei i przy krypcie
     lamps = [(u1 + 22, CEM_MID - 52), (u1 + 22, CEM_MID + 52), (u0 + 22, v0 + 22), (u0 + 22, v1 - 22),
              (u1 - 22, v0 + 22), (u1 - 22, v1 - 22), (CRYPT_DOOR[0] + 16, CEM_MID - 40), (CRYPT_DOOR[0] + 16, CEM_MID + 40)]
@@ -1462,6 +1469,7 @@ TAV_TORCHES = [(150, 0, 96), (300, 0, 96), (330, 0, 150), (430, 0, 160), (0, 40,
 TAV_CANDELABRA = [(98, 306), (130, 396), (436, 60)]   # stojące kandelabry
 TAV_WALL = 228           # wysokość ścian sali (kominek, schody na antresolę i obrazy mieszczą się pod krawędzią)
 TAV_BAR = (56, 84, 40, 270)        # bar (u0, u1, v0, v1) – karczmarz za nim (mniejsze u), przed nim hokery
+TAV_BAR_Z = TAV_BAR[1] + TAV_BAR[2] - 4     # głębokość rysowania baru (przedni koniec lady) – hokery mają większą
 TAV_STOOLS = [(94, 50 + 32 * k) for k in range(7)]
 # krzesła wokół stołu: (du, dv, strona, w którą patrzy siedzący – do stołu)
 TAV_CHAIRS = [(-13, -25, 'vp'), (13, -25, 'vp'), (-13, 25, 'vm'), (13, 25, 'vm'), (-34, 0, 'up'), (34, 0, 'um')]
@@ -1481,9 +1489,9 @@ def tavern_staff(bar_z, scv, stage_z):
     maid = dict(name='Hanka the Barmaid', pack='karczmarka', u=40.0, v=226.0, h=BASE, role='talk',
                 route=dict(pts=[[float(a), float(b), c] for (a, b, c) in pts], speed=46.0),
                 behind=dict(u=TAV_BAR[0], v1=TAV_BAR[3] + 4, z=bar_z),
-                lines=['One ale for the traveller? Coming right up!', 'Mind the bard – he bites if you don\'t clap.',
+                lines=['One ale for the traveller? Coming right up!', 'Mind the bard – Ellie bites if you don\'t clap.',
                        'Bogumił brews the beer himself. Don\'t tell him it\'s too strong.', 'Busy night… my feet are killing me.'])
-    bard = dict(name='Florian the Bard', pack='bard', u=36.0, v=float(scv) - 14, h=BASE + 12, role='talk', anim='play', face=[1.0, 0.55], above=stage_z,
+    bard = dict(name='Ellie the Bard', pack='bard', u=36.0, v=float(scv) - 14, h=BASE + 12, role='talk', anim='play', face=[1.0, 0.55], above=stage_z,
                 lines=['A song for the brave one who walks in with mud on the boots!', 'I sing of dragons, but I have never seen one. Have you?',
                        'Tips go in the hat. The hat is on my head. It\'s complicated.'])
     return [maid, bard]
@@ -1572,11 +1580,13 @@ def gen_tavern():
         put('stool', su, sv)
     # piramidy leżących beczek za barem (dnem do sali)
     # niskie stosy beczek przy ścianie (2 rzędy – nie wystają nad bar); między nimi podest karczmarza
-    for (nm, cv_) in TAV_BARRELS:
-        put(nm, 14, cv_, z=int(cv_))
-    put('barstep', TAV_STEP[0], TAV_STEP[1], z=int(TAV_STEP[0] + TAV_STEP[1]) - 40)
+    # bar to jeden długi sprite: rysowany z głębokością przedniego końca (TAV_BAR_Z) – hokery przed nim nie znikają pod ladą;
+    # to, co stoi za barem (beczki, podest), ma głębokość rysowania zd poniżej baru – nie prześwituje nad ladę
+    for i, (nm, cv_) in enumerate(TAV_BARRELS):
+        put(nm, 14, cv_, z=int(cv_), zd=TAV_BAR_Z - 12 + i)
+    put('barstep', TAV_STEP[0], TAV_STEP[1], z=int(TAV_STEP[0] + TAV_STEP[1]) - 40, zd=TAV_BAR_Z - 6)
     put('barshelf', 1, 92, BASE + 66); put('barshelf', 1, 164, BASE + 66)
-    put('bar2', (TAV_BAR[0] + TAV_BAR[1]) / 2, (TAV_BAR[2] + TAV_BAR[3]) / 2)
+    put('bar2', (TAV_BAR[0] + TAV_BAR[1]) / 2, (TAV_BAR[2] + TAV_BAR[3]) / 2, zd=TAV_BAR_Z)
     put('fire2_0', HEARTH_U, 2, k='fire', ph=0.0)
     put('logpile', 140, 42)
     put('rack0', 50, 8); put('rack1', 104, 8)
@@ -1601,9 +1611,9 @@ def gen_tavern():
     json.dump(meta, open(d / 'meta.json', 'w'), separators=(',', ':'))
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(ROOT / 'build_tmp' / 'preview_tavern.png')
     print('wnętrze karczmy zapisane', flush=True)
-    bar_z = int((TAV_BAR[0] + TAV_BAR[1]) / 2 + (TAV_BAR[2] + TAV_BAR[3]) / 2)
+    bar_z = TAV_BAR_Z
     return dict(dir='tavern', name='The Golden Tankard Inn', spawn=[380.0, 344.0], exit=[414.0, 370.0],
-                npc=[float(TAV_STEP[0]), float(TAV_STEP[1])], npcH=BASE + TAV_STEP_H, npcPack='karczmarz', floor=BASE,
+                npc=[float(TAV_STEP[0]), float(TAV_STEP[1])], npcH=BASE + TAV_STEP_H, npcBehind=dict(u=TAV_BAR[0], z=bar_z), npcPack='karczmarz', floor=BASE,
                 role='inn', npcName='Bogumił the Innkeeper', seats=tavern_seats(), staff=tavern_staff(bar_z, scv, int(scu + scv)),
                 lines=['Have a seat, traveller! Our brewery makes the best beer in Glastemia.',
                        'A guard brought that bear head back from the Crags. Says he did it with his bare hands…',

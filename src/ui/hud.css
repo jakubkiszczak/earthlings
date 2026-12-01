@@ -166,6 +166,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .islot.rar { box-shadow: inset 0 0 0 1px var(--rc), inset 0 0 6px color-mix(in srgb, var(--rc) 45%, transparent); }
 .islot:hover { background: rgba(255, 230, 160, .12); }
 .islot.locked { cursor: default; }
+/* miejsce przyciemnione w tle paczki, a odblokowane w grze – rozjaśnienie do wyglądu pozostałych */
+.islot.iunlock { background: rgba(150, 175, 130, 0.22); }
 .islot.dim img { opacity: .45; filter: grayscale(.6); }
 .inv .icnt { position: absolute; right: 2px; bottom: 1px; font-size: 12px; line-height: 12px; color: #fffaeb; }
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enterGame } from './helpers';
+import { enterGame, keepAlive } from './helpers';
 
 test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybutów, mikstury', async ({ page }) => {
   test.setTimeout(180_000);
@@ -7,6 +7,7 @@ test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybut�
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await enterGame(page, 'Zbieracz');
+  await keepAlive(page);
 
   // zabij wilka na Łąkach
   await page.evaluate(() => window.__game!.warp(1, 0, 640, 640));

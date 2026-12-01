@@ -23,6 +23,8 @@ const EQ_NAMES: Record<string, string> = {
   helm: 'Helmet', cape: 'Cape', chest: 'Armor', gloves: 'Gloves', boots: 'Boots', amulet: 'Amulet', ring: 'Ring', ring2: 'Ring',
   belt: 'Accessory', talisman: 'Accessory', sword: 'Weapon', shield: 'Shield',
 };
+/** miejsca zablokowane w paczce, a działające w grze */
+const UNLOCKED = ['ring2'];
 const TABS: { id: 'all' | 'weapons' | 'armor' | 'potions' | 'other'; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'weapons', label: 'Weapons' }, { id: 'armor', label: 'Armor' }, { id: 'potions', label: 'Potions' }, { id: 'other', label: 'Other' },
 ];
@@ -77,6 +79,8 @@ export class InventoryWindow {
   private async load() {
     try {
       this.L = (await (await fetch(assetUrl('art/ui/inventory/inventory.json'))).json()) as Layout;
+      // miejsca odblokowane w grze (w tle paczki przyciemnione) – drugi pierścień
+      for (const k of UNLOCKED) if (this.L.eq[k]) this.L.eq[k].locked = false;
     } catch { return; }
     this.build();
     this.layout();
@@ -174,7 +178,7 @@ export class InventoryWindow {
     rot(L.rotL, -1, 'Rotate left'); rot(L.rotR, 1, 'Rotate right');
     r.append(at(el('div', 'it c ismall', 'Rotate'), L.rotLabel[0] - 40, L.rotLabel[1], 80));
     for (const [key, s] of Object.entries(L.eq)) {
-      const cell = at(el('div', 'islot ieq' + (s.locked ? ' locked' : '')), s.r[0], s.r[1], s.r[2], s.r[3]);
+      const cell = at(el('div', 'islot ieq' + (s.locked ? ' locked' : '') + (UNLOCKED.includes(key) ? ' iunlock' : '')), s.r[0], s.r[1], s.r[2], s.r[3]);
       cell.dataset.key = key;
       if (!s.locked) cell.addEventListener('click', () => this.game.invClick('eq', key));
       this.tip(cell, () => s.locked ? '<span class="t-dim">Slot not available in the prototype</span>' : (cell.dataset.tip || `<span class="t-dim">${EQ_NAMES[key]}: empty</span>`));
@@ -212,7 +216,7 @@ export class InventoryWindow {
     // wolne punkty – w linii nagłówka ATRYBUTY, po prawej
     P.free = r.appendChild(at(el('div', 'it ifree r'), c0, S.top + 1, cw - 2));
     head(c0, S.combatHead, 'COMBAT');
-    row(c0, S.combat[0], 's_dmg', 'Damage'); row(c0, S.combat[1], 's_armor', 'Armor'); row(c0, S.combat[2], 's_range', 'Bow range');
+    row(c0, S.combat[0], 's_dmg', 'Damage'); row(c0, S.combat[1], 's_armor', 'Armor'); row(c0, S.combat[2], 's_range', 'Attack range');
     head(c1, S.detHead ?? S.top, 'DETAILS');
     row(c1, S.det[0], 's_speed', 'Speed'); row(c1, S.det[1], 's_dodge', 'Dodge'); row(c1, S.det[2], 's_luck', 'Critical hit');
     row(c1, S.det[3], 's_hpmax', 'Max health'); row(c1, S.det[4], 's_mpmax', 'Max mana');

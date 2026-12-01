@@ -8,6 +8,8 @@ export type Vec = [number, number];
 
 export interface MobDef {
   name: string; hp: number; dmg: number; exp: number;
+  /** kategoria wielkości: małe (wilk) przewraca Trzęsienie ziemi */
+  size?: string;
   /** tekseli na sekundę */
   speed: number;
   /** promień zauważenia gracza */
@@ -21,7 +23,7 @@ export interface MobDef {
 export const MOBS: Record<MobKind, MobDef> = BALANCE.mobs;
 
 /** rodzaj obrażeń: cięcie (miecz), obuch (maczuga), strzała, magia, ogień */
-export type DmgType = 'slash' | 'blunt' | 'arrow' | 'magic' | 'fire';
+export type DmgType = 'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth';
 /** obrażenia po odporności potwora na dany rodzaj (co najmniej 1) */
 export function resisted(kind: MobKind, dmg: number, type: DmgType): number {
   const r = BALANCE.mobResist[kind]?.[type] ?? 0;
@@ -232,6 +234,14 @@ export const teleportDist = (int: number) => {
 /** doświadczenie za potwora wg części jego zdrowia zbitej przez gracza (dobity przez strażnika – też) */
 export const expShare = (exp: number, heroDmg: number, maxHp: number) => Math.round(exp * Math.min(1, Math.max(0, heroDmg) / maxHp));
 
+/** małe potwory (Trzęsienie ziemi je przewraca) */
+export const isSmall = (k: MobKind) => MOBS[k].size === 'small';
+/** zasięg Firebolta (teksele): 8 kafli, +1 kafel za każde kolejne 15 Inteligencji ponad 25 */
+export const fireboltRange = (int: number) => {
+  const F = BALANCE.firebolt;
+  return (F.range + Math.floor(Math.max(0, int - F.rangeFromInt) / F.rangeStepInt)) * TILE;
+};
+
 export const fireboltDamage = () => Math.round(BALANCE.firebolt.dmg * (1 + BALANCE.firebolt.fireBonus));
 /** szansa (%) na trafienie krytyczne ze Szczęścia */
 export const critChance = (luck: number) => Math.min(BALANCE.crit.max, Math.round(luck * BALANCE.crit.perLuck * 10) / 10);
@@ -288,10 +298,10 @@ export const afterShield = (dmg: number) => Math.max(1, Math.round(dmg * (1 - MA
 /** obrażenia po pancerzu: dmg × 100 / (100 + pancerz) */
 export const afterArmor = (dmg: number, armor: number) => Math.max(1, Math.round((dmg * 100) / (100 + armor)));
 
-export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield' | 'heal' | 'bless';
+export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield' | 'quake' | 'heal' | 'bless';
 export interface SkillDef { id: SkillId; name: string; mana: number; cd: number; desc: string }
 
-export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
+export const SKILLS: Record<ClassId, SkillDef[]> = {
   warrior: [
     { id: 'power', name: 'Power Strike', mana: 10, cd: 5, desc: 'A blow that deals double damage.' },
     { id: 'knockdown', name: 'Knockdown', mana: 15, cd: 10, desc: 'Knocks the target down for 3 s.' },
@@ -304,10 +314,12 @@ export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
     { id: 'firebolt', name: 'Firebolt', mana: BALANCE.firebolt.mana, cd: BALANCE.firebolt.cooldown,
       desc: `Cast for ${BALANCE.firebolt.castTime} s (you stand still): ${BALANCE.firebolt.dmg} damage + ${BALANCE.firebolt.fireBonus * 100}% fire damage, sets the target on fire for ${BALANCE.firebolt.burnTime} s (${BALANCE.firebolt.burnDps} fire damage per second).` },
     { id: 'shield', name: 'Magic Shield', mana: 20, cd: 30, desc: 'Absorbs 50% of the damage you take for 30 s.' },
+    { id: 'quake', name: 'Earthquake', mana: BALANCE.quake.mana, cd: BALANCE.quake.cooldown,
+      desc: `Cast for ${BALANCE.quake.castTime} s: the ground shakes ${BALANCE.quake.radius / 32} tiles around you – ${BALANCE.quake.dmg} earth damage to every monster nearby, small monsters (wolves) are knocked down for ${BALANCE.quake.stun} s.` },
   ],
   healer: [
     { id: 'heal', name: 'Heal', mana: BALANCE.heal.mana, cd: BALANCE.heal.cooldown,
-      desc: `Heals the monster under the cursor, or yourself (${BALANCE.heal.base} + Intelligence health). Undead (skeletons, zombies) take that much damage instead.` },
+      desc: `Heals you (${BALANCE.heal.base} + Intelligence health). Cast on an undead monster under the cursor (skeleton, zombie), it deals that much damage instead. Living monsters are never healed.` },
     { id: 'bless', name: 'Blessing of Strength', mana: BALANCE.bless.mana, cd: BALANCE.bless.cooldown,
       desc: `+${BALANCE.bless.pct * 100}% Strength for ${BALANCE.bless.time} s.` },
   ],

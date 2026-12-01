@@ -52,7 +52,7 @@ import { LoadingScreen } from './ui/loading';
 import { OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial, sellPotion, sellPrice } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
-import { SKILLS, deathPenalty, dist, seeded, type MobEvent, type Vec } from './logic/combat';
+import { SKILLS, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
 import { World, type Item } from './world/world';
 import { depthOf, unrotVec } from './world/view';
 import './style.css';
@@ -72,7 +72,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -304,6 +304,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const floaters = new Floaters(document.querySelector<HTMLElement>('#hud')!);
   combat = new PlayerCombat(char, {
     world, hero, mobs, hud, floaters, effects, layer: world.layer, icons: assets.icons, spells: spellFx,
+    aim: () => aimPoint(), shake: (t, amp) => camera.shake(t, amp),
     moveTo: (u, v) => goToWorld(u, v, false),
     // po śmierci: okienko z przyciskiem „Respawn” – dopiero po kliknięciu odrodzenie przy drzwiach katedry
     onDeath: () => respawnWin.show(),
@@ -816,12 +817,44 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const standable = (h0: number) => (u: number, v: number) => { const g = world.grid, c = g.cellH(...g.cellOf(u, v)); return c > 0 && Math.abs(c - 1 - h0) <= 8; };
 
   /** akcja przypisana do klawisza / przycisku myszy; first – pierwsze naciśnięcie (nie przytrzymanie) */
+  // ---------------- wybór celu (uzdrowiciel): Leczenie i Błogosławieństwo – okrągły kursor, klik na postać
+  let pickSkill: 'heal' | 'bless' | null = null;
+  const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" shape-rendering="crispEdges"><circle cx="16" cy="16" r="11" fill="none" stroke="#000" stroke-width="4"/><circle cx="16" cy="16" r="11" fill="none" stroke="#8ae07a" stroke-width="2"/><rect x="15" y="15" width="2" height="2" fill="#8ae07a"/></svg>')}") 16 16, crosshair`;
+  const setPick = (s: typeof pickSkill) => {
+    pickSkill = s;
+    app.stage.cursor = s ? TARGET_CURSOR : 'crosshair';
+    app.canvas.style.cursor = s ? TARGET_CURSOR : 'crosshair';          // od razu, bez czekania na ruch myszy
+    if (s) hud.float(s === 'heal' ? 'Heal: click a character (or an undead monster)' : 'Blessing: click a character', '#c8f0a0');
+  };
+  /** postać / potwór pod kursorem: 'self' – bohater, potwór, albo null */
+  function pickUnderCursor(): 'self' | Mob | null {
+    const wx = Math.floor((controls.x - stage.x) / camera.zoom), wy = Math.floor((controls.y - stage.y) / camera.zoom);
+    const m = mobs.at(wx, wy);
+    if (m) return m;
+    if (Math.abs(wx - hero.sx) <= 16 && wy <= hero.sy + 4 && wy >= hero.sy - 66) return 'self';
+    return null;
+  }
+  function finishPick() {
+    const s = pickSkill!, t = pickUnderCursor();
+    if (!t) { hud.float('Choose a character', '#c8bca4'); return; }
+    setPick(null);
+    combat!.castOn(s, t === 'self' ? null : t);
+  }
+  addEventListener('keydown', (e) => { if (pickSkill && e.key === 'Escape') { e.stopImmediatePropagation(); setPick(null); } }, true);
+
   function doAction(k: BindKey, first: boolean) {
     if (busy || combat!.dead) return;
+    // wybór celu: LPM – postać pod kursorem, PPM – anuluj
+    if (pickSkill) { if (first && k === 'LMB') finishPick(); else if (first && k === 'RMB') setPick(null); return; }
     if (k === 'LMB' && first && talkHovered()) return;
     const a = binds[k];
     if (!a) return;
     if (first) hud.flash(k);
+    if ((a === 'heal' || a === 'bless') && first) {
+      if (combat!.skillReady(a)) setPick(a);
+      return;
+    }
+    if (a === 'heal' || a === 'bless') return;
     if (a === 'dash' || a === 'parry') { if (first) dash(); return; }
     if (a.startsWith('item:')) {
       if (!first) return;
@@ -922,7 +955,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     for (const { n } of staff) n.label.visible = inNpc === n;
     hovered = inNpc ? { at: [world.cx * C + inNpc.u, world.cy * C + inNpc.v], run: () => (inNpc === npc ? useNpc(inNpc) : sayNpc(inNpc)) }
       : person ? { at: person.pos, run: () => talk(person) } : null;
-    app.stage.cursor = hovered ? 'pointer' : 'crosshair';
+    app.stage.cursor = pickSkill ? TARGET_CURSOR : hovered ? 'pointer' : 'crosshair';
     heroLabel.visible = !mob && !person && !guard && !inNpc && Math.abs(wx - hero.sx) <= 14 && wy <= hero.sy + 2 && wy >= hero.sy - 62;
   });
 
@@ -939,6 +972,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     npcName: () => npc?.name ?? null,
     staff: () => staff.map(({ n }) => ({ name: n.name, u: n.u, v: n.v, frame: n.frameName })),
     npcScreen: () => { if (!npc) return null; const p = npc.view.getGlobalPosition(); return [p.x, p.y - 40 * camera.zoom]; },
+    heroScreen: () => [stage.x + hero.sx * camera.zoom, stage.y + (hero.sy - 30) * camera.zoom],
+    mobScreen: (id) => { const m = mobs.mobs.get(id); if (!m) return null; const [x, y] = world.toScreenGlobal(m.pos[0], m.pos[1]); return [stage.x + x * camera.zoom, stage.y + y * camera.zoom]; },
     rot: () => world.rot,
     rotate: (dir) => rotateView(dir),
     mobs: () => mobs.alive().map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, state: m.state, u: m.pos[0] - world.cx * world.size, v: m.pos[1] - world.cy * world.size })),

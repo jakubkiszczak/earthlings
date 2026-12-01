@@ -52,3 +52,9 @@ describe('broń dwuręczna', () => {
     expect(equipFromBag(inv, i2, 1, 'warrior')).toMatch(/two-handed/);
   });
 });
+
+describe('Leczenie – opis', () => {
+  it('nie leczy żywych potworów', () => {
+    expect(SKILLS.healer[0].desc).toMatch(/never healed/);
+  });
+});

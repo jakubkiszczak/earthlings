@@ -134,6 +134,9 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   await page.evaluate((i) => window.__game!.place(window.__game!.mobs().find((m) => m.id === i)!.u - 100, window.__game!.mobs().find((m) => m.id === i)!.v), id);
   const mana0 = (await page.evaluate(() => window.__game!.player())).mana;
   const hp0 = (await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.hp, id));
+  // Firebolt spada tam, gdzie na koniec rzucania jest kursor – kursor nad wilkiem
+  const aimAt = async () => { const p = await page.evaluate((i) => window.__game!.mobScreen(i), id); if (p) await page.mouse.move(p[0], p[1]); };
+  await aimAt();
   await page.evaluate(() => window.__game!.skill(0));
   expect(await page.evaluate(() => window.__game!.casting())).toBe(true);
   expect(mana0 - (await page.evaluate(() => window.__game!.player())).mana).toBeGreaterThanOrEqual(24);
@@ -143,6 +146,7 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   await page.waitForTimeout(1500);
   await page.keyboard.up('a');
   const p1 = await page.evaluate(() => window.__game!.hero());
+  for (let k = 0; k < 8; k++) { await aimAt(); await page.waitForTimeout(250); }
   expect(Math.hypot(p1.u - p0.u, p1.v - p0.v)).toBeLessThan(1);
   expect(await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.hp, id)).toBe(hp0);
   await page.screenshot({ path: 'test-results/czarodziej_firebolt.png' });
@@ -174,7 +178,13 @@ test('krasnolud-uzdrowiciel: maczuga, Leczenie siebie, Błogosławieństwo, bije
   await page.evaluate(() => window.__game!.peace(true));
   await page.evaluate(() => window.__game!.hurt(120));
   const hurt = (await page.evaluate(() => window.__game!.vitals())).hp;
-  await page.evaluate(() => window.__game!.skill(0));          // Leczenie – bez potwora pod kursorem: siebie
+  // Leczenie (PPM): kursor zmienia się w celownik, kliknięcie na własną postać leczy
+  const vp = page.viewportSize()!;
+  await page.mouse.move(vp.width / 2 + 150, vp.height / 2);
+  await page.mouse.click(vp.width / 2 + 150, vp.height / 2, { button: 'right' });
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('body > canvas')!).cursor)).toContain('url(');
+  const hs = await page.evaluate(() => window.__game!.heroScreen());
+  await page.mouse.click(hs[0], hs[1]);
   await expect.poll(async () => (await page.evaluate(() => window.__game!.vitals())).hp).toBeGreaterThan(hurt + 40);
   const mana0 = (await page.evaluate(() => window.__game!.vitals())).mana;
   await page.evaluate(() => window.__game!.skill(1));          // Błogosławieństwo siły (20 many)

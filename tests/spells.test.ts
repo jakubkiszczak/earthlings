@@ -57,3 +57,25 @@ describe('teleport i doświadczenie', () => {
     expect(expShare(50, 0, 104)).toBe(0);
   });
 });
+
+describe('Trzęsienie ziemi i zasięg Firebolta', () => {
+  it('Trzęsienie: 40 many, 1 s, 3 kafle, powala małe (wilk) na 2 s, 10 od ziemi, odnowienie 10 s', async () => {
+    const { isSmall, SKILLS } = await import('../src/logic/combat');
+    expect(BALANCE.quake).toMatchObject({ mana: 40, castTime: 1, radius: 96, stun: 2, dmg: 10, cooldown: 10 });
+    expect(isSmall('wolf')).toBe(true);
+    expect(isSmall('skeleton')).toBe(false);
+    expect(isSmall('zombie')).toBe(false);
+    expect(SKILLS.wizard.map((s) => s.id)).toContain('quake');
+  });
+  it('Firebolt: 8 kafli, +1 kafel za każde kolejne 15 Inteligencji', async () => {
+    const { fireboltRange } = await import('../src/logic/combat');
+    expect(fireboltRange(25)).toBe(8 * 32);
+    expect(fireboltRange(39)).toBe(8 * 32);
+    expect(fireboltRange(40)).toBe(9 * 32);
+    expect(fireboltRange(55)).toBe(10 * 32);
+  });
+  it('stary zapis czarodzieja dostaje Trzęsienie na klawisz 3', async () => {
+    const { sanitizeBinds } = await import('../src/logic/actions');
+    expect(sanitizeBinds({ LMB: 'attack', '1': 'firebolt', '2': 'shield' }, 'wizard')['3']).toBe('quake');
+  });
+});

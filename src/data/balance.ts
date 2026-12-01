@@ -4,12 +4,12 @@
 export const BALANCE = {
   /** potwory: HP, obrażenia, doświadczenie, prędkość (teksele/s), zasięg zauważenia, odstęp ataków, zasięg ataku */
   mobs: {
-    wolf: { name: 'Wolf', hp: 104, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
+    wolf: { name: 'Wolf', size: 'small', hp: 104, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
     skeleton: { name: 'Skeleton', hp: 130, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
     zombie: { name: 'Zombie', hp: 300, dmg: 140, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
   },
   /** odporność potworów na rodzaj obrażeń (0.3 = −30%): szkielet – strzały i broń obuchowa (maczuga) */
-  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 } } as Partial<Record<'wolf' | 'skeleton' | 'zombie', Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire', number>>>>,
+  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 } } as Partial<Record<'wolf' | 'skeleton' | 'zombie', Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth', number>>>>,
   mobsPerCell: 15,
   respawn: 30,
   /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
@@ -32,8 +32,10 @@ export const BALANCE = {
   /** uzdrowiciel: Leczenie (HP = base + perEne × Energia; nieumarli – tyle samo obrażeń), Błogosławieństwo siły (+10% Siły) */
   heal: { base: 30, perEne: 1, mana: 15, cooldown: 3 },
   bless: { pct: 0.1, time: 60, mana: 20, cooldown: 60 },
+  /** Trzęsienie ziemi czarodzieja: 1 s rzucania, 3 kafle wokół, powala małe potwory na 2 s, 10 obrażeń od ziemi każdemu */
+  quake: { mana: 40, castTime: 1, radius: 96, stun: 2, dmg: 10, cooldown: 10 },
   /** Firebolt czarodzieja: rzucanie 4 s (stoi w miejscu), 30 obrażeń + 50% od ognia, podpalenie 3 s po 10 obrażeń ogniem na sekundę */
-  firebolt: { castTime: 4, dmg: 50, fireBonus: 0.5, burnTime: 3, burnDps: 10, mana: 25, cooldown: 5 },
+  firebolt: { range: 8, rangeStepInt: 15, rangeFromInt: 25, castTime: 4, dmg: 50, fireBonus: 0.5, burnTime: 3, burnDps: 10, mana: 25, cooldown: 5 },
   /** szybki teleport czarodzieja (zamiast uniku): odległość (teksele), odnowienie (s) */
   teleport: { dist: 96, cooldown: 10, perTenInt: 0.02, fromInt: 20 },
   /** trafienie krytyczne: szansa % = Szczęście × perLuck (maks. max), obrażenia × mult */

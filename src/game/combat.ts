@@ -1,13 +1,13 @@
 // Walka gracza: cel i auto-atak (wręcz / łuk), umiejętności, pociski, obrażenia od potworów, exp, śmierć.
 import { BALANCE } from '../data/balance';
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import { casterEnd, casterFrameAt, FRAME_NAME, projectileRow, type SpellDef, type SpellFx, type SpellId } from './spells';
+import { casterEnd, casterFrameAt, FRAME_NAME, projectileRow, QUAKE_DEF, type SpellDef, type SpellFx, type SpellId } from './spells';
 import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, healAmount, isUndead, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
+  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -15,7 +15,7 @@ import type { HudApi, SlotDef } from '../types';
 import type { Floaters } from '../ui/floaters';
 import { ICONS, ICONS2, ICON_SIT } from '../ui/icons';
 import type { World } from '../world/world';
-import { screenDir } from '../world/view';
+import { depthOf, screenDir } from '../world/view';
 import type { ActionId } from '../logic/actions';
 import type { MobManager } from './mobs';
 import type { InventoryController } from './inventory';
@@ -61,6 +61,10 @@ export interface CombatDeps {
   onKill(m: Mob): void;
   /** efekty czarów z paczki (gdy wczytane) */
   spells?: SpellFx;
+  /** bieżący punkt kursora w świecie (globalnie) – Firebolt leci tam, gdzie kursor jest na końcu rzucania */
+  aim?: () => Vec;
+  /** wstrząs kamery (trzęsienie ziemi) */
+  shake?: (time: number, amp: number) => void;
 }
 
 export class PlayerCombat {
@@ -78,7 +82,7 @@ export class PlayerCombat {
   private drainT = 0;
   private deadT = 0;
   private atkCd = 0;
-  private readonly cds: [number, number] = [0, 0];
+  private readonly cds: number[] = [0, 0, 0];
   /** siedzenie: szybsza regeneracja, bez ataku */
   sitting = false;
   /** Tarcza magii czarodzieja: pozostałe sekundy */
@@ -347,7 +351,13 @@ export class PlayerCombat {
       }
       return;
     }
-    if (id === 'firebolt' && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
+    if ((id === 'firebolt' || id === 'quake') && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
+    if (id === 'quake') {
+      this.mana -= s.mana; this.cds[idx] = s.cd; this.atkCd = PLAYER_ATTACK_EVERY;
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '…', '#d8b878');
+      if (this.d.spells?.ready) this.startCast('earthquake', this.heroPos(), 0); else this.quake();
+      return;
+    }
     if (id === 'firebolt' && this.d.spells?.ready) {
       this.mana -= s.mana; this.cds[idx] = s.cd;
       this.atkCd = PLAYER_ATTACK_EVERY;
@@ -384,10 +394,11 @@ export class PlayerCombat {
   // ---------------------------------------------------------------- czary z paczki (oś czasu spells.json)
   /** rozpoczęcie czaru: czarodziej stoi w miejscu do końca animacji; firebolt ładuje się BALANCE.firebolt.castTime s */
   private startCast(id: SpellId, aim: Vec, dmg: number) {
-    const fx = this.d.spells!, sp = fx.meta!.spells[id];
+    const fx = this.d.spells!, sp = id === 'earthquake' ? QUAKE_DEF : fx.meta!.spells[id];
     this.stand();
     this.faceAim(aim);
-    const m = id === 'magic_shield' ? null : this.aimMob(aim, false);
+    // Firebolt nie namierza – spada tam, gdzie na koniec rzucania jest kursor (gracz celuje)
+    const m = id === 'magic_shield' || id === 'earthquake' || id === 'firebolt' ? null : this.aimMob(aim, false);
     // firebolt: oś czasu paczki zaczyna się BALANCE.firebolt.castTime − wystrzał później (ładowanie w pozie zamachu)
     const off = id === 'firebolt' && sp.projectile ? Math.max(0, BAL_FB.castTime - sp.projectile.spawn) : 0;
     const ch = sp.charge_fx;
@@ -428,8 +439,10 @@ export class PlayerCombat {
     hero.castFrame = f === 'idle' ? null : FRAME_NAME[f] ?? null;
     hero.rooted = f !== 'idle';
     const tm = c.target != null ? this.d.mobs.mobs.get(c.target) : undefined;
-    if (tm && tm.state !== 'dead') this.faceAim(tm.pos); else if (c.id !== 'magic_shield') this.faceAim(c.aim);
-    if (!c.sound && tl >= 0) { c.sound = true; if (!sfx.sample(c.id, 1, 0, true)) sfx.play(c.id === 'firebolt' ? 'fire' : c.id === 'magic_shield' ? 'mshield' : 'magic'); }
+    if (tm && tm.state !== 'dead') this.faceAim(tm.pos); else if (c.id !== 'magic_shield' && c.id !== 'earthquake') this.faceAim(c.aim);
+    if (!c.sound && tl >= 0 && c.id !== 'earthquake') { c.sound = true; if (!sfx.sample(c.id, 1, 0, true)) sfx.play(c.id === 'firebolt' ? 'fire' : c.id === 'magic_shield' ? 'mshield' : 'magic'); }
+    // Firebolt: punkt celowania podąża za kursorem przez całe rzucanie (w zasięgu Firebolta)
+    if (c.id === 'firebolt' && this.d.aim) c.aim = this.clampAim(this.d.aim(), fireboltRange(this.inv.stats.attrs.ene));
     // poświata ładowania na krysztale laski
     const ch = sp.charge_fx;
     if (c.charge && ch) {
@@ -459,7 +472,58 @@ export class PlayerCombat {
       this.shieldT = MAGIC_SHIELD_TIME;
       this.shieldAnim = { kind: 'activate', t: 0 };
     }
-    if (tl >= casterEnd(sp) && (!pj || c.released) && (!sh || c.activated)) { c.charge?.destroy(); this.cast = null; hero.castFrame = null; hero.rooted = false; }
+    // trzęsienie ziemi: uderzenie laską w ziemię
+    if (sp.quake && !c.activated && tl >= sp.quake.t) { c.activated = true; c.charge?.destroy(); c.charge = null; this.quake(); }
+    if (tl >= casterEnd(sp) && (!pj || c.released) && ((!sh && !sp.quake) || c.activated)) { c.charge?.destroy(); this.cast = null; hero.castFrame = null; hero.rooted = false; }
+  }
+
+  /** punkt celowania ograniczony do zasięgu (wzdłuż kierunku od bohatera) */
+  private clampAim(a: Vec, range: number): Vec {
+    const p = this.heroPos(), dx = a[0] - p[0], dy = a[1] - p[1], d = Math.hypot(dx, dy);
+    return d <= range ? [a[0], a[1]] : [p[0] + (dx / d) * range, p[1] + (dy / d) * range];
+  }
+
+  /** Trzęsienie ziemi: obrażenia od ziemi wszystkim potworom w promieniu, małe przewrócone na 2 s, wstrząs i fala kurzu */
+  private quake() {
+    const Q = BALANCE.quake, p = this.heroPos(), hero = this.d.hero;
+    sfx.play('quake');
+    this.d.shake?.(0.6, 3);
+    this.quakeFx = { t: 0, x: hero.sx, y: hero.sy };
+    for (const m of [...this.d.mobs.alive()]) {
+      if (Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) > Q.radius) continue;
+      if (isSmall(m.kind) && m.state !== 'dead') {
+        m.stun = Math.max(m.stun, Q.stun);
+        const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
+        this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff');
+      }
+      this.hit(m, Q.dmg, { type: 'earth', quiet: true });
+    }
+  }
+  /** fala trzęsienia: pękające pierścienie kurzu i odłamki wokół bohatera */
+  private quakeFx: { t: number; x: number; y: number } | null = null;
+  private quakeG: Graphics | null = null;
+  private drawQuake(dt: number) {
+    const q = this.quakeFx;
+    if (!q) { if (this.quakeG) this.quakeG.visible = false; return; }
+    if (!this.quakeG) { this.quakeG = new Graphics(); this.d.layer.addChild(this.quakeG); }
+    q.t += dt;
+    const g = this.quakeG.clear(), T = 0.7, k = Math.min(1, q.t / T), R = BALANCE.quake.radius;
+    g.visible = true;
+    g.zIndex = this.d.hero.view.zIndex - 2;
+    const cx = Math.round(this.d.hero.sx), cy = Math.round(this.d.hero.sy);
+    for (const [f, col] of [[1, 0xc8a878], [0.65, 0x8a6a48], [0.35, 0xe8d0a0]] as [number, number][]) {
+      const rx = R * k * f + 6, ry = rx * 0.5;
+      for (let a = 0; a < 96; a++) {
+        if ((a + Math.floor(q.t * 30)) % 5 === 0) continue;                // przerywana linia – pęknięcia
+        const an = (a / 96) * Math.PI * 2;
+        g.rect(Math.round(cx + Math.cos(an) * rx), Math.round(cy + Math.sin(an) * ry), 2, 1).fill({ color: col, alpha: 0.9 * (1 - k) });
+      }
+    }
+    for (let i = 0; i < 18; i++) {                                         // odłamki skał podrzucane przez wstrząs
+      const an = i * 2.4, r = R * 0.9 * ((i * 37) % 10) / 10, h = Math.sin(Math.min(1, q.t / 0.5) * Math.PI) * (6 + (i % 4) * 3);
+      g.rect(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r * 0.5 - h), 2, 2).fill({ color: 0x6a5a48, alpha: 1 - k });
+    }
+    if (q.t >= T) this.quakeFx = null;
   }
 
   /** pasek postępu rzucania pod postacią i czerwony krąg z obracającymi się runami pod celem czaru */
@@ -481,18 +545,28 @@ export class PlayerCombat {
         g.zIndex = 1e9 - 1;
       }
     }
-    // krąg run pod celem: w czasie rzucania i lotu pocisku
-    let tid: number | null = c && c.id !== 'magic_shield' ? c.target : null;
-    if (tid == null) for (const sh of this.shots) if (sh.spr && sh.target != null) { tid = sh.target; break; }
-    const m = tid != null ? this.d.mobs.mobs.get(tid) : undefined;
-    const show = !!m && m.state !== 'dead';
+    // krąg run pod celem: w czasie rzucania i lotu pocisku; Firebolt – w punkcie celowania (kursor) i upadku
+    let pt: Vec | null = null, z = 0, rx = 16;
+    if (c && c.id === 'firebolt') pt = c.aim;
+    else {
+      const sky = this.shots.find((sh) => sh.sky != null);
+      if (sky) pt = sky.pos;
+    }
+    if (!pt) {
+      let tid: number | null = c && c.id !== 'magic_shield' && c.id !== 'earthquake' ? c.target : null;
+      if (tid == null) for (const sh of this.shots) if (sh.spr && sh.target != null) { tid = sh.target; break; }
+      const m = tid != null ? this.d.mobs.mobs.get(tid) : undefined;
+      if (m && m.state !== 'dead') { pt = m.pos; rx = m.kind === 'wolf' ? 20 : 16; const v = this.d.mobs.view(m.id); z = v ? v.c.zIndex - 1 : 0; }
+    }
+    const show = !!pt;
     if (!show && !this.markG) return;
     if (!this.markG) { this.markG = new Graphics(); this.d.layer.addChild(this.markG); }
     const g = this.markG.clear();
     g.visible = show;
     if (!show) return;
-    const [x, y] = this.d.world.toScreenGlobal(m!.pos[0], m!.pos[1]);
-    const t = performance.now() / 1000, rx = m!.kind === 'wolf' ? 20 : 16, ry = Math.round(rx * 0.42);
+    const [x, y] = this.d.world.toScreenGlobal(pt![0], pt![1]);
+    const t = performance.now() / 1000, ry = Math.round(rx * 0.42);
+    if (!z) { const C = this.d.world.size; z = Math.round(depthOf(pt![0] - this.d.world.cx * C, pt![1] - this.d.world.cy * C)) * 10 + 4; }   // na ziemi, pod postaciami
     const cx = Math.round(x), cy = Math.round(y);
     for (let k = 0; k < 72; k++) {
       const a = (k / 72) * Math.PI * 2;
@@ -508,8 +582,7 @@ export class PlayerCombat {
       g.rect(px, py - 1, 1, 3).fill({ color: on ? 0xffd0b0 : 0xe8322a, alpha: 0.95 });
     }
     g.ellipse(cx, cy, rx, ry).fill({ color: 0xe8322a, alpha: 0.12 + 0.06 * Math.sin(t * 6) });
-    const view = this.d.mobs.view(m!.id);
-    g.zIndex = view ? view.c.zIndex - 1 : 0;
+    g.zIndex = z;
   }
 
   /** pocisk czaru (sprite z paczki): stały czas lotu do celu – wybuch trafia w akcent dźwięku */
@@ -525,9 +598,9 @@ export class PlayerCombat {
     const [tx, ty] = this.tip(frame);
     if (c.id === 'firebolt') {
       // kula ognia spada z nieba na cel (albo w punkt celowania), wybuch w akcencie dźwięku
-      const at: Vec = m ? [m.pos[0], m.pos[1]] : [c.aim[0], c.aim[1]];
+      const at: Vec = [c.aim[0], c.aim[1]];
       this.shots.push({
-        pos: at, from: [at[0], at[1]], h0: 0, target: m ? m.id : null, dir: [0, 1], left: 1, dmg: c.dmg, push: false, delay: 0, g, kind,
+        pos: at, from: [at[0], at[1]], h0: 0, target: null, dir: [0, 1], left: 1, dmg: c.dmg, push: false, delay: 0, g, kind,
         spr, sheet: pj.sheet, fps: pj.fps, age: 0, sky: pj.flight, off0: [-60, -260], off1: [im.target_offset[0], im.target_offset[1]],
         impact: { sheet: im.sheet, frames: im.frames, fps: im.fps, cell: im.cell, off: im.target_offset },
       });
@@ -701,11 +774,30 @@ export class PlayerCombat {
     return this.blessT > 0 ? { ...a, str: Math.round(a.str * (1 + BALANCE.bless.pct)) } : a;
   }
 
-  /** Leczenie: potwór pod kursorem (nieumarły – obrażenia) albo sam uzdrowiciel */
+  /** czy umiejętność można teraz użyć (odnowienie, mana) – z komunikatem */
+  skillReady(id: SkillId): boolean {
+    const idx = SKILLS[this.cls].findIndex((s) => s.id === id);
+    if (idx < 0 || this.dead) return false;
+    if (this.d.world.inInterior) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return false; }
+    if (this.cds[idx] > 0) { this.d.hud.float(`${SKILLS[this.cls][idx].name} ready in ${Math.ceil(this.cds[idx])} s`, '#c8bca4'); return false; }
+    if (this.mana < SKILLS[this.cls][idx].mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return false; }
+    return true;
+  }
+
+  /** umiejętność uzdrowiciela na wybraną postać: null – na siebie; potwór – tylko nieumarły (Leczenie rani) */
+  castOn(id: 'heal' | 'bless', m: Mob | null) {
+    if (m && (id === 'bless' || !isUndead(m.kind))) { this.d.hud.float(id === 'heal' ? "You can't heal monsters" : 'Only on a character', '#ffb08a'); return; }
+    if (m && Math.hypot(m.pos[0] - this.heroPos()[0], m.pos[1] - this.heroPos()[1]) > HEAL_RANGE) { this.d.hud.float('Too far away', '#c8bca4'); return; }
+    if (!this.skillReady(id)) return;
+    this.perform(id, m ? [m.pos[0], m.pos[1]] : this.heroPos());
+  }
+
+  /** Leczenie: nieumarły pod kursorem dostaje obrażenia; poza tym zawsze leczy uzdrowiciela (żywych potworów nie leczy) */
   private castHeal(aim: Vec) {
     const amt = healAmount(this.inv.stats.attrs.ene), hero = this.d.hero, p = this.heroPos();
     let m: Mob | null = null, best = 14;
     for (const mm of this.d.mobs.alive()) {
+      if (!isUndead(mm.kind)) continue;
       const d = Math.hypot(mm.pos[0] - aim[0], mm.pos[1] - aim[1]);
       if (d < best && Math.hypot(mm.pos[0] - p[0], mm.pos[1] - p[1]) <= HEAL_RANGE) { best = d; m = mm; }
     }
@@ -713,14 +805,8 @@ export class PlayerCombat {
     if (m) {
       this.faceAim(m.pos);
       const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
-      if (isUndead(m.kind)) {                        // światło rani nieumarłych
-        this.hit(m, amt, { type: 'magic' });
-        this.d.floaters.add(x, y - 70, 'holy light!', '#fff4b0');
-      } else {
-        const before = m.hp;
-        m.hp = Math.min(MOBS[m.kind].hp, m.hp + amt);
-        this.d.floaters.add(x, y - 40, `+${Math.round(m.hp - before)}`, '#8ae07a');
-      }
+      this.hit(m, amt, { type: 'magic' });          // światło rani nieumarłych
+      this.d.floaters.add(x, y - 70, 'holy light!', '#fff4b0');
     } else {
       const before = this.hp;
       this.hp = Math.min(this.hpMax, this.hp + amt);
@@ -793,11 +879,11 @@ export class PlayerCombat {
         if (this.shieldAnim) this.shieldAnim = { kind: 'break', t: 0 };
       }
     }
-    this.cds[0] = Math.max(0, this.cds[0] - dt);
-    this.cds[1] = Math.max(0, this.cds[1] - dt);
+    for (let i = 0; i < this.cds.length; i++) this.cds[i] = Math.max(0, this.cds[i] - dt);
     this.updateShots(dt);
     this.updateCast(dt);
     this.drawCastUi();
+    this.drawQuake(dt);
     this.updateTeleport(dt);
     this.updateBurns(dt);
     this.d.spells?.update(dt);
@@ -843,6 +929,10 @@ export class PlayerCombat {
   /** koniec pocisku: trafienie (wybuch z paczki, podpalenie po Fireboltcie) i sprzątanie */
   private landShot(i: number, m: Mob | null) {
     const s = this.shots[i];
+    if (!m && s.sky != null && s.impact && this.d.spells) {      // pudło: wybuch na ziemi w punkcie upadku
+      const [x, y] = this.d.world.toScreenGlobal(s.pos[0], s.pos[1]);
+      this.d.spells.play(s.impact.sheet, s.impact.cell[0], s.impact.cell[1], x, y - 8, s.impact.fps, 1e9 - 2);
+    }
     if (m) {
       this.hit(m, s.dmg, { push: s.push, type: s.kind, ignite: s.kind === 'fire' && !!s.spr });
       const fx = this.d.spells;
@@ -869,7 +959,9 @@ export class PlayerCombat {
         if (m && s.target != null) { s.pos[0] = m.pos[0]; s.pos[1] = m.pos[1]; }
         const k = Math.min(1, s.age / s.sky);
         if (k >= 1) {
-          const hitM = m && s.target != null ? m : this.d.mobs.alive().find((mm) => Math.hypot(mm.pos[0] - s.pos[0], mm.pos[1] - s.pos[1]) < 18) ?? null;
+          // trafia potwora najbliżej punktu upadku (do 24 tekseli); obok – pudło
+          let hitM: Mob | null = m && s.target != null ? m : null, bd = 24;
+          if (!hitM) for (const mm of this.d.mobs.alive()) { const d = Math.hypot(mm.pos[0] - s.pos[0], mm.pos[1] - s.pos[1]); if (d < bd) { bd = d; hitM = mm; } }
           this.landShot(i, hitM);
           continue;
         }

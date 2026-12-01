@@ -5,7 +5,7 @@ import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { loadImage } from '../assets';
 import { artUrl } from '../ui/art';
 
-export type SpellId = 'magic_bolt' | 'firebolt' | 'magic_shield';
+export type SpellId = 'magic_bolt' | 'firebolt' | 'magic_shield' | 'earthquake';
 type Caster = [number, number | 'idle'][];
 export interface SpellDef {
   sound: string; sound_length: number;
@@ -13,13 +13,23 @@ export interface SpellDef {
   charge_fx?: { sheet: string; start: number; end: number; frames: number };
   projectile?: { sheet: string; spawn: number; spawn_frame: number; flight: number; fps: number; angles: number; cell: [number, number] };
   impact?: { sheet: string; t: number; frames: number; fps: number; cell: [number, number]; target_offset: [number, number] };
+  /** trzęsienie ziemi: chwila uderzenia laską w ziemię (s) */
+  quake?: { t: number };
   shield?: {
     form: { sheet: string; start: number; end: number; frames: number }; activate: { sheet: string; t: number; frames: number; fps: number };
     loop: { sheet: string; frames: number; fps: number }; hit: { sheet: string; frames: number; fps: number };
     break: { sheet: string; frames: number; fps: number }; cell: [number, number]; anchor_in_character_cell: [number, number];
   };
 }
-export interface SpellsMeta { spells: Record<SpellId, SpellDef> }
+export interface SpellsMeta { spells: Record<Exclude<SpellId, 'earthquake'>, SpellDef> }
+
+/** Trzęsienie ziemi (nie ma go w paczce): klatki jak przy tarczy – laska w górę (10, 11), uderzenie w ziemię (12) w 1 s */
+export const QUAKE_DEF: SpellDef = {
+  sound: '', sound_length: 1.2,
+  caster: [[0, 10], [0.55, 11], [0.85, 12], [1.15, 13], [1.35, 'idle']],
+  charge_fx: { sheet: 'fx_magicbolt_charge', start: 0, end: 0.85, frames: 6 },
+  quake: { t: 1 },
+};
 
 /** klatka arkusza postaci z paczki (indeks 0–14) → nazwa klatki bohatera */
 export const FRAME_NAME: Record<number, string> = { 0: 'idle0', 6: 'atk0', 7: 'atk1', 10: 'pow0', 11: 'pow1', 12: 'pow2', 13: 'pow3' };

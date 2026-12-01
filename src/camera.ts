@@ -26,6 +26,11 @@ export class Camera {
   /** przesunięcie układu (zmiana komórki) bez skoku obrazu */
   shift(dx: number, dy: number) { this.x += dx; this.y += dy; }
 
+  /** wstrząs (trzęsienie ziemi): czas (s) i siła (piksele świata) */
+  private shakeT = 0;
+  private shakeA = 0;
+  shake(time: number, amp: number) { this.shakeT = Math.max(this.shakeT, time); this.shakeA = Math.max(this.shakeA, amp); }
+
   snap(x: number, y: number) { this.x = x; this.y = y; }
 
   /** podąża za punktem (tx, ty) obrazu świata i ustawia kontener świata na ekranie */
@@ -41,7 +46,14 @@ export class Camera {
       cx = W < 2 * hw ? W / 2 : Math.min(Math.max(this.x, hw), W - hw);
       cy = H < 2 * hh ? H / 2 : Math.min(Math.max(this.y, hh), H - hh);
     }
+    let sx = 0, sy = 0;
+    if (this.shakeT > 0) {
+      this.shakeT = Math.max(0, this.shakeT - dt);
+      const a = this.shakeA * Math.min(1, this.shakeT * 3);
+      sx = Math.round((Math.random() * 2 - 1) * a); sy = Math.round((Math.random() * 2 - 1) * a * 0.6);
+      if (!this.shakeT) this.shakeA = 0;
+    }
     world.scale.set(z);
-    world.position.set(Math.round(screen.width / 2 - cx * z), Math.round(screen.height / 2 - cy * z));
+    world.position.set(Math.round(screen.width / 2 - cx * z) + sx * z, Math.round(screen.height / 2 - cy * z) + sy * z);
   }
 }

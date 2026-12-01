@@ -70,6 +70,9 @@ const ROW_BOT: BindKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const STEP = TRAY.size + TRAY.gap;
 const TRAY_W = ROW_BOT.length * STEP - TRAY.gap + TRAY.mouseGap + 2 * STEP - TRAY.gap;
 
+/** powiadomienie o tej samej treści najwyżej raz na tyle ms */
+const FLOAT_EVERY = 5000;
+
 export function createHud(assets: Assets, game: GameBridge): HudApi {
   void assets;
   const st = { hp: 1, hpMax: 1, mp: 1, mpMax: 1, xp: 0, xpMax: 1, gold: 0, name: '', title: '', level: 1, hpGhost: 0, points: 0 };
@@ -174,7 +177,12 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   const bubble = el('div', 'bubble'), floats = el('div', 'floats');
   hud.append(np, bubble, floats);
   let bubbleT = 0;
+  // te same powiadomienia (np. „You can't fight indoors”, „Jump ready in 3 s”) najwyżej raz na 5 s; liczby nie różnicują
+  const floatSeen = new Map<string, number>();
   const floatText = (txt: string, color: string) => {
+    const key = txt.replace(/\d+/g, '#'), now = performance.now();
+    if (now - (floatSeen.get(key) ?? -1e9) < FLOAT_EVERY) return;
+    floatSeen.set(key, now);
     const f = el('div', 'float', txt);
     f.style.color = color;
     f.dataset.t = '0';

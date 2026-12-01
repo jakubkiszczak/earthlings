@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { critChance, fireboltDamage } from '../src/logic/combat';
+import { critChance, expShare, fireboltDamage, teleportDist } from '../src/logic/combat';
 import { casterEnd, casterFrameAt, projectileRow, type SpellsMeta } from '../src/game/spells';
 import { BALANCE } from '../src/data/balance';
 import { parseSave } from '../src/logic/save';
@@ -9,9 +9,9 @@ import { baseAttributes } from '../src/logic/character';
 const meta = JSON.parse(readFileSync('assets/art/fx/spells/spells.json', 'utf8')) as SpellsMeta;
 
 describe('czary czarodzieja (paczka)', () => {
-  it('Firebolt: 4 s rzucania, 30 + 50% od ognia, podpalenie 3 s × 10, 25 many', () => {
+  it('Firebolt: 4 s rzucania, 50 + 50% od ognia, podpalenie 3 s × 10, 25 many', () => {
     expect(BALANCE.firebolt.castTime).toBe(4);
-    expect(fireboltDamage()).toBe(45);
+    expect(fireboltDamage()).toBe(75);
     expect(BALANCE.firebolt.burnTime * BALANCE.firebolt.burnDps).toBe(30);
     expect(BALANCE.firebolt.mana).toBe(25);
   });
@@ -40,5 +40,20 @@ describe('Szczęście (atrybut)', () => {
     expect(baseAttributes('human', 'wizard').luc).toBe(5);
     const old = { version: 1, chars: [{ id: 'a', name: 'Old', race: 'human', cls: 'warrior', look: {}, alloc: { str: 1, dex: 2, vit: 3, ene: 4 }, level: 1, exp: 0, gold: 0, pos: null, created: 0, played: 0 }] };
     expect(parseSave(JSON.stringify(old)).chars[0].alloc).toEqual({ str: 1, dex: 2, vit: 3, ene: 4, luc: 0 });
+  });
+});
+
+describe('teleport i doświadczenie', () => {
+  it('teleport: +2% za każde 10 Inteligencji, od 20', () => {
+    expect(teleportDist(15)).toBe(96);
+    expect(teleportDist(20)).toBe(98);
+    expect(teleportDist(30)).toBe(100);
+    expect(teleportDist(60)).toBe(106);
+  });
+  it('dobity przez kogoś innego: doświadczenie wg zbitego zdrowia', () => {
+    expect(expShare(50, 52, 104)).toBe(25);
+    expect(expShare(50, 104, 104)).toBe(50);
+    expect(expShare(50, 500, 104)).toBe(50);
+    expect(expShare(50, 0, 104)).toBe(0);
   });
 });

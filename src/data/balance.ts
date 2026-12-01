@@ -26,16 +26,16 @@ export const BALANCE = {
   jumpCooldown: 5,
   bowRange: 180,
   /** zasięg laski czarodzieja (teksele), +1 kafel za 10 Energii ponad 25 */
-  staffRange: 160,
+  staffRange: 208,                 // 160 × 1,3 – zasięg czarów o 30% większy
   knockback: 320,
   stunTime: 3,
   /** uzdrowiciel: Leczenie (HP = base + perEne × Energia; nieumarli – tyle samo obrażeń), Błogosławieństwo siły (+10% Siły) */
   heal: { base: 30, perEne: 1, mana: 15, cooldown: 3 },
   bless: { pct: 0.1, time: 60, mana: 20, cooldown: 60 },
   /** Firebolt czarodzieja: rzucanie 4 s (stoi w miejscu), 30 obrażeń + 50% od ognia, podpalenie 3 s po 10 obrażeń ogniem na sekundę */
-  firebolt: { castTime: 4, dmg: 30, fireBonus: 0.5, burnTime: 3, burnDps: 10, mana: 25, cooldown: 5 },
+  firebolt: { castTime: 4, dmg: 50, fireBonus: 0.5, burnTime: 3, burnDps: 10, mana: 25, cooldown: 5 },
   /** szybki teleport czarodzieja (zamiast uniku): odległość (teksele), odnowienie (s) */
-  teleport: { dist: 96, cooldown: 10 },
+  teleport: { dist: 96, cooldown: 10, perTenInt: 0.02, fromInt: 20 },
   /** trafienie krytyczne: szansa % = Szczęście × perLuck (maks. max), obrażenia × mult */
   crit: { perLuck: 0.5, max: 50, mult: 1.5 },
   /** obrona wojownika: szansa % = base + perTen za każde 10 Zręczności (max), raz na cooldown s */

@@ -40,7 +40,7 @@ export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
   { id: 'str', name: 'Strength', hint: 'melee damage' },
   { id: 'dex', name: 'Dexterity', hint: 'bow damage, dodge' },
   { id: 'vit', name: 'Vitality', hint: 'health points' },
-  { id: 'ene', name: 'Energy', hint: 'mana and its regeneration' },
+  { id: 'ene', name: 'Intelligence', hint: 'mana, its regeneration and spell damage' },
   { id: 'luc', name: 'Luck', hint: 'rare items, critical hits, crafting, quests' },
 ];
 

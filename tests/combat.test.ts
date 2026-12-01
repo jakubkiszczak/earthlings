@@ -181,10 +181,11 @@ describe('czarodziej', () => {
     expect(st.staff).toBe(true);
     expect(L.damageRange('wizard', a, st.weapon)).toEqual([10 + 13, 10 + 13]);
     expect(L.staffRange(25)).toBe(L.STAFF_RANGE);
-    expect(L.staffRange(35)).toBe(L.STAFF_RANGE + L.TILE);
+    expect(L.STAFF_RANGE).toBe(208);                                 // 160 × 1,3
+    expect(L.staffRange(35)).toBe(L.STAFF_RANGE + Math.round(L.TILE * 1.3));
     expect(L.afterShield(100)).toBe(50);
     expect(L.afterShield(1)).toBe(1);
     expect(L.SKILLS.wizard.map((s) => s.id)).toEqual(['firebolt', 'shield']);
-    expect(L.MAGIC_SHIELD_TIME).toBe(15);
+    expect(L.MAGIC_SHIELD_TIME).toBe(30);
   });
 });

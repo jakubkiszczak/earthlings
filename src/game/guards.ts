@@ -12,12 +12,12 @@ import type { World } from '../world/world';
 import type { MobManager } from './mobs';
 import { HERO_SPEED } from '../entities/actors';
 
-export const GUARD_LEVEL = 20;
+export const GUARD_LEVEL = 10;
 const GUARD_RANGE = 230;      // potwór bliżej niż tyle od posterunku → atak
 const GUARD_SPEED = 70;
 /** patrol po ulicach: ćwierć prędkości chodu bohatera (dawna połowa, zwolniona o 50%) */
 export const PATROL_SPEED = HERO_SPEED * 0.25;
-const GUARD_HIT = 160;
+const GUARD_HIT = 80;            // poziom 10: połowa dawnych obrażeń (poziom 20 – 160)
 const GUARD_EVERY = 0.8;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 
@@ -30,6 +30,9 @@ export class GuardManager {
   /** arkusz z paczki NPC: 8 kierunków bez odbić */
   private readonly e8: boolean;
   private t = 0;
+
+  /** potwór zabity przez strażnika (gracz dostaje doświadczenie wg zbitego zdrowia) */
+  onKill?: (m: import('../logic/combat').Mob) => void;
 
   constructor(private readonly world: World, atlas: Atlas, layer: Container, private readonly mobs: MobManager, private readonly floaters: Floaters,
     posts: { cx: number; cy: number; u: number; v: number; fu: number; fv: number }[],
@@ -132,7 +135,7 @@ export class GuardManager {
           g.atkT = 0;
           const [x, y] = this.world.toScreenGlobal(m.pos[0], m.pos[1]);
           this.floaters.add(x, y - (m.kind === 'wolf' ? 22 : 44), String(GUARD_HIT), '#b8f0a0', true);
-          if (damageMob(m, GUARD_HIT)) g.target = null;
+          if (damageMob(m, GUARD_HIT)) { g.target = null; this.onKill?.(m); }
         }
       }
       this.render(g);

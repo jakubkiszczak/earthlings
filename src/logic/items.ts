@@ -54,9 +54,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'bow1', name: 'Short Bow', slot: 'weapon', tier: 1, level: 1, cls: 'hunter', bow: true, min: 10, max: 10, value: 40 }),
   I({ id: 'bow2', name: 'Hunting Bow', slot: 'weapon', tier: 2, level: 3, cls: 'hunter', bow: true, min: 14, max: 20, value: 160 }),
   I({ id: 'bow3', name: 'Elven Bow', slot: 'weapon', tier: 3, level: 5, cls: 'hunter', bow: true, min: 22, max: 30, value: 480 }),
-  I({ id: 'staff1', name: 'Apprentice Staff', slot: 'weapon', tier: 1, level: 1, cls: ['wizard', 'healer'], staff: true, min: 10, max: 10, value: 40 }),
-  I({ id: 'staff2', name: 'Oak Staff', slot: 'weapon', tier: 2, level: 3, cls: ['wizard', 'healer'], staff: true, min: 14, max: 20, value: 160 }),
-  I({ id: 'staff3', name: 'Staff of Embers', slot: 'weapon', tier: 3, level: 5, cls: ['wizard', 'healer'], staff: true, min: 22, max: 30, value: 480 }),
+  I({ id: 'staff1', name: 'Apprentice Staff', slot: 'weapon', tier: 1, level: 1, cls: ['wizard', 'healer'], staff: true, min: 10, max: 10, value: 40, desc: 'Allows you to cast magic spells.' }),
+  I({ id: 'staff2', name: 'Oak Staff', slot: 'weapon', tier: 2, level: 3, cls: ['wizard', 'healer'], staff: true, min: 14, max: 20, value: 160, desc: 'Allows you to cast magic spells.' }),
+  I({ id: 'staff3', name: 'Staff of Embers', slot: 'weapon', tier: 3, level: 5, cls: ['wizard', 'healer'], staff: true, min: 22, max: 30, value: 480, desc: 'Allows you to cast magic spells. Fire orb.' }),
   // maczugi uzdrowiciela (broń obuchowa; uzdrowiciel bije też laskami)
   I({ id: 'mace1', name: 'Iron Mace', slot: 'weapon', tier: 1, level: 1, cls: 'healer', blunt: true, min: 10, max: 10, value: 40 }),
   I({ id: 'mace2', name: 'Flanged Mace', slot: 'weapon', tier: 2, level: 3, cls: 'healer', blunt: true, min: 14, max: 20, value: 160 }),
@@ -96,6 +96,7 @@ export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 
 export function describe(d: ItemDef, level: number, cls: ClassId): string {
   const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
+  if (d.slot === 'weapon' && twoHanded(d)) lines.push('<span class="t-dim">Two-handed (no shield)</span>');
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
   if (d.armor) lines.push(`Armor ${d.armor}`);
   if (d.speed) lines.push(`+${Math.round(d.speed * 100)}% movement speed`);
@@ -146,10 +147,21 @@ export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cl
   if (!isEquip(d)) return d.slot === 'tool' ? 'Tools work from your backpack – no need to equip them.' : 'This cannot be equipped.';
   const e = equipError(d, level, cls);
   if (e) return e;
+  // broń dwuręczna (laska, łuk) i tarcza wykluczają się
+  const w = inv.eq.weapon ? ITEMS[inv.eq.weapon] : null;
+  if (d.slot === 'shield' && w && twoHanded(w)) return `${w.name} is two-handed – no shield with it.`;
+  if (d.slot === 'weapon' && twoHanded(d) && inv.eq.shield) {
+    const free = inv.bag.findIndex((x, i) => !x && i !== bagIndex);
+    if (free < 0) return 'Your backpack is full (the shield must go there – this weapon is two-handed).';
+    inv.bag[free] = inv.eq.shield; inv.eq.shield = null;
+  }
   inv.bag[bagIndex] = inv.eq[d.slot];
   inv.eq[d.slot] = d.id;
   return null;
 }
+
+/** broń dwuręczna: laska i łuk (bez tarczy) */
+export const twoHanded = (d: ItemDef) => !!(d.staff || d.bow);
 
 /** zdejmij przedmiot do plecaka */
 export function unequip(inv: Inventory, slot: Slot): string | null {

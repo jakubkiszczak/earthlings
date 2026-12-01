@@ -7,7 +7,7 @@ import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, healAmount, isUndead, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
+  afterArmor, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, healAmount, isUndead, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -30,6 +30,8 @@ const DEATH_DELAY = 2.5;
 interface Projectile {
   pos: Vec; from: Vec; h0: number; target: number | null; dir: Vec; left: number; dmg: number; push: boolean; delay: number; g: Graphics; kind: 'arrow' | 'magic' | 'fire';
   spr?: Sprite; sheet?: string; flight?: number; fps?: number; age?: number;
+  /** Firebolt: spada z nieba na cel (czas lotu sky s) */
+  sky?: number;
   /** przesunięcie rysowania nad ziemią: od kryształu laski (start) do punktu trafienia (koniec) */
   off0?: Vec; off1?: Vec;
   impact?: { sheet: string; frames: number; fps: number; cell: [number, number]; off: [number, number] };
@@ -94,6 +96,9 @@ export class PlayerCombat {
   private tp: { to: Vec; t: number; moved: boolean } | null = null;
   /** płomienie nad podpalonymi potworami */
   private readonly flames = new Map<number, Sprite>();
+  /** pasek postępu rzucania czaru (pod postacią) i krąg run pod celem czaru */
+  private castBar: Graphics | null = null;
+  private markG: Graphics | null = null;
   /** tarcza magii z paczki: sprite i stan animacji */
   private shieldSpr: Sprite | null = null;
   private shieldAnim: { kind: 'form' | 'activate' | 'loop' | 'hit' | 'break'; t: number } | null = null;
@@ -133,7 +138,7 @@ export class PlayerCombat {
       return { key: '', icon, name, desc, cd: PLAYER_ATTACK_EVERY };
     }
     if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${parryChance(this.inv.stats.attrs.dex)}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
-    if (a === 'dash' && this.cls === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: 'Middle mouse button: blink 3 tiles in a flash of light. You take no damage for a moment.', cd: BALANCE.teleport.cooldown };
+    if (a === 'dash' && this.cls === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: `Middle mouse button: blink ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles in a flash of light (+2% per 10 Intelligence from 20). Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
     if (a === 'dash') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dash', desc: 'Middle mouse button: dash 2 tiles. You take no damage for a moment.', cd: DASH_CD };
     if (a === 'sit') return { key: '', icon: ICON_SIT, name: 'Sit', desc: 'Rest: +100 health per minute. You stand up when you move, attack or get hit.' };
     if (a === 'pot:hp') return { key: '', icon: ic.icon_hp, hud: 'potion_hp', name: 'Health Potion', desc: 'Restores 15% health. Dropped by monsters.', count: this.inv.inv.hpPot };
@@ -297,6 +302,7 @@ export class PlayerCombat {
     if (a === 'dash' || a.startsWith('item:')) return;
     if (a === 'parry') { this.d.hud.float(this.parryCd > 0 ? `Parry ready in ${Math.ceil(this.parryCd)} s` : 'Parry is automatic', '#c8bca4'); return; }
     if (this.swimBlock() || this.sitBlock() || this.d.hero.jumping) return;
+    if (this.d.world.inInterior) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return; }
     if (a === 'attack') this.basicAttack(aim);
     else this.castSkill(a as SkillId, aim);
   }
@@ -393,9 +399,10 @@ export class PlayerCombat {
   }
 
   /** przerwanie czaru (śmierć, teleport) */
-  private cancelCast() {
+  cancelCast() {
     const c = this.cast;
     if (!c) return;
+    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'interrupted', '#c8bca4');
     c.charge?.destroy();
     this.cast = null;
     this.d.hero.castFrame = null;
@@ -455,6 +462,56 @@ export class PlayerCombat {
     if (tl >= casterEnd(sp) && (!pj || c.released) && (!sh || c.activated)) { c.charge?.destroy(); this.cast = null; hero.castFrame = null; hero.rooted = false; }
   }
 
+  /** pasek postępu rzucania pod postacią i czerwony krąg z obracającymi się runami pod celem czaru */
+  private drawCastUi() {
+    const c = this.cast, hero = this.d.hero;
+    // pasek: do wystrzału / aktywacji
+    const end = c ? c.off + (c.sp.projectile?.spawn ?? c.sp.shield?.activate.t ?? 1) : 0;
+    const showBar = !!c && !c.released && !c.activated && end > 0.25;
+    if (showBar || this.castBar) {
+      if (!this.castBar) { this.castBar = new Graphics(); this.d.layer.addChild(this.castBar); }
+      const g = this.castBar.clear();
+      g.visible = showBar;
+      if (showBar) {
+        const p = Math.min(1, c!.t / end), W = 36, x = Math.round(hero.sx - W / 2), y = Math.round(hero.sy + 6);
+        const col = c!.id === 'firebolt' ? 0xff8a3a : c!.id === 'magic_shield' ? 0x7ab4ff : 0xa88aff;
+        g.rect(x - 1, y - 1, W + 2, 6).fill({ color: 0x0c0a10, alpha: 0.85 });
+        g.rect(x, y, Math.round(W * p), 4).fill(col);
+        g.rect(x, y, Math.round(W * p), 1).fill({ color: 0xffffff, alpha: 0.45 });
+        g.zIndex = 1e9 - 1;
+      }
+    }
+    // krąg run pod celem: w czasie rzucania i lotu pocisku
+    let tid: number | null = c && c.id !== 'magic_shield' ? c.target : null;
+    if (tid == null) for (const sh of this.shots) if (sh.spr && sh.target != null) { tid = sh.target; break; }
+    const m = tid != null ? this.d.mobs.mobs.get(tid) : undefined;
+    const show = !!m && m.state !== 'dead';
+    if (!show && !this.markG) return;
+    if (!this.markG) { this.markG = new Graphics(); this.d.layer.addChild(this.markG); }
+    const g = this.markG.clear();
+    g.visible = show;
+    if (!show) return;
+    const [x, y] = this.d.world.toScreenGlobal(m!.pos[0], m!.pos[1]);
+    const t = performance.now() / 1000, rx = m!.kind === 'wolf' ? 20 : 16, ry = Math.round(rx * 0.42);
+    const cx = Math.round(x), cy = Math.round(y);
+    for (let k = 0; k < 72; k++) {
+      const a = (k / 72) * Math.PI * 2;
+      g.rect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), 1, 1).fill({ color: 0xe8322a, alpha: 0.9 });
+      if (k % 2) g.rect(Math.round(cx + Math.cos(a) * (rx - 4)), Math.round(cy + Math.sin(a) * (ry - 2)), 1, 1).fill({ color: 0x9a1a14, alpha: 0.7 });
+    }
+    // runy: 6 znaków krąży między okręgami, migoczą
+    for (let k = 0; k < 6; k++) {
+      const a = t * 1.6 + (k * Math.PI) / 3, rx2 = rx - 2, ry2 = ry - 1;
+      const px = Math.round(cx + Math.cos(a) * rx2), py = Math.round(cy + Math.sin(a) * ry2);
+      const on = (Math.floor(t * 8) + k) % 3 !== 0;
+      g.rect(px - 1, py, 3, 1).fill({ color: on ? 0xff8a6a : 0xc8281e, alpha: 0.95 });
+      g.rect(px, py - 1, 1, 3).fill({ color: on ? 0xffd0b0 : 0xe8322a, alpha: 0.95 });
+    }
+    g.ellipse(cx, cy, rx, ry).fill({ color: 0xe8322a, alpha: 0.12 + 0.06 * Math.sin(t * 6) });
+    const view = this.d.mobs.view(m!.id);
+    g.zIndex = view ? view.c.zIndex - 1 : 0;
+  }
+
   /** pocisk czaru (sprite z paczki): stały czas lotu do celu – wybuch trafia w akcent dźwięku */
   private spellShot(c: Cast, frame: number) {
     const sp = c.sp, pj = sp.projectile!, im = sp.impact!, fx = this.d.spells!;
@@ -466,6 +523,16 @@ export class PlayerCombat {
     this.d.layer.addChild(g);
     const spr = fx.sprite(1e9 - 2);
     const [tx, ty] = this.tip(frame);
+    if (c.id === 'firebolt') {
+      // kula ognia spada z nieba na cel (albo w punkt celowania), wybuch w akcencie dźwięku
+      const at: Vec = m ? [m.pos[0], m.pos[1]] : [c.aim[0], c.aim[1]];
+      this.shots.push({
+        pos: at, from: [at[0], at[1]], h0: 0, target: m ? m.id : null, dir: [0, 1], left: 1, dmg: c.dmg, push: false, delay: 0, g, kind,
+        spr, sheet: pj.sheet, fps: pj.fps, age: 0, sky: pj.flight, off0: [-60, -260], off1: [im.target_offset[0], im.target_offset[1]],
+        impact: { sheet: im.sheet, frames: im.frames, fps: im.fps, cell: im.cell, off: im.target_offset },
+      });
+      return;
+    }
     this.shots.push({
       pos: [p[0], p[1]], from: [p[0], p[1]], h0: this.d.world.heightGlobal(p[0], p[1]), target: m ? m.id : null, dir: [dx / l, dy / l],
       left: this.range + 24, dmg: c.dmg, push: false, delay: 0, g, kind, spr, sheet: pj.sheet, flight: m ? pj.flight : undefined, fps: pj.fps, age: 0,
@@ -587,17 +654,32 @@ export class PlayerCombat {
 
   private kill(m: Mob) {
     this.kills++;
+    this.d.onKill(m);
+    sfx.play(`die_${m.kind}`);
+    if (this.target === m.id) this.setTarget(null);
+    this.giveExp(m);
+  }
+
+  /** potwór dobity przez kogoś innego (strażnik): doświadczenie wg części zdrowia zbitej przez gracza */
+  assistKill(m: Mob) {
+    if (this.dead || !(m.heroDmg && m.heroDmg > 0)) return;
+    if (this.target === m.id) this.setTarget(null);
+    this.giveExp(m);
+  }
+
+  /** doświadczenie za potwora: procent jego zdrowia zbity przez gracza (sam – 100%) */
+  private giveExp(m: Mob) {
     const def = MOBS[m.kind];
     const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
     const before = this.progress.level;
-    const ups = gainExp(this.progress, before >= MAX_LEVEL ? 0 : def.exp);
+    const exp = expShare(def.exp, m.heroDmg ?? 0, def.hp);
+    m.heroDmg = 0;
+    if (exp <= 0) return;
+    const ups = gainExp(this.progress, before >= MAX_LEVEL ? 0 : exp);
     this.inv.points += this.progress.points;
     this.progress.points = 0;
-    this.d.onKill(m);
-    sfx.play(`die_${m.kind}`);
-    if (before < MAX_LEVEL) this.d.floaters.add(x, y - 30, `+${def.exp} XP`, '#ffe48a');
+    if (before < MAX_LEVEL) this.d.floaters.add(x, y - 30, `+${exp} XP`, '#ffe48a');
     this.d.hud.setExp(this.progress.exp, this.expMax());
-    if (this.target === m.id) this.setTarget(null);
     if (ups) {
       this.hp = this.hpMax; this.mana = this.manaMax;
       this.d.effects.ring(0xffe27a);
@@ -676,6 +758,7 @@ export class PlayerCombat {
     this.d.floaters.add(x, y - (m.kind === 'wolf' ? 26 : 53), crit ? `${dmg}!` : String(dmg),
       opts.burn || opts.type === 'fire' ? '#ff9a4a' : crit ? '#ffcf3a' : opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30 || crit);
     if (crit && !opts.quiet) this.d.floaters.add(x, y - 70, 'critical!', '#ffcf3a');
+    m.heroDmg = (m.heroDmg ?? 0) + Math.min(dmg, Math.max(0, m.hp));
     if (damageMob(m, dmg)) { this.kill(m); return; }
     if (opts.stun) { m.stun = STUN_TIME; this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
     if (opts.push) {
@@ -714,6 +797,7 @@ export class PlayerCombat {
     this.cds[1] = Math.max(0, this.cds[1] - dt);
     this.updateShots(dt);
     this.updateCast(dt);
+    this.drawCastUi();
     this.updateTeleport(dt);
     this.updateBurns(dt);
     this.d.spells?.update(dt);
@@ -780,6 +864,21 @@ export class PlayerCombat {
       if (s.delay > 0) { s.delay -= dt; s.g.visible = false; continue; }
       s.g.visible = !s.spr;
       s.age = (s.age ?? 0) + dt;
+      if (s.sky != null && s.spr && this.d.spells) {
+        // z nieba: za celem (także gdy odszedł dalej), ukośnie z góry
+        if (m && s.target != null) { s.pos[0] = m.pos[0]; s.pos[1] = m.pos[1]; }
+        const k = Math.min(1, s.age / s.sky);
+        if (k >= 1) {
+          const hitM = m && s.target != null ? m : this.d.mobs.alive().find((mm) => Math.hypot(mm.pos[0] - s.pos[0], mm.pos[1] - s.pos[1]) < 18) ?? null;
+          this.landShot(i, hitM);
+          continue;
+        }
+        const [x, y] = this.d.world.toScreenGlobal(s.pos[0], s.pos[1]), o0 = s.off0!, o1 = s.off1!;
+        const fr = this.d.spells.frames(s.sheet!, 40, 40, projectileRow(o1[0] - o0[0], o1[1] - o0[1]));
+        if (fr.length) s.spr.texture = fr[Math.floor(s.age * (s.fps ?? 16)) % fr.length];
+        s.spr.position.set(Math.round(x + o0[0] + (o1[0] - o0[0]) * k), Math.round(y + o0[1] + (o1[1] - o0[1]) * k));
+        continue;
+      }
       let step = ARROW_SPEED * dt;
       let dx: number, dy: number, h: number, k = 0;
       if (m && s.target != null) {
@@ -849,7 +948,7 @@ export class PlayerCombat {
     const l = Math.hypot(du, dv);
     if (l < 0.01) return false;
     const h = this.d.hero, from: Vec = [h.u, h.v];
-    const wiz = this.cls === 'wizard', D = wiz ? BALANCE.teleport.dist : DASH_DIST;
+    const wiz = this.cls === 'wizard', D = wiz ? teleportDist(this.inv.stats.attrs.ene) : DASH_DIST;
     let to: Vec = from;
     for (let s = 8; s <= D; s += 8) {
       const p: Vec = [from[0] + (du / l) * s, from[1] + (dv / l) * s];
@@ -857,6 +956,7 @@ export class PlayerCombat {
       to = p;
     }
     if (to === from) { this.d.hud.float('No room', '#c8bca4'); return false; }
+    if (wiz && this.d.world.inInterior) { this.d.hud.float("You can't cast spells indoors", '#c8bca4'); return false; }
     if (wiz) return this.teleport(to);
     this.dash = { from, to, t: 0 };
     this.dashCd = DASH_CD;

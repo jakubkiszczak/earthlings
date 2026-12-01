@@ -204,7 +204,7 @@ export class InventoryWindow {
       }
     };
     head(c0, S.top, 'ATTRIBUTES');
-    (['str', 'vit', 'dex', 'ene'] as const).forEach((a, i) => row(c0, S.attr[i], 'a_' + a, { str: 'Strength', vit: 'Vitality', dex: 'Dexterity', ene: 'Energy' }[a], a));
+    (['str', 'vit', 'dex', 'ene'] as const).forEach((a, i) => row(c0, S.attr[i], 'a_' + a, { str: 'Strength', vit: 'Vitality', dex: 'Dexterity', ene: 'Intelligence' }[a], a));
     // Szczęście: piąty wiersz w wolnym miejscu pod Energią (tło ma ikonki 4 atrybutów – złoty romb dorysowany kodem)
     row(c0, S.free, 'a_luc', 'Luck', 'luc');
     r.append(at(el('div', 'ilucky'), c0 + 4, S.free + 5, 7, 7));

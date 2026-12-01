@@ -498,6 +498,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   hud.setHeroSheet(hero.sheet as CharSheet);
   const mobEvents: MobEvent[] = [];
   const guards = new GuardManager(world, atlas, world.layer, mobs, floaters, info.guards ?? [], info.patrols ?? []);
+  guards.onKill = (m) => combat!.assistKill(m);
   for (const g of guards.guards) xray.add({ view: g.c, body: g.s, frame: () => g.frame || 'hero_S_idle0', kind: 'npc', source: guards.sheet });
   const fountain = new Fountain(world, 1.5 * world.size, 1.5 * world.size);
   const folk = new Townfolk(world, atlas, world.layer, info.folk ?? []);
@@ -863,6 +864,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       to = p;
     }
     trees.cancel(); wantChop = null;
+    combat!.cancelCast();                              // skok przerywa rzucanie czaru
     hero.startJump(to);
     jumpCd = BALANCE.jumpCooldown;
   }

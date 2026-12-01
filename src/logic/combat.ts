@@ -60,7 +60,8 @@ export const DASH_IFRAMES = BALANCE.dash.iframes;   // s bez obrażeń
 /** zasięg łuku: BOW_RANGE + 1 kafel za każde 10 Zręczności powyżej 20 */
 export const bowRange = (dex: number) => BOW_RANGE + Math.floor(Math.max(0, dex - 20) / 10) * TILE;
 export const STAFF_RANGE = BALANCE.staffRange;
-export const staffRange = (ene: number) => STAFF_RANGE + Math.floor(Math.max(0, ene - 25) / 10) * TILE;
+/** zasięg czarów: podstawa (×1,3 względem dawnej) + 1 kafel × 1,3 za każde 10 Inteligencji ponad 25 */
+export const staffRange = (ene: number) => STAFF_RANGE + Math.round(Math.floor(Math.max(0, ene - 25) / 10) * TILE * 1.3);
 
 /** siedzenie: dodatkowe +100 HP na minutę (na sekundę) */
 export const SIT_REGEN = BALANCE.sitRegenPerMin / 60;
@@ -85,6 +86,8 @@ export interface Mob {
   deadT: number;
   wander: Vec | null;
   wanderT: number;
+  /** obrażenia zadane przez gracza (podział doświadczenia, gdy dobije go ktoś inny) */
+  heroDmg?: number;
   /** podpalenie: pozostałe sekundy i licznik do następnego „tyknięcia” obrażeń */
   burn?: number;
   burnAcc?: number;
@@ -107,7 +110,7 @@ export const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export function makeMob(id: number, kind: MobKind, cell: [number, number], home: Vec): Mob {
   return {
     id, kind, cell, home: [home[0], home[1]], pos: [home[0], home[1]], hp: MOBS[kind].hp, state: 'idle',
-    stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, burn: 0, burnAcc: 0, knock: null, face: [1, 0], moving: false, unreachT: 0,
+    stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, burn: 0, burnAcc: 0, heroDmg: 0, knock: null, face: [1, 0], moving: false, unreachT: 0,
   };
 }
 
@@ -211,7 +214,7 @@ function faceTo(m: Mob, t: Vec) {
 /** uspokojenie po śmierci gracza: koniec pościgu, pełne zdrowie, potwór zostaje tam, gdzie stoi (bez powrotu i teleportu) */
 export function calmMob(m: Mob) {
   if (m.state !== 'chase' && m.state !== 'return') return;
-  m.state = 'idle'; m.hp = MOBS[m.kind].hp; m.atkT = -1; m.unreachT = 0;
+  m.state = 'idle'; m.hp = MOBS[m.kind].hp; m.atkT = -1; m.unreachT = 0; m.heroDmg = 0;
   m.rest = [m.pos[0], m.pos[1]]; m.wander = null; m.wanderT = 4;
 }
 
@@ -220,6 +223,14 @@ export function calmMob(m: Mob) {
 export const isUndead = (k: MobKind) => k === 'skeleton' || k === 'zombie';
 /** siła Leczenia uzdrowiciela */
 export const healAmount = (ene: number) => BALANCE.heal.base + Math.floor(BALANCE.heal.perEne * ene);
+
+/** teleport czarodzieja: +2% odległości za każde 10 Inteligencji, od 20 (20 → +2%, 30 → +4%…) */
+export const teleportDist = (int: number) => {
+  const T = BALANCE.teleport, steps = int >= T.fromInt ? Math.floor((int - T.fromInt) / 10) + 1 : 0;
+  return Math.round(T.dist * (1 + T.perTenInt * steps));
+};
+/** doświadczenie za potwora wg części jego zdrowia zbitej przez gracza (dobity przez strażnika – też) */
+export const expShare = (exp: number, heroDmg: number, maxHp: number) => Math.round(exp * Math.min(1, Math.max(0, heroDmg) / maxHp));
 
 export const fireboltDamage = () => Math.round(BALANCE.firebolt.dmg * (1 + BALANCE.firebolt.fireBonus));
 /** szansa (%) na trafienie krytyczne ze Szczęścia */
@@ -269,7 +280,7 @@ export const damageRange = (cls: ClassId, a: Attributes, w: Weapon): [number, nu
 };
 
 /** Tarcza magii: czas działania i część pochłanianych obrażeń */
-export const MAGIC_SHIELD_TIME = 15;
+export const MAGIC_SHIELD_TIME = 30;
 export const MAGIC_SHIELD_ABSORB = 0.5;
 /** obrażenia po Tarczy magii (pochłania połowę, co najmniej 1 zostaje) */
 export const afterShield = (dmg: number) => Math.max(1, Math.round(dmg * (1 - MAGIC_SHIELD_ABSORB)));
@@ -292,11 +303,11 @@ export const SKILLS: Record<ClassId, [SkillDef, SkillDef]> = {
   wizard: [
     { id: 'firebolt', name: 'Firebolt', mana: BALANCE.firebolt.mana, cd: BALANCE.firebolt.cooldown,
       desc: `Cast for ${BALANCE.firebolt.castTime} s (you stand still): ${BALANCE.firebolt.dmg} damage + ${BALANCE.firebolt.fireBonus * 100}% fire damage, sets the target on fire for ${BALANCE.firebolt.burnTime} s (${BALANCE.firebolt.burnDps} fire damage per second).` },
-    { id: 'shield', name: 'Magic Shield', mana: 20, cd: 30, desc: 'Absorbs 50% of the damage you take for 15 s.' },
+    { id: 'shield', name: 'Magic Shield', mana: 20, cd: 30, desc: 'Absorbs 50% of the damage you take for 30 s.' },
   ],
   healer: [
     { id: 'heal', name: 'Heal', mana: BALANCE.heal.mana, cd: BALANCE.heal.cooldown,
-      desc: `Heals the monster under the cursor, or yourself (${BALANCE.heal.base} + Energy health). Undead (skeletons, zombies) take that much damage instead.` },
+      desc: `Heals the monster under the cursor, or yourself (${BALANCE.heal.base} + Intelligence health). Undead (skeletons, zombies) take that much damage instead.` },
     { id: 'bless', name: 'Blessing of Strength', mana: BALANCE.bless.mana, cd: BALANCE.bless.cooldown,
       desc: `+${BALANCE.bless.pct * 100}% Strength for ${BALANCE.bless.time} s.` },
   ],

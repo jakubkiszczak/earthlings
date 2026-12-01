@@ -50,7 +50,7 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
   await page.getByRole('button', { name: 'Create character' }).click();
   await expect(page.locator('.err')).toContainText('Spend all');
   for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Dexterity plus' }).click();
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Energy plus' }).click();
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Intelligence plus' }).click();
   await expect(page.getByRole('button', { name: 'Strength plus' })).toBeDisabled();
   await expect(page.locator('.points b')).toHaveText('0');
   await expect(page.locator('.csum')).toContainText('Health 250');   // elf łowca: Witalność 15 → 250 HP

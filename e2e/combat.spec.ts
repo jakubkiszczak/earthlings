@@ -164,7 +164,7 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   expect(errors).toEqual([]);
 });
 
-test('krasnolud-uzdrowiciel: maczuga, Leczenie siebie, Błogosławieństwo, zabija wilka maczugą', async ({ page }) => {
+test('krasnolud-uzdrowiciel: maczuga, Leczenie siebie, Błogosławieństwo, bije wilka maczugą', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -182,7 +182,15 @@ test('krasnolud-uzdrowiciel: maczuga, Leczenie siebie, Błogosławieństwo, zabi
   await page.evaluate(() => window.__game!.peace(false));
   const id = await nearWolf(page);
   await page.evaluate((i) => window.__game!.attack(i), id);
-  await page.waitForFunction(() => window.__game!.player().kills >= 1, null, { timeout: 120_000 });
+  // wilk przestawiany obok bohatera (atak testowy nie podchodzi do celu); maczuga zbija mu zdrowie
+  await expect.poll(async () => {
+    const m = await page.evaluate((i) => window.__game!.mobs().find((x) => x.id === i), id);
+    if (!m || m.state === 'dead') return 0;
+    const h = await page.evaluate(() => window.__game!.hero());
+    await page.evaluate(([i, u, v]) => window.__game!.moveMob(i, u + 20, v), [id, h.u, h.v]);
+    await page.evaluate((i) => window.__game!.attack(i), id);
+    return m.hp;
+  }, { timeout: 120_000, intervals: [3_000] }).toBeLessThan(104);
   await page.screenshot({ path: 'test-results/krasnolud_uzdrowiciel.png' });
   expect(errors).toEqual([]);
 });

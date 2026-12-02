@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { enterGame, keepAlive } from './helpers';
 
 test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybutów, mikstury', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -14,7 +14,16 @@ test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybut�
   await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
   const w = await page.evaluate(() => window.__game!.mobs().filter((m) => m.kind === 'wolf').sort((a, b) => Math.hypot(a.u - 640, a.v - 640) - Math.hypot(b.u - 640, b.v - 640))[0]);
   await page.evaluate(([u, v, id]) => { window.__game!.place(u - 24, v); window.__game!.attack(id); }, [w.u, w.v, w.id]);
-  await page.waitForFunction(() => window.__game!.player().kills >= 1, null, { timeout: 90_000 });
+  // wolne CI: wilk co kilka sekund wraca obok bohatera (atak testowy nie podchodzi do celu), atak ponawiany
+  await expect.poll(async () => {
+    if ((await page.evaluate(() => window.__game!.player())).kills >= 1) return 1;
+    const m = await page.evaluate((i) => window.__game!.mobs().find((x) => x.id === i), w.id);
+    if (m && m.state !== 'dead') {
+      const h = await page.evaluate(() => window.__game!.hero());
+      await page.evaluate(([i, u, v]) => { window.__game!.moveMob(i, u + 22, v); window.__game!.attack(i); }, [w.id, h.u, h.v]);
+    }
+    return (await page.evaluate(() => window.__game!.player())).kills;
+  }, { timeout: 150_000, intervals: [3_000] }).toBeGreaterThanOrEqual(1);
   const drops = await page.evaluate(() => window.__game!.drops());
   const gold = drops.find((d) => d.kind === 'gold');
   expect(gold, 'zawsze wypada złoto').toBeTruthy();

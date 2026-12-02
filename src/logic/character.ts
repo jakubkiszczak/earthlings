@@ -3,10 +3,10 @@ import { BALANCE } from '../data/balance';
 
 export type Race = 'human' | 'elf' | 'dwarf';
 export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer';
-/** kolor włosów i brody (palety z assets/art/sprites/appearance/palettes.json) */
-export type HairColor = 'brown' | 'black' | 'blond' | 'red' | 'platinum' | 'gray';
-/** kolor skóry z grafik paczki: tony ciała człowieka albo elfa */
-export type Skin = 'warm' | 'fair';
+/** kolor włosów i brody: 6 palet z assets/art/sprites/appearance/palettes.json + 24 liczone kodem (paperdoll EXTRA_COLORS) */
+export type HairColor = string;
+/** kolor skóry: tony ciała człowieka (warm), elfa (fair) albo ciemne (dark – zamiana tonów kodem) */
+export type Skin = 'warm' | 'fair' | 'dark';
 export type AttrId = 'str' | 'dex' | 'vit' | 'ene' | 'luc';
 
 /** atrybuty; luc – Szczęście (rzadkie przedmioty, trafienia krytyczne, w przyszłości crafting i zadania / rozmowy z NPC) */
@@ -46,18 +46,45 @@ export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
 
 export const GENDERS: { id: Gender; name: string }[] = [{ id: 'male', name: 'Male' }, { id: 'female', name: 'Female' }];
 export const SKINS: { id: Skin; name: string; swatch: string }[] = [
-  { id: 'warm', name: 'Tanned', swatch: '#da945c' }, { id: 'fair', name: 'Fair', swatch: '#f6d4aa' },
+  { id: 'warm', name: 'Tanned', swatch: '#da945c' }, { id: 'fair', name: 'Fair', swatch: '#f6d4aa' }, { id: 'dark', name: 'Dark', swatch: '#6a3e24' },
 ];
-/** fryzury z paczki (kolejność i nazwy plików jak w items.json → appearance.hair_styles) */
-export const HAIR_STYLES: Record<Gender, { id: string; name: string }[]> = {
-  male: [{ id: 'short', name: 'Short' }, { id: 'buzz', name: 'Buzz cut' }, { id: 'long', name: 'Long' }, { id: 'ponytail', name: 'Ponytail' }],
-  female: [{ id: 'long', name: 'Long' }, { id: 'ponytail', name: 'Ponytail' }, { id: 'bob', name: 'Bob' }, { id: 'bun', name: 'Bun' }],
+/** fryzury: 4 z paczki na płeć (items.json → appearance.hair_styles), łysa i odmiany „<baza>:<odmiana>” (paperdoll modHair) – po 30 */
+const BASE_HAIR: Record<Gender, [string, string][]> = {
+  male: [['short', 'Short'], ['buzz', 'Buzz cut'], ['long', 'Long'], ['ponytail', 'Ponytail']],
+  female: [['long', 'Long'], ['ponytail', 'Ponytail'], ['bob', 'Bob'], ['bun', 'Bun']],
 };
+const MOD_NAME: Record<string, (b: string) => string> = {
+  curly: (b) => `Curly ${b.toLowerCase()}`, spiky: (b) => `Spiky ${b.toLowerCase()}`, mohawk: (b) => `Mohawk (${b.toLowerCase()})`,
+  undercut: (b) => `Undercut ${b.toLowerCase()}`, fringe: (b) => `${b} with bangs`, swept: (b) => `${b}, side-swept`,
+};
+const hairList = (g: Gender) => [
+  ...BASE_HAIR[g].map(([id, name]) => ({ id, name })),
+  ...Object.keys(MOD_NAME).flatMap((m) => BASE_HAIR[g].map(([id, name]) => ({ id: `${id}:${m}`, name: MOD_NAME[m](name) }))),
+  { id: 'long:crop', name: 'Shoulder-length' },
+  { id: 'bald', name: 'Bald' },
+];
+export const HAIR_STYLES: Record<Gender, { id: string; name: string }[]> = { male: hairList('male'), female: hairList('female') };
+/** 30 kolorów włosów i brody (pierwsze 6 – palety z paczki) */
 export const HAIR_COLORS: { id: HairColor; name: string; swatch: string }[] = [
   { id: 'brown', name: 'Brown', swatch: '#a5532a' }, { id: 'black', name: 'Black', swatch: '#444254' },
   { id: 'blond', name: 'Blond', swatch: '#deb460' }, { id: 'red', name: 'Red', swatch: '#c65a28' },
   { id: 'platinum', name: 'Platinum', swatch: '#d4ceb6' }, { id: 'gray', name: 'Grey', swatch: '#a2a2a8' },
+  { id: 'auburn', name: 'Auburn', swatch: '#8a3a22' }, { id: 'chestnut', name: 'Chestnut', swatch: '#7a4a2a' }, { id: 'copper', name: 'Copper', swatch: '#c06a30' },
+  { id: 'strawberry', name: 'Strawberry blond', swatch: '#e0905a' }, { id: 'golden', name: 'Golden', swatch: '#e8b440' }, { id: 'honey', name: 'Honey', swatch: '#c8903a' },
+  { id: 'ash', name: 'Ash blond', swatch: '#b8ae96' }, { id: 'sandy', name: 'Sandy', swatch: '#c8a878' }, { id: 'darkbrown', name: 'Dark brown', swatch: '#5a3624' },
+  { id: 'chocolate', name: 'Chocolate', swatch: '#4a2c1e' }, { id: 'mahogany', name: 'Mahogany', swatch: '#6a2a22' }, { id: 'raven', name: 'Raven', swatch: '#2a3044' },
+  { id: 'silver', name: 'Silver', swatch: '#c0c4cc' }, { id: 'white', name: 'White', swatch: '#ecece8' }, { id: 'ginger', name: 'Ginger', swatch: '#d86a28' },
+  { id: 'crimson', name: 'Crimson', swatch: '#a8202a' }, { id: 'burgundy', name: 'Burgundy', swatch: '#6a1a2c' }, { id: 'violet', name: 'Violet', swatch: '#7a4ab0' },
+  { id: 'plum', name: 'Plum', swatch: '#5a2a5a' }, { id: 'blue', name: 'Blue', swatch: '#3a5aa8' }, { id: 'teal', name: 'Teal', swatch: '#2a8a8a' },
+  { id: 'emerald', name: 'Emerald', swatch: '#2a8a4a' }, { id: 'pink', name: 'Pink', swatch: '#e07aa8' }, { id: 'lilac', name: 'Lilac', swatch: '#b49ad8' },
 ];
+/** opis klasy w kreatorze: jak się nią gra i czego się spodziewać */
+export const CLASS_INFO: Record<ClassId, string> = {
+  warrior: 'A sturdy front-line fighter with sword and shield. Walk up to your enemies and cut through up to three of them with each swing; Power Strike doubles the damage and Knockdown stuns. Parry blocks blows and arrows on its own. Lots of health – the easiest class to start with.',
+  hunter: 'A ranged archer who keeps monsters at a distance. Aim with the cursor, shoot from afar and dodge away when they get close; Double Shot and the pushing arrow control the fight. Arrows run out – buy more in the shop. Rewards good movement.',
+  wizard: 'A spellcaster with a staff and little health. Magic bolts hit from afar, Firebolt falls from the sky where you aim, Earthquake knocks small monsters down and Magic Shield absorbs damage. You stand still while casting and a hit interrupts the spell – keep your distance.',
+  healer: 'A support fighter with a mace (or a staff). Heal yourself, burn the undead with the same spell and bless yourself with extra Strength. Tough enough to fight up close, strongest against skeletons and zombies.',
+};
 /** brody (tylko człowiek-mężczyzna) */
 export const BEARDS: { id: string; name: string }[] = [
   { id: 'none', name: 'No beard' }, { id: 'stubble', name: 'Stubble' }, { id: 'medium', name: 'Medium' },
@@ -129,6 +156,6 @@ export function normalizeLook(race: Race, look0: Partial<Look> | object): Look {
   const hair = !old && HAIR_STYLES[gender].some((h) => h.id === look.hair) ? (look.hair as string) : d.hair;
   const beardId = old ? OLD_BEARD[look.beard as string] ?? 'none' : (look.beard as string);
   const beard = canHaveBeard(race, gender) && BEARDS.some((b) => b.id === beardId) ? beardId : 'none';
-  const skin: Skin = look.skin === 'warm' || look.skin === 'fair' ? look.skin : d.skin;
+  const skin: Skin = look.skin === 'warm' || look.skin === 'fair' || look.skin === 'dark' ? look.skin : d.skin;
   return { gender, skin, hair, hairColor, beard, beardColor: isColor(look.beardColor) ? look.beardColor : hairColor };
 }

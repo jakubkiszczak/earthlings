@@ -34,7 +34,12 @@ export interface SavedChar {
   binds?: unknown;
   created: number;
   played: number;
+  /** zaplanowane usunięcie (ms od epoki): po tym czasie postać znika ze wszystkim; do tego czasu można anulować */
+  deleteAt?: number;
 }
+
+/** opóźnienie usunięcia postaci: 4 h (w tym czasie można je anulować) */
+export const DELETE_DELAY = 4 * 3600 * 1000;
 
 export interface SaveFile { version: number; chars: SavedChar[] }
 
@@ -52,7 +57,7 @@ function validChar(c: unknown): c is SavedChar {
     && !!look && typeof look === 'object'
     && !!alloc && ['str', 'dex', 'vit', 'ene'].every((k) => isNum(alloc[k]))
     && isNum(o.level) && o.level >= 1 && o.level <= MAX_LEVEL && isNum(o.exp) && isNum(o.gold)
-    && (o.points === undefined || isNum(o.points)) && (o.arrows === undefined || isNum(o.arrows));
+    && (o.points === undefined || isNum(o.points)) && (o.arrows === undefined || isNum(o.arrows)) && (o.deleteAt === undefined || isNum(o.deleteAt));
 }
 
 /** odczyt z tekstu (np. localStorage); uszkodzone wpisy są pomijane, nieznana wersja → pusty zapis */
@@ -94,6 +99,30 @@ export class SaveStore {
     else if (s.chars.length < MAX_CHARS) s.chars.push(c);
     else return false;
     return this.write(s);
+  }
+
+  /** zaplanuj usunięcie za DELETE_DELAY (false – brak postaci) */
+  scheduleDelete(id: string, now = Date.now()): boolean {
+    const s = this.load(), c = s.chars.find((x) => x.id === id);
+    if (!c) return false;
+    c.deleteAt = now + DELETE_DELAY;
+    return this.write(s);
+  }
+
+  cancelDelete(id: string): void {
+    const s = this.load(), c = s.chars.find((x) => x.id === id);
+    if (!c || c.deleteAt === undefined) return;
+    delete c.deleteAt;
+    this.write(s);
+  }
+
+  /** usuwa postacie, którym minął termin usunięcia; zwraca ich imiona */
+  purge(now = Date.now()): string[] {
+    const s = this.load(), gone = s.chars.filter((c) => c.deleteAt !== undefined && c.deleteAt <= now);
+    if (!gone.length) return [];
+    s.chars = s.chars.filter((c) => !gone.includes(c));
+    this.write(s);
+    return gone.map((c) => c.name);
   }
 
   remove(id: string): void {

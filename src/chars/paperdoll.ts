@@ -14,7 +14,7 @@ export type Dir8 = (typeof DIRS8)[number];
 export type Gender = 'male' | 'female';
 export type Race = 'human' | 'elf';
 /** kolor skóry z paczki: „warm” – tony ciała człowieka, „fair” – tony ciała elfa */
-export type Skin = 'warm' | 'fair';
+export type Skin = 'warm' | 'fair' | 'dark';
 export type Sheet = 'anim' | 'shoot';
 export type Slot = 'weapon' | 'shield' | 'helmet' | 'boots';
 export type Equipment = Record<Slot, string | null>;
@@ -67,8 +67,8 @@ const STRING_RGB = [0xe6, 0xe1, 0xd2];
 /** cięciwa luźna (łuk w ręce, poza strzałem) – ciemniejsza, żeby nie rysowała jasnej kreski przez postać */
 const STRING_REST = [0x8c, 0x80, 0x6c];
 /** tony skóry w ciałach z paczki (jasny → ciemny): człowiek i elf; ten sam indeks = to samo miejsce cieniowania */
-export const SKIN_TONES: Record<Skin, string[]> = { warm: ['#eeb779', '#da945c', '#ba895b'], fair: ['#f6d4aa', '#e2b284', '#c89a72'] };
-export const SKINS: Skin[] = ['warm', 'fair'];
+export const SKIN_TONES: Record<Skin, string[]> = { warm: ['#eeb779', '#da945c', '#ba895b'], fair: ['#f6d4aa', '#e2b284', '#c89a72'], dark: ['#7a4a2c', '#5c3620', '#432616'] };
+export const SKINS: Skin[] = ['warm', 'fair', 'dark'];
 export const raceSkin = (r: Race): Skin => (r === 'elf' ? 'fair' : 'warm');
 
 // ------------------------------------------------------------------ wygląd
@@ -77,8 +77,8 @@ export function normalizeAppearance(AP: AppearanceDef, a: Partial<Appearance>): 
   const gender: Gender = a.gender === 'female' ? 'female' : 'male';
   const d = AP.defaults[gender];
   const race: Race = a.race && AP.races.includes(a.race) ? a.race : d.race;
-  const color = (c: string | undefined, def: string) => (c && AP.colors.includes(c) ? c : def);
-  const hair = a.hair && AP.hair_styles[gender].includes(a.hair) ? a.hair : d.hair;
+  const color = (c: string | undefined, def: string) => (c && (AP.colors.includes(c) || c in EXTRA_COLORS) ? c : def);
+  const hair = a.hair && validHair(AP, gender, a.hair) ? a.hair : d.hair;
   const hairColor = color(a.hairColor, d.hair_color);
   const beardOk = gender === 'male' && AP.beard_races.includes(race);
   const beard = beardOk && a.beard && AP.beard_styles[gender].includes(a.beard) ? a.beard : 'none';
@@ -86,7 +86,103 @@ export function normalizeAppearance(AP: AppearanceDef, a: Partial<Appearance>): 
 }
 
 const fill = (t: string, a: Appearance, d: Dir8, sheet: Sheet) =>
-  t.replace('{race}', a.race).replace('{gender}', a.gender).replace('{dir}', d).replace('{sheet}', sheet).replace('{hair}', a.hair).replace('{beard}', a.beard);
+  t.replace('{race}', a.race).replace('{gender}', a.gender).replace('{dir}', d).replace('{sheet}', sheet).replace('{hair}', hairBase(a.hair) ?? '').replace('{beard}', a.beard);
+
+// ------------------------------------------------------------------ fryzury pochodne i dodatkowe kolory
+// Paczka ma 4 fryzury na płeć i 6 kolorów. Pozostałe fryzury to przekształcenia warstw bazowych (kod, przy składaniu):
+// „<baza>:<odmiana>” albo „bald” (bez warstw włosów); kolory – palety liczone z barwy środkowego tonu.
+export const HAIR_MODS = ['curly', 'spiky', 'mohawk', 'undercut', 'fringe', 'swept', 'crop'] as const;
+export type HairMod = (typeof HAIR_MODS)[number];
+export const hairBase = (style: string): string | null => (style === 'bald' ? null : style.split(':')[0]);
+export const hairMod = (style: string): HairMod | null => (style.includes(':') ? (style.split(':')[1] as HairMod) : null);
+export function validHair(AP: AppearanceDef, g: Gender, style: string): boolean {
+  if (style === 'bald') return true;
+  const b = hairBase(style)!, m = hairMod(style);
+  return AP.hair_styles[g].includes(b) && (!m || (HAIR_MODS as readonly string[]).includes(m));
+}
+/** dodatkowe kolory włosów i brody: id → środkowy ton (paleta 6 tonów jak w palettes.json: 5 od ciemnego + kontur) */
+export const EXTRA_COLORS: Record<string, string> = {
+  auburn: '#8a3a22', chestnut: '#7a4a2a', copper: '#c06a30', strawberry: '#e0905a', golden: '#e8b440', honey: '#c8903a',
+  ash: '#b8ae96', sandy: '#c8a878', darkbrown: '#5a3624', chocolate: '#4a2c1e', mahogany: '#6a2a22', raven: '#2a3044',
+  silver: '#c0c4cc', white: '#ecece8', ginger: '#d86a28', crimson: '#a8202a', burgundy: '#6a1a2c', violet: '#7a4ab0',
+  plum: '#5a2a5a', blue: '#3a5aa8', teal: '#2a8a8a', emerald: '#2a8a4a', pink: '#e07aa8', lilac: '#b49ad8',
+};
+const toHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+/** paleta z barwy: tony [ciemny, ciemniejszy, środek, jaśniejszy, jasny, kontur] (mnożniki jasności jak w palecie brązu) */
+export function paletteFrom(mid: string): string[] {
+  const r = parseInt(mid.slice(1, 3), 16), g = parseInt(mid.slice(3, 5), 16), b = parseInt(mid.slice(5, 7), 16);
+  const k = (f: number, lift = 0) => toHex(r * f + lift, g * f + lift, b * f + lift);
+  return [k(0.58), k(0.8), k(1), k(1.1, 6), k(1.22, 16), k(0.32)];
+}
+/** dopisuje palety dodatkowych kolorów (po wczytaniu palettes.json) */
+export function extendPalettes(pal: Palettes) { for (const [id, mid] of Object.entries(EXTRA_COLORS)) pal.palettes[id] ??= paletteFrom(mid); }
+
+/** fryzura pochodna: przekształcenie paska warstwy (back / front) wg odmiany; ref – warstwa przednia (kształt czubka głowy) */
+export function modHair(img: Img, front: Img, mod: HairMod, part: 'back' | 'front', base: string[]): Img {
+  const W = img.w, H = img.h, n = Math.round(W / CELL_W);
+  const B = base.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  const px = new Uint8ClampedArray(img.px);
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && px[(y * W + x) * 4 + 3] > 0;
+  const set = (x: number, y: number, k: number) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y * W + x) * 4; px[o] = B[k][0]; px[o + 1] = B[k][1]; px[o + 2] = B[k][2]; px[o + 3] = 255; };
+  const clear = (x: number, y: number) => { px[(y * W + x) * 4 + 3] = 0; };
+  for (let f = 0; f < n; f++) {
+    const X0 = f * CELL_W, X1 = X0 + CELL_W;
+    // obrys czubka głowy z warstwy przedniej tej klatki
+    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = X0; x < X1; x++) if (front.px[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0) continue;
+    const cx = Math.round((x0 + x1) / 2), hw = (x1 - x0) / 2;
+    if (mod === 'crop') { if (part === 'back') for (let y = y1 + 3; y < H; y++) for (let x = X0; x < X1; x++) clear(x, y); }
+    else if (mod === 'mohawk') {
+      // pas na środku głowy (od tyłu i z boku też – wygląda jak grzebień), z przodu podniesiony o 2 px
+      for (let y = 0; y < H; y++) for (let x = X0; x < X1; x++) if (on(x, y) && Math.abs(x - cx) > 3) clear(x, y);
+      if (part === 'front') for (let x = cx - 2; x <= cx + 2; x++) { set(x, y0 - 1, 3); set(x, y0 - 2, 4); }
+    } else if (mod === 'undercut') {
+      // boki podgolone: poniżej połowy wysokości czapki włosów zostaje tylko środek
+      const yc = y0 + Math.round((y1 - y0) * 0.5);
+      for (let y = yc; y < H; y++) for (let x = X0; x < X1; x++) if (on(x, y) && Math.abs(x - cx) > hw * 0.45) clear(x, y);
+    } else if (mod === 'spiky' && part === 'front') {
+      // kolce na czubku: co 3 kolumny 2–4 px w górę
+      for (let x = x0 + 1; x <= x1 - 1; x++) {
+        if ((x - x0) % 3) continue;
+        let top = -1;
+        for (let y = 0; y < H; y++) if (on(x, y)) { top = y; break; }
+        if (top < 0) continue;
+        const hgt = 2 + ((x * 7) % 3);
+        for (let k = 1; k <= hgt; k++) set(x, top - k, k === hgt ? 4 : 3);
+      }
+    } else if (mod === 'fringe' && part === 'front') {
+      // dłuższa grzywka: dolny brzeg środka czapki 2 px niżej
+      for (let x = Math.round(cx - hw * 0.6); x <= Math.round(cx + hw * 0.6); x++) {
+        let bot = -1;
+        for (let y = H - 1; y >= 0; y--) if (on(x, y)) { bot = y; break; }
+        if (bot < 0) continue;
+        set(x, bot + 1, 1); if ((x & 1) === 0) set(x, bot + 2, 0);
+      }
+    } else if (mod === 'swept' && part === 'front') {
+      // zaczesane na bok: dolna połowa czapki przesunięta o 2 px
+      const yc = y0 + Math.round((y1 - y0) * 0.45);
+      for (let y = yc; y <= y1; y++) {
+        const row = new Uint8ClampedArray(px.subarray((y * W + X0) * 4, (y * W + X1) * 4));
+        for (let x = X0; x < X1; x++) clear(x, y);
+        for (let x = X0; x < X1 - 2; x++) { const o = (x - X0) * 4; if (row[o + 3]) { const t = (y * W + x + 2) * 4; px[t] = row[o]; px[t + 1] = row[o + 1]; px[t + 2] = row[o + 2]; px[t + 3] = row[o + 3]; } }
+      }
+    } else if (mod === 'curly') {
+      // loki: włosy szersze o 1 px, faktura ciemnych i jasnych pierścieni
+      const add: [number, number][] = [];
+      for (let y = 0; y < H; y++) for (let x = X0; x < X1; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1))) add.push([x, y]);
+      for (const [x, y] of add) set(x, y, 1);
+      for (let y = 0; y < H; y++) for (let x = X0; x < X1; x++) if (on(x, y)) { if ((x * 3 + y * 5) % 7 === 0) set(x, y, 0); else if ((x + 2 * y) % 7 === 3) set(x, y, 4); }
+    }
+    // kontur (ton 5) na nowym brzegu włosów
+    if (mod !== 'crop') {
+      const edge: [number, number][] = [];
+      for (let y = 0; y < H; y++) for (let x = X0; x < X1; x++) if (on(x, y) && (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1))) edge.push([x, y]);
+      if (mod === 'curly' || mod === 'spiky' || mod === 'mohawk') for (const [x, y] of edge) set(x, y, 5);
+    }
+  }
+  return { w: W, h: H, px };
+}
 
 /** pliki warstw wyglądu dla kierunku i arkusza (ścieżki względem assets/art/sprites/) */
 export function appearanceFiles(AP: AppearanceDef, a: Appearance, d: Dir8, sheet: Sheet) {
@@ -95,8 +191,8 @@ export function appearanceFiles(AP: AppearanceDef, a: Appearance, d: Dir8, sheet
     body: fill(F.body, a, d, sheet),
     /** ciało elfa tej samej płci – maska skóry przy zmianie koloru skóry człowieka */
     elfBody: fill(F.body, { ...a, race: 'elf' }, d, sheet),
-    hairBack: fill(F.hair_back, a, d, sheet),
-    hairFront: fill(F.hair_front, a, d, sheet),
+    hairBack: hairBase(a.hair) ? fill(F.hair_back, a, d, sheet) : null,
+    hairFront: hairBase(a.hair) ? fill(F.hair_front, a, d, sheet) : null,
     beard: a.beard !== 'none' ? fill(F.beard, a, d, sheet) : null,
     ears: a.race === 'elf' ? fill(F.elf_ears, a, d, sheet) : null,
   };
@@ -347,18 +443,22 @@ export function composeFrame(A: DollAssets, look: Appearance, eq0: Equipment, d:
   }
   const cell = (img: Img) => blit(c, img, PAD, PAD, CELL_W * i, 0, CELL_W, CELL_H);
   const hairImg = (file: string, color: string) => prepared(A, file, color, () => recolor(A.images[file], A.pal, color));
+  // fryzura pochodna: przekształcona warstwa (kształt z warstwy przedniej), potem zamiana palety
+  const mod = hairMod(look.hair);
+  const hairLayer = (file: string | null, part: 'back' | 'front') => !file ? null : !mod ? hairImg(file, look.hairColor)
+    : prepared(A, file, `${look.hairColor}|${mod}`, () => recolor(modHair(A.images[file], A.images[F.hairFront!], mod, part, A.pal.base), A.pal, look.hairColor));
   // narzędzie z wymuszoną kolejnością: „za” – zaraz po tylnych włosach, „przed” – na końcu
   const toolZ: ZOrder | null = tool ? (tool.z ?? f.z.weapon ?? 'front') : null;   // bez wymuszenia – jak broń w tej klatce
   for (const L of order) {
     if (L === 'weapon' && toolZ) continue;
-    if (L === 'hair_back') { cell(hairImg(F.hairBack, look.hairColor)); if (toolZ === 'behind' && weaponL) blit(c, weaponL, 0, 0); }
+    if (L === 'hair_back') { const hb = hairLayer(F.hairBack, 'back'); if (hb) cell(hb); if (toolZ === 'behind' && weaponL) blit(c, weaponL, 0, 0); }
     else if (L === 'shield' && shieldL) blit(c, shieldL, 0, 0);
     else if (L === 'weapon' && weaponL) blit(c, weaponL, 0, 0);
     else if (L === 'bow' && weapon) drawBow(A, c, weapon, d, f, shoot);
     else if (L === 'body') cell(prepared(A, F.body, look.skin, () => reskin(A.images[F.body], A.images[F.elfBody], look.race, look.skin)));
     else if (L === 'boots' && boots) cell(A.images[boots.files[d]]);
     else if (L === 'beard' && F.beard) cell(hairImg(F.beard, look.beardColor));
-    else if (L === 'hair_front') cell(hairImg(F.hairFront, look.hairColor));
+    else if (L === 'hair_front') { const hf = hairLayer(F.hairFront, 'front'); if (hf) cell(hf); }
     else if (L === 'ears' && F.ears) cell(prepared(A, F.ears, look.skin, () => reskin(A.images[F.ears!], A.images[F.ears!], 'elf', look.skin)));
     else if (L === 'helmet' && helmet) {
       const { img, c: pc } = rotated(A.images[helmet.files[d]], helmet.pivot ?? [0, 0], f.head.angle);

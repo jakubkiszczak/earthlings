@@ -4,7 +4,7 @@
 import { assetUrl, loadImage, readPixels } from '../assets';
 import { START_GEAR, type FrameData, type Gear } from './chargen';
 import {
-  buildActionFrames, buildFrames, commonFiles, composeFrame, DIRS8, equipmentFromGear, FEET, lookFiles, maceTool, normalizeAppearance, PAD, SKIN_TONES, staffTips, staffTool,
+  buildActionFrames, buildFrames, commonFiles, composeFrame, extendPalettes, DIRS8, equipmentFromGear, FEET, lookFiles, maceTool, normalizeAppearance, PAD, SKIN_TONES, staffTips, staffTool,
   teleportStrip, trim,
   type Appearance, type DollAssets, type HeroActionImages, type HeroActionsMeta, type Img, type Palettes, type Registry,
 } from './paperdoll';
@@ -31,6 +31,7 @@ export async function loadDoll(): Promise<boolean> {
   try {
     const reg = (await (await fetch(assetUrl(DIR + 'items.json'))).json()) as Registry;
     const pal = (await (await fetch(assetUrl(DIR + reg.appearance.palettes))).json()) as Palettes;
+    extendPalettes(pal);                 // 24 dodatkowe kolory włosów i brody (palety liczone kodem)
     const { images, anchors } = commonFiles(reg);
     const A: DollAssets = { reg, pal, anchors: {}, images: {} };
     await Promise.all([

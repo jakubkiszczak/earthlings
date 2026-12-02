@@ -10,16 +10,17 @@ import { CH, CW, type CharLook, type Gear } from '../chars/chargen';
 import { portraitArt } from './art';
 import { dollReady, lookLoaded, playerSheet, prepareLook } from '../chars/doll';
 import {
-  ATTRS, BEARDS, CLASSES, classAllowed, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
+  ATTRS, BEARDS, CLASS_INFO, CLASSES, classAllowed, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
   type AttrId, type Attributes, type ClassId, type Look, type Race,
 } from '../logic/character';
 import { MAX_CHARS, newId, type SaveStore, type SavedChar } from '../logic/save';
+import { checkPassword, forgetPassword, formatLeft, hasPassword, rememberPassword } from '../logic/account';
 import './menu.css';
 
 const DIR_ORDER: [string, boolean][] = [['S', false], ['SE', false], ['E', false], ['NE', false], ['N', false], ['NE', true], ['E', true], ['SE', true]];
 const swatches = (l: { id: string; swatch: string }[]) => Object.fromEntries(l.map((x) => [x.id, x.swatch]));
-const HAIR_SWATCH = swatches(HAIR_COLORS), SKIN_SWATCH = swatches(SKINS);
+const SKIN_SWATCH = swatches(SKINS);
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string) => {
@@ -142,6 +143,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
   };
   function screen(cls: string, ...kids: HTMLElement[]) {
     clearPreviews();
+    stopTicker();
     root.innerHTML = '';
     root.className = 'menu ' + cls;
     const box = el('div', 'mstart');
@@ -160,7 +162,8 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     forgot.addEventListener('click', forgotScreen);
     panel.append(user.l, pass.l, go, forgot, el('div', 'note', 'Accounts are not available yet – just click “Log in” to play. Characters are saved in this browser.'));
     // nic nie wysyłamy ani nie zapisujemy (hasło znika razem z formularzem)
-    panel.addEventListener('submit', (e) => { e.preventDefault(); pass.i.value = ''; sfx.play('click'); mainMenu(); });
+    // hasło: tylko skrót PBKDF2 w sessionStorage (potwierdzenie usunięcia postaci – logic/account.ts), nic nie jest wysyłane
+    panel.addEventListener('submit', (e) => { e.preventDefault(); const pw = pass.i.value; pass.i.value = ''; sfx.play('click'); void rememberPassword(pw).finally(mainMenu); });
     screen('m-login', panel);
     user.i.focus();
   }
@@ -190,7 +193,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     support.href = 'https://www.patreon.com/cw/glastemia';
     support.target = '_blank';
     support.rel = 'noopener noreferrer';
-    box.append(play, btn('Game settings', settingsScreen), support, btn('Account settings', accountScreen), btn('Log out', loginScreen, 'mbtn ghost'));
+    box.append(play, btn('Game settings', settingsScreen), support, btn('Account settings', accountScreen), btn('Log out', () => { forgetPassword(); loginScreen(); }, 'mbtn ghost'));
     screen('m-main', box);
     play.focus();
   }
@@ -242,27 +245,46 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     screen('m-sub', box);
   }
 
+  // ---------------------------------------------------------------- okna w stylu ekwipunku z gry
+  /** okno jak ekwipunek: drewniana rama ze złotym obrzeżem, zielona wstęga z tytułem */
+  function invWindow(title: string, cls: string) {
+    const w = el('div', 'iwin ' + cls);
+    w.append(el('div', 'iwtitle', esc(title)));
+    return w;
+  }
+  /** panel w oknie: pergamin (jasny) albo zielony (podgląd postaci) */
+  const ipanel = (kind: 'parch' | 'green', head?: string) => { const p = el('div', 'ipan ' + kind); if (head) p.append(el('div', 'iphead', esc(head))); return p; };
+  let ticker = 0;
+  const stopTicker = () => { if (ticker) { clearInterval(ticker); ticker = 0; } };
+
   // ---------------------------------------------------------------- wybór postaci
   function selectScreen() {
     clearPreviews();
+    stopTicker();
+    const purged = store.purge();
     root.innerHTML = '';
     root.className = 'menu m-sub';
     const chars = store.list();
-    let sel = chars[0]?.id ?? null;
-    const box = el('div', 'mpanel panel9 mselect');
-    box.append(el('h2', '', 'Choose your character'));
+    let sel = chars.find((c) => c.deleteAt === undefined)?.id ?? chars[0]?.id ?? null;
+    const box = invWindow('Choose your character', 'iwselect');
     const slots = el('div', 'slots');
-    const enter = el('button', 'mbtn', 'Enter the game');
-    const del = el('button', 'mbtn ghost', 'Delete');
-    const confirm = el('div', 'confirm');
+    const enter = el('button', 'iwbtn main', 'Enter the game');
+    const del = el('button', 'iwbtn', 'Delete');
+    const info = el('div', 'iwinfo');
+    const timers: { c: SavedChar; el: HTMLElement }[] = [];
     const render = () => {
-      slots.querySelectorAll('.slot').forEach((s) => s.classList.toggle('on', (s as HTMLElement).dataset.id === sel));
-      enter.disabled = del.disabled = !sel;
-      confirm.innerHTML = '';
+      slots.querySelectorAll('.slot').forEach((sl) => sl.classList.toggle('on', (sl as HTMLElement).dataset.id === sel));
+      const c = chars.find((x) => x.id === sel);
+      const pending = c?.deleteAt !== undefined;
+      enter.disabled = !c || pending;
+      del.disabled = !c;
+      del.textContent = pending ? 'Cancel deletion' : 'Delete';
+      del.classList.toggle('danger', !pending);
+      info.innerHTML = pending ? `<span class="iwred">${esc(c!.name)} will be deleted soon – cancel the deletion to play again.</span>` : purged.length ? `Deleted: ${purged.map(esc).join(', ')}.` : '';
     };
     for (let i = 0; i < MAX_CHARS; i++) {
       const c = chars[i];
-      const slot = el('button', 'slot' + (c ? '' : ' empty'));
+      const slot = el('button', 'slot' + (c ? '' : ' empty') + (c?.deleteAt !== undefined ? ' dying' : ''));
       if (c) {
         slot.dataset.id = c.id;
         // podgląd: postać tak, jak wygląda w grze (wygląd + założony ekwipunek)
@@ -270,68 +292,112 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
         pv.set({ ...lookOf(c), gear: gearOf?.(c) });
         previews.push(pv);
         slot.append(pv.canvas, el('div', 'sname', esc(c.name)), el('div', 'sinfo', `${titleOf(c)}<br>level ${c.level}`));
+        if (c.deleteAt !== undefined) { const t = el('div', 'stimer'); slot.append(t); timers.push({ c, el: t }); }
         slot.addEventListener('click', () => { sel = c.id; render(); });
-        slot.addEventListener('dblclick', () => onPlay(c));
+        slot.addEventListener('dblclick', () => { if (c.deleteAt === undefined) onPlay(c); });
       } else {
         slot.append(el('div', 'splus', '+'), el('div', 'sinfo', 'Empty slot'));
         slot.addEventListener('click', () => createScreen());
       }
       slots.append(slot);
     }
-    const create = el('button', 'mbtn', 'New character');
+    // licznik do usunięcia (co sekundę); po terminie postać znika
+    const tick = () => {
+      const now = Date.now();
+      for (const t of timers) t.el.innerHTML = `Deleting in<br><b>${formatLeft(t.c.deleteAt! - now)}</b>`;
+      if (timers.some((t) => t.c.deleteAt! <= now)) selectScreen();
+    };
+    tick();
+    if (timers.length) ticker = window.setInterval(tick, 1000);
+    const create = el('button', 'iwbtn', 'New character');
     create.disabled = chars.length >= MAX_CHARS;
     create.addEventListener('click', () => createScreen());
-    enter.addEventListener('click', () => { const c = chars.find((x) => x.id === sel); if (c) onPlay(c); });
+    enter.addEventListener('click', () => { const c = chars.find((x) => x.id === sel); if (c && c.deleteAt === undefined) onPlay(c); });
     del.addEventListener('click', () => {
       const c = chars.find((x) => x.id === sel);
       if (!c) return;
-      confirm.innerHTML = `Delete <b>${esc(c.name)}</b>? This cannot be undone. `;
-      const yes = el('button', 'mbtn small danger', 'Delete forever'), no = el('button', 'mbtn small ghost', 'Cancel');
-      yes.addEventListener('click', () => { store.remove(c.id); selectScreen(); });
-      no.addEventListener('click', render);
-      confirm.append(yes, no);
+      if (c.deleteAt !== undefined) { store.cancelDelete(c.id); sfx.play('click'); selectScreen(); return; }
+      deleteDialog(c);
     });
-    const back = el('button', 'mbtn ghost', 'Back');
-    back.addEventListener('click', mainMenu);
-    const row = el('div', 'mrow');
+    const back = el('button', 'iwbtn', 'Back');
+    back.addEventListener('click', () => { stopTicker(); mainMenu(); });
+    const row = el('div', 'iwrow');
     row.append(back, del, create, enter);
-    box.append(slots, confirm, row);
-    if (!chars.length) box.append(el('div', 'note', 'You have no characters yet – create your first one.'));
+    const pan = ipanel('green');
+    pan.append(slots);
+    box.append(pan, info, row);
+    if (!chars.length) box.append(el('div', 'iwnote', 'You have no characters yet – create your first one.'));
     root.append(box);
     render();
+  }
+
+  /** usunięcie postaci: hasło konta, czerwone ostrzeżenie, usunięcie po 4 h (do tego czasu można anulować) */
+  function deleteDialog(c: SavedChar) {
+    const shade = el('div', 'iwshade');
+    const dlg = invWindow('Delete character', 'iwdelete');
+    const pan = ipanel('parch');
+    pan.append(el('div', 'iwwarn', `This cannot be undone. <b>${esc(c.name)}</b>, the whole inventory and all gold will be deleted forever.`),
+      el('div', 'iwtext', `The character is deleted <b>4 hours</b> after you confirm. Until then you can cancel the deletion on this screen.`));
+    const f = el('label', 'iwfield', '<span>Account password</span>');
+    const pw = document.createElement('input');
+    pw.type = 'password'; pw.autocomplete = 'current-password'; pw.className = 'iwinput'; pw.setAttribute('aria-label', 'Account password');
+    pw.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') close(); });
+    f.append(pw);
+    const msg = el('div', 'iwred', hasPassword() ? '' : 'You logged in without a password – log out and log in with your account password to delete characters.');
+    pan.append(f, msg);
+    const ok = el('button', 'iwbtn danger', 'Delete forever'), cancel = el('button', 'iwbtn', 'Cancel');
+    const close = () => shade.remove();
+    cancel.addEventListener('click', close);
+    ok.addEventListener('click', async () => {
+      ok.disabled = true;
+      const good = await checkPassword(pw.value);
+      pw.value = '';
+      ok.disabled = false;
+      if (!good) { msg.textContent = hasPassword() ? 'Wrong password.' : 'You logged in without a password – log out and log in with your account password to delete characters.'; sfx.play('click'); return; }
+      store.scheduleDelete(c.id);
+      sfx.play('click');
+      close();
+      selectScreen();
+    });
+    const row = el('div', 'iwrow'); row.append(cancel, ok);
+    dlg.append(pan, row);
+    shade.append(dlg);
+    root.append(shade);
+    pw.focus();
   }
 
   // ---------------------------------------------------------------- kreator
   function createScreen() {
     clearPreviews();
+    stopTicker();
     root.innerHTML = '';
     root.className = 'menu m-sub';
     const taken = store.list().map((c) => c.name);
     let race: Race = 'human', cls: ClassId = 'warrior';
     let look: Look = defaultLook('human');
     let alloc: Attributes = { str: 0, dex: 0, vit: 0, ene: 0, luc: 0 };
-    const box = el('div', 'mpanel panel9 mcreate');
-    box.append(el('h2', '', 'New character'));
-    const cols = el('div', 'ccols');
-    // podgląd
-    const left = el('div', 'cleft');
+    const box = invWindow('New character', 'iwcreate');
+    const cols = el('div', 'iwcols');
+    // podgląd (zielony panel jak postać w ekwipunku)
+    const left = ipanel('green');
+    left.classList.add('iwpreview');
     const pv = new Preview(scale() + 1);
     previews.push(pv);
-    const turnL = el('button', 'mbtn small ghost', '◀'), turnR = el('button', 'mbtn small ghost', '▶');
+    const turnL = el('button', 'iwbtn small', '◀'), turnR = el('button', 'iwbtn small', '▶');
     turnL.title = 'Rotate'; turnR.title = 'Rotate';
     turnL.addEventListener('click', () => pv.turn(1));
     turnR.addEventListener('click', () => pv.turn(-1));
-    const turn = el('div', 'turn'); turn.append(turnL, turnR);
+    const turn = el('div', 'turn'); turn.append(turnL, el('span', 'iwsmall', 'Rotate'), turnR);
     const summary = el('div', 'csum');
     left.append(pv.canvas, turn, summary);
-    // formularz
-    const right = el('div', 'cright');
-    const nameIn = el('input', 'cname') as HTMLInputElement;
+    // postać: imię, rasa, klasa (z opisem), płeć
+    const mid = ipanel('parch', 'Character');
+    const nameIn = el('input', 'iwinput') as HTMLInputElement;
     nameIn.maxLength = 16;
     nameIn.placeholder = 'Character name';
     nameIn.setAttribute('aria-label', 'Character name');
     const group = (label: string, body: HTMLElement) => { const g = el('div', 'cgrp'); g.append(el('div', 'clabel', label), body); return g; };
-    /** przyciski wyboru; opts może zależeć od innych wyborów (fryzury wg płci) – wtedy przebudowa przy sync */
+    /** przyciski wyboru; opts może zależeć od innych wyborów – wtedy przebudowa przy sync */
     const choice = <T extends string>(opts: { id: T; name: string }[] | (() => { id: T; name: string }[]), get: () => T, set: (v: T) => void, swatch?: Record<string, string>) => {
       const w = el('div', 'choice');
       const list = () => (typeof opts === 'function' ? opts() : opts);
@@ -351,26 +417,59 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       build();
       return { w, sync: (disabled = false) => { build(); btns.forEach((b) => { b.classList.toggle('on', b.dataset.v === get()); b.disabled = disabled; }); } };
     };
+    /** wybór z długiej listy: strzałki w lewo / prawo (przewijanie), nazwa i numer; kolory – pasek próbek wokół wybranej */
+    const carousel = (opts: () => { id: string; name: string; swatch?: string }[], get: () => string, set: (v: string) => void, label: string) => {
+      const w = el('div', 'carousel');
+      const prev = el('button', 'iwbtn small', '◀'), next = el('button', 'iwbtn small', '▶');
+      prev.setAttribute('aria-label', `${label}: previous`); next.setAttribute('aria-label', `${label}: next`);
+      const strip = el('div', 'cstrip'), name = el('div', 'cname2');
+      const step = (d: number) => { const l = opts(), i = l.findIndex((o) => o.id === get()); set(l[(i + d + l.length) % l.length].id); update(); };
+      prev.addEventListener('click', () => step(-1));
+      next.addEventListener('click', () => step(1));
+      w.append(prev, strip, next, name);
+      return {
+        w,
+        sync: (disabled = false) => {
+          const l = opts(), i = Math.max(0, l.findIndex((o) => o.id === get()));
+          prev.disabled = next.disabled = disabled;
+          w.classList.toggle('off', disabled);
+          strip.innerHTML = '';
+          if (l[0]?.swatch) {
+            // 7 próbek: wybrana w środku, klik – wybór
+            for (let k = -3; k <= 3; k++) {
+              const o = l[(i + k + l.length) % l.length];
+              const b = el('button', 'sw' + (k === 0 ? ' on' : ''), `<i style="background:${o.swatch}"></i>`);
+              b.title = o.name; b.disabled = disabled;
+              b.addEventListener('click', () => { set(o.id); update(); });
+              strip.append(b);
+            }
+          } else strip.append(el('span', 'cval', esc(l[i]?.name ?? '')));
+          name.textContent = `${l[0]?.swatch ? l[i]?.name ?? '' : ''} ${i + 1} / ${l.length}`.trim();
+        },
+      };
+    };
     // zmiana rasy ustawia kolor skóry tej rasy (potem można go zmienić)
     const cRace = choice((Object.keys(RACES) as Race[]).map((id) => ({ id, name: RACES[id].name })), () => race, (v) => {
-      if (v !== race) look = { ...look, skin: v === 'elf' ? 'fair' : 'warm', beard: v === 'dwarf' && look.gender === 'male' && look.beard === 'none' ? 'long' : look.beard };
+      if (v !== race) look = { ...look, skin: v === 'elf' ? 'fair' : look.skin === 'fair' ? 'warm' : look.skin, beard: v === 'dwarf' && look.gender === 'male' && look.beard === 'none' ? 'long' : look.beard };
       race = v;
       if (!classAllowed(race, cls)) cls = RACE_CLASSES[race][0];         // krasnolud: wojownik, czarodziej, uzdrowiciel
     });
     const cCls = choice(() => RACE_CLASSES[race].map((id) => ({ id, name: CLASSES[id].name })), () => cls, (v) => { cls = v; });
-    const cGender = choice(GENDERS, () => look.gender, (v) => { look = { ...look, gender: v }; });
+    const clsInfo = el('div', 'clsinfo');
+    const cGender = choice(GENDERS, () => look.gender, (v) => { look = { ...look, gender: v, hair: HAIR_STYLES[v][0].id }; });
     const cSkin = choice(SKINS, () => look.skin, (v) => { look = { ...look, skin: v }; }, SKIN_SWATCH);
-    const cHair = choice(() => HAIR_STYLES[look.gender], () => look.hair, (v) => { look = { ...look, hair: v }; });
-    const cHairColor = choice(HAIR_COLORS, () => look.hairColor, (v) => { look = { ...look, hairColor: v, beardColor: look.beard === 'none' ? v : look.beardColor }; }, HAIR_SWATCH);
-    const cBeard = choice(BEARDS, () => look.beard, (v) => { look = { ...look, beard: v }; });
-    const cBeardColor = choice(HAIR_COLORS, () => look.beardColor, (v) => { look = { ...look, beardColor: v }; }, HAIR_SWATCH);
+    const colorList = () => HAIR_COLORS.map((c) => ({ id: c.id, name: c.name, swatch: c.swatch }));
+    const cHair = carousel(() => HAIR_STYLES[look.gender], () => look.hair, (v) => { look = { ...look, hair: v }; }, 'Hairstyle');
+    const cHairColor = carousel(colorList, () => look.hairColor, (v) => { look = { ...look, hairColor: v, beardColor: look.beard === 'none' ? v : look.beardColor }; }, 'Hair colour');
+    const cBeard = carousel(() => BEARDS, () => look.beard, (v) => { look = { ...look, beard: v }; }, 'Beard');
+    const cBeardColor = carousel(colorList, () => look.beardColor, (v) => { look = { ...look, beardColor: v }; }, 'Beard colour');
     const beardNote = el('div', 'hint', '');
     // atrybuty
     const attrBox = el('div', 'attrs');
     const pointsEl = el('div', 'points');
     const attrRows = ATTRS.map((a) => {
       const row = el('div', 'arow');
-      const minus = el('button', 'mbtn small ghost', '−'), plus = el('button', 'mbtn small ghost', '+');
+      const minus = el('button', 'iwbtn small', '−'), plus = el('button', 'iwbtn small', '+');
       minus.setAttribute('aria-label', `${a.name} minus`); plus.setAttribute('aria-label', `${a.name} plus`);
       const val = el('b', 'aval');
       minus.addEventListener('click', () => { if (alloc[a.id] > 0) { alloc = { ...alloc, [a.id]: alloc[a.id] - 1 }; update(); } });
@@ -381,23 +480,24 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     });
     const left_ = () => START_POINTS - (alloc.str + alloc.dex + alloc.vit + alloc.ene + alloc.luc);
     const err = el('div', 'err');
-    const createBtn = el('button', 'mbtn', 'Create character');
-    const back = el('button', 'mbtn ghost', 'Back');
+    const createBtn = el('button', 'iwbtn main', 'Create character');
+    const back = el('button', 'iwbtn', 'Back');
     back.addEventListener('click', selectScreen);
-    right.append(
-      group('Name', nameIn),
-      group('Race', cRace.w),
-      group('Class', cCls.w),
-      group('Gender', cGender.w),
+    mid.append(group('Name', nameIn), group('Race', cRace.w), group('Class', cCls.w), clsInfo, group('Gender', cGender.w));
+    const look_ = ipanel('parch', 'Appearance');
+    look_.append(
       group('Skin', cSkin.w),
       group('Hairstyle', cHair.w),
       group('Hair colour', cHairColor.w),
       group('Beard', (() => { const d = el('div'); d.append(cBeard.w, beardNote); return d; })()),
       group('Beard colour', cBeardColor.w),
-      group('Attributes', (() => { const d = el('div'); d.append(pointsEl, attrBox); return d; })()),
     );
-    cols.append(left, right);
-    const row = el('div', 'mrow');
+    const attrs = ipanel('parch', 'Attributes');
+    attrs.append(pointsEl, attrBox);
+    const right = el('div', 'iwstack');
+    right.append(look_, attrs);
+    cols.append(left, mid, right);
+    const row = el('div', 'iwrow');
     row.append(back, createBtn);
     box.append(cols, err, row);
     root.append(box);
@@ -406,6 +506,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       look = normalizeLook(race, look);
       const beardOk = canHaveBeard(race, look.gender);
       cRace.sync(); cCls.sync(); cGender.sync(); cSkin.sync(); cHair.sync(); cHairColor.sync(); cBeard.sync(!beardOk); cBeardColor.sync(!beardOk || look.beard === 'none');
+      clsInfo.textContent = CLASS_INFO[cls];
       beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
       const base = baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total);
       for (const r of attrRows) {
@@ -436,7 +537,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
 
   return {
     show(toSelect = false) { root.style.display = ''; if (toSelect) selectScreen(); else loginScreen(); if (!raf) raf = requestAnimationFrame(loop); },
-    hide() { root.style.display = 'none'; clearPreviews(); cancelAnimationFrame(raf); raf = 0; root.innerHTML = ''; },
+    hide() { root.style.display = 'none'; clearPreviews(); stopTicker(); cancelAnimationFrame(raf); raf = 0; root.innerHTML = ''; },
     quickPlay(name = 'Tester', race: Race = 'human', cls: ClassId = 'warrior') {
       const existing = store.list().find((c) => c.name === name);
       const now = Date.now();

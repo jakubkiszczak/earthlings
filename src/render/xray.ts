@@ -51,10 +51,14 @@ export class Xray {
   }
 
   /** kontur klatki: obwódka 1 px (pełna) + wypełnienie sylwetki (półprzezroczyste), białe – kolor nadaje tint */
-  private outlineTexture(src: FrameSource, name: string): Texture {
+  /** nowych konturów na klatkę (odczyt pikseli z płótna jest drogi – po wejściu do miasta wiele postaci naraz) */
+  private budget = 0;
+  private outlineTexture(src: FrameSource, name: string): Texture | null {
     const key = `${src.id}:${name}`;
     let t = this.tex.get(key);
     if (t) return t;
+    if (this.budget <= 0) return null;
+    this.budget--;
     const [fx, fy, w, h] = src.frame(name);
     const W = w + 2 * PAD, H = h + 2 * PAD;
     const c = document.createElement('canvas');
@@ -86,6 +90,7 @@ export class Xray {
   visibleCount(): number { return this.entries.filter((e) => e.outline.visible).length; }
 
   update() {
+    this.budget = 2;
     for (const e of this.entries) {
       const { view, body } = e.t;
       if (!view.parent || !view.visible) { e.outline.visible = false; continue; }
@@ -98,6 +103,8 @@ export class Xray {
       const W = w + 2 * PAD, H = h + 2 * PAD;
       const occ = this.world.occluders(x0, y0, x0 + W, y0 + H, view.zIndex, this.found);
       if (!occ.length) { e.outline.visible = false; continue; }
+      const tex = this.outlineTexture(e.t.source, name);
+      if (!tex) { e.outline.visible = false; continue; }      // kontur tej klatki powstanie w kolejnej klatce
       // kopie obiektów zasłaniających do maski
       for (const s of e.proxies.removeChildren() as Sprite[]) this.pool.push(s);
       for (const it of occ) {
@@ -116,7 +123,7 @@ export class Xray {
       if (e.rt.width !== W || e.rt.height !== H) e.rt.resize(W, H);
       this.renderer.render({ container: e.proxies, target: e.rt, clear: true });
       e.mask.position.set(x0, y0);
-      e.outline.texture = this.outlineTexture(e.t.source, name);
+      e.outline.texture = tex;
       e.outline.scale.x = flip ? -1 : 1;
       e.outline.position.set(flip ? x0 + W : x0, y0);
       e.outline.visible = true;

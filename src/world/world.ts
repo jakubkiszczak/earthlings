@@ -335,13 +335,17 @@ export class World {
   }
   /** wysłanie tekstur na GPU zawczasu, jedna na klatkę (ustawia gra: renderer.texture.initSource) */
   uploader: ((src: TextureSource) => void) | null = null;
-  private readonly uploadQueue: TextureSource[] = [];
+  private readonly uploadQueue: (TextureSource | (() => void))[] = [];
   private pumping = false;
+  /** wysłanie tekstury na GPU zawczasu (np. arkusze NPC miasta – inaczej wysyłane w klatce, w której pierwszy raz są widoczne) */
+  preUpload(src: TextureSource) { if (!this.uploadQueue.includes(src)) { this.uploadQueue.push(src); this.pumpUploads(); } }
   private pumpUploads() {
     if (this.pumping || !this.uploader) return;
     this.pumping = true;
     const step = () => {
-      const src = this.uploadQueue.shift();
+      let src = this.uploadQueue.shift();
+      // znaczniki w kolejce (funkcje) – np. pokazanie komórki po wysłaniu jej tekstur
+      while (typeof src === 'function') { src(); src = this.uploadQueue.shift(); }
       if (!src) { this.pumping = false; return; }
       if (!src.destroyed) { try { this.uploader!(src); } catch { /* tekstura wyśle się przy pierwszym rysowaniu */ } }
       requestAnimationFrame(step);
@@ -367,7 +371,12 @@ export class World {
         const c = this.build(info, assets);
         this.cells.set(k, c);
         this.place(c);
+        // sąsiad pokazuje się dopiero po wysłaniu jego tekstur na GPU (po jednej na klatkę) – inaczej pierwsze rysowanie
+        // wysyłało kilka dużych obrazów terenu naraz (zacięcia przy przejściu, np. przy murach miasta)
+        const hide = !urgent && !!this.uploader;
+        if (hide) this.setCellShown(c, false);
         for (const src of [...c.sources, ...c.water.sources]) this.uploadQueue.push(src);
+        if (hide) this.uploadQueue.push(() => { if (this.cells.get(k) === c) this.setCellShown(c, true); });
         this.pumpUploads();
         return c;
       });
@@ -375,6 +384,13 @@ export class World {
       this.loading.set(k, p);
     }
     return p;
+  }
+
+  /** pokazanie / ukrycie terenu, wody i obiektów komórki (do czasu wysłania tekstur) */
+  private setCellShown(c: LoadedCell, on: boolean) {
+    c.ground.visible = on;
+    c.water.sprite.visible = on;
+    for (const it of c.items) it.obj.visible = on;
   }
 
   private build(info: CellInfo, assets: CellAssets): LoadedCell {

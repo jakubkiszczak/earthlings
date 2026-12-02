@@ -133,7 +133,10 @@
 .iwtext { color: #3a2414; font-size: .9em; }
 .iwfield { display: grid; gap: calc(var(--s) * 1px); color: #6a3a1a; }
 /* kreator */
-.iwcols { display: grid; grid-template-columns: auto minmax(calc(var(--s) * 120px), 1fr) minmax(calc(var(--s) * 140px), 1fr); gap: calc(var(--s) * 5px); align-items: start; }
+.iwcols { display: grid; grid-template-columns: minmax(calc(var(--s) * 130px), 1fr) auto minmax(calc(var(--s) * 140px), 1fr); gap: calc(var(--s) * 5px); align-items: stretch; }
+.iwcols > .iwstack { grid-template-rows: auto 1fr; }
+.iwcols > .ipan, .iwcols > .iwstack > .ipan:last-child { align-content: start; }
+.iwpreview { padding: calc(var(--s) * 6px) calc(var(--s) * 8px); align-content: center; }
 @media (max-width: 1100px) { .iwcols { grid-template-columns: 1fr; } }
 .iwstack { display: grid; gap: calc(var(--s) * 5px); }
 .iwpreview { justify-items: center; align-self: stretch; }

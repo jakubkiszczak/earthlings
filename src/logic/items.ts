@@ -4,12 +4,12 @@ import { derived, type Attributes, type ClassId } from './character';
 import type { MobKind, Rng, Weapon } from './combat';
 import { FISH, FISH_BY_ID, WOOD, fishEffect } from './crafting';
 
-export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'gloves' | 'boots' | 'ring' | 'ring2' | 'amulet';
-export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'gloves', 'boots', 'ring', 'ring2', 'amulet'];
+export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'legs' | 'gloves' | 'boots' | 'ring' | 'ring2' | 'amulet';
+export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'legs', 'gloves', 'boots', 'ring', 'ring2', 'amulet'];
 /** miejsce w ekwipunku dla rodzaju przedmiotu: pierścień pasuje do obu miejsc na pierścienie */
 export const slotFits = (kind: string, slot: Slot) => kind === slot || (kind === 'ring' && slot === 'ring2');
 export const SLOT_NAMES: Record<Slot, string> = {
-  weapon: 'Weapon', shield: 'Shield', helm: 'Helmet', armor: 'Armor', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', ring2: 'Ring', amulet: 'Amulet',
+  weapon: 'Weapon', shield: 'Shield', helm: 'Helmet', armor: 'Armor', legs: 'Legs', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', ring2: 'Ring', amulet: 'Amulet',
 };
 export const BAG_SIZE = 60;
 /** rodzaj przedmiotu poza ekwipunkiem: narzędzie (siekiera – w plecaku) i materiał (drewno, soczewica – licznik jak mikstury) */
@@ -76,6 +76,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'armor1', name: 'Leather Armor', slot: 'armor', tier: 1, level: 1, armor: 15, value: 50 }),
   I({ id: 'armor2', name: 'Chainmail', slot: 'armor', tier: 2, level: 3, armor: 35, value: 200 }),
   I({ id: 'armor3', name: 'Plate Armor', slot: 'armor', tier: 3, level: 5, armor: 60, value: 600 }),
+  I({ id: 'legs1', name: 'Leather Trousers', slot: 'legs', tier: 1, level: 1, armor: 5, value: 35 }),
+  I({ id: 'legs2', name: 'Chain Leggings', slot: 'legs', tier: 2, level: 3, armor: 12, value: 140 }),
+  I({ id: 'legs3', name: 'Plate Greaves', slot: 'legs', tier: 3, level: 5, armor: 20, value: 420 }),
   I({ id: 'boots1', name: 'Leather Boots', slot: 'boots', tier: 1, level: 1, armor: 5, speed: 0.05, value: 50 }),
   I({ id: 'boots2', name: 'Wanderer\'s Boots', slot: 'boots', tier: 2, level: 3, armor: 10, speed: 0.1, value: 250 }),
   I({ id: 'ring1', name: 'Ring of Fortune', slot: 'ring', tier: 2, level: 2, luck: 5, value: 200, special: true }),

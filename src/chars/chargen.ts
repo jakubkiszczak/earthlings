@@ -29,7 +29,7 @@ export type Dir = (typeof DIRS)[number];
 export const FRAMES = ['walk0', 'walk1', 'walk2', 'walk3', 'idle0', 'idle1'] as const;
 
 /** widoczny ekwipunek: poziom przedmiotu (0 = brak) */
-export interface Gear { weapon: number; shield: number; armor: number; helm: number; boots: number; gloves: number; /** rodzaj broni (uzdrowiciel: maczuga albo laska) */ wkind?: 'staff' | 'mace' | 'sword' | 'bow' }
+export interface Gear { weapon: number; shield: number; armor: number; helm: number; boots: number; gloves: number; /** spodnie (strój na ciele – Dress) */ legs?: number; /** rodzaj broni (uzdrowiciel: maczuga albo laska) */ wkind?: 'staff' | 'mace' | 'sword' | 'bow' }
 export const START_GEAR: Gear = { weapon: 1, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0 };
 export interface CharLook { race: Race; cls: ClassId; hair: Hair; build: Build; beard: Beard; kind?: 'skeleton' | 'zombie' | 'woman' | 'elder'; gear?: Gear }
 export type Pose = 'none' | 'atk0' | 'atk1';

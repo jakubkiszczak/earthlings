@@ -101,7 +101,8 @@ export function playerSheet(look: DollLook & { cls: string; gear?: Gear }, gear?
   if (!assets) throw new Error('Character assets not loaded');
   const g = gear ?? look.gear ?? START_GEAR;
   const eq = equipmentFromGear(look.cls, g);
-  const ap = appearanceOf(look);
+  // strój z ekwipunku na ciele: zbroja, spodnie, rękawice (poziomy – dressBody)
+  const ap = { ...appearanceOf(look), dress: { armor: g.armor ?? 0, legs: g.legs ?? 0, gloves: g.gloves ?? 0 } };
   // laska (czarodziej; uzdrowiciel z laską) albo maczuga uzdrowiciela – rysowane kodem w prawej dłoni
   const tool = g.weapon <= 0 ? undefined : look.cls === 'wizard' || (look.cls === 'healer' && g.wkind === 'staff') ? staffTool(g.weapon)
     : look.cls === 'healer' ? maceTool(g.weapon) : undefined;

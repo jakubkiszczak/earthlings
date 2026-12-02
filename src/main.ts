@@ -1,5 +1,5 @@
 // Glastemia – punkt wejścia: wczytanie danych, świat 3×3 (bieżąca komórka), pętla gry.
-import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle } from 'pixi.js';
+import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle, type TextureSource } from 'pixi.js';
 import { loadAssets, loadImage, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
 import { ITEMS, MATERIALS, sanitizeInventory, type MaterialId } from './logic/items';
@@ -177,7 +177,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const texSys = (app.renderer as unknown as { texture?: { initSource?: (s: unknown) => void } }).texture;
   if (texSys?.initSource) world.uploader = (src) => texSys.initSource!(src);
 
-  const stage = new Container();     // świat w pikselach obrazu bieżącej komórki (skalowany kamerą)
+  // świat w pikselach obrazu bieżącej komórki (skalowany kamerą); osobna grupa renderowania – ruch kamery to jedna macierz,
+  // bez przeliczania transformacji tysięcy sprite'ów co klatkę (dawniej zacięcia przy murach miasta)
+  const stage = new Container({ isRenderGroup: true });
   const spin = new Container();      // obrót widoku: krótki „skręt kamery” wokół środka ekranu
   spin.addChild(stage);
   app.stage.addChild(spin);
@@ -589,6 +591,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   for (const g of guards.guards) xray.add({ view: g.c, body: g.s, frame: () => g.frame || 'hero_S_idle0', kind: 'npc', source: guards.sheet });
   const fountain = new Fountain(world, 1.5 * world.size, 1.5 * world.size);
   const folk = new Townfolk(world, atlas, world.layer, info.folk ?? []);
+  // arkusze strażników i mieszkańców na GPU zawczasu (po jednym na klatkę) – bez zacięcia, gdy miasto pierwszy raz jest widoczne
+  for (const sh of new Set([guards.sheet, ...folk.folk.map((f) => f.sheet)])) if ('source' in sh) world.preUpload((sh as { source: TextureSource }).source);
   // spacery: Liwia bardzo powoli wokół fontanny, Mitrandus między fontanną a drzwiami katedry (15% szybkości bohatera)
   {
     const H = world.size / 2, slow = HERO_SPEED * 0.15;

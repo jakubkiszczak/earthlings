@@ -494,9 +494,10 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     );
     const attrs = ipanel('parch', 'Attributes');
     attrs.append(pointsEl, attrBox);
-    const right = el('div', 'iwstack');
-    right.append(look_, attrs);
-    cols.append(left, mid, right);
+    // układ: postać i atrybuty | podgląd na środku | wygląd – kolumny tej samej wysokości
+    const leftCol = el('div', 'iwstack');
+    leftCol.append(mid, attrs);
+    cols.append(leftCol, left, look_);
     const row = el('div', 'iwrow');
     row.append(back, createBtn);
     box.append(cols, err, row);

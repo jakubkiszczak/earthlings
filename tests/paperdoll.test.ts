@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import {
-  allLookFiles, dirFromVector, drawOrder, effectiveEquipment, equipmentFromGear, normalizeAppearance, recolor, reskin, NO_EQUIPMENT,
+  allLookFiles, dirFromVector, drawOrder, effectiveEquipment, equipmentFromGear, tintItem, normalizeAppearance, recolor, reskin, NO_EQUIPMENT,
   SKIN_TONES, type AnchorFile, type Img, type Palettes, type Registry,
 } from '../src/chars/paperdoll';
 
@@ -100,9 +100,17 @@ describe('postać paper doll – warstwy', () => {
     const cases: [number, number, string][] = [[0, 1, 'S'], [1, 1, 'SE'], [1, 0, 'E'], [1, -1, 'NE'], [0, -1, 'N'], [-1, -1, 'NW'], [-1, 0, 'W'], [-1, 1, 'SW']];
     for (const [dx, dy, d] of cases) expect(dirFromVector(dx, dy)).toBe(d);
   });
-  it('ekwipunek gry → sloty postaci (wojownik: miecz, łowca: łuk bez tarczy)', () => {
-    expect(equipmentFromGear('warrior', { weapon: 1, shield: 2, helm: 0, boots: 1 })).toEqual({ weapon: 'sword_short', shield: 'shield_round', helmet: null, boots: 'boots_leather' });
-    expect(equipmentFromGear('hunter', { weapon: 1, shield: 1, helm: 1, boots: 0 })).toEqual({ weapon: 'bow_short', shield: null, helmet: 'helmet_spangen', boots: null });
+  it('ekwipunek gry → sloty postaci z poziomem przedmiotu (wojownik: miecz, łowca: łuk bez tarczy)', () => {
+    expect(equipmentFromGear('warrior', { weapon: 1, shield: 2, helm: 0, boots: 1 })).toEqual({ weapon: 'sword_short#1', shield: 'shield_round#2', helmet: null, boots: 'boots_leather#1' });
+    expect(equipmentFromGear('hunter', { weapon: 3, shield: 1, helm: 1, boots: 0 })).toEqual({ weapon: 'bow_short#3', shield: null, helmet: 'helmet_spangen#1', boots: null });
     expect(equipmentFromGear('hunter', { weapon: 0, shield: 0, helm: 0, boots: 0 }).weapon).toBeNull();
+  });
+  it('wygląd przedmiotu zależy od poziomu: stal i złoto miecza, skórzany kaptur', () => {
+    const img = { w: 2, h: 1, px: new Uint8ClampedArray([150, 150, 160, 255, 200, 200, 210, 255]) };
+    const steel = tintItem(img, 'weapon', 2), gold = tintItem(img, 'weapon', 3), hood = tintItem(img, 'helmet', 1);
+    expect([...steel.px.slice(0, 3)]).not.toEqual([150, 150, 160]);
+    expect(gold.px[0]).toBeGreaterThan(gold.px[2]);                 // złoto: czerwony > niebieski
+    expect(hood.px[0]).toBeGreaterThan(hood.px[2]);                 // skóra
+    expect([...tintItem(img, 'weapon', 1).px]).toEqual([...img.px]);
   });
 });

@@ -19,7 +19,8 @@ export class CharSheet implements FrameSource {
   readonly image: HTMLCanvasElement;
   private readonly frames = new Map<string, FrameRect>();
   private readonly textures = new Map<string, Texture>();
-  private readonly source: CanvasSource;
+  /** źródło tekstury (do wysłania na GPU zawczasu – World.preUpload) */
+  readonly source: CanvasSource;
 
   /** look – wygląd postaci, albo gotowe klatki (np. wilk) */
   constructor(look: CharLook | CharFrames, prefix = 'hero') {

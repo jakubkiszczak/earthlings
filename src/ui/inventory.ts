@@ -20,11 +20,11 @@ interface Layout {
 }
 
 const EQ_NAMES: Record<string, string> = {
-  helm: 'Helmet', cape: 'Cape', chest: 'Armor', gloves: 'Gloves', boots: 'Boots', amulet: 'Amulet', ring: 'Ring', ring2: 'Ring',
+  helm: 'Helmet', cape: 'Legs', chest: 'Armor', gloves: 'Gloves', boots: 'Boots', amulet: 'Amulet', ring: 'Ring', ring2: 'Ring',
   belt: 'Accessory', talisman: 'Accessory', sword: 'Weapon', shield: 'Shield',
 };
 /** miejsca zablokowane w paczce, a działające w grze */
-const UNLOCKED = ['ring2'];
+const UNLOCKED = ['ring2', 'cape'];        // „cape” z paczki – w grze miejsce na spodnie (Legs)
 const TABS: { id: 'all' | 'weapons' | 'armor' | 'potions' | 'other'; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'weapons', label: 'Weapons' }, { id: 'armor', label: 'Armor' }, { id: 'potions', label: 'Potions' }, { id: 'other', label: 'Other' },
 ];

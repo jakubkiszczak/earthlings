@@ -81,20 +81,19 @@ export function createMinimap(host: HTMLElement) {
   for (const k of ['npc', 'party', 'enemy']) dots[k] = img(hudArt(`minimap_dot_${k}`));
   dots.quest = img(hudArt('minimap_quest'));
   const ctx = canvas.getContext('2d')!;
-  // miniatury terenu (1/4 rozmiaru), liczone raz na obraz – skalowanie pełnych obrazów co klatkę jest za drogie
-  const thumbs = new WeakMap<object, HTMLCanvasElement>();
-  const thumb = (src: CanvasImageSource, w: number, h: number): CanvasImageSource => {
-    let t = thumbs.get(src as object);
+  // miniatury terenu (1/4 rozmiaru), liczone raz na obraz w tle (createImageBitmap) – skalowanie pełnego obrazu
+  // w klatce zacinało grę po wejściu do nowej komórki; do czasu gotowej miniatury komórka nie jest rysowana
+  const thumbs = new WeakMap<object, ImageBitmap | 'pending'>();
+  const thumb = (src: CanvasImageSource, w: number, h: number): CanvasImageSource | null => {
+    const t = thumbs.get(src as object);
+    if (t && t !== 'pending') return t;
     if (!t) {
-      t = document.createElement('canvas');
-      t.width = Math.max(1, Math.round(w / 4)); t.height = Math.max(1, Math.round(h / 4));
-      const tc = t.getContext('2d')!;
-      tc.imageSmoothingEnabled = true;
-      tc.imageSmoothingQuality = 'medium';
-      tc.drawImage(src, 0, 0, t.width, t.height);
-      thumbs.set(src as object, t);
+      thumbs.set(src as object, 'pending');
+      createImageBitmap(src as ImageBitmapSource, { resizeWidth: Math.max(1, Math.round(w / 4)), resizeHeight: Math.max(1, Math.round(h / 4)), resizeQuality: 'medium' })
+        .then((b) => thumbs.set(src as object, b))
+        .catch(() => thumbs.delete(src as object));
     }
-    return t;
+    return null;
   };
   let s = 0;
   function layout() {
@@ -117,7 +116,8 @@ export function createMinimap(host: HTMLElement) {
     for (const gr of f.ground) {
       const x = c + (gr.x - f.heroX) * k, y = c + (gr.y - f.heroY) * k, w = gr.w * k, h = gr.h * k;
       if (x > D * s || y > D * s || x + w < 0 || y + h < 0) continue;          // poza kółkiem
-      ctx.drawImage(thumb(gr.img, gr.w, gr.h), x, y, w, h);
+      const th = thumb(gr.img, gr.w, gr.h);
+      if (th) ctx.drawImage(th, x, y, w, h);
     }
     ctx.imageSmoothingEnabled = false;
     for (const m of f.markers) {

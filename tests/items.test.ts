@@ -8,7 +8,7 @@ const base = { str: 22, dex: 10, vit: 22, ene: 10, luc: 0 };
 
 describe('przedmioty', () => {
   it('jest 26 przedmiotów (w tym 3 laski i 3 maczugi) + pierścień Liwii, 3 siekiery, 3 wędki, 10 rodzajów drewna, soczewica, 5 rodzajów jedzenia/kwiatów i 30 gatunków ryb; każdy z wartością', () => {
-    expect(Object.keys(ITEMS)).toHaveLength(79);
+    expect(Object.keys(ITEMS)).toHaveLength(82);
     expect(ITEMS.ring2).toMatchObject({ luck: 3, quest: true });
     for (const d of Object.values(ITEMS)) expect(d.value).toBeGreaterThan(0);
   });

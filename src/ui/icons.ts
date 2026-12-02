@@ -1,4 +1,4 @@
-import { FISH_BY_ID, WOOD } from '../logic/crafting';
+import { WOOD } from '../logic/crafting';
 // Ikony 14×14 rysowane kodem (pixel art) dla umiejętności łowcy i strzał – jako data URL do <img>.
 const S = 14;
 
@@ -81,6 +81,7 @@ export function itemIcon(id: string, legacy: Record<string, string>): string {
   if (id === 'wood') return ICON_WOOD;
   if (id === 'lentil') return ICON_LENTIL;
   if (id in FOOD_ICONS) return FOOD_ICONS[id];
+  if (id.startsWith('legs')) return LEGS_ICONS[Math.max(0, Math.min(2, Number(id.slice(4)) - 1))];
   if (id.startsWith('f_') || id.endsWith('wood') || id === 'ironwood' || id.startsWith('rod') || id.startsWith('axe')) return craftIcon(id);
   if (id.startsWith('bow')) return ICONS2.bow;
   if (id.startsWith('staff')) return ICONS.staff;
@@ -235,8 +236,7 @@ const ICON_FLOWERS = icon((px) => {
 });
 const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS };
 
-// ryby z łowienia i drewno: ten sam rysunek w kolorach poziomu (1 – szare/zielonkawe … 10 – złote/purpurowe)
-const LEVEL_TINT = ['#7a9aa8', '#6a9a6a', '#5a8ab8', '#4a7ad0', '#3aa0a0', '#8a7ad0', '#c07a40', '#c04a4a', '#a04ac0', '#e0b030'];
+// drewno: ten sam rysunek w kolorach rodzaju; ryby – osobna ikona dla każdego gatunku (fishIcon)
 const craftCache = new Map<string, string>();
 function shade(hex: string, k: number) {
   const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
@@ -246,16 +246,8 @@ function craftIcon(id: string): string {
   let u = craftCache.get(id);
   if (u) return u;
   if (id.startsWith('rod') || id.startsWith('axe')) u = id.startsWith('rod') ? ICON_ROD : ICON_AXE;
-  else if (id.startsWith('f_')) {
-    const lvl = FISH_LEVEL(id), c = LEVEL_TINT[lvl - 1];
-    const big = lvl >= 8;
-    u = icon((px) => {
-      const rows = big ? ['...ooooo....', '.oohhbbbbo.o', 'ohebbbbbbbooo', 'obbbbbbbbdoo.', '.obbbbbddo.oo', '..oooooo....'] : ['..ooooo...', '.ohhbbbo.oo', 'ohebbbbbboo', 'obbbbbbdoo.', '.obbbddo.oo', '..ooooo...'];
-      const cm: Record<string, string> = { o: shade(c, 0.45), h: '#e8f0f2', b: c, d: shade(c, 1.4), e: '#141414' };
-      rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') px(big ? x : 1 + x, 4 + y, cm[ch]); }));
-      if (id === 'f_shark') { px(5, 2, shade(c, 0.6)); px(6, 3, shade(c, 0.6)); px(5, 3, shade(c, 0.6)); }
-    });
-  } else {
+  else if (id.startsWith('f_')) u = fishIcon(id);
+  else {
     const lvl = WOOD_LEVEL(id), c = ['#94602e', '#7a5a34', '#c8a878', '#b06a3a', '#a07a4a', '#5a5a60', '#2a2028', '#c8ccd4', '#a03a2a', '#d8b860'][lvl - 1];
     u = icon((px) => {
       const log = (x0: number, y0: number) => {
@@ -268,5 +260,93 @@ function craftIcon(id: string): string {
   craftCache.set(id, u);
   return u;
 }
-const FISH_LEVEL = (id: string) => FISH_BY_ID[id]?.lvl ?? 1;
 const WOOD_LEVEL = (id: string) => WOOD.find((w) => w.id === id)?.lvl ?? 1;
+
+/** spodnie (skórzane, kolcze, płytowe) */
+const legsIcon = (c: string, d: string, l: string) => icon((px) => {
+  for (let x = 3; x <= 10; x++) { px(x, 1, d); px(x, 2, c); }
+  for (let y = 3; y <= 12; y++) for (const [a, b] of [[3, 6], [7, 10]]) for (let x = a; x <= b; x++) px(x, y, x === a ? l : x === b ? d : c);
+  px(6, 3, c); px(7, 3, c);
+});
+const LEGS_ICONS = [legsIcon('#7a4a24', '#4a2a14', '#9a6434'), legsIcon('#70788a', '#4a505c', '#a8b0c0'), legsIcon('#9aa4ba', '#5a6478', '#e4eaf4')];
+
+// ------------------------------------------------------------------ ikony ryb: osobna dla każdego gatunku
+type FishLook = { back: string; belly: string; fin?: string; len: number; h: number; pat?: 'spots' | 'bars' | 'stripes' | 'scales' | 'redspots';
+  extra?: ('whiskers' | 'snout' | 'bill' | 'sail' | 'dorsal' | 'shark' | 'flat' | 'finlets' | 'hump')[] };
+const FISH_LOOK: Record<string, FishLook> = {
+  f_bleak: { back: '#7a9ab0', belly: '#e8f0f4', len: 11, h: 3 },
+  f_roach: { back: '#5a7a8a', belly: '#dfe8ec', fin: '#d84a3a', len: 10, h: 4 },
+  f_pumpkinseed: { back: '#3a7a5a', belly: '#f0a040', fin: '#2a5a8a', len: 8, h: 6, pat: 'spots' },
+  f_rudd: { back: '#8a7a30', belly: '#e8d080', fin: '#e03a2a', len: 10, h: 5 },
+  f_perch: { back: '#5a7a28', belly: '#e0d070', fin: '#e8702a', len: 10, h: 5, pat: 'bars', extra: ['dorsal'] },
+  f_prussian_carp: { back: '#8a9a96', belly: '#dde4e0', len: 9, h: 6 },
+  f_bream: { back: '#6a5a30', belly: '#c8b070', len: 10, h: 7, extra: ['hump'] },
+  f_white_bream: { back: '#8a9aa8', belly: '#eef2f4', fin: '#c87a7a', len: 10, h: 6, extra: ['hump'] },
+  f_bullhead: { back: '#2a2620', belly: '#7a6a48', len: 10, h: 4, extra: ['whiskers'] },
+  f_pike: { back: '#3a5a2a', belly: '#c8d8a0', len: 12, h: 3, pat: 'spots', extra: ['snout'] },
+  f_mackerel: { back: '#1a6a7a', belly: '#e0ecf0', len: 11, h: 4, pat: 'stripes', extra: ['finlets'] },
+  f_tilapia: { back: '#5a6a7a', belly: '#d8c8c8', fin: '#c86a6a', len: 9, h: 6, pat: 'bars', extra: ['dorsal'] },
+  f_tench: { back: '#3a5a1a', belly: '#a8b060', len: 10, h: 5 },
+  f_chub: { back: '#4a5a5a', belly: '#d8dcd0', fin: '#d88a4a', len: 11, h: 5, pat: 'scales' },
+  f_ide: { back: '#7a7a4a', belly: '#ece4b8', fin: '#f08a3a', len: 10, h: 5 },
+  f_zander: { back: '#5a6a6a', belly: '#d8e0d8', len: 12, h: 4, pat: 'bars', extra: ['dorsal'] },
+  f_asp: { back: '#3a5a7a', belly: '#e4eef4', len: 12, h: 4 },
+  f_barbel: { back: '#7a6a3a', belly: '#d8c8a0', fin: '#c8783a', len: 12, h: 4, extra: ['whiskers'] },
+  f_carp: { back: '#9a6a20', belly: '#e8c870', len: 11, h: 6, pat: 'scales', extra: ['hump', 'whiskers'] },
+  f_trout: { back: '#5a6a3a', belly: '#f0e4c8', len: 11, h: 4, pat: 'redspots' },
+  f_grayling: { back: '#5a6a7a', belly: '#d8e0e8', fin: '#8a4ab0', len: 11, h: 4, extra: ['sail'] },
+  f_wels: { back: '#2a2a26', belly: '#8a8a6a', len: 13, h: 4, extra: ['whiskers'] },
+  f_salmon: { back: '#4a6a7a', belly: '#f4dcd4', len: 12, h: 5, pat: 'spots' },
+  f_huchen: { back: '#8a4a30', belly: '#e8c4a4', len: 13, h: 4, pat: 'spots' },
+  f_tarpon: { back: '#4a5a6a', belly: '#f2f6f8', len: 12, h: 5, pat: 'scales' },
+  f_halibut: { back: '#5a4a2a', belly: '#c8b48a', len: 10, h: 7, pat: 'spots', extra: ['flat'] },
+  f_sailfish: { back: '#1a3a8a', belly: '#c8d8f0', fin: '#2a5ab0', len: 12, h: 4, pat: 'bars', extra: ['bill', 'sail'] },
+  f_marlin: { back: '#14306a', belly: '#c0d0e8', len: 12, h: 5, pat: 'bars', extra: ['bill'] },
+  f_giant_tuna: { back: '#14245a', belly: '#d8e0e8', fin: '#f0c830', len: 12, h: 6, extra: ['finlets'] },
+  f_shark: { back: '#5a6a78', belly: '#e4e8ec', len: 13, h: 5, extra: ['shark'] },
+};
+function fishIcon(id: string): string {
+  const L = FISH_LOOK[id] ?? { back: '#5482a0', belly: '#d8e8f0', len: 10, h: 4 };
+  const ex = new Set(L.extra ?? []);
+  return icon((px) => {
+    const x0 = Math.max(0, 12 - L.len), x1 = 11, cy = 7, hy = L.h / 2;
+    const fin = L.fin ?? shade(L.back, 1.15);
+    // tułów: elipsa, grzbiet ciemniejszy, brzuch jasny
+    const cx = (x0 + x1) / 2, rx = (x1 - x0) / 2;
+    for (let y = 0; y < 14; y++) for (let x = x0; x <= x1; x++) {
+      let ry = hy;
+      if (ex.has('hump') && x < cx + 1) ry += 0.8;
+      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+      if (d > 1) continue;
+      px(x, y, y < cy - 0.3 ? L.back : y > cy + 0.5 ? L.belly : shade(L.back, 1.35));
+    }
+    if (ex.has('flat')) for (let x = x0 + 1; x < x1; x++) { px(x, Math.round(cy - hy), shade(L.back, 0.8)); px(x, Math.round(cy + hy), shade(L.back, 0.8)); }
+    // wzór
+    for (let x = x0 + 1; x < x1; x++) {
+      const top = Math.round(cy - hy + 1);
+      if (L.pat === 'bars' && (x - x0) % 3 === 1) for (let y = top; y < cy + 1; y++) px(x, y, shade(L.back, 0.55));
+      if (L.pat === 'stripes' && (x - x0) % 2 === 0) px(x, top + ((x >> 1) % 2), shade(L.back, 0.4));
+      if (L.pat === 'spots' && (x * 5) % 3 === 0) px(x, cy - 1 + (x % 2), shade(L.belly, 0.85));
+      if (L.pat === 'redspots' && x % 3 === 0) px(x, cy - (x % 2), '#d83a2a');
+      if (L.pat === 'scales' && x % 2 === 0) { px(x, cy - 1, shade(L.back, 0.7)); px(x + 1, cy, shade(L.back, 1.25)); }
+    }
+    // ogon (rozwidlony) po prawej
+    const tl = ex.has('shark') ? 3 : 2;
+    for (let k = 1; k <= tl; k++) { px(x1 + k, cy - k, fin); px(x1 + k, cy + k - (ex.has('shark') ? 1 : 0), fin); }
+    px(x1 + 1, cy, fin);
+    // płetwy: grzbietowa, brzuszna
+    if (ex.has('shark')) { for (let k = 0; k < 3; k++) for (let j = 0; j <= k; j++) px(Math.round(cx) - 1 + j, Math.round(cy - hy) - 3 + k, L.back); }
+    else if (ex.has('sail')) { for (let x = Math.round(cx) - 3; x <= Math.round(cx) + 2; x++) for (let y = Math.round(cy - hy) - 3; y < Math.round(cy - hy); y++) if ((x + y) % 3) px(x, y, fin); }
+    else if (ex.has('dorsal')) { for (let x = Math.round(cx) - 2; x <= Math.round(cx) + 1; x += 1) px(x, Math.round(cy - hy) - (x % 2 ? 2 : 1), fin); }
+    else px(Math.round(cx), Math.round(cy - hy) - 1, fin);
+    px(Math.round(cx) + 1, Math.round(cy + hy) + 1, fin);
+    if (ex.has('finlets')) for (let x = Math.round(cx) + 2; x < x1; x += 2) { px(x, Math.round(cy - hy), fin); px(x, Math.round(cy + hy), fin); }
+    // pysk: oko, wąsy, dziób / miecz
+    const eyeX = x0 + (ex.has('flat') ? 2 : 1);
+    px(eyeX, cy - 1, '#141414');
+    if (ex.has('flat')) px(eyeX + 1, cy - 2, '#141414');
+    if (ex.has('whiskers')) { px(x0 - 1, cy + 1, shade(L.back, 0.6)); px(x0 - 2, cy + 2, shade(L.back, 0.6)); px(x0, cy + 2, shade(L.back, 0.6)); }
+    if (ex.has('snout')) px(x0 - 1, cy, L.back);
+    if (ex.has('bill')) for (let k = 1; k <= 3; k++) px(x0 - k, cy - 1, shade(L.back, 0.7));
+  });
+}

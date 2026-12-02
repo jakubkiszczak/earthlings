@@ -305,6 +305,8 @@ export class World {
   }
 
   update(t: number, dt: number) {
+    // bieżąca komórka zawsze widoczna (np. sąsiad, na którego weszliśmy, zanim jego tekstury zdążyły pójść na GPU)
+    if (this.pending.size) { const cur = this.cells.get(key(this.cx, this.cy)); if (cur && this.pending.has(cur)) this.setCellShown(cur, true); }
     for (const c of this.cells.values()) {
       c.water.update(t, dt);
       for (const w of c.sway) w.s.x = Math.round(Math.sin(t * 1.3 + w.ph) * w.amp);
@@ -386,11 +388,12 @@ export class World {
     return p;
   }
 
-  /** pokazanie / ukrycie terenu, wody i obiektów komórki (do czasu wysłania tekstur) */
+  /** komórki ukryte do czasu wysłania ich tekstur na GPU */
+  private readonly pending = new Set<LoadedCell>();
+  /** pokazanie / ukrycie komórki do czasu wysłania tekstur */
   private setCellShown(c: LoadedCell, on: boolean) {
-    c.ground.visible = on;
-    c.water.sprite.visible = on;
-    for (const it of c.items) it.obj.visible = on;
+    if (on) { if (!this.pending.delete(c)) return; } else this.pending.add(c);
+    this.showCell(c, on);
   }
 
   private build(info: CellInfo, assets: CellAssets): LoadedCell {
@@ -537,6 +540,7 @@ export class World {
   }
 
   private unload(c: LoadedCell) {
+    this.pending.delete(c);
     this.hashDirty = true;
     for (const it of c.items) it.obj.destroy({ children: true });
     c.ground.destroy();

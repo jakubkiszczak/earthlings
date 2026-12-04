@@ -1,8 +1,8 @@
 // Postać: rasy, klasy, atrybuty i wartości pochodne (wg docs/PLAN_PROTOTYPU.md). Czysta logika, bez grafiki.
 import { BALANCE } from '../data/balance';
 
-export type Race = 'human' | 'elf' | 'dwarf';
-export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer';
+export type Race = 'human' | 'elf' | 'dwarf' | 'minotaur';
+export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer' | 'minotaur';
 /** kolor włosów i brody: 6 palet z assets/art/sprites/appearance/palettes.json + 24 liczone kodem (paperdoll EXTRA_COLORS) */
 export type HairColor = string;
 /** kolor skóry: tony ciała człowieka (warm), elfa (fair) albo ciemne (dark – zamiana tonów kodem) */
@@ -19,6 +19,7 @@ export const RACES: Record<Race, { name: string; bonus: Partial<Attributes> }> =
   human: { name: 'Human', bonus: { str: 2, vit: 2 } },
   elf: { name: 'Elf', bonus: { dex: 2, ene: 2 } },
   dwarf: { name: 'Dwarf', bonus: { str: 1, vit: 3 } },
+  minotaur: { name: 'Minotaur', bonus: { str: 3, vit: 2 } },
 };
 
 /** klasy dostępne dla rasy (krasnolud: wojownik, czarodziej, uzdrowiciel) */
@@ -26,6 +27,7 @@ export const RACE_CLASSES: Record<Race, ClassId[]> = {
   human: ['warrior', 'hunter', 'wizard', 'healer'],
   elf: ['warrior', 'hunter', 'wizard', 'healer'],
   dwarf: ['warrior', 'wizard', 'healer'],
+  minotaur: ['minotaur'],
 };
 export const classAllowed = (race: Race, cls: ClassId) => RACE_CLASSES[race].includes(cls);
 
@@ -34,6 +36,7 @@ export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
   hunter: { name: 'Hunter', base: { str: 10, dex: 20, vit: 15, ene: 15, luc: 5 } },
   wizard: { name: 'Wizard', base: { str: 10, dex: 10, vit: 15, ene: 25, luc: 5 } },
   healer: { name: 'Healer', base: { str: 15, dex: 10, vit: 20, ene: 20, luc: 5 } },
+  minotaur: { name: 'Minotaur', base: { str: 20, dex: 10, vit: 20, ene: 10, luc: 5 } },
 };
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
@@ -84,6 +87,7 @@ export const CLASS_INFO: Record<ClassId, string> = {
   hunter: 'A ranged archer who keeps monsters at a distance. Aim with the cursor, shoot from afar and dodge away when they get close; Double Shot and the pushing arrow control the fight. Arrows run out – buy more in the shop. Rewards good movement.',
   wizard: 'A spellcaster with a staff and little health. Magic bolts hit from afar, Firebolt falls from the sky where you aim, Earthquake knocks small monsters down and Magic Shield absorbs damage. You stand still while casting and a hit interrupts the spell – keep your distance.',
   healer: 'A support fighter with a mace (or a staff). Heal yourself, burn the undead with the same spell and bless yourself with extra Strength. Tough enough to fight up close, strongest against skeletons and zombies.',
+  minotaur: 'A horned brute with a two-handed battle axe. Charge headlong into a monster to knock it down, then spin with Rotatoro to hit everything around you. Very strong and tough, but slow to swing. Wears its own gear made for minotaurs; the axe also fells trees.',
 };
 /** brody (tylko człowiek-mężczyzna) */
 export const BEARDS: { id: string; name: string }[] = [
@@ -140,7 +144,7 @@ export function nameError(name: string, taken: string[] = []): string | null {
 
 const OLD_COLOR: Record<string, HairColor> = { black: 'black', white: 'platinum', blond: 'blond', brown: 'brown', bald: 'brown' };
 const OLD_BEARD: Record<string, string> = { short: 'medium', long: 'long', mustache: 'mustache', none: 'none' };
-export const canHaveBeard = (race: Race, gender: Gender) => race !== 'elf' && gender === 'male';
+export const canHaveBeard = (race: Race, gender: Gender) => race !== 'elf' && race !== 'minotaur' && gender === 'male';
 export const defaultLook = (race: Race, gender: Gender = 'male'): Look =>
   ({ gender, skin: race === 'elf' ? 'fair' : 'warm', hair: HAIR_STYLES[gender][0].id, hairColor: 'brown', beard: race === 'dwarf' && gender === 'male' ? 'long' : 'none', beardColor: 'brown' });
 

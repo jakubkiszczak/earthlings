@@ -1,0 +1,194 @@
+{
+ "files": "hero_minotaur_{dir}_fishing.png - frames side by side",
+ "cell": [
+  192,
+  144
+ ],
+ "feet_anchor": [
+  96,
+  100
+ ],
+ "note_cell": "bigger cell than the walk sheet (82x93) because of the rod, line and bobber; place it so the feet anchor matches the character's ground position",
+ "frames": [
+  {
+   "i": 0,
+   "name": "cast_ready",
+   "s": 0.25
+  },
+  {
+   "i": 1,
+   "name": "cast_back",
+   "s": 0.2
+  },
+  {
+   "i": 2,
+   "name": "cast_swing",
+   "s": 0.12
+  },
+  {
+   "i": 3,
+   "name": "cast_release",
+   "s": 0.1
+  },
+  {
+   "i": 4,
+   "name": "cast_fly",
+   "s": 0.12
+  },
+  {
+   "i": 5,
+   "name": "cast_land",
+   "s": 0.15
+  },
+  {
+   "i": 6,
+   "name": "wait_1",
+   "s": 0.4
+  },
+  {
+   "i": 7,
+   "name": "wait_2",
+   "s": 0.4
+  },
+  {
+   "i": 8,
+   "name": "wait_3",
+   "s": 0.4
+  },
+  {
+   "i": 9,
+   "name": "wait_4",
+   "s": 0.4
+  },
+  {
+   "i": 10,
+   "name": "bite_1",
+   "s": 0.12
+  },
+  {
+   "i": 11,
+   "name": "bite_2",
+   "s": 0.12
+  },
+  {
+   "i": 12,
+   "name": "bite_3",
+   "s": 0.1
+  },
+  {
+   "i": 13,
+   "name": "strike",
+   "s": 0.12
+  },
+  {
+   "i": 14,
+   "name": "reel_1",
+   "s": 0.15
+  },
+  {
+   "i": 15,
+   "name": "reel_2",
+   "s": 0.15
+  },
+  {
+   "i": 16,
+   "name": "reel_3",
+   "s": 0.15
+  },
+  {
+   "i": 17,
+   "name": "catch_1",
+   "s": 0.45
+  },
+  {
+   "i": 18,
+   "name": "catch_2",
+   "s": 0.5
+  }
+ ],
+ "segments": {
+  "cast": [
+   0,
+   5
+  ],
+  "wait_loop": [
+   6,
+   9
+  ],
+  "bite": [
+   10,
+   12
+  ],
+  "reel": [
+   13,
+   16
+  ],
+  "catch": [
+   17,
+   18
+  ]
+ },
+ "default_timeline": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18
+ ],
+ "default_length_s": 6.0,
+ "bobber_on_water": {
+  "S": [
+   59.3,
+   124.6
+  ],
+  "SE": [
+   107.1,
+   129.6
+  ],
+  "E": [
+   148.4,
+   117.2
+  ],
+  "NE": [
+   159.0,
+   94.8
+  ],
+  "N": [
+   132.7,
+   75.4
+  ],
+  "NW": [
+   84.9,
+   70.4
+  ],
+  "W": [
+   43.6,
+   82.8
+  ],
+  "SW": [
+   33.0,
+   105.2
+  ]
+ },
+ "water_rule": "cast only when bobber_on_water (relative to the feet anchor) lands on a water tile",
+ "back_views": "rod, line, bobber and fish are depth-tested against the body, so whatever is behind the minotaur is hidden in every direction",
+ "gear": "two hands on the rod, the battle axe is slung across the back while fishing"
+}

@@ -50,6 +50,10 @@ export const BALANCE = {
   /** obrona wojownika: szansa % = base + perTen za każde 10 Zręczności (max), raz na cooldown s */
   parry: { base: 30, perTen: 3, max: 95, cooldown: 5 },
   dash: { dist: 64, time: 0.18, cooldown: 10, iframes: 0.35 },
+  /** szarża minotaura (zamiast uniku): rozbieg (s), bieg do dist tekseli z prędkością speed, trafiony potwór – 100% obrażeń i powalenie na stun s */
+  charge: { windup: 0.2, dist: 128, speed: 300, stun: 2, cooldown: 10, hitDist: 20 },
+  /** Rotatoro minotaura: obrót z toporem – mult obrażeń wszystkim potworom w promieniu radius tekseli (2 kafle) */
+  rotatoro: { mana: 50, cooldown: 10, radius: 64, mult: 1.5 },
   /** regeneracja: +HP na minutę w siadzie; +HP na minutę za każde pełne 10 Witalności */
   sitRegenPerMin: 100,
   vitRegenPerMin: 30,

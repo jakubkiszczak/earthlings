@@ -46,7 +46,7 @@ export class InventoryController {
   gear() {
     const t = (s: Slot) => (this.inv.eq[s] ? ITEMS[this.inv.eq[s]!].tier : 0);
     const inv = this.inv;
-    return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), legs: t('legs'), helm: t('helm'), boots: t('boots'), gloves: inv.eq.gloves ? 1 : 0, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
+    return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), legs: t('legs'), helm: t('helm'), boots: t('boots'), gloves: !inv.eq.gloves ? 0 : ITEMS[inv.eq.gloves].cls === 'minotaur' ? ITEMS[inv.eq.gloves].tier : 1, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
   }
 
   addItem(id: string): boolean {

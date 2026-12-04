@@ -129,10 +129,11 @@ export const TREE_LEVEL: Record<string, number> = { tree: 1, pine: 1, apple: 1, 
 export const treeKindOf = (sprite: string) => (sprite.startsWith('ptree_dab') ? 'oak' : sprite.startsWith('ptree_sosna') ? 'pine' : sprite.startsWith('ptree_jablon') ? 'apple' : 'tree');
 
 // ------------------------------------------------------------------ narzędzia: wędki i siekiery (do jakiego poziomu łowiska / drzewa)
-export const TOOL_REACH: Record<string, number> = { rod: 3, rod2: 6, rod3: 10, axe: 3, axe2: 6, axe3: 10 };
-/** najwyższy poziom łowiska / drzewa, na który pozwalają narzędzia z plecaka (0 – brak narzędzia) */
+export const TOOL_REACH: Record<string, number> = { rod: 3, rod2: 6, rod3: 10, axe: 3, axe2: 6, axe3: 10, maxe1: 3, maxe2: 6, maxe3: 10 };
+/** najwyższy poziom łowiska / drzewa, na który pozwalają narzędzia z plecaka (0 – brak narzędzia);
+ *  topór minotaura (maxe*) ścina drzewa także założony – gra dokłada broń do listy */
 export function toolReach(bag: (string | null)[], kind: 'rod' | 'axe'): number {
   let r = 0;
-  for (const id of bag) if (id && id.startsWith(kind)) r = Math.max(r, TOOL_REACH[id] ?? 0);
+  for (const id of bag) if (id && (id.startsWith(kind) || id.startsWith('m' + kind))) r = Math.max(r, TOOL_REACH[id] ?? 0);
   return r;
 }

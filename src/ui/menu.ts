@@ -9,6 +9,7 @@ import { drawPortrait } from '../chars/portrait';
 import { CH, CW, type CharLook, type Gear } from '../chars/chargen';
 import { portraitArt } from './art';
 import { dollReady, lookLoaded, playerSheet, prepareLook } from '../chars/doll';
+import { loadMinotaur, minotaurLoaded, minotaurSheet } from '../chars/minotaur';
 import {
   ATTRS, BEARDS, CLASS_INFO, CLASSES, classAllowed, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
@@ -49,6 +50,8 @@ const DOLL_CROP: [number, number, number, number] = [8, 14, 66, 75];
 class Preview {
   readonly canvas = el('canvas', 'pv');
   private sheet: CharSheet | null = null;
+  /** kadr klatki 82×93 (stopy w 41,82): paper doll – DOLL_CROP, minotaur – własny (szerszy topór, rogi) */
+  private crop = DOLL_CROP;
   private dir = 0;
   private t = 0;
   constructor(private readonly scale: number, private readonly walk = false) {
@@ -58,6 +61,13 @@ class Preview {
   private want: PreviewLook | null = null;
   set(look: PreviewLook) {
     this.want = look;
+    if (look.cls === 'minotaur') {
+      // minotaur: gotowe arkusze z paczki (bez wyglądu paper doll), przebarwione wg ekwipunku; nowa postać – topór i przepaska
+      const female = look.gender === 'female', gear = look.gear ?? { weapon: 1, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0, legs: 1 };
+      if (minotaurLoaded(female)) { this.show(minotaurSheet(female, gear)); return; }
+      void loadMinotaur(female).then(() => { if (this.want === look) this.show(minotaurSheet(female, gear)); });
+      return;
+    }
     if (!dollReady()) { this.show(new CharSheet(legacyLook({ race: look.race, cls: look.cls, look }))); return; }
     // warstwy wyglądu doczytywane w tle; podgląd zmienia się, gdy są gotowe (i gdy to nadal wybrany wygląd)
     if (lookLoaded(look)) { this.show(playerSheet(look)); return; }
@@ -67,8 +77,9 @@ class Preview {
     this.sheet?.destroy();
     this.sheet = sheet;
     const doll = 'eightDir' in sheet;
-    this.canvas.width = (doll ? DOLL_CROP[2] : CW) * this.scale;
-    this.canvas.height = (doll ? DOLL_CROP[3] : CH) * this.scale;
+    this.crop = (sheet as { crop?: [number, number, number, number] }).crop ?? DOLL_CROP;
+    this.canvas.width = (doll ? this.crop[2] : CW) * this.scale;
+    this.canvas.height = (doll ? this.crop[3] : CH) * this.scale;
     this.draw();
   }
   private get order() { return this.sheet && 'eightDir' in this.sheet ? DIRS8_ORDER : DIR_ORDER; }
@@ -86,7 +97,7 @@ class Preview {
     if ('eightDir' in this.sheet) {
       // klatki przycięte do pikseli: ustawienie po kotwicy (stopy w tym samym miejscu płótna)
       const [, , , , ax, ay] = this.sheet.frame(name);
-      this.sheet.drawTo(ctx, name, (41 - DOLL_CROP[0] - ax) * this.scale, (82 - DOLL_CROP[1] - ay) * this.scale, this.scale);
+      this.sheet.drawTo(ctx, name, (41 - this.crop[0] - ax) * this.scale, (82 - this.crop[1] - ay) * this.scale, this.scale);
     } else this.sheet.drawTo(ctx, name, 0, 0, this.scale);
     ctx.restore();
   }
@@ -505,10 +516,11 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
 
     function update() {
       look = normalizeLook(race, look);
-      const beardOk = canHaveBeard(race, look.gender);
-      cRace.sync(); cCls.sync(); cGender.sync(); cSkin.sync(); cHair.sync(); cHairColor.sync(); cBeard.sync(!beardOk); cBeardColor.sync(!beardOk || look.beard === 'none');
+      const beardOk = canHaveBeard(race, look.gender), mino = race === 'minotaur';
+      // minotaur: sierść, rogi i oczy ma z rasy – wybiera się tylko płeć
+      cRace.sync(); cCls.sync(); cGender.sync(); cSkin.sync(mino); cHair.sync(mino); cHairColor.sync(mino); cBeard.sync(!beardOk || mino); cBeardColor.sync(!beardOk || mino || look.beard === 'none');
       clsInfo.textContent = CLASS_INFO[cls];
-      beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
+      beardNote.textContent = mino ? 'Minotaurs: fur, horns and eyes come with the breed – choose only the gender.' : race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
       const base = baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total);
       for (const r of attrRows) {
         r.val.textContent = String(total[r.id]);

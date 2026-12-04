@@ -278,7 +278,7 @@ export class Hero {
     const k4 = Math.min(3, Math.floor((this.attackT / 0.35) * 4));
     // z łukiem (arkusz ma klatki strzału) atak i umiejętności to strzał: 4 klatki
     const atkF = e8 && 'has' in this.sheet && (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_shoot0`) ? `shoot${k4}` : e8 && this.glowT > 0 ? `pow${k4}`
-      : e8 && this.swing ? SWING[Math.min(3, SWING_T.findIndex((x) => this.attackT < x))] : this.attackT < 0.14 ? `${e8 ? 'atk' : g}0` : `${e8 ? 'atk' : g}1`;
+      : e8 && this.swing ? ((this.sheet as { swing?: string[] }).swing ?? SWING)[Math.min(3, SWING_T.findIndex((x) => this.attackT < x))] : this.attackT < 0.14 ? `${e8 ? 'atk' : g}0` : `${e8 ? 'atk' : g}1`;
     const fi = this.attackT >= 0 ? atkF : this.parryT > 0 && e8 ? 'pow0'
       : this.moving ? `walk${Math.floor(this.walkDist / WALK_STRIDE) % 4}` : `idle${Math.floor(at * 1.6) % 2}`;
     const hasJ = jf >= 0 && (!('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_jump${jf}`));
@@ -329,7 +329,7 @@ export class Hero {
     this.a.s.y = (swim && !swimPack ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.seat && this.sitting ? -this.seat.lift : 0) - this.jumpZ;
     // znacznik nad głową: na siedzisku razem z uniesieniem postaci, nad niższą (siedzącą) głową
     const seatUp = this.seat && this.sitting ? this.seat.lift - 16 : 0;
-    this.headMark.position.set(0, -74 - seatUp + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
+    this.headMark.position.set(0, ((this.sheet as { markY?: number }).markY ?? -74) - seatUp + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
   }
 }
 

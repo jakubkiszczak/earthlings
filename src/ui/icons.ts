@@ -86,6 +86,9 @@ export function itemIcon(id: string, legacy: Record<string, string>): string {
   if (id.startsWith('bow')) return ICONS2.bow;
   if (id.startsWith('staff')) return ICONS.staff;
   if (id.startsWith('mace')) return ICON_MACE;
+  if (id.startsWith('maxe')) return ICON_LABRYS;
+  // strój minotaura: ikony zwykłych hełmów, zbroi, spodni, rękawic i butów
+  if (/^m(helm|armor|legs|gloves|boots)\d$/.test(id)) return itemIcon(id.slice(1), legacy);
   const map: Record<string, string> = { sword: 'sword', shield: 'shield', helm: 'helm', armor: 'chest', boots: 'boots', ring: 'ring', gloves: 'gloves', amulet: 'amulet' };
   const k = Object.keys(map).find((p) => id.startsWith(p));
   return legacy[`icon_${map[k ?? 'sword']}`];
@@ -350,3 +353,35 @@ function fishIcon(id: string): string {
     if (ex.has('bill')) for (let k = 1; k <= 3; k++) px(x0 - k, cy - 1, shade(L.back, 0.7));
   });
 }
+
+/** topór minotaura (labrys): trzonek pionowo, dwa ostrza po bokach */
+export const ICON_LABRYS = icon((px) => {
+  for (let y = 1; y <= 13; y++) px(7, y, y % 4 === 1 ? '#a8743a' : '#8a5a2c');
+  px(7, 0, '#e8ecf0');
+  for (let y = 2; y <= 7; y++) {
+    const w = 4 - Math.abs(y - 4.5) * 0.9;
+    for (let k = 1; k <= Math.round(w); k++) {
+      const c = k === Math.round(w) ? '#e8ecf0' : y < 4 ? '#b8c0cc' : '#8c96a4';
+      px(7 - k, y, c); px(7 + k, y, c);
+    }
+  }
+});
+
+/** Rotatoro: topór w wirze (łuki obrotu wokół) */
+export const ICON_ROTATORO = icon((px) => {
+  for (let a = 0; a < 26; a++) {
+    const t = (a / 26) * Math.PI * 2, r = 5.6;
+    if (a % 13 > 9) continue;
+    px(Math.round(7 + Math.cos(t) * r), Math.round(7 + Math.sin(t) * r * 0.8), a % 13 < 4 ? '#fff1c4' : '#d8b878');
+  }
+  for (let k = 0; k < 6; k++) { px(4 + k, 9 - k, '#8a5a2c'); }
+  for (const [x, y] of [[8, 2], [9, 2], [10, 3], [9, 3], [10, 4], [11, 4], [7, 3], [8, 3]]) px(x, y, y < 3 ? '#e8ecf0' : '#a8b0bc');
+});
+
+/** szarża minotaura: rogi i pęd (smugi) */
+export const ICON_CHARGE = icon((px) => {
+  for (let y = 5; y <= 10; y++) for (let x = 5; x <= 10; x++) if ((x - 7.5) ** 2 + (y - 7.8) ** 2 < 7.5) px(x, y, y > 8 ? '#7a4a2e' : '#986040');
+  for (const [x, y] of [[4, 5], [3, 4], [3, 3], [4, 2], [11, 5], [12, 4], [12, 3], [11, 2]]) px(x, y, y < 3 ? '#8a7a68' : '#f2eadc');
+  px(6, 7, '#e83a2a'); px(9, 7, '#e83a2a');
+  for (const y of [6, 8, 10]) { px(0, y, '#c8f0ff'); px(1, y, '#c8f0ff'); px(2, y + 1, '#a0d0e8'); }
+});

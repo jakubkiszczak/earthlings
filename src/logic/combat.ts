@@ -285,10 +285,11 @@ export const START_WEAPON: Record<ClassId, Weapon> = {
   hunter: { name: 'Short Bow', min: 10, max: 10 },
   wizard: { name: 'Apprentice Staff', min: 10, max: 10 },
   healer: { name: 'Iron Mace', min: 10, max: 10, blunt: true },
+  minotaur: { name: 'Battle Axe', min: 10, max: 10 },
 };
 
 /** atrybut obrażeń klasy: Siła (wręcz), Zręczność (łuk), Energia (magia) */
-const dmgAttr = (cls: ClassId, a: Attributes) => (cls === 'warrior' || cls === 'healer' ? a.str : cls === 'hunter' ? a.dex : a.ene);
+const dmgAttr = (cls: ClassId, a: Attributes) => (cls === 'warrior' || cls === 'healer' || cls === 'minotaur' ? a.str : cls === 'hunter' ? a.dex : a.ene);
 
 /** obrażenia jednego ciosu/strzału/pocisku: broń + Siła/2 (wręcz), Zręczność/2 (łuk) albo Energia/2 (magia) */
 export function playerDamage(cls: ClassId, a: Attributes, w: Weapon, rng: Rng): number {
@@ -310,7 +311,7 @@ export const afterShield = (dmg: number) => Math.max(1, Math.round(dmg * (1 - MA
 /** obrażenia po pancerzu: dmg × 100 / (100 + pancerz) */
 export const afterArmor = (dmg: number, armor: number) => Math.max(1, Math.round((dmg * 100) / (100 + armor)));
 
-export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield' | 'quake' | 'heal' | 'bless';
+export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield' | 'quake' | 'heal' | 'bless' | 'rotatoro';
 export interface SkillDef { id: SkillId; name: string; mana: number; cd: number; desc: string }
 
 export const SKILLS: Record<ClassId, SkillDef[]> = {
@@ -334,6 +335,10 @@ export const SKILLS: Record<ClassId, SkillDef[]> = {
       desc: `Heals you (${BALANCE.heal.base} health, +${BALANCE.heal.perInt * 100}% for every point of Intelligence above ${BALANCE.heal.fromInt}). Cast on an undead monster under the cursor (skeleton, zombie), it deals that much damage instead. Living monsters are never healed.` },
     { id: 'bless', name: 'Blessing of Strength', mana: BALANCE.bless.mana, cd: BALANCE.bless.cooldown,
       desc: `+${BALANCE.bless.pct * 100}% Strength for ${BALANCE.bless.time} s.` },
+  ],
+  minotaur: [
+    { id: 'rotatoro', name: 'Rotatoro', mana: BALANCE.rotatoro.mana, cd: BALANCE.rotatoro.cooldown,
+      desc: `Spin with your axe: ${BALANCE.rotatoro.mult * 100}% damage to every monster within ${BALANCE.rotatoro.radius / 32} tiles of you. You stand still while spinning.` },
   ],
 };
 

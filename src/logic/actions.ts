@@ -33,7 +33,7 @@ export function classActions(cls: ClassId): ActionId[] {
 /** domyślne przypisania: LPM – zwykły atak, PPM – pierwsza umiejętność, 1–2 umiejętności, Q/E mikstury */
 export function defaultBinds(cls: ClassId): Binds {
   const [a, b, c] = SKILLS[cls];
-  return { LMB: 'attack', RMB: a.id, '1': a.id, '2': b.id, ...(c ? { '3': c.id } : {}), Q: 'pot:hp', E: 'pot:mp' };
+  return { LMB: 'attack', RMB: a.id, '1': a.id, ...(b ? { '2': b.id } : {}), ...(c ? { '3': c.id } : {}), Q: 'pot:hp', E: 'pot:mp' };
 }
 
 /** czy akcja jest poprawna dla klasy (broń: dowolny przedmiot – sprawdzany przy użyciu) */

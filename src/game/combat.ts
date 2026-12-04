@@ -13,7 +13,7 @@ import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
 import type { HudApi, SlotDef } from '../types';
 import type { Floaters } from '../ui/floaters';
-import { ICONS, ICONS2, ICON_SIT } from '../ui/icons';
+import { ICONS, ICONS2, ICON_CHARGE, ICON_LABRYS, ICON_ROTATORO, ICON_SIT } from '../ui/icons';
 import type { World } from '../world/world';
 import { depthOf, screenDir } from '../world/view';
 import type { ActionId } from '../logic/actions';
@@ -95,6 +95,10 @@ export class PlayerCombat {
   private parryCd = 0;
   private invuln = 0;
   private dash: { from: Vec; to: Vec; t: number } | null = null;
+  /** szarża minotaura (zamiast uniku): rozbieg, bieg po prostej from → to, taranowanie pierwszego potwora na drodze */
+  private charge: { from: Vec; to: Vec; t: number; run: number; hit: number } | null = null;
+  /** Rotatoro minotaura: czas od początku obrotu; dmg – obrażenia już zadane */
+  private spin: { t: number; dmg: boolean } | null = null;
   private readonly shots: Projectile[] = [];
   /** czar czarodzieja w trakcie rzucania */
   private cast: Cast | null = null;
@@ -135,6 +139,8 @@ export class PlayerCombat {
     const ic = this.d.icons;
     if (a === 'attack') {
       const staffHealer = this.cls === 'healer' && this.inv.stats.staff;
+      if (this.cls === 'minotaur') return { key: '', icon: ICON_LABRYS, name: 'Axe Strike', cd: this.attackEvery,
+        desc: 'Swing your two-handed axe towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.' };
       const name = this.cls === 'warrior' ? 'Sword Strike' : this.cls === 'hunter' ? 'Shoot' : this.cls === 'healer' ? (staffHealer ? 'Staff Strike' : 'Mace Strike') : 'Magic Bolt';
       const icon = this.cls === 'warrior' ? ic.icon_sword : this.cls === 'hunter' ? ICONS2.bow : this.cls === 'healer' ? (staffHealer ? ICONS.staff : ic.icon_bash) : ICONS.staff;
       const desc = this.cls === 'healer' ? 'Strike with your mace or staff towards the cursor (blunt damage). Hits up to 3 monsters next to you; the damage is split randomly between them.'
@@ -145,6 +151,8 @@ export class PlayerCombat {
     }
     if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${parryChance(this.inv.stats.attrs.dex)}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
     if (a === 'dash' && this.cls === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: `Middle mouse button: blink ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles in a flash of light (+2% per 10 Intelligence from 20). Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
+    if (a === 'dash' && this.cls === 'minotaur') return { key: '', icon: ICON_CHARGE, name: 'Charge', cd: BALANCE.charge.cooldown,
+      desc: `Middle mouse button: lower your horns and charge up to ${BALANCE.charge.dist / 32} tiles. The first monster in your way takes full damage and is knocked down for ${BALANCE.charge.stun} s. You take no damage while running.` };
     if (a === 'dash') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dash', desc: 'Middle mouse button: dash 2 tiles. You take no damage for a moment.', cd: DASH_CD };
     if (a === 'sit') return { key: '', icon: ICON_SIT, name: 'Sit', desc: 'Rest: +100 health per minute. You stand up when you move, attack or get hit.' };
     if (a === 'pot:hp') return { key: '', icon: ic.icon_hp, hud: 'potion_hp', name: 'Health Potion', desc: 'Restores 15% health. Dropped by monsters.', count: this.inv.inv.hpPot };
@@ -152,7 +160,7 @@ export class PlayerCombat {
     const s = SKILLS[this.cls].find((x) => x.id === a);
     if (!s) return null;
     const icon = s.id === 'power' ? ic.icon_sword : s.id === 'knockdown' ? ic.icon_bash : s.id === 'double' ? ICONS.double
-      : s.id === 'firebolt' ? ICONS.firebolt : s.id === 'shield' ? ICONS.mshield : s.id === 'heal' ? ic.icon_heal : s.id === 'bless' ? ic.icon_light : ICONS.push;
+      : s.id === 'rotatoro' ? ICON_ROTATORO : s.id === 'firebolt' ? ICONS.firebolt : s.id === 'shield' ? ICONS.mshield : s.id === 'heal' ? ic.icon_heal : s.id === 'bless' ? ic.icon_light : ICONS.push;
     const hud = s.id === 'power' ? 'slash' : s.id === 'knockdown' ? 'shield_bash' : undefined;
     return { key: '', icon, hud, name: s.name, desc: s.desc, mana: s.mana, cd: s.cd };
   }
@@ -193,7 +201,7 @@ export class PlayerCombat {
   toggleSit() { if (this.sitting) this.stand(); else this.sit(); }
 
   sit() {
-    if (this.dead || this.dash || this.sitting) return;
+    if (this.dead || this.dash || this.charge || this.spin || this.sitting) return;
     this.setTarget(null);
     this.sitting = true;
     this.d.hero.sitting = true;
@@ -267,7 +275,7 @@ export class PlayerCombat {
   /** odnowienie akcji (s) i pełny czas – do tacy */
   cooldownOf(a: ActionId): [number, number] {
     if (a === 'attack') return [this.atkCd, this.attackEvery];
-    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : DASH_CD];
+    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : this.cls === 'minotaur' ? BALANCE.charge.cooldown : DASH_CD];
     if (a === 'parry') return [this.parryCd, PARRY_CD];
     if (a === 'pot:hp' || a === 'pot:mp') return [this.potCd, 1];
     const i = SKILLS[this.cls].findIndex((s) => s.id === a);
@@ -315,7 +323,7 @@ export class PlayerCombat {
 
   /** zwykły atak w stronę kursora: cios wręcz w łuku albo strzał / pocisk magii z pomocą celowania */
   private basicAttack(aim: Vec) {
-    if (this.atkCd > 0 || this.cast) return;
+    if (this.atkCd > 0 || this.cast || this.charge || this.spin) return;
     const ranged = this.ranged;
     if (ranged && !this.magic && this.arrows <= 0) { this.d.hud.float('No arrows', '#ffb08a'); this.atkCd = 0.5; return; }
     const st = this.inv.stats, dmg = playerDamage(this.cls, this.dmgAttrs, st.weapon, this.rng);
@@ -335,8 +343,16 @@ export class PlayerCombat {
     const idx = SKILLS[this.cls].findIndex((s) => s.id === id);
     if (idx < 0) return;
     const s = SKILLS[this.cls][idx];
-    if (this.cds[idx] > 0 || this.cast) return;
+    if (this.cds[idx] > 0 || this.cast || this.charge || this.spin) return;
     if (this.mana < s.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return; }
+    if (id === 'rotatoro') {
+      this.mana -= s.mana; this.cds[idx] = s.cd; this.atkCd = PLAYER_ATTACK_EVERY;
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#fff1c4');
+      this.spin = { t: 0, dmg: false };
+      this.d.hero.path = [];
+      sfx.play('skill');
+      return;
+    }
     if (id === 'shield' && this.d.spells?.ready) {
       this.mana -= s.mana; this.cds[idx] = s.cd;
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#9ad0ff');
@@ -646,6 +662,7 @@ export class PlayerCombat {
   /** przesunięcie stanu przy przejściu do sąsiedniej komórki (lokalne współrzędne bohatera zmieniają się o −C) */
   shift(du: number, dv: number) {
     if (this.dash) { const D = this.dash; D.from = [D.from[0] + du, D.from[1] + dv]; D.to = [D.to[0] + du, D.to[1] + dv]; }
+    if (this.charge) { const D = this.charge; D.from = [D.from[0] + du, D.from[1] + dv]; D.to = [D.to[0] + du, D.to[1] + dv]; }
     if (this.tp) this.tp.to = [this.tp.to[0] + du, this.tp.to[1] + dv];
   }
 
@@ -928,6 +945,8 @@ export class PlayerCombat {
     this.updateBurns(dt);
     this.d.spells?.update(dt);
     this.drawShield(dt);
+    this.updateCharge(dt);
+    this.updateSpin(dt);
     if (this.dead) {
       this.deadT += dt;
       if (this.deadT > DEATH_DELAY) { this.deadT = -1e9; this.d.onDeath(); }
@@ -1080,7 +1099,9 @@ export class PlayerCombat {
     const l = Math.hypot(du, dv);
     if (l < 0.01) return false;
     const h = this.d.hero, from: Vec = [h.u, h.v];
-    const wiz = this.cls === 'wizard', D = wiz ? teleportDist(this.inv.stats.attrs.ene) : DASH_DIST;
+    if (this.charge || this.spin) return false;
+    const wiz = this.cls === 'wizard', mino = this.cls === 'minotaur';
+    const D = wiz ? teleportDist(this.inv.stats.attrs.ene) : mino ? BALANCE.charge.dist : DASH_DIST;
     let to: Vec = from;
     for (let s = 8; s <= D; s += 8) {
       const p: Vec = [from[0] + (du / l) * s, from[1] + (dv / l) * s];
@@ -1090,6 +1111,7 @@ export class PlayerCombat {
     if (to === from) { this.d.hud.float('No room', '#c8bca4'); return false; }
     if (wiz && this.d.world.inInterior) { this.d.hud.float("You can't cast spells indoors", '#c8bca4'); return false; }
     if (wiz) return this.teleport(to);
+    if (mino) return this.startCharge(from, to);
     this.dash = { from, to, t: 0 };
     this.dashCd = DASH_CD;
     this.invuln = DASH_IFRAMES;
@@ -1131,8 +1153,78 @@ export class PlayerCombat {
     if (T.t >= TP_END) { this.tp = null; h.tpFrame = -1; h.rooted = false; }
   }
 
-  get dashing() { return !!this.dash || !!this.tp; }
-  get dashReady() { return this.dashCd <= 0 && !this.dash && !this.tp; }
+  get dashing() { return !!this.dash || !!this.tp || !!this.charge; }
+  get dashReady() { return this.dashCd <= 0 && !this.dash && !this.tp && !this.charge; }
+
+  // ---------------------------------------------------------------- minotaur: szarża i Rotatoro (klatki z paczki: charge0–9, spin0–9)
+  /** szarża: parsknięcie i grzebnięcie kopytem (2 klatki), bieg (6 klatek w pętli), przy trafieniu taran i podrzut */
+  private startCharge(from: Vec, to: Vec): boolean {
+    const C = BALANCE.charge, h = this.d.hero;
+    this.charge = { from, to, t: 0, run: Math.hypot(to[0] - from[0], to[1] - from[1]) / C.speed, hit: -1 };
+    this.dashCd = C.cooldown;
+    this.invuln = C.windup + this.charge.run + 0.1;
+    h.path = [];
+    h.faceTo(to[0], to[1]);
+    h.rooted = true;
+    this.d.floaters.add(h.sx, h.sy - 70, 'charge!', '#ffb08a');
+    sfx.play('dash');
+    return true;
+  }
+
+  private updateCharge(dt: number) {
+    const D = this.charge;
+    if (!D) return;
+    const C = BALANCE.charge, h = this.d.hero;
+    if (this.dead) { this.charge = null; h.castFrame = null; h.rooted = false; return; }
+    D.t += dt;
+    h.rooted = true;
+    if (D.hit >= 0) {
+      // taran (0,18 s) i podrzut rogami (0,3 s)
+      const k = D.t - D.hit;
+      h.castFrame = k < 0.18 ? 'charge8' : 'charge9';
+      if (k >= 0.48) { this.charge = null; h.castFrame = null; h.rooted = false; }
+      return;
+    }
+    if (D.t < C.windup) { h.castFrame = D.t < C.windup / 2 ? 'charge0' : 'charge1'; return; }
+    const tr = D.t - C.windup, k = D.run > 0 ? Math.min(1, tr / D.run) : 1;
+    h.castFrame = `charge${2 + (Math.floor(tr / 0.07) % 6)}`;
+    h.u = D.from[0] + (D.to[0] - D.from[0]) * k;
+    h.v = D.from[1] + (D.to[1] - D.from[1]) * k;
+    // pierwszy potwór na drodze: pełne obrażenia i powalenie
+    const p = this.heroPos();
+    const m = [...this.d.mobs.alive()].find((x) => x.state !== 'dead' && Math.hypot(x.pos[0] - p[0], x.pos[1] - p[1]) < C.hitDist);
+    if (m) {
+      D.hit = D.t;
+      const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
+      this.hit(m, playerDamage(this.cls, this.dmgAttrs, this.inv.stats.weapon, this.rng), { melee: true, type: this.meleeType });
+      if (m.state !== 'dead') { m.stun = Math.max(m.stun, C.stun); this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
+      this.d.shake?.(0.25, 2);
+      return;
+    }
+    if (k >= 1) { this.charge = null; h.castFrame = null; h.rooted = false; }
+  }
+
+  /** Rotatoro: zamach (klatka 0), 3 obroty po 8 klatek, powrót (klatka 9); obrażenia w połowie pierwszego obrotu */
+  private updateSpin(dt: number) {
+    const S = this.spin;
+    if (!S) return;
+    const h = this.d.hero;
+    if (this.dead) { this.spin = null; h.castFrame = null; h.rooted = false; return; }
+    const WIND = 0.15, TURN = 0.06, END = WIND + 24 * TURN, REC = 0.2;
+    S.t += dt;
+    h.rooted = true;
+    h.path = [];
+    h.castFrame = S.t < WIND ? 'spin0' : S.t < END ? `spin${1 + (Math.floor((S.t - WIND) / TURN) % 8)}` : 'spin9';
+    if (!S.dmg && S.t >= WIND + 4 * TURN) {
+      S.dmg = true;
+      const R = BALANCE.rotatoro, p = this.heroPos();
+      this.d.effects.ring(0xd8b878);
+      const hitMobs = [...this.d.mobs.alive()].filter((m) => m.state !== 'dead' && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= R.radius);
+      hitMobs.forEach((m, i) => this.hit(m, Math.round(playerDamage(this.cls, this.dmgAttrs, this.inv.stats.weapon, this.rng) * R.mult), { melee: true, type: this.meleeType, quiet: i > 0 }));
+      if (!hitMobs.length) sfx.play('swing');
+    }
+    if (S.t >= END + REC) { this.spin = null; h.castFrame = null; h.rooted = false; }
+  }
 
   /** Tarcza magii: animacje z paczki (budowa w czasie rzucania, aktywacja, pętla, przyjęcie ciosu, rozpad); bez paczki – owal kodem */
   private drawShield(dt: number) {

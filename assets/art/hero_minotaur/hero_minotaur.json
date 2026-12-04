@@ -1,0 +1,55 @@
+{
+ "cell": [
+  82,
+  93
+ ],
+ "feet_anchor": [
+  41,
+  82
+ ],
+ "frames": 15,
+ "animations": {
+  "idle": [
+   0,
+   1
+  ],
+  "walk": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "attack": [
+   6,
+   7
+  ],
+  "sit": [
+   8,
+   9
+  ],
+  "power_strike": [
+   10,
+   11,
+   12,
+   13
+  ],
+  "death": [
+   14
+  ]
+ },
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "files": "hero_minotaur_{dir}.png (15 frames side by side, equipment baked in)",
+ "hero": {
+  "minotaur": "minotaur hero: dark brown fur, bull hump with a shaggy black mane, angry human-like eyes (white sclera, blood-red iris) under a heavy frowning brow, snarling mouth with fangs, dark nose pad, long ivory horns with dark tips and gold rings, claw scars across the chest, leather harness, spiked steel pauldron on the right shoulder, studded bracers, belt with a skull buckle, red loincloth, dark hooves, tail with tuft; two-handed double-bladed battle axe with a top spike"
+ },
+ "note": "same frame order and directions as the NPC/hero sheets; cell 82x93 like the NPCs because horns and the axe stick out of the 42x63 body cell; feet at (41,82). Idle stance is hunched with the head lowered. attack and power_strike are two-handed axe swings; power_strike: 10 wind-up, 11 leap, 12 ground slam with dust, 13 recover. death (14) lies centred slightly behind the feet anchor."
+}

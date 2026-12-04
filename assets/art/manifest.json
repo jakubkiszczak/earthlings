@@ -12048,6 +12048,1330 @@
    },
    "status": "approved",
    "sha256": "2a15929fe786b40d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/chop.json",
+   "role": "character-meta",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "e86eb0f3c7161ea3"
+  },
+  {
+   "path": "assets/art/hero_minotaur/combat_moves.json",
+   "role": "character-meta",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "170a7ce67f45ad6b"
+  },
+  {
+   "path": "assets/art/hero_minotaur/fishing.json",
+   "role": "character-meta",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "862e48da95b3c215"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur.json",
+   "role": "character-meta",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "6457db5b377c472c"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_E.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "8337148c035c8a08"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_E_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "fad1bbd78831e95b"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_E_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "976423821ce03d81"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_E_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "49a2fc3bf034a31a"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_E_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "92e69c8fb2489c35"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_N.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "7be8164505732e8a"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NE.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "988477da58025422"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NE_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "8b2ec2a147da400a"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NE_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "9873db0cd74d3483"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NE_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "58634be893ba4416"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NE_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "78939b1a7ef0721f"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NW.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "0bf5af794c2919e2"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NW_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "8257f2b18d3683c9"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NW_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "d01fbb40a2d78805"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NW_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "91fa45f026f4db3f"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_NW_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "3dce0f6f87b7fe5b"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_N_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "36b9da6e684b776e"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_N_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "9629486d7c5ea3f3"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_N_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "5125ace41ec6bd54"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_N_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "54562216b0b6d221"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_S.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "41735b95c5f71b42"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SE.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "058415122480aa58"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SE_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "798e2452bf9d9882"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SE_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "7aa46f4e75345566"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SE_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "dc3707afd2e8915d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SE_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "14089a9d3809b0bb"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SW.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "ffa448fa99d0a22d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SW_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "b56dce72bb5dfd12"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SW_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "ffdb0eb3fc0a7568"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SW_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "d1a0ac368b19b29e"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_SW_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "6b636aff882d7a8b"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_S_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "a2adea2dc7bb57fd"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_S_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "522b9aa1c528315c"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_S_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "1ab30f6d02f3f477"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_S_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "c2f87b95ac5e2c44"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_W.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "415a0bd66f48bc1a"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_W_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "1bfa6d9e6cbbb6e0"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_W_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "2aa4b3c70f89818d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_W_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "b539e473e84e29c2"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_W_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "0a441aaee26b1116"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_E.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "ff816465448ba2da"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_E_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "6bdd60298d2896bd"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_E_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "6cf946bc9f409cb9"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_E_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "91315fbb4fb4b613"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_E_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "744f44d048a9472d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_N.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "8da31e3f5d10c641"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "3eab1a8c2ba77fe6"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "e575ba0b5f457b0d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "3a5b1cc01b4daced"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "03c59971e546b253"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "719412e5f84d7d49"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "e587f6dd87fd1b8d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "e65b479506dd1b19"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "e12fbdc8fb43251e"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "2a04af1f6331e72d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "de4b8d7a9bea67b2"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_N_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "b22ef7da34f47cc0"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_N_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "ad51cf3c9d92b2cd"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_N_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "6ced05cae563d579"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_N_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "df3d3f6e9d5e95a8"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_S.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "1c948b5e1c6edc61"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "109389630bfdd786"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "eedc05721ca2640f"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "5e450e94cc14b943"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "5484ca7badf3a370"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "cc4cb59750eb484a"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "e1181ece5437cc96"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "fc1a932a314fc77a"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "c5f7200d44b2cd4c"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "4b3eeaa3a852e96c"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "01d2cbe829054275"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_S_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "24ba9e8deeca899d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_S_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "b3ce98b267634522"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_S_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "3aae63a26d5951c7"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_S_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "4d0550423ab50523"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_W.png",
+   "role": "character-sheet",
+   "size": [
+    1230,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "ae4d20a8d9d2e6f8"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_W_charge.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "1e4acdac7e9ae530"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_W_chop.png",
+   "role": "character-sheet",
+   "size": [
+    1728,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "28415390b2fe7cfd"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_W_fishing.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "2a362c0b7a7208f2"
+  },
+  {
+   "path": "assets/art/hero_minotaur/hero_minotaur_f_W_spin.png",
+   "role": "character-sheet",
+   "size": [
+    1920,
+    144
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
+    "post": "generated"
+   },
+   "status": "approved",
+   "sha256": "6c20e726fe348725"
   }
  ]
 }

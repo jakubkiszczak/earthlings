@@ -100,16 +100,39 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'potato', name: 'Potato', slot: 'material', tier: 1, level: 1, value: 2, desc: 'Eat it: +8 health.', quest: true }),
   I({ id: 'bread', name: 'Bread', slot: 'material', tier: 1, level: 1, value: 4, desc: 'Eat it: +15 health.', quest: true }),
   I({ id: 'flowers', name: 'Flowers', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A small bouquet from the market.', quest: true }),
+  // przedmioty minotaura (tylko dla minotaura; minotaur nie nosi zwykłych hełmów, zbroi, spodni, rękawic ani butów).
+  // Zmieniają jego wygląd (przebarwienie części stroju wg poziomu – src/chars/minotaur.ts); topór ścina też drzewa.
+  I({ id: 'maxe1', name: 'Battle Axe', slot: 'weapon', tier: 1, level: 1, cls: 'minotaur', min: 10, max: 10, value: 40, desc: 'Also fells trees up to level 3.' }),
+  I({ id: 'maxe2', name: 'Iron Labrys', slot: 'weapon', tier: 2, level: 3, cls: 'minotaur', min: 15, max: 21, value: 170, desc: 'Also fells trees up to level 6.' }),
+  I({ id: 'maxe3', name: 'Golden Labrys', slot: 'weapon', tier: 3, level: 5, cls: 'minotaur', min: 23, max: 32, value: 500, desc: 'Also fells trees up to level 10.' }),
+  I({ id: 'mhelm1', name: 'Horn Caps', slot: 'helm', tier: 1, level: 1, cls: 'minotaur', armor: 5, value: 30 }),
+  I({ id: 'mhelm2', name: 'Iron Horn Caps', slot: 'helm', tier: 2, level: 3, cls: 'minotaur', armor: 12, value: 120 }),
+  I({ id: 'mhelm3', name: 'Golden Horn Caps', slot: 'helm', tier: 3, level: 5, cls: 'minotaur', armor: 20, value: 360 }),
+  I({ id: 'marmor1', name: 'Leather Harness', slot: 'armor', tier: 1, level: 1, cls: 'minotaur', armor: 15, value: 50 }),
+  I({ id: 'marmor2', name: 'Iron Harness', slot: 'armor', tier: 2, level: 3, cls: 'minotaur', armor: 35, value: 200 }),
+  I({ id: 'marmor3', name: 'Gilded Harness', slot: 'armor', tier: 3, level: 5, cls: 'minotaur', armor: 60, value: 600 }),
+  I({ id: 'mlegs1', name: 'Red Loincloth', slot: 'legs', tier: 1, level: 1, cls: 'minotaur', armor: 5, value: 35 }),
+  I({ id: 'mlegs2', name: 'Warhide Loincloth', slot: 'legs', tier: 2, level: 3, cls: 'minotaur', armor: 12, value: 140 }),
+  I({ id: 'mlegs3', name: 'Royal Loincloth', slot: 'legs', tier: 3, level: 5, cls: 'minotaur', armor: 20, value: 420 }),
+  I({ id: 'mgloves1', name: 'Studded Bracers', slot: 'gloves', tier: 1, level: 1, cls: 'minotaur', armor: 4, value: 40 }),
+  I({ id: 'mgloves2', name: 'Iron Bracers', slot: 'gloves', tier: 2, level: 3, cls: 'minotaur', armor: 8, value: 150 }),
+  I({ id: 'mgloves3', name: 'Golden Bracers', slot: 'gloves', tier: 3, level: 5, cls: 'minotaur', armor: 14, value: 400 }),
+  I({ id: 'mboots1', name: 'Leg Wraps', slot: 'boots', tier: 1, level: 1, cls: 'minotaur', armor: 5, speed: 0.05, value: 50 }),
+  I({ id: 'mboots2', name: 'Iron-shod Hooves', slot: 'boots', tier: 2, level: 3, cls: 'minotaur', armor: 10, speed: 0.1, value: 250 }),
+  I({ id: 'mboots3', name: 'Golden Hooves', slot: 'boots', tier: 3, level: 5, cls: 'minotaur', armor: 16, speed: 0.12, value: 520 }),
   I({ id: 'gloves1', name: 'Archer\'s Gloves', slot: 'gloves', tier: 2, level: 2, dex: 5, value: 180, special: true }),
   I({ id: 'amulet1', name: 'Tower Amulet', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
 ].map((d) => [d.id, d]));
 
 /** nazwa klasy w liczbie mnogiej (wymagania przedmiotów) */
-export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers' };
+export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers', minotaur: 'Minotaurs' };
+/** minotaur nosi tylko swój strój: zwykłe hełmy, zbroje, spodnie, rękawice i buty nie pasują na rogi, kark i kopyta */
+const MINO_SLOTS: ItemKind[] = ['helm', 'armor', 'legs', 'gloves', 'boots'];
+const notForMino = (d: ItemDef) => !d.cls && MINO_SLOTS.includes(d.slot);
 /** czy klasa może założyć przedmiot */
-export const classOk = (d: ItemDef, cls: ClassId) => !d.cls || (Array.isArray(d.cls) ? d.cls.includes(cls) : d.cls === cls);
-/** wymaganie klasy słownie: „Wizards and Healers only” */
-export const classReq = (d: ItemDef) => (d.cls ? (Array.isArray(d.cls) ? d.cls : [d.cls]).map((c) => CLASS_PLURAL[c]).join(' and ') + ' only' : '');
+export const classOk = (d: ItemDef, cls: ClassId) => (cls === 'minotaur' && notForMino(d) ? false : !d.cls || (Array.isArray(d.cls) ? d.cls.includes(cls) : d.cls === cls));
+/** wymaganie klasy słownie: „Wizards and Healers only”; zwykły strój – „Not for Minotaurs” */
+export const classReq = (d: ItemDef) => (d.cls ? (Array.isArray(d.cls) ? d.cls : [d.cls]).map((c) => CLASS_PLURAL[c]).join(' and ') + ' only' : notForMino(d) ? 'Not for Minotaurs' : '');
 
 export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 3 ? '#4a8af0' : d.tier === 2 ? '#4ac04a' : '#b8b0a0');
 
@@ -126,7 +149,7 @@ export function describe(d: ItemDef, level: number, cls: ClassId): string {
   if (d.hpPct) lines.push(`+${Math.round(d.hpPct * 100)}% max health`);
   const req: string[] = [];
   if (d.level > 1) req.push(`<span style="color:${level >= d.level ? '#c8bca4' : '#ff8a7a'}">Requires level ${d.level}</span>`);
-  if (d.cls) req.push(`<span style="color:${classOk(d, cls) ? '#c8bca4' : '#ff8a7a'}">${classReq(d)}</span>`);
+  if (d.cls || (cls === 'minotaur' && notForMino(d))) req.push(`<span style="color:${classOk(d, cls) ? '#c8bca4' : '#ff8a7a'}">${classReq(d)}</span>`);
   return [...lines, ...req, `<span class="t-dim">Value: ${d.value} gold</span>`].join('<br>');
 }
 
@@ -142,7 +165,8 @@ export interface Inventory {
 
 export function startInventory(cls: ClassId): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
-  eq.weapon = cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : 'staff1';
+  eq.weapon = cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : cls === 'minotaur' ? 'maxe1' : 'staff1';
+  if (cls === 'minotaur') eq.legs = 'mlegs1';      // przepaska – jak w paczce grafik
   return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: Object.fromEntries(MATERIALS.map((m) => [m, 0])) as Record<MaterialId, number> };
 }
 
@@ -183,8 +207,8 @@ export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cl
   return null;
 }
 
-/** broń dwuręczna: laska i łuk (bez tarczy) */
-export const twoHanded = (d: ItemDef) => !!(d.staff || d.bow);
+/** broń dwuręczna: laska, łuk i topór minotaura (bez tarczy) */
+export const twoHanded = (d: ItemDef) => !!(d.staff || d.bow || d.id.startsWith('maxe'));
 
 /** zdejmij przedmiot do plecaka */
 export function unequip(inv: Inventory, slot: Slot): string | null {

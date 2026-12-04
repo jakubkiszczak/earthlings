@@ -1,0 +1,233 @@
+{
+ "cell": [
+  192,
+  144
+ ],
+ "feet_anchor": [
+  96,
+  100
+ ],
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "charge": {
+  "files": "hero_minotaur_{dir}_charge.png - frames side by side",
+  "frames": [
+   {
+    "i": 0,
+    "name": "snort",
+    "s": 0.25
+   },
+   {
+    "i": 1,
+    "name": "paw",
+    "s": 0.25
+   },
+   {
+    "i": 2,
+    "name": "run_1",
+    "s": 0.07
+   },
+   {
+    "i": 3,
+    "name": "run_2",
+    "s": 0.07
+   },
+   {
+    "i": 4,
+    "name": "run_3",
+    "s": 0.07
+   },
+   {
+    "i": 5,
+    "name": "run_4",
+    "s": 0.07
+   },
+   {
+    "i": 6,
+    "name": "run_5",
+    "s": 0.07
+   },
+   {
+    "i": 7,
+    "name": "run_6",
+    "s": 0.07
+   },
+   {
+    "i": 8,
+    "name": "ram",
+    "s": 0.18
+   },
+   {
+    "i": 9,
+    "name": "toss",
+    "s": 0.3
+   }
+  ],
+  "segments": {
+   "windup": [
+    0,
+    1
+   ],
+   "run_loop": [
+    2,
+    7
+   ],
+   "ram": [
+    8,
+    8
+   ],
+   "toss": [
+    9,
+    9
+   ]
+  },
+  "default_timeline": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "default_length_s": 3.08,
+  "default_run_s": 2.1,
+  "movement": "the sheet runs in place: during run_loop move the character along its facing (about 150 px/s suggested); ram (8) is the horn hit - apply damage/knockback there"
+ },
+ "spin": {
+  "files": "hero_minotaur_{dir}_spin.png - frames side by side",
+  "frames": [
+   {
+    "i": 0,
+    "name": "windup",
+    "s": 0.25
+   },
+   {
+    "i": 1,
+    "name": "spin_1",
+    "s": 0.05
+   },
+   {
+    "i": 2,
+    "name": "spin_2",
+    "s": 0.05
+   },
+   {
+    "i": 3,
+    "name": "spin_3",
+    "s": 0.05
+   },
+   {
+    "i": 4,
+    "name": "spin_4",
+    "s": 0.05
+   },
+   {
+    "i": 5,
+    "name": "spin_5",
+    "s": 0.05
+   },
+   {
+    "i": 6,
+    "name": "spin_6",
+    "s": 0.05
+   },
+   {
+    "i": 7,
+    "name": "spin_7",
+    "s": 0.05
+   },
+   {
+    "i": 8,
+    "name": "spin_8",
+    "s": 0.05
+   },
+   {
+    "i": 9,
+    "name": "recover",
+    "s": 0.35
+   }
+  ],
+  "segments": {
+   "windup": [
+    0,
+    0
+   ],
+   "turn": [
+    1,
+    8
+   ],
+   "recover": [
+    9,
+    9
+   ]
+  },
+  "turn_steps": 8,
+  "default_turns": 3,
+  "default_timeline": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "default_length_s": 1.8,
+  "note": "each turn = frames 1-8 (45 degrees each, axe leading, blade smear + dust ring); {dir} is the facing at the start and the end of the attack. Hit everything within reach on every frame of a turn."
+ }
+}

@@ -7,6 +7,7 @@ import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { artUrl, loadArtManifest } from './ui/art';
 import { dollReady, heroActionsReady, loadDoll, loadHeroActions, playerSheet, prepareLook } from './chars/doll';
+import { loadMinotaur, minotaurSheet } from './chars/minotaur';
 import { loadNpcPack, loadWolfPack } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
 import { faceOf } from './chars/face';
@@ -112,7 +113,7 @@ const itemName = (id: string) => ITEMS[id]?.name ?? id;
 function invGear(c: SavedChar) {
   const inv = sanitizeInventory(c.inv, c.cls);
   const t = (s: keyof typeof inv.eq) => (inv.eq[s] ? ITEMS[inv.eq[s]!].tier : 0);
-  return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), helm: t('helm'), boots: t('boots'), gloves: inv.eq.gloves ? 1 : 0, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
+  return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), legs: t('legs'), helm: t('helm'), boots: t('boots'), gloves: !inv.eq.gloves ? 0 : ITEMS[inv.eq.gloves].cls === 'minotaur' ? ITEMS[inv.eq.gloves].tier : 1, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
 }
 
 const TO_MENU_KEY = 'glastemia.toMenu';
@@ -193,9 +194,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** odrodzenie po śmierci – przy drzwiach katedry (starsze world.json: punkt startu) */
   const respawnAt = info.respawn ?? start;
   const pos = char.pos ?? start;
-  await Promise.all([world.center(pos.cx, pos.cy), prepareLook(lookOf(char))]);
+  // minotaur: gotowe arkusze z paczki (przebarwiane wg przedmiotów), pozostali – paper doll
+  const mino = char.cls === 'minotaur', minoF = char.look.gender === 'female';
+  await Promise.all([world.center(pos.cx, pos.cy), mino ? loadMinotaur(minoF) : prepareLook(lookOf(char))]);
   // postać gracza: paper doll (8 kierunków, wymienne wyposażenie); bez paczki grafik – dawny generator
-  const heroSheet = (gear: ReturnType<typeof invGear>) => (dollReady() ? playerSheet(lookOf(char), gear) : new CharSheet({ ...legacyLook(char), gear }));
+  const heroSheet = (gear: ReturnType<typeof invGear>) => (mino ? minotaurSheet(minoF, gear)
+    : dollReady() ? playerSheet(lookOf(char), gear) : new CharSheet({ ...legacyLook(char), gear }));
   const sheet = heroSheet(invGear(char));
   const hero = new Hero(atlas, world.layer, [pos.u, pos.v], sheet);
   // ratunek: postać zapisana w miejscu bez przejścia (np. dawny błąd uniku na granicy komórek wyrzucał ją za krawędź
@@ -306,7 +310,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     onChange: () => savePos(),
   });
   // portret: przybliżona twarz z klatki bohatera (bez ilustracji); bez paper doll – portret z generatora
-  let portrait = dollReady() ? faceOf(sheet as CharSheet) || portraitOf(char, invGear(char)) : portraitOf(char, invGear(char));
+  let portrait = dollReady() || mino ? faceOf(sheet as CharSheet) || portraitOf(char, invGear(char)) : portraitOf(char, invGear(char));
   let combat: PlayerCombat | null = null;
   const invc = new InventoryController(
     { race: char.race, cls: char.cls, alloc: char.alloc, level: char.level, points: char.points ?? 0, gold: char.gold, inv: char.inv },
@@ -391,7 +395,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       hud.setHeroSheet(ns);
       heroXray.source = ns;
       old.destroy();
-      portrait = dollReady() ? faceOf(ns) || portraitOf(char, invc.gear()) : portraitOf(char, invc.gear());          // hełm widać też na portrecie
+      portrait = dollReady() || mino ? faceOf(ns) || portraitOf(char, invc.gear()) : portraitOf(char, invc.gear());          // hełm widać też na portrecie
       showChar();
     }
   };
@@ -506,7 +510,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let chopSwing = 0;
   let nearCrypt = false;
   let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
-  const hasAxe = () => toolReach(invc.inv.bag, 'axe') > 0;
+  // siekiera z plecaka albo założony topór minotaura
+  const axeReach = () => toolReach([...invc.inv.bag, invc.inv.eq.weapon], 'axe');
+  const hasAxe = () => axeReach() > 0;
   const treeLevel = (t: { kind: string }) => TREE_LEVEL[t.kind] ?? 1;
   // minigierka przy łowieniu i ścinaniu (spacja na zielonym polu – czynność o połowę krótsza)
   const minigame = new Minigame(world.layer);
@@ -564,7 +570,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (!hasAxe()) { hud.float('You need an axe – buy one at the shop', '#ffb08a'); return; }
     const tl = treeLevel(tree);
     if (crafting.woodcutting.lvl < tl) { hud.float(`Requires Woodcutting level ${tl}`, '#ffb08a'); return; }
-    if (toolReach(invc.inv.bag, 'axe') < tl) { hud.float(`Your axe is too weak for this tree (level ${tl})`, '#ffb08a'); return; }
+    if (axeReach() < tl) { hud.float(`Your axe is too weak for this tree (level ${tl})`, '#ffb08a'); return; }
     combat!.stand();
     combat!.setTarget(null);
     const C = world.size, tu = tree.gu - world.cx * C, tv = tree.gv - world.cy * C;

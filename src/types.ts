@@ -42,7 +42,7 @@ export interface WorldInfo {
   /** cmentarzysko: ogrodzony prostokąt (u, v globalne) – tu zombie i zadanie Liwii */
   cemetery?: { u0: number; u1: number; v0: number; v1: number };
   /** wejście do krypty (globalne) */
-  crypt?: { u: number; v: number };
+  crypt?: { u: number; v: number; /** płomień wieży krypty (nietoperze), h – wysokość */ tower?: { u: number; v: number; h: number } };
   /** łowiska ryb w morzu i strumieniu (globalne teksele świata) */
   fishing?: { u: number; v: number; h?: number; lvl?: number }[];
   /** straganiarka na targu (komórka miasta) i strażnik bez hełmu na murze */

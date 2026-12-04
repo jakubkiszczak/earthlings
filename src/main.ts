@@ -14,6 +14,7 @@ import { TreeManager } from './game/trees';
 import { BALANCE } from './data/balance';
 import { isMaterial } from './logic/items';
 import { FishingManager, type FishSpot } from './game/fishing';
+import { CryptBats } from './render/cryptbats';
 import { Minigame } from './game/minigame';
 import { CraftingWindow } from './ui/crafting';
 import { bobberOffset } from './chars/fishing';
@@ -518,6 +519,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     craftWin.refresh();
   }
   // łowienie ryb: łowiska z world.json, wędka w plecaku, 6 s, szansa ze Szczęścia
+  const cryptBats = info.crypt?.tower ? new CryptBats(world.layer, world, info.crypt.tower) : null;
   const fishing = new FishingManager(world.layer, world, (info.fishing ?? []).map((f) => ({ u: f.u, v: f.v, h: f.h ?? info.seaH ?? 44, lvl: f.lvl ?? 1 })));
   const hasRod = () => toolReach(invc.inv.bag, 'rod') > 0;
   let fishHp = 0;
@@ -1298,6 +1300,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (Math.hypot(hero.u - w.at[0], hero.v - w.at[1]) < 14 && !combat.dead) startFishing(w.spot); else wantFish = null;
     }
     const lastSpot = fishing.active?.spot ?? null;
+    cryptBats?.update(dt);
     const fished = fishing.update(dt);
     hero.fishFrame = fishing.frame();
     if (!fishing.active && !trees.chopping && minigame.active) minigame.stop();

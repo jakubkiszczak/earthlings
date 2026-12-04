@@ -19,6 +19,7 @@ import pixelkit as K          # noqa: E402
 import props                  # noqa: E402
 import opengate               # noqa: E402
 import treebase               # noqa: E402
+import crypt as CRY           # noqa: E402
 import shop2                  # noqa: E402
 import stage2                 # noqa: E402
 import props2                 # noqa: E402
@@ -572,7 +573,12 @@ def town_buildings():
 # nagrobki z terenu, otwarte groby, krzyże, przewrócone nagrobki, świece i latarnie (animowane); tu pojawiają się zombie
 CEM = dict(u0=60, u1=1116, v0=2 * C - 214, v1=2 * C - 214 + 48 * 15)        # ok. 4× dawna powierzchnia; na granicy Lasu i Cmentarza
 CRYPT = dict(u0=CEM['u0'] + 70, u1=CEM['u0'] + 176, v0=int(CEM['v0'] + 24 * 15 - 46), v1=int(CEM['v0'] + 24 * 15 + 46))   # krypta na końcu alei
-CRYPT_DOOR = (CRYPT['u1'] + 10, (CRYPT['v0'] + CRYPT['v1']) / 2)
+# krypta z paczki krypta_wieza (tools/crypt.py, sprite ×2): środek modelu CRYPT_C, drzwi od alei (+u) na osi alei;
+# obrys kolizji w układzie świata względem środka (sala i wieża), wyspa trawy ze świecami i latarniami ok. ±75 tekseli
+CRYPT_C = (CRYPT['u1'] - 6, (CRYPT['v0'] + CRYPT['v1']) / 2 - 22)
+CRYPT_BLOCK = [(-70, 5, -15, 45), (-70, -32, -58, -15)]          # (du0, du1, dv0, dv1)
+CRYPT_DOOR = (CRYPT_C[0] + 24, CRYPT_C[1] + 22)
+CRYPT_FRONT = CRYPT_C[0] + 75                                     # koniec wyspy przed drzwiami
 CROSS_U = (CEM['u0'] + CEM['u1']) / 2 + 40                                   # aleja poprzeczna (północ–południe)
 CEM_MID = (CEM['v0'] + CEM['v1']) / 2
 # brakujące odcinki płotu (indeksy odcinków po 48): u – 22 odcinki (północ v0, południe v1), v – 15 (zachód u0, wschód u1 z bramą w 7)
@@ -582,13 +588,6 @@ CEM_PROPS = dict(grob='otwarty_grob', krzyz='przechylony_krzyz', nagrobek='przew
 
 def in_cemetery(u, v, pad=0):
     return (u > CEM['u0'] - pad) & (u < CEM['u1'] + pad) & (v > CEM['v0'] - pad) & (v < CEM['v1'] + pad)
-
-
-def crypt_building():
-    """krypta: kamienny grobowiec z dwuspadowym dachem, wejście od alei (+u)"""
-    return dict(CRYPT, base=BASE, eave=BASE + 54, roof='gable_v', roofpal=TR.ROOF_PAL['slate'] if 'slate' in TR.ROOF_PAL else 2,
-                walls='stone', door='u', lowh=60, wins_u=0, wins_v=0, winz=WIN_Z, winw=WIN_W, winh=WIN_H, wingap=WIN_GAP,
-                doorw=15, doorh=40, mat=TR.ROOF, tag='crypt', pitch=1.0)
 
 
 def cemetery_plan():
@@ -610,13 +609,13 @@ def cemetery_plan():
             out.append(('brama' if k == nv // 2 else 'plot_v', u1, v0 + 24 + 48 * k, 0))
     # latarnie: przy bramie (na zewnątrz), w rogach, wzdłuż alei i przy krypcie
     lamps = [(u1 + 22, CEM_MID - 52), (u1 + 22, CEM_MID + 52), (u0 + 22, v0 + 22), (u0 + 22, v1 - 22),
-             (u1 - 22, v0 + 22), (u1 - 22, v1 - 22), (CRYPT_DOOR[0] + 16, CEM_MID - 40), (CRYPT_DOOR[0] + 16, CEM_MID + 40)]
+             (u1 - 22, v0 + 22), (u1 - 22, v1 - 22)]                    # przy krypcie latarnie ma sprite krypty
     lamps += [(uu, CEM_MID + sgn * 30) for uu in range(int(CRYPT['u1']) + 160, int(u1) - 60, 170) for sgn in (-1, 1)]
     lamps += [(CROSS_U + sgn * 30, vv) for vv in (v0 + 120, v1 - 120) for sgn in (-1, 1)]
     for (u, v) in lamps:
         out.append(('latarnia', u, v, int(hsh(u, v, 31) * 4)))
     # kamienne płyty (ścieżka z paczki) na alei głównej i poprzecznej
-    for uu in range(int(CRYPT['u1']) + 20, int(u1) + 30, 34):
+    for uu in range(int(CRYPT_FRONT) + 6, int(u1) + 30, 34):
         out.append(('sciezka', uu, CEM_MID, 0))
     for vv in range(int(v0) + 30, int(v1) - 20, 34):
         if abs(vv - CEM_MID) > 20:
@@ -628,7 +627,7 @@ def cemetery_plan():
             v = v0 + 46 + j * 46 + 6 * hsh(i, j, 4)
             if abs(v - CEM_MID) < 34 or v > v1 - 30 or u > u1 - 40 or abs(u - CROSS_U) < 34:
                 continue
-            if u < CRYPT['u1'] + 70 and abs(v - CEM_MID) < 90:
+            if u < CRYPT_FRONT + 30 and abs(v - CRYPT_C[1]) < 100:
                 continue
             x = hsh(i, j, 5)
             kind = ('stone' if x < 0.38 else 'grob' if x < 0.52 else 'krzyz' if x < 0.70 else 'nagrobek' if x < 0.84
@@ -737,7 +736,7 @@ def layout(gu, gv):
     wm = Hw >= 0
     H[wm] = Hw[wm]
     MAT[wm] = TR.WALL
-    buildings = town_buildings() + [crypt_building()]
+    buildings = town_buildings()                                        # krypta – sprite z paczki (tools/crypt.py)
     for b in buildings:
         pl = b.get('plinth', 0)
         if pl:
@@ -920,6 +919,8 @@ def build_sprites():
             for f in range(A_['frames']):
                 a_ = np.ascontiguousarray(sh_[:fh, f * fw:(f + 1) * fw])
                 spr[f'{pre}{k}_{f}'] = (a_, (fw // 2, fh - 1 - fw // 4))
+    for k, (a_, anc_) in CRY.sprites().items():                      # krypta (4 widoki, drzwi zamknięte)
+        spr[f'crypt_{k}'] = (a_, anc_)
     BRD = ROOT / 'assets' / 'art' / 'props' / 'bridges'
     bmeta = json.load(open(BRD / 'mosty.json'))
     for kind, mm in bmeta.items():
@@ -1172,6 +1173,9 @@ def gen_cell(ci, cj, sizes):
                 add('anim', lambda r, side0=side0: [f'candles{(side0 + r) % 4 + 1}_0'], u, v)
             else:
                 add('prop', lambda r, nm_=CEM_PROPS[kd_], side0=side0: [f'cem_{nm_}_{(side0 + r) % 4 + 1}'], u, v)
+        if ou - M - 80 <= CRYPT_C[0] < ou + C + M + 80 and ov - M - 80 <= CRYPT_C[1] < ov + C + M + 80:
+            # widok paczki krypty k ma drzwi w kierunku R^(k−1)(+q); drzwi na +u (świat) → przy r = 0 widok 4, maleje z r
+            add('prop', lambda r: [f'crypt_{CRY.index(3, r)}'], *CRYPT_C, h=BASE)
     for (bu, kind) in STREAM_BRIDGES:
         bv = float(stream_v(np.array([bu]))[0])
         if ou - M <= bu < ou + C + M and ov - M <= bv < ov + C + M:
@@ -1359,6 +1363,8 @@ def gen_cell(ci, cj, sizes):
                 block(u - 5, u + 5, v - 5, v + 5)
             elif kd_ in ('grob', 'krzyz', 'nagrobek'):
                 block(u - 12, u + 12, v - 9, v + 9)
+        for (a0_, a1_, b0_, b1_) in CRYPT_BLOCK:                       # sala i wieża krypty
+            block(CRYPT_C[0] + a0_, CRYPT_C[0] + a1_, CRYPT_C[1] + b0_, CRYPT_C[1] + b1_)
     if (ci, cj) == (1, 1):
         for (u, v) in town_lamps() + town_flowers() + town_banners() + [STASH] + PLANTERS + [q[0] for q in STALLS]:
             cic, cjc = int((u - ou + M) // CELLW), int((v - ov + M) // CELLW)
@@ -1710,7 +1716,9 @@ def main():
     fish = [dict(u=float(u_), v=round(float(stream_v(np.array([u_]))[0]), 1), h=STREAM_H, lvl=l_) for (u_, l_) in FISH_STREAM_U]
     fish += [dict(u=float(u_), v=round(float(river_v(np.array([u_]))[0]) - 10, 1), h=SEA_H, lvl=l_) for (u_, l_) in FISH_SEA_U]
     world['fishing'] = fish
-    world['crypt'] = dict(u=float(CRYPT_DOOR[0]), v=float(CRYPT_DOOR[1]))
+    P_, Q_, th_ = CRY.tower()                                  # płomień wieży (układ widoku 1 paczki → świat: (Q, −P))
+    world['crypt'] = dict(u=float(CRYPT_DOOR[0]), v=float(CRYPT_DOOR[1]),
+                          tower=dict(u=round(CRYPT_C[0] + Q_, 1), v=round(CRYPT_C[1] - P_, 1), h=round(BASE + th_, 1)))
     world['stoneHead'] = dict(cx=int(HEAD_U // C), cy=0, u=float(HEAD_U - (HEAD_U // C) * C), v=hv_, h=BASE)
     ints = world.get('interiors', {})
     keep = lambda k: {x: ints.get(k, {})[x] for x in ('door', 'back') if x in ints.get(k, {})}   # drzwi z poprzedniego miasta

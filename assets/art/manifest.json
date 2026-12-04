@@ -11920,6 +11920,134 @@
    },
    "status": "approved",
    "sha256": "fb1f8f9933c83cb3"
+  },
+  {
+   "path": "assets/art/props/crypt/krypta_wieza_zamknieta_1.png",
+   "role": "world-prop",
+   "size": [
+    156,
+    155
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka krypta_wieza_klatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4dc65cc4f7372a9c"
+  },
+  {
+   "path": "assets/art/props/crypt/krypta_wieza_zamknieta_2.png",
+   "role": "world-prop",
+   "size": [
+    156,
+    155
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka krypta_wieza_klatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "05f6c9815a1a0be3"
+  },
+  {
+   "path": "assets/art/props/crypt/krypta_wieza_zamknieta_3.png",
+   "role": "world-prop",
+   "size": [
+    156,
+    155
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka krypta_wieza_klatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "80268349783ad630"
+  },
+  {
+   "path": "assets/art/props/crypt/krypta_wieza_zamknieta_4.png",
+   "role": "world-prop",
+   "size": [
+    156,
+    155
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka krypta_wieza_klatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f2356d3f116d7121"
+  },
+  {
+   "path": "assets/art/props/crypt/krypta_wieza_otwarta_1.png",
+   "role": "world-prop",
+   "size": [
+    156,
+    155
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka krypta_wieza_klatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7619320d25c2d326"
+  },
+  {
+   "path": "assets/art/props/crypt/krypta_wieza_otwarta_2.png",
+   "role": "world-prop",
+   "size": [
+    156,
+    155
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka krypta_wieza_klatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "05f6c9815a1a0be3"
+  },
+  {
+   "path": "assets/art/props/crypt/krypta_wieza_otwarta_3.png",
+   "role": "world-prop",
+   "size": [
+    156,
+    155
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka krypta_wieza_klatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "80268349783ad630"
+  },
+  {
+   "path": "assets/art/props/crypt/krypta_wieza_otwarta_4.png",
+   "role": "world-prop",
+   "size": [
+    156,
+    155
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka krypta_wieza_klatki.zip (pochodzenie do potwierdzenia przy publikacji)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2a15929fe786b40d"
   }
  ]
 }

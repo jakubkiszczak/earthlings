@@ -1,7 +1,9 @@
-// Minotaur (klasa gracza): gotowe arkusze z paczki minotaur_komplet (assets/art/hero_minotaur/, generator tools/minotaur/),
-// 8 kierunków, wyposażenie wrysowane w grafikę. Wygląd zależy od przedmiotów minotaura: każda część stroju ma w PNG
-// własne, unikalne kolory (paleta materiału + małe przesunięcie – PARTS w tools/minotaur/mino.py), więc gra przebarwia
-// je dokładnie wg poziomu przedmiotu (0 – brak: naturalna sierść / róg, 1 – wygląd z paczki, 2 – żelazo, 3 – złoto i czerwień).
+// Minotaur (rasa gracza: wojownik z toporem albo łowca z łukiem): arkusze z generatora tools/minotaur/build_game.py
+// (assets/art/hero_minotaur/<m|f>/), 8 kierunków, minotaur 1,2× większy niż w paczce minotaur_komplet.
+// Postać bez rogów + nakładka wybranych rogów (horns_<wariant>_<rodzaj>.png – tylko piksele, które rogi zmieniają).
+// Kolory: części stroju i sierść mają w PNG własne, unikalne kolory (palety materiałów + małe przesunięcie – PARTS w mino.py),
+// więc gra przebarwia je dokładnie: strój wg poziomu przedmiotu (0 – brak: naturalna sierść / len / róg, 1 – wygląd z paczki,
+// 2 – żelazo, 3 – złoto i czerwień), sierść wg wyglądu (brązowa, czarna, biała, łaciata – biała w czarne łaty, szara).
 import { assetUrl, loadImage, readPixels } from '../assets';
 import type { Gear } from './chargen';
 import { trim, type Img } from './paperdoll';
@@ -34,6 +36,7 @@ const PARTS: Record<string, [string, RGB]> = {
   bracer: ['leather', [1, 0, 0]], studs: ['gold', [0, 1, 0]],
   legwrap: ['leather', [0, 0, 2]], hoofx: ['hoof', [0, 0, 1]],
   horncap: ['horntip', [0, 0, 1]], loin: ['cloth', [0, 0, 1]],
+  bowwood: ['wood', [1, 0, 0]], bowgrip: ['leather', [1, 0, 1]],
 };
 const partPal = (p: string): Pal => { const [b, o] = PARTS[p]; return BASE[b].map((c) => [c[0] + o[0], c[1] + o[1], c[2] + o[2]]) as Pal; };
 
@@ -49,6 +52,7 @@ const RED_WOOD: Pal = [[150, 62, 50], [116, 44, 38], [86, 32, 30], [60, 22, 24]]
 const SACK: Pal = [[196, 176, 136], [160, 140, 104], [122, 104, 78], [88, 74, 58]];
 const WAR_CLOTH: Pal = [[98, 106, 122], [74, 80, 96], [54, 58, 72], [38, 40, 52]];
 const ROYAL: Pal = [[152, 84, 192], [118, 58, 152], [86, 42, 114], [60, 30, 82]];
+const PALE_WOOD: Pal = [[226, 222, 206], [190, 184, 166], [146, 140, 124], [106, 100, 90]];
 const BRONZE: Pal = [[204, 144, 84], [164, 108, 58], [120, 76, 42], [84, 52, 32]];
 
 /** wygląd części wg poziomu przedmiotu [0, 1, 2, 3] (null – bez zmian, jak w paczce) */
@@ -67,90 +71,170 @@ function looks(fur: Pal): Record<string, (Pal | null)[]> {
     legwrap: [fur, null, DARK_LEATHER, CRIMSON], hoofx: [BASE.hoof, null, IRON, GOLD],
     // nasadki na rogi (hełm): bez nich – naturalny róg
     horncap: [BASE.horntip, BRONZE, IRON, GOLD],
+    // łuk (łowca): ciemne drewno, srebrzyste drewno
+    bowwood: [null, null, DARK_WOOD, PALE_WOOD], bowgrip: [null, null, DARK_LEATHER, CRIMSON],
   };
 }
 const SLOT_OF: Record<string, keyof Gear> = {
   axesteel: 'weapon', axeedge: 'weapon', axewood: 'weapon', axegrip: 'weapon',
   pauldron: 'armor', pgold: 'armor', harness: 'armor', bracer: 'gloves', studs: 'gloves',
-  loin: 'legs', legwrap: 'boots', hoofx: 'boots', horncap: 'helm',
+  loin: 'legs', legwrap: 'boots', hoofx: 'boots', horncap: 'helm', bowwood: 'weapon', bowgrip: 'weapon',
 };
 const key = (c: RGB) => (c[0] << 16) | (c[1] << 8) | c[2];
 
-/** mapa przebarwień (kolor z PNG → kolor docelowy) dla ekwipunku */
-export function minoRecolor(female: boolean, gear: Partial<Gear>): Map<number, RGB> {
-  const L = looks(FUR[female ? 'f' : 'm']), map = new Map<number, RGB>();
+// ------------------------------------------------------------------ sierść
+const OUT: RGB = [22, 16, 18];
+/** palety sierści z generatora (mino.py PAL; u minotaurzycy jaśniejsza sierść, pierś i pysk) */
+const FUR_BASE = (female: boolean): Record<string, Pal> => {
+  const fur = FUR[female ? 'f' : 'm'];
+  return {
+    fur, furspot: fur.map((c) => [c[0], c[1], c[2] + 2]) as Pal,
+    furdark: [[76, 48, 36], [56, 36, 28], [42, 28, 24], [30, 20, 20]],
+    chest: female ? [[184, 132, 94], [152, 104, 74], [116, 78, 58], [86, 56, 44]] : [[172, 120, 82], [140, 94, 64], [106, 70, 50], [78, 50, 38]],
+    muzzle: female ? [[194, 160, 136], [160, 128, 108], [124, 98, 82], [92, 72, 62]] : [[178, 148, 120], [146, 118, 96], [112, 88, 72], [84, 64, 56]],
+  };
+};
+type FurSet = { fur: Pal; furdark: Pal; chest: Pal; muzzle: Pal };
+const WHITE: FurSet = {
+  fur: [[242, 238, 228], [214, 208, 196], [176, 168, 156], [134, 126, 118]],
+  furdark: [[206, 200, 190], [172, 164, 152], [138, 130, 122], [104, 98, 92]],
+  chest: [[250, 246, 236], [226, 220, 208], [190, 182, 170], [150, 142, 132]],
+  muzzle: [[240, 206, 200], [212, 174, 170], [176, 140, 138], [136, 106, 106]],
+};
+const BLACK: FurSet = {
+  fur: [[74, 66, 70], [52, 46, 52], [36, 32, 38], [24, 20, 26]],
+  furdark: [[42, 38, 42], [32, 28, 32], [24, 22, 26], [16, 14, 18]],
+  chest: [[96, 86, 90], [72, 64, 70], [54, 48, 54], [38, 34, 40]],
+  muzzle: [[122, 110, 110], [96, 86, 88], [72, 64, 68], [54, 48, 52]],
+};
+const GREY: FurSet = {
+  fur: [[158, 156, 160], [124, 122, 128], [94, 92, 100], [66, 64, 72]],
+  furdark: [[84, 82, 90], [64, 62, 70], [48, 46, 54], [34, 32, 40]],
+  chest: [[182, 180, 182], [150, 148, 152], [116, 114, 120], [86, 84, 92]],
+  muzzle: [[178, 168, 166], [148, 138, 138], [116, 108, 110], [88, 82, 86]],
+};
+/** docelowe palety sierści (null – brązowa jak w generatorze); łaty: biała sierść, czarne łaty i grzywa */
+function furTarget(fur: string): (Record<string, Pal> | null) {
+  const set = (f: FurSet, spot: Pal, dark: Pal) => ({ fur: f.fur, furspot: spot, furdark: dark, chest: f.chest, muzzle: f.muzzle });
+  if (fur === 'white') return set(WHITE, WHITE.fur, WHITE.furdark);
+  if (fur === 'black') return set(BLACK, BLACK.fur, BLACK.furdark);
+  if (fur === 'grey') return set(GREY, GREY.fur, GREY.furdark);
+  if (fur === 'spotted') return set(WHITE, BLACK.fur, BLACK.furdark);
+  return null;
+}
+/** ciemna linia wewnętrzna generatora: kolor × 0,35 + kontur × 0,65 (obcięte do liczby całkowitej) */
+const inner = (c: RGB): RGB => [0, 1, 2].map((i) => Math.floor(c[i] * 0.35 + OUT[i] * 0.65)) as RGB;
+
+/** mapa przebarwień (kolor z PNG → kolor docelowy) dla ekwipunku i sierści */
+export function minoRecolor(female: boolean, gear: Partial<Gear>, fur = 'brown'): Map<number, RGB> {
+  const FB = FUR_BASE(female), FT = furTarget(fur), map = new Map<number, RGB>();
+  const furNow = FT?.fur ?? FB.fur;
+  const L = looks(furNow);
   for (const part of Object.keys(PARTS)) {
     const tier = Math.max(0, Math.min(3, Number(gear[SLOT_OF[part]] ?? 0) || 0));
     const to = L[part][tier];
     if (!to) continue;
     partPal(part).forEach((c, i) => map.set(key(c), to[i]));
   }
+  // łaty w brązowej sierści: jak sierść
+  const tgt = FT ?? { furspot: FB.fur };
+  for (const [m, to] of Object.entries(tgt)) {
+    FB[m].forEach((c, i) => { map.set(key(c), to[i]); map.set(key(inner(c)), inner(to[i])); });
+  }
   return map;
 }
 
 // ------------------------------------------------------------------ wczytanie arkuszy
-interface Strip { cell: [number, number]; feet: [number, number]; file: (d: string) => string }
-const STRIPS = (p: string): Record<'base' | 'fish' | 'chop' | 'charge' | 'spin', Strip> => ({
-  base: { cell: [82, 93], feet: [41, 82], file: (d) => `${p}_${d}.png` },
-  fish: { cell: [192, 144], feet: [96, 100], file: (d) => `${p}_${d}_fishing.png` },
-  chop: { cell: [192, 144], feet: [96, 100], file: (d) => `${p}_${d}_chop.png` },
-  charge: { cell: [192, 144], feet: [96, 100], file: (d) => `${p}_${d}_charge.png` },
-  spin: { cell: [192, 144], feet: [96, 100], file: (d) => `${p}_${d}_spin.png` },
-});
-type Cells = Map<string, { img: Img; feet: [number, number] }>;
-const cache = new Map<boolean, Promise<Cells>>();
-const loaded = new Map<boolean, Cells>();
-
-/** klatki ze zdjęć paczki → nazwy klatek bohatera; ścinanie – 7 klatek gry (CHOP_MS, uderzenie w 4.) z 9 klatek paczki */
+/** zestaw: topór (wojownik) albo łuk (łowca) */
+export type MinoKit = 'axe' | 'bow';
+export interface MinoLook { fur?: string; horns?: string; kit?: MinoKit }
+/** pliki arkuszy (8 kierunków w wierszach) i nazwy klatek bohatera; komórka, stopy */
+interface Kind { file: string; cell: [number, number]; feet: [number, number]; names: (n: number) => [string, number][] }
+const BASE_CELL: Pick<Kind, 'cell' | 'feet'> = { cell: [100, 112], feet: [50, 100] };
+const ACT_CELL: Pick<Kind, 'cell' | 'feet'> = { cell: [192, 144], feet: [96, 100] };
+/** klatki podstawowe → nazwy klatek bohatera; ścinanie – 7 klatek gry (CHOP_MS, uderzenie w 4.) z 9 klatek generatora */
 const BASE_NAMES: [string, number][] = [['idle0', 0], ['idle1', 1], ['walk0', 2], ['walk1', 3], ['walk2', 4], ['walk3', 5], ['atk0', 6], ['atk1', 7],
   ['sit0', 8], ['sit1', 9], ['pow0', 10], ['pow1', 11], ['pow2', 12], ['pow3', 13], ['dead', 14]];
 const CHOP_MAP = [0, 2, 3, 4, 5, 5, 1];
+const seq = (p: string) => (n: number): [string, number][] => Array.from({ length: n }, (_, i) => [`${p}${i}`, i]);
+const KINDS: Record<MinoKit, Kind[]> = {
+  axe: [
+    { file: 'base', ...BASE_CELL, names: () => BASE_NAMES },
+    { file: 'fishing', ...ACT_CELL, names: seq('fish') },
+    { file: 'chop', ...ACT_CELL, names: () => CHOP_MAP.map((i, j) => [`chop${j}`, i]) },
+    { file: 'charge', ...ACT_CELL, names: seq('charge') },
+    { file: 'spin', ...ACT_CELL, names: seq('spin') },
+  ],
+  bow: [
+    { file: 'base_bow', ...BASE_CELL, names: () => BASE_NAMES },
+    { file: 'shoot', ...BASE_CELL, names: seq('shoot') },
+    { file: 'fishing_bow', ...ACT_CELL, names: seq('fish') },
+    { file: 'chop', ...ACT_CELL, names: () => CHOP_MAP.map((i, j) => [`chop${j}`, i]) },
+  ],
+};
+export const MINO_HORNS = ['both', 'broken', 'straight', 'curved', 'up', 'down', 'filed'];
+type Cells = Map<string, { img: Img; feet: [number, number] }>;
+const cache = new Map<string, Promise<Cells>>();
+const loaded = new Map<string, Cells>();
+const lookKey = (female: boolean, look: MinoLook) =>
+  `${female ? 'f' : 'm'}/${MINO_HORNS.includes(look.horns ?? '') ? look.horns : 'both'}/${look.kit === 'bow' ? 'bow' : 'axe'}`;
 
-async function loadCells(female: boolean): Promise<Cells> {
-  const S = STRIPS(female ? 'hero_minotaur_f' : 'hero_minotaur'), cells: Cells = new Map();
-  await Promise.all(DIRS.flatMap((d) => (Object.keys(S) as (keyof typeof S)[]).map(async (k) => {
-    const st = S[k], im = await loadImage(assetUrl(DIR + st.file(d))), px = readPixels(im);
-    const [cw, ch] = st.cell, n = Math.floor(im.width / cw);
-    const cut = (i: number): Img => {
-      const out = new Uint8ClampedArray(cw * ch * 4);
-      for (let y = 0; y < ch; y++) out.set(px.subarray((y * im.width + i * cw) * 4, (y * im.width + (i + 1) * cw) * 4), y * cw * 4);
-      return { w: cw, h: ch, px: out };
-    };
-    const put = (name: string, i: number) => { if (i < n) cells.set(`hero_${d}_${name}`, { img: cut(i), feet: st.feet }); };
-    if (k === 'base') BASE_NAMES.forEach(([nm, i]) => put(nm, i));
-    else if (k === 'fish') for (let i = 0; i < n; i++) put(`fish${i}`, i);
-    else if (k === 'chop') CHOP_MAP.forEach((i, j) => put(`chop${j}`, i));
-    else for (let i = 0; i < n; i++) put(`${k}${i}`, i);
-  })));
-  loaded.set(female, cells);
+/** arkusz z nałożonymi rogami (nakładka: piksele z alfą > 0 zastępują postać) */
+async function loadKind(g: string, horns: string, k: Kind): Promise<{ px: Uint8ClampedArray; w: number; h: number }> {
+  const [im, ov] = await Promise.all([loadImage(assetUrl(`${DIR}${g}/${k.file}.png`)), loadImage(assetUrl(`${DIR}${g}/horns_${horns}_${k.file}.png`))]);
+  const px = new Uint8ClampedArray(readPixels(im)), o = readPixels(ov);
+  for (let i = 0; i < px.length; i += 4) if (o[i + 3]) px.set(o.subarray(i, i + 4), i);
+  return { px, w: im.width, h: im.height };
+}
+
+async function loadCells(female: boolean, look: MinoLook): Promise<Cells> {
+  const [g, horns, kit] = lookKey(female, look).split('/'), cells: Cells = new Map();
+  await Promise.all(KINDS[kit as MinoKit].map(async (k) => {
+    const { px, w, h } = await loadKind(g, horns, k);
+    const [cw, ch] = k.cell, n = Math.floor(w / cw);
+    DIRS.forEach((d, row) => {
+      if ((row + 1) * ch > h) return;
+      const cut = (i: number): Img => {
+        const out = new Uint8ClampedArray(cw * ch * 4);
+        for (let y = 0; y < ch; y++) {
+          const s = ((row * ch + y) * w + i * cw) * 4;
+          out.set(px.subarray(s, s + cw * 4), y * cw * 4);
+        }
+        return { w: cw, h: ch, px: out };
+      };
+      for (const [nm, i] of k.names(n)) if (i < n) cells.set(`hero_${d}_${nm}`, { img: cut(i), feet: k.feet });
+    });
+  }));
+  loaded.set(lookKey(female, look), cells);
   return cells;
 }
 
-/** wczytanie grafik minotaura (raz na płeć) */
-export function loadMinotaur(female: boolean): Promise<void> {
-  let p = cache.get(female);
-  if (!p) { p = loadCells(female); cache.set(female, p); p.catch(() => cache.delete(female)); }
+/** wczytanie grafik minotaura (raz na płeć, rogi i zestaw) */
+export function loadMinotaur(female: boolean, look: MinoLook = {}): Promise<void> {
+  const id = lookKey(female, look);
+  let p = cache.get(id);
+  if (!p) { p = loadCells(female, look); cache.set(id, p); p.catch(() => cache.delete(id)); }
   return p.then(() => undefined);
 }
-export const minotaurLoaded = (female: boolean) => loaded.has(female);
+export const minotaurLoaded = (female: boolean, look: MinoLook = {}) => loaded.has(lookKey(female, look));
 
 /** arkusz minotaura: znacznik nad głową, kadr podglądu i portretu, zamach toporem z 2 klatek */
 export class MinoSheet extends PlayerSheet {
   /** wysokość znacznika nad głową (piksele nad stopami, ujemna) */
-  markY = -62;
-  /** kadr podglądu w menu (komórka 82×93, stopy w 41,82) */
-  readonly crop: [number, number, number, number] = [10, 22, 62, 68];
+  markY = -74;
+  /** kadr podglądu w menu [x, y, w, h] w układzie klatki paper doll (stopy w 41,82) – minotaur 1,2× wyższy */
+  readonly crop: [number, number, number, number] = [4, 8, 74, 84];
   /** portret (wycinek 15×15 w powiększeniu ×2): oczy i pysk – „broda” wycinka nad stopami */
-  face = { chin: 28, crop: 15 };
-  /** zwykły cios toporem: zamach z ramienia i cięcie (bez klatek Silnego ciosu z uderzeniem w ziemię) */
+  face = { chin: 30, crop: 15 };
+  /** zwykły cios: zamach z ramienia i cięcie (bez klatek Silnego ciosu z uderzeniem w ziemię) */
   readonly swing = ['atk0', 'atk0', 'atk1', 'atk1'];
 }
 
-/** klatki minotaura z przebarwieniem wg ekwipunku (grafiki muszą być wczytane – loadMinotaur) */
-export function minotaurSheet(female: boolean, gear: Partial<Gear>): MinoSheet {
-  const cells = loaded.get(female);
+/** klatki minotaura z przebarwieniem wg ekwipunku i sierści (grafiki muszą być wczytane – loadMinotaur) */
+export function minotaurSheet(female: boolean, gear: Partial<Gear>, look: MinoLook = {}): MinoSheet {
+  const cells = loaded.get(lookKey(female, look));
   if (!cells) throw new Error('Minotaur assets not loaded');
-  const map = minoRecolor(female, gear), names: string[] = [], data = new Map<string, ReturnType<typeof trim>>();
+  const map = minoRecolor(female, gear, look.fur), names: string[] = [], data = new Map<string, ReturnType<typeof trim>>();
   for (const [n, c] of cells) {
     const px = new Uint8ClampedArray(c.img.px);
     if (map.size) for (let i = 0; i < px.length; i += 4) {
@@ -164,6 +248,6 @@ export function minotaurSheet(female: boolean, gear: Partial<Gear>): MinoSheet {
   const sh = new MinoSheet({ names, data });
   const f = data.get('hero_S_idle0');
   if (f) sh.markY = -f.ay - 8;
-  if (female) sh.face = { chin: 25, crop: 15 };
+  if (female) sh.face = { chin: 28, crop: 15 };
   return sh;
 }

@@ -49,6 +49,8 @@ const oneOf = <T extends string>(x: unknown, list: readonly T[]): x is T => type
 function validChar(c: unknown): c is SavedChar {
   if (!c || typeof c !== 'object') return false;
   const o = c as Record<string, unknown>;
+  // dawna klasa „minotaur” (przed klasami rasy minotaura) → minotaur-wojownik
+  if (o.race === 'minotaur' && o.cls === 'minotaur') o.cls = 'warrior';
   const look = o.look as Record<string, unknown> | undefined;
   const alloc = o.alloc as Record<string, unknown> | undefined;
   return typeof o.id === 'string' && typeof o.name === 'string'

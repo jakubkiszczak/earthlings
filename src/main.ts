@@ -60,7 +60,7 @@ import { LoadingScreen } from './ui/loading';
 import { MARKET, OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial, sellPotion, sellPrice } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
-import { SKILLS, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
+import { skillsOf, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
 import { World, type Item } from './world/world';
 import { depthOf, unrotVec } from './world/view';
 import './style.css';
@@ -111,9 +111,9 @@ const fader = (() => {
 const itemName = (id: string) => ITEMS[id]?.name ?? id;
 /** poziomy widocznego ekwipunku z zapisu (przed utworzeniem kontrolera) */
 function invGear(c: SavedChar) {
-  const inv = sanitizeInventory(c.inv, c.cls);
+  const inv = sanitizeInventory(c.inv, c.cls, c.race);
   const t = (s: keyof typeof inv.eq) => (inv.eq[s] ? ITEMS[inv.eq[s]!].tier : 0);
-  return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), legs: t('legs'), helm: t('helm'), boots: t('boots'), gloves: !inv.eq.gloves ? 0 : ITEMS[inv.eq.gloves].cls === 'minotaur' ? ITEMS[inv.eq.gloves].tier : 1, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
+  return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), legs: t('legs'), helm: t('helm'), boots: t('boots'), gloves: !inv.eq.gloves ? 0 : ITEMS[inv.eq.gloves].race === 'minotaur' ? ITEMS[inv.eq.gloves].tier : 1, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
 }
 
 const TO_MENU_KEY = 'glastemia.toMenu';
@@ -194,11 +194,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** odrodzenie po śmierci – przy drzwiach katedry (starsze world.json: punkt startu) */
   const respawnAt = info.respawn ?? start;
   const pos = char.pos ?? start;
-  // minotaur: gotowe arkusze z paczki (przebarwiane wg przedmiotów), pozostali – paper doll
-  const mino = char.cls === 'minotaur', minoF = char.look.gender === 'female';
-  await Promise.all([world.center(pos.cx, pos.cy), mino ? loadMinotaur(minoF) : prepareLook(lookOf(char))]);
+  // minotaur: gotowe arkusze z generatora (rogi i zestaw: topór – wojownik, łuk – łowca; przebarwiane wg przedmiotów i sierści),
+  // pozostali – paper doll
+  const mino = char.race === 'minotaur', minoF = char.look.gender === 'female';
+  const minoLook = { fur: char.look.fur, horns: char.look.horns, kit: char.cls === 'hunter' ? 'bow' as const : 'axe' as const };
+  await Promise.all([world.center(pos.cx, pos.cy), mino ? loadMinotaur(minoF, minoLook) : prepareLook(lookOf(char))]);
   // postać gracza: paper doll (8 kierunków, wymienne wyposażenie); bez paczki grafik – dawny generator
-  const heroSheet = (gear: ReturnType<typeof invGear>) => (mino ? minotaurSheet(minoF, gear)
+  const heroSheet = (gear: ReturnType<typeof invGear>) => (mino ? minotaurSheet(minoF, gear, minoLook)
     : dollReady() ? playerSheet(lookOf(char), gear) : new CharSheet({ ...legacyLook(char), gear }));
   const sheet = heroSheet(invGear(char));
   const hero = new Hero(atlas, world.layer, [pos.u, pos.v], sheet);
@@ -259,7 +261,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     ring(color) { effects.ring(color); },
     bindOptions(key) {
       const opts: ReturnType<GameBridge['bindOptions']> = [];
-      for (const a of classActions(char.cls)) {
+      for (const a of classActions(char.cls, char.race)) {
         const d = combat?.actionDef(a);
         if (d) opts.push({ action: a, name: d.name, icon: d.icon, hud: d.hud, current: binds[key] === a });
       }
@@ -360,7 +362,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let respawning = false;
   const respawnWin = new RespawnWindow(document.querySelector<HTMLElement>('#hud')!, () => respawn());
   // przypisania akcji do myszy i tacy (zapis postaci)
-  const binds: Binds = sanitizeBinds(char.binds, char.cls);
+  const binds: Binds = sanitizeBinds(char.binds, char.cls, char.race);
   function slotDef(a: ActionId) {
     if (a.startsWith('item:')) {
       const id = a.slice(5), it = ITEMS[id];
@@ -986,7 +988,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   function dash() {
     if (busy || combat!.dead) return;
     // wojownik nie ma uniku – broni się mieczem (obrona pasywna)
-    if (char.cls === 'warrior') { combat!.perform('parry', aimPoint()); return; }
+    if (char.cls === 'warrior' && char.race !== 'minotaur') { combat!.perform('parry', aimPoint()); return; }
     // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
     let d = moveDir();
     if (!d) { const a = aimPoint(), h = heroG(); d = [a[0] - h[0], a[1] - h[1]]; }
@@ -1107,7 +1109,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     player: () => ({ hp: combat!.hp, hpMax: combat!.hpMax, mana: combat!.mana, level: combat!.progress.level, exp: combat!.progress.exp, kills: combat!.kills, dead: combat!.dead, arrows: combat!.arrows, gold: combat!.gold }),
     skill: (i) => {
       // umiejętność klasy (0 – pierwsza) wycelowana w atakowanego (autoTarget) albo najbliższego potwora
-      const id = SKILLS[char.cls][i]?.id;
+      const id = skillsOf(char.cls, char.race)[i]?.id;
       if (!id) return;
       const h = heroG(), t = combat!.autoTarget != null ? mobs.mobs.get(combat!.autoTarget) : undefined;
       const m = t ?? mobs.alive().sort((a, b) => dist(a.pos, h) - dist(b.pos, h))[0];

@@ -1,37 +1,52 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/data/balance';
-import { CLASSES, RACES, RACE_CLASSES, baseAttributes, canHaveBeard } from '../src/logic/character';
-import { SKILLS, START_WEAPON, damageRange } from '../src/logic/combat';
+import { CLASSES, FURS, HORNS, RACES, RACE_CLASSES, UPCOMING_CLASSES, baseAttributes, canHaveBeard, normalizeLook, defaultLook } from '../src/logic/character';
+import { SKILLS, skillsOf, isMinoWarrior } from '../src/logic/combat';
 import { toolReach } from '../src/logic/crafting';
 import { ITEMS, classOk, equipError, startInventory, twoHanded } from '../src/logic/items';
-import { classActions } from '../src/logic/actions';
+import { classActions, defaultBinds } from '../src/logic/actions';
+import { minoRecolor } from '../src/chars/minotaur';
 
 describe('minotaur', () => {
-  it('rasa i klasa: premia +3 Siły i +2 Witalności, tylko klasa Minotaur, bez brody', () => {
+  it('rasa: premia +3 Siły i +2 Witalności, klasy wojownik i łowca (druid i szaman wkrótce), bez brody', () => {
     expect(RACES.minotaur.bonus).toMatchObject({ str: 3, vit: 2 });
-    expect(RACE_CLASSES.minotaur).toEqual(['minotaur']);
-    const a = baseAttributes('minotaur', 'minotaur');
-    expect(a.str).toBe(CLASSES.minotaur.base.str + 3);
-    expect(a.vit).toBe(CLASSES.minotaur.base.vit + 2);
+    expect(RACE_CLASSES.minotaur).toEqual(['warrior', 'hunter']);
+    expect(UPCOMING_CLASSES.minotaur).toEqual(['Druid', 'Shaman']);
+    const a = baseAttributes('minotaur', 'warrior');
+    expect(a.str).toBe(CLASSES.warrior.base.str + 3);
+    expect(a.vit).toBe(CLASSES.warrior.base.vit + 2);
     expect(canHaveBeard('minotaur', 'male')).toBe(false);
   });
 
-  it('startuje z toporem bojowym (dwuręczny) i przepaską; obrażenia z Siły', () => {
-    const inv = startInventory('minotaur');
+  it('wygląd: 5 kolorów sierści i 7 rodzajów rogów, domyślnie brązowa sierść i oba rogi', () => {
+    expect(FURS.map((f) => f.id).sort()).toEqual(['black', 'brown', 'grey', 'spotted', 'white']);
+    expect(HORNS).toHaveLength(7);
+    const l = normalizeLook('minotaur', defaultLook('minotaur'));
+    expect(l).toMatchObject({ fur: 'brown', horns: 'both' });
+    expect(normalizeLook('minotaur', { ...l, fur: 'pink', horns: 'filed' })).toMatchObject({ fur: 'brown', horns: 'filed' });
+  });
+
+  it('wojownik startuje z toporem bojowym (dwuręczny) i przepaską; łowca – z łukiem', () => {
+    const inv = startInventory('warrior', 'minotaur');
     expect(inv.eq.weapon).toBe('maxe1');
     expect(inv.eq.legs).toBe('mlegs1');
     expect(twoHanded(ITEMS.maxe1)).toBe(true);
-    expect(START_WEAPON.minotaur.name).toBe('Battle Axe');
-    const [lo] = damageRange('minotaur', { str: 30, dex: 10, vit: 20, ene: 10, luc: 0 }, START_WEAPON.minotaur);
-    expect(lo).toBe(10 + 15);
+    expect(startInventory('hunter', 'minotaur').eq.weapon).toBe('bow1');
+    expect(startInventory('hunter', 'minotaur').eq.legs).toBe('mlegs1');
   });
 
-  it('Rotatoro: 50 many, odnowienie 10 s, 150% obrażeń w promieniu 2 kafli', () => {
-    const s = SKILLS.minotaur.find((x) => x.id === 'rotatoro')!;
-    expect(s).toMatchObject({ name: 'Rotatoro', mana: 50, cd: 10 });
+  it('wojownik: Silny cios, Powalenie, Rotatoro (50 many, 10 s, 150% w promieniu 2 kafli) i szarża', () => {
+    expect(isMinoWarrior('warrior', 'minotaur')).toBe(true);
+    expect(isMinoWarrior('hunter', 'minotaur')).toBe(false);
+    const ids = skillsOf('warrior', 'minotaur').map((s) => s.id);
+    expect(ids).toEqual([...SKILLS.warrior.map((s) => s.id), 'rotatoro']);
+    expect(skillsOf('warrior', 'minotaur').find((x) => x.id === 'rotatoro')).toMatchObject({ name: 'Rotatoro', mana: 50, cd: 10 });
     expect(BALANCE.rotatoro).toMatchObject({ radius: 64, mult: 1.5 });
-    expect(classActions('minotaur')).toContain('rotatoro');
-    expect(classActions('minotaur')).toContain('dash');       // szarża zamiast uniku
+    expect(classActions('warrior', 'minotaur')).toContain('rotatoro');
+    expect(classActions('warrior', 'minotaur')).toContain('dash');      // szarża zamiast obrony
+    expect(classActions('warrior', 'minotaur')).not.toContain('parry');
+    expect(classActions('warrior', 'human')).toContain('parry');
+    expect(skillsOf('hunter', 'minotaur')).toEqual(SKILLS.hunter);
   });
 
   it('szarża: 4 kafle, powalenie na 2 s', () => {
@@ -39,14 +54,18 @@ describe('minotaur', () => {
     expect(BALANCE.charge.stun).toBe(2);
   });
 
-  it('przedmioty dedykowane: tylko minotaur je nosi, minotaur nie nosi zwykłego stroju', () => {
-    for (const id of ['maxe2', 'mhelm1', 'marmor3', 'mlegs2', 'mgloves1', 'mboots3']) {
-      expect(classOk(ITEMS[id], 'minotaur')).toBe(true);
-      expect(classOk(ITEMS[id], 'warrior')).toBe(false);
+  it('przedmioty dedykowane: topór tylko dla minotaura-wojownika, strój dla minotaurów; minotaur nie nosi zwykłego stroju', () => {
+    expect(classOk(ITEMS.maxe2, 'warrior', 'minotaur')).toBe(true);
+    expect(classOk(ITEMS.maxe2, 'hunter', 'minotaur')).toBe(false);
+    expect(classOk(ITEMS.maxe2, 'warrior', 'human')).toBe(false);
+    for (const id of ['mhelm1', 'marmor3', 'mlegs2', 'mgloves1', 'mboots3']) {
+      expect(classOk(ITEMS[id], 'hunter', 'minotaur')).toBe(true);
+      expect(classOk(ITEMS[id], 'warrior', 'human')).toBe(false);
     }
-    for (const id of ['helm1', 'armor2', 'legs1', 'gloves1', 'boots1', 'sword1', 'shield1']) expect(classOk(ITEMS[id], 'minotaur')).toBe(false);
-    expect(equipError(ITEMS.armor1, 1, 'minotaur')).toMatch(/Not for Minotaurs/);
-    for (const id of ['ring1', 'amulet1']) expect(classOk(ITEMS[id], 'minotaur')).toBe(true);
+    for (const id of ['helm1', 'armor2', 'legs1', 'gloves1', 'boots1', 'sword1', 'shield1']) expect(classOk(ITEMS[id], 'warrior', 'minotaur')).toBe(false);
+    expect(classOk(ITEMS.bow1, 'hunter', 'minotaur')).toBe(true);
+    expect(equipError(ITEMS.armor1, 1, 'warrior', 'minotaur')).toMatch(/Not for Minotaurs/);
+    for (const id of ['ring1', 'amulet1']) expect(classOk(ITEMS[id], 'warrior', 'minotaur')).toBe(true);
   });
 
   it('topór minotaura ścina drzewa (także założony): zasięg 3 / 6 / 10', () => {
@@ -55,13 +74,24 @@ describe('minotaur', () => {
     expect(toolReach(['maxe3', 'axe'], 'axe')).toBe(10);
     expect(toolReach(['maxe3'], 'rod')).toBe(0);
   });
+
+  it('sierść: przebarwienie kolorów i ciemnych linii; łaciaty – białe futro w czarne łaty', () => {
+    const k = (c: number[]) => (c[0] << 16) | (c[1] << 8) | c[2];
+    const fur = [152, 96, 62], spot = [152, 96, 64];
+    const brown = minoRecolor(false, {}, 'brown');
+    expect(brown.get(k(spot))).toEqual(fur);                  // brązowy: łaty jak sierść
+    const sp = minoRecolor(false, {}, 'spotted');
+    expect(sp.get(k(fur))).toEqual([242, 238, 228]);
+    expect(sp.get(k(spot))).toEqual([74, 66, 70]);
+    // linia wewnętrzna: kolor × 0,35 + kontur × 0,65
+    const inner = (c: number[]) => c.map((v, i) => Math.floor(v * 0.35 + [22, 16, 18][i] * 0.65));
+    expect(sp.get(k(inner(fur)))).toEqual(inner([242, 238, 228]));
+  });
 });
 
 describe('minotaur – przypisania', () => {
-  it('domyślne klawisze z jedną umiejętnością', async () => {
-    const { defaultBinds } = await import('../src/logic/actions');
-    const b = defaultBinds('minotaur');
-    expect(b.RMB).toBe('rotatoro');
-    expect(b['1']).toBe('rotatoro');
+  it('domyślne klawisze wojownika z Rotatoro', () => {
+    const b = defaultBinds('warrior', 'minotaur');
+    expect(Object.values(b)).toContain('rotatoro');
   });
 });

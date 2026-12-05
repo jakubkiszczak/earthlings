@@ -12050,1328 +12050,2063 @@
    "sha256": "2a15929fe786b40d"
   },
   {
-   "path": "assets/art/hero_minotaur/chop.json",
+   "path": "assets/art/hero_minotaur/minotaur.json",
    "role": "character-meta",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "e86eb0f3c7161ea3"
+   "sha256": "1f94a9024144f67e"
   },
   {
-   "path": "assets/art/hero_minotaur/combat_moves.json",
-   "role": "character-meta",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
-    "post": "regenerated"
-   },
-   "status": "approved",
-   "sha256": "170a7ce67f45ad6b"
-  },
-  {
-   "path": "assets/art/hero_minotaur/fishing.json",
-   "role": "character-meta",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
-    "post": "regenerated"
-   },
-   "status": "approved",
-   "sha256": "862e48da95b3c215"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur.json",
-   "role": "character-meta",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
-    "post": "regenerated"
-   },
-   "status": "approved",
-   "sha256": "6457db5b377c472c"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_E.png",
+   "path": "assets/art/hero_minotaur/m/base.png",
    "role": "character-sheet",
    "size": [
-    1230,
-    93
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "8337148c035c8a08"
+   "sha256": "52115d8dd42481c7"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_E_charge.png",
+   "path": "assets/art/hero_minotaur/m/base_bow.png",
+   "role": "character-sheet",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "de867f0b482dce09"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/charge.png",
    "role": "character-sheet",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "fad1bbd78831e95b"
+   "sha256": "6b40ca6fbe61c4f0"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_E_chop.png",
+   "path": "assets/art/hero_minotaur/m/chop.png",
    "role": "character-sheet",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "976423821ce03d81"
+   "sha256": "d5bff0485ec95ec1"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_E_fishing.png",
+   "path": "assets/art/hero_minotaur/m/fishing.png",
    "role": "character-sheet",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "49a2fc3bf034a31a"
+   "sha256": "b531b9d3be82d549"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_E_spin.png",
+   "path": "assets/art/hero_minotaur/m/fishing_bow.png",
+   "role": "character-sheet",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "264a482cdfac25b6"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_both_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "d019dc4767939a75"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_both_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "07876a9baae07cac"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_both_charge.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "bb22fdfa2c65a545"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_both_chop.png",
+   "role": "appearance-layer",
+   "size": [
+    1728,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "c72a4ccd4e21eeb8"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_both_fishing.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "82a63f878fd8e6d6"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_both_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "21440f3ad7b4c9fd"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_both_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "083f2599003bdf8f"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_both_spin.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "89af6e2ab51e83b2"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_broken_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "a685c9d17622c34d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_broken_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "483a774a89c6d84c"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_broken_charge.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "cddf59a04cf0fa4f"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_broken_chop.png",
+   "role": "appearance-layer",
+   "size": [
+    1728,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "80e4ae1a129c7f92"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_broken_fishing.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "ea7716b4ba5936bf"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_broken_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "2eb31a8a888bb44d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_broken_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "41cc3b9c52e28b93"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_broken_spin.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "bbca8e34917facf9"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_curved_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "8cbf814515a64cbf"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_curved_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "91efb21077a573ee"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_curved_charge.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "84c1f4fcab82333d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_curved_chop.png",
+   "role": "appearance-layer",
+   "size": [
+    1728,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "beb051696b816283"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_curved_fishing.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "cfb03b909b6e0991"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_curved_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "9c4d64894852ac8c"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_curved_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "305e4b6543335ca1"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_curved_spin.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "30d2a5444a14afa3"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_down_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "44b4bfba148b48cb"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_down_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "7c0ca74f869f11b3"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_down_charge.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "fd3667893ff1b896"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_down_chop.png",
+   "role": "appearance-layer",
+   "size": [
+    1728,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "4c13799caafc5812"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_down_fishing.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "f54bb9a17bc78db9"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_down_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "03a3418da8569175"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_down_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "3cb5da37fd51b701"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_down_spin.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "7fd4b29575d61b0b"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_filed_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "133f73ae1f623825"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_filed_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "094d5299992aadb4"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_filed_charge.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "abc26d2a33192919"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_filed_chop.png",
+   "role": "appearance-layer",
+   "size": [
+    1728,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "6ea53a69e12e9042"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_filed_fishing.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "2f947b52500bf7cf"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_filed_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "2f947b52500bf7cf"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_filed_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "88b425683314a841"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_filed_spin.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "ae165bc8063aff38"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_straight_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "d22b1c1d1f49aab3"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_straight_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "bb6a34e8f244b6bf"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_straight_charge.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "6521283084aed15f"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_straight_chop.png",
+   "role": "appearance-layer",
+   "size": [
+    1728,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "d17208883532dce9"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_straight_fishing.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "62aec4327006152d"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_straight_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "1a05d0e494990c3f"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_straight_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "7d4949196a6503db"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_straight_spin.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "ca84a61f6b4c0cd6"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_up_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "aafe1f0003125f43"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_up_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "b70716cb901642a2"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_up_charge.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "79eb442e22ec2e2a"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_up_chop.png",
+   "role": "appearance-layer",
+   "size": [
+    1728,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "4581155a1634cdfe"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_up_fishing.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "55c2ef2f21e52469"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_up_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "55c2ef2f21e52469"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_up_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "7706b35086aa6622"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/horns_up_spin.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "be71b5cd7c4eebcf"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/shoot.png",
+   "role": "character-sheet",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "30ea935cb329599a"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/spin.png",
    "role": "character-sheet",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "92e69c8fb2489c35"
+   "sha256": "6a1123d03a3dca54"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_N.png",
+   "path": "assets/art/hero_minotaur/f/base.png",
    "role": "character-sheet",
    "size": [
-    1230,
-    93
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "7be8164505732e8a"
+   "sha256": "788cf94e37b05764"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NE.png",
+   "path": "assets/art/hero_minotaur/f/base_bow.png",
    "role": "character-sheet",
    "size": [
-    1230,
-    93
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "988477da58025422"
+   "sha256": "3607ce09a3629044"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NE_charge.png",
+   "path": "assets/art/hero_minotaur/f/charge.png",
    "role": "character-sheet",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "8b2ec2a147da400a"
+   "sha256": "f67cd9ccd169aca1"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NE_chop.png",
+   "path": "assets/art/hero_minotaur/f/chop.png",
    "role": "character-sheet",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "9873db0cd74d3483"
+   "sha256": "dfcced9a9c350692"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NE_fishing.png",
+   "path": "assets/art/hero_minotaur/f/fishing.png",
    "role": "character-sheet",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "58634be893ba4416"
+   "sha256": "868a6cd68e60a3f4"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NE_spin.png",
+   "path": "assets/art/hero_minotaur/f/fishing_bow.png",
    "role": "character-sheet",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "637f5d18fcb81a9e"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_both_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "88d8fd7383d21921"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_both_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "f3c153d765727828"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_both_charge.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "78939b1a7ef0721f"
+   "sha256": "a7827f832b7d131e"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NW.png",
-   "role": "character-sheet",
-   "size": [
-    1230,
-    93
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
-    "post": "regenerated"
-   },
-   "status": "approved",
-   "sha256": "0bf5af794c2919e2"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NW_charge.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
-    "post": "regenerated"
-   },
-   "status": "approved",
-   "sha256": "8257f2b18d3683c9"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NW_chop.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_both_chop.png",
+   "role": "appearance-layer",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "d01fbb40a2d78805"
+   "sha256": "c999143e5a8a55de"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NW_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_both_fishing.png",
+   "role": "appearance-layer",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "91fa45f026f4db3f"
+   "sha256": "6146309c0bf1ff34"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_NW_spin.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_both_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "6146309c0bf1ff34"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_both_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "37b13add22d12228"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_both_spin.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "3dce0f6f87b7fe5b"
+   "sha256": "0c4d7f4f35587a04"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_N_charge.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_broken_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "c0faa1d97426b774"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_broken_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "03230f480f1920ec"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_broken_charge.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "36b9da6e684b776e"
+   "sha256": "e38f04695c1f2c6a"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_N_chop.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_broken_chop.png",
+   "role": "appearance-layer",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "9629486d7c5ea3f3"
+   "sha256": "090a1c145b8829ba"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_N_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_broken_fishing.png",
+   "role": "appearance-layer",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "5125ace41ec6bd54"
+   "sha256": "e6388b6f93b83fe0"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_N_spin.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_broken_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "e6388b6f93b83fe0"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_broken_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "9838cfd00dc49150"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_broken_spin.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "54562216b0b6d221"
+   "sha256": "452cb6733b7c4cf1"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_S.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_curved_base.png",
+   "role": "appearance-layer",
    "size": [
-    1230,
-    93
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "41735b95c5f71b42"
+   "sha256": "c8b4e8e6136fbed3"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SE.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_curved_base_bow.png",
+   "role": "appearance-layer",
    "size": [
-    1230,
-    93
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "058415122480aa58"
+   "sha256": "7bd1f3d637a6a5db"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SE_charge.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_curved_charge.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "798e2452bf9d9882"
+   "sha256": "972368d26e01d6aa"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SE_chop.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_curved_chop.png",
+   "role": "appearance-layer",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "7aa46f4e75345566"
+   "sha256": "9efc2d94bef6d97f"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SE_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_curved_fishing.png",
+   "role": "appearance-layer",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "dc3707afd2e8915d"
+   "sha256": "8c55f90437653c80"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SE_spin.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_curved_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "8d14fa9026667cc4"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_curved_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "1a90efd33fea4a27"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_curved_spin.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "14089a9d3809b0bb"
+   "sha256": "ce84f85ce33a9872"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SW.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_down_base.png",
+   "role": "appearance-layer",
    "size": [
-    1230,
-    93
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "ffa448fa99d0a22d"
+   "sha256": "678389897e42ff09"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SW_charge.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_down_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "03924efaf582307b"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_down_charge.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "b56dce72bb5dfd12"
+   "sha256": "9d25f3535c04a9ba"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SW_chop.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_down_chop.png",
+   "role": "appearance-layer",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "ffdb0eb3fc0a7568"
+   "sha256": "f34d617f52162da1"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SW_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_down_fishing.png",
+   "role": "appearance-layer",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "d1a0ac368b19b29e"
+   "sha256": "8364d4769b964d99"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_SW_spin.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_down_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "56e4bb87df135227"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_down_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "40ebbef8b9f56a08"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_down_spin.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "6b636aff882d7a8b"
+   "sha256": "e5d81606b30a8929"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_S_charge.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_filed_base.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "d0a8aaaa885ce628"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_filed_base_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "3576222669cd6126"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_filed_charge.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "a2adea2dc7bb57fd"
+   "sha256": "da90deb4579507f8"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_S_chop.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_filed_chop.png",
+   "role": "appearance-layer",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "522b9aa1c528315c"
+   "sha256": "a3322c88f472b40b"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_S_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_filed_fishing.png",
+   "role": "appearance-layer",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "1ab30f6d02f3f477"
+   "sha256": "1059eb39666134c5"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_S_spin.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_filed_fishing_bow.png",
+   "role": "appearance-layer",
    "size": [
-    1920,
-    144
+    3648,
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "c2f87b95ac5e2c44"
+   "sha256": "1059eb39666134c5"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_W.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_filed_shoot.png",
+   "role": "appearance-layer",
    "size": [
-    1230,
-    93
+    400,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "415a0bd66f48bc1a"
+   "sha256": "bfb3b5a23f9c16d1"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_W_charge.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_filed_spin.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "1bfa6d9e6cbbb6e0"
+   "sha256": "d78ec61516bce647"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_W_chop.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_straight_base.png",
+   "role": "appearance-layer",
    "size": [
-    1728,
-    144
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "2aa4b3c70f89818d"
+   "sha256": "1bef8b3606a03427"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_W_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_straight_base_bow.png",
+   "role": "appearance-layer",
    "size": [
-    3648,
-    144
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "b539e473e84e29c2"
+   "sha256": "5387cb5ea7aba02e"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_W_spin.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_straight_charge.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur z podziałem materiałów stroju",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
     "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "0a441aaee26b1116"
+   "sha256": "abb5117d26c54574"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_E.png",
-   "role": "character-sheet",
-   "size": [
-    1230,
-    93
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "ff816465448ba2da"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_E_charge.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "6bdd60298d2896bd"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_E_chop.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_straight_chop.png",
+   "role": "appearance-layer",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "6cf946bc9f409cb9"
+   "sha256": "10e9a8d4ed30e7c1"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_E_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_straight_fishing.png",
+   "role": "appearance-layer",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "91315fbb4fb4b613"
+   "sha256": "7a12c1bb63dc53ce"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_E_spin.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_straight_fishing_bow.png",
+   "role": "appearance-layer",
+   "size": [
+    3648,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "7a12c1bb63dc53ce"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_straight_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "52b57b381f304bca"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_straight_spin.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "744f44d048a9472d"
+   "sha256": "fafb348cadb26c15"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_N.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_up_base.png",
+   "role": "appearance-layer",
    "size": [
-    1230,
-    93
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "8da31e3f5d10c641"
+   "sha256": "a1e9762954c4c3b1"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_up_base_bow.png",
+   "role": "appearance-layer",
    "size": [
-    1230,
-    93
+    1500,
+    896
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "3eab1a8c2ba77fe6"
+   "sha256": "46c37e16040325ad"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE_charge.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_up_charge.png",
+   "role": "appearance-layer",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "e575ba0b5f457b0d"
+   "sha256": "80d884fecc948b58"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE_chop.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_up_chop.png",
+   "role": "appearance-layer",
    "size": [
     1728,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "3a5b1cc01b4daced"
+   "sha256": "d7ffaaa317ec8f0b"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_up_fishing.png",
+   "role": "appearance-layer",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "03c59971e546b253"
+   "sha256": "d5e742b9b730222f"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NE_spin.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "719412e5f84d7d49"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW.png",
-   "role": "character-sheet",
-   "size": [
-    1230,
-    93
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "e587f6dd87fd1b8d"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW_charge.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "e65b479506dd1b19"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW_chop.png",
-   "role": "character-sheet",
-   "size": [
-    1728,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "e12fbdc8fb43251e"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW_fishing.png",
-   "role": "character-sheet",
+   "path": "assets/art/hero_minotaur/f/horns_up_fishing_bow.png",
+   "role": "appearance-layer",
    "size": [
     3648,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "2a04af1f6331e72d"
+   "sha256": "d5e742b9b730222f"
   },
   {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_NW_spin.png",
+   "path": "assets/art/hero_minotaur/f/horns_up_shoot.png",
+   "role": "appearance-layer",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "08234838b2e0bb6f"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/horns_up_spin.png",
+   "role": "appearance-layer",
+   "size": [
+    1920,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "a0a09786146be6a7"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/shoot.png",
+   "role": "character-sheet",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
+   },
+   "status": "approved",
+   "sha256": "4c10d01458c49058"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/spin.png",
    "role": "character-sheet",
    "size": [
     1920,
-    144
+    1152
    ],
    "filter": "nearest",
    "source": {
     "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
+    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); przegenerowane tools/minotaur/build_game.py: minotaur 1,2×, rogi jako nakładki, sierść z łatami, łuk",
+    "post": "regenerated"
    },
    "status": "approved",
-   "sha256": "de4b8d7a9bea67b2"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_N_charge.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "b22ef7da34f47cc0"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_N_chop.png",
-   "role": "character-sheet",
-   "size": [
-    1728,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "ad51cf3c9d92b2cd"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_N_fishing.png",
-   "role": "character-sheet",
-   "size": [
-    3648,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "6ced05cae563d579"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_N_spin.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "df3d3f6e9d5e95a8"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_S.png",
-   "role": "character-sheet",
-   "size": [
-    1230,
-    93
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "1c948b5e1c6edc61"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE.png",
-   "role": "character-sheet",
-   "size": [
-    1230,
-    93
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "109389630bfdd786"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE_charge.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "eedc05721ca2640f"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE_chop.png",
-   "role": "character-sheet",
-   "size": [
-    1728,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "5e450e94cc14b943"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE_fishing.png",
-   "role": "character-sheet",
-   "size": [
-    3648,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "5484ca7badf3a370"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SE_spin.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "cc4cb59750eb484a"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW.png",
-   "role": "character-sheet",
-   "size": [
-    1230,
-    93
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "e1181ece5437cc96"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW_charge.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "fc1a932a314fc77a"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW_chop.png",
-   "role": "character-sheet",
-   "size": [
-    1728,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "c5f7200d44b2cd4c"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW_fishing.png",
-   "role": "character-sheet",
-   "size": [
-    3648,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "4b3eeaa3a852e96c"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_SW_spin.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "01d2cbe829054275"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_S_charge.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "24ba9e8deeca899d"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_S_chop.png",
-   "role": "character-sheet",
-   "size": [
-    1728,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "b3ce98b267634522"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_S_fishing.png",
-   "role": "character-sheet",
-   "size": [
-    3648,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "3aae63a26d5951c7"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_S_spin.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "4d0550423ab50523"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_W.png",
-   "role": "character-sheet",
-   "size": [
-    1230,
-    93
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "ae4d20a8d9d2e6f8"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_W_charge.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "1e4acdac7e9ae530"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_W_chop.png",
-   "role": "character-sheet",
-   "size": [
-    1728,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "28415390b2fe7cfd"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_W_fishing.png",
-   "role": "character-sheet",
-   "size": [
-    3648,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "2a362c0b7a7208f2"
-  },
-  {
-   "path": "assets/art/hero_minotaur/hero_minotaur_f_W_spin.png",
-   "role": "character-sheet",
-   "size": [
-    1920,
-    144
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka minotaur_komplet.zip (pochodzenie do potwierdzenia przy publikacji); minotaurzyca i podział materiałów – generator tools/minotaur (zmodyfikowany)",
-    "post": "generated"
-   },
-   "status": "approved",
-   "sha256": "6c20e726fe348725"
+   "sha256": "7dfe0aa0d40e4900"
   }
  ]
 }

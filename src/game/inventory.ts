@@ -24,7 +24,7 @@ export class InventoryController {
   onMessage: (msg: string) => void = () => undefined;
 
   constructor(private readonly o: InvOwner, private readonly icons: Record<string, string>, public level: () => number) {
-    this.inv = sanitizeInventory(o.inv, o.cls);
+    this.inv = sanitizeInventory(o.inv, o.cls, o.race);
     this.alloc = { ...o.alloc };
     this.points = o.points;
     this.gold = o.gold;
@@ -46,7 +46,7 @@ export class InventoryController {
   gear() {
     const t = (s: Slot) => (this.inv.eq[s] ? ITEMS[this.inv.eq[s]!].tier : 0);
     const inv = this.inv;
-    return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), legs: t('legs'), helm: t('helm'), boots: t('boots'), gloves: !inv.eq.gloves ? 0 : ITEMS[inv.eq.gloves].cls === 'minotaur' ? ITEMS[inv.eq.gloves].tier : 1, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
+    return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), legs: t('legs'), helm: t('helm'), boots: t('boots'), gloves: !inv.eq.gloves ? 0 : ITEMS[inv.eq.gloves].race === 'minotaur' ? ITEMS[inv.eq.gloves].tier : 1, wkind: !inv.eq.weapon ? undefined : ITEMS[inv.eq.weapon].staff ? 'staff' as const : ITEMS[inv.eq.weapon].blunt ? 'mace' as const : ITEMS[inv.eq.weapon].bow ? 'bow' as const : 'sword' as const };
   }
 
   addItem(id: string): boolean {
@@ -80,7 +80,7 @@ export class InventoryController {
     if (kind === 'bag') {
       const i = key as number;
       if (!this.inv.bag[i]) return;
-      err = equipFromBag(this.inv, i, this.level(), this.cls);
+      err = equipFromBag(this.inv, i, this.level(), this.cls, this.o.race);
     } else {
       const slot = (Object.keys(PANEL) as Slot[]).find((s) => PANEL[s] === key);
       if (!slot || !this.inv.eq[slot]) return;
@@ -102,10 +102,10 @@ export class InventoryController {
   private cell(id: string | null): InvCell | null {
     if (!id) return null;
     const d = ITEMS[id];
-    const usable = !equipError(d, this.level(), this.cls);
+    const usable = !equipError(d, this.level(), this.cls, this.o.race);
     const tab = d.slot === 'weapon' || d.slot === 'shield' ? 'weapons' : ['helm', 'armor', 'legs', 'gloves', 'boots'].includes(d.slot) ? 'armor' : 'other';
     const hint = d.slot === 'tool' ? 'Used from the backpack' : 'Click to equip';
-    return { icon: itemIcon(id, this.icons), color: RARITY_COLOR(d), tip: describe(d, this.level(), this.cls) + `<br><span class="t-dim">${hint}</span>`, dim: !usable && d.slot !== 'tool', tab };
+    return { icon: itemIcon(id, this.icons), color: RARITY_COLOR(d), tip: describe(d, this.level(), this.cls, this.o.race) + `<br><span class="t-dim">${hint}</span>`, dim: !usable && d.slot !== 'tool', tab };
   }
 
   view(): InvView {
@@ -129,7 +129,7 @@ export class InventoryController {
     for (const m of MATERIALS) {
       const n = this.inv.mats[m];
       if (n > 0) stacks.push({ key: `mat:${m}`, count: n, icon: itemIcon(m, this.icons), color: '#d8c8a8', tab: isFood(m) ? 'potions' : 'other',
-        tip: describe(ITEMS[m], this.level(), this.cls).replace('</b>', `</b> ×${n}`) + (isFood(m) ? '<br><span class="t-dim">Click to eat</span>' : '') });
+        tip: describe(ITEMS[m], this.level(), this.cls, this.o.race).replace('</b>', `</b> ×${n}`) + (isFood(m) ? '<br><span class="t-dim">Click to eat</span>' : '') });
     }
     const stats: InvView['stats'] = {
       attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((this.cls === 'hunter' && st.bow ? bowRange(a.dex) : this.cls === 'wizard' && st.staff ? staffRange(a.ene) : MELEE_RANGE) / TILE) * 10) / 10,

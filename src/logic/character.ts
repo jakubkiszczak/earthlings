@@ -2,7 +2,7 @@
 import { BALANCE } from '../data/balance';
 
 export type Race = 'human' | 'elf' | 'dwarf' | 'minotaur';
-export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer' | 'minotaur';
+export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer';
 /** kolor włosów i brody: 6 palet z assets/art/sprites/appearance/palettes.json + 24 liczone kodem (paperdoll EXTRA_COLORS) */
 export type HairColor = string;
 /** kolor skóry: tony ciała człowieka (warm), elfa (fair) albo ciemne (dark – zamiana tonów kodem) */
@@ -13,7 +13,11 @@ export type AttrId = 'str' | 'dex' | 'vit' | 'ene' | 'luc';
 export interface Attributes { str: number; dex: number; vit: number; ene: number; luc: number }
 export type Gender = 'male' | 'female';
 /** wygląd postaci gracza (paper doll, items.json → appearance); hair i beard to nazwy fryzury i brody */
-export interface Look { gender: Gender; skin: Skin; hair: string; hairColor: HairColor; beard: string; beardColor: HairColor }
+export interface Look {
+  gender: Gender; skin: Skin; hair: string; hairColor: HairColor; beard: string; beardColor: HairColor;
+  /** minotaur: kolor sierści (FURS) i rodzaj rogów (HORNS) */
+  fur?: string; horns?: string;
+}
 
 export const RACES: Record<Race, { name: string; bonus: Partial<Attributes> }> = {
   human: { name: 'Human', bonus: { str: 2, vit: 2 } },
@@ -27,8 +31,19 @@ export const RACE_CLASSES: Record<Race, ClassId[]> = {
   human: ['warrior', 'hunter', 'wizard', 'healer'],
   elf: ['warrior', 'hunter', 'wizard', 'healer'],
   dwarf: ['warrior', 'wizard', 'healer'],
-  minotaur: ['minotaur'],
+  minotaur: ['warrior', 'hunter'],
 };
+/** klasy zapowiedziane (w kreatorze widoczne, ale jeszcze niedostępne) */
+export const UPCOMING_CLASSES: Partial<Record<Race, string[]>> = { minotaur: ['Druid', 'Shaman'] };
+/** minotaur: kolory sierści i rodzaje rogów (arkusze i nakładki rogów – src/chars/minotaur.ts) */
+export const FURS: { id: string; name: string; swatch: string }[] = [
+  { id: 'brown', name: 'Brown', swatch: '#98603e' }, { id: 'black', name: 'Black', swatch: '#3a3238' }, { id: 'white', name: 'White', swatch: '#f0ece2' },
+  { id: 'spotted', name: 'Spotted', swatch: 'linear-gradient(135deg,#f0ece2 0 45%,#2a2428 45% 70%,#f0ece2 70%)' }, { id: 'grey', name: 'Grey', swatch: '#8e8c94' },
+];
+export const HORNS: { id: string; name: string }[] = [
+  { id: 'both', name: 'Both horns' }, { id: 'broken', name: 'One horn broken' }, { id: 'straight', name: 'Straight' }, { id: 'curved', name: 'Curved' },
+  { id: 'up', name: 'Pointing up' }, { id: 'down', name: 'Pointing down' }, { id: 'filed', name: 'Filed down' },
+];
 export const classAllowed = (race: Race, cls: ClassId) => RACE_CLASSES[race].includes(cls);
 
 export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
@@ -36,7 +51,6 @@ export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
   hunter: { name: 'Hunter', base: { str: 10, dex: 20, vit: 15, ene: 15, luc: 5 } },
   wizard: { name: 'Wizard', base: { str: 10, dex: 10, vit: 15, ene: 25, luc: 5 } },
   healer: { name: 'Healer', base: { str: 15, dex: 10, vit: 20, ene: 20, luc: 5 } },
-  minotaur: { name: 'Minotaur', base: { str: 20, dex: 10, vit: 20, ene: 10, luc: 5 } },
 };
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
@@ -87,8 +101,13 @@ export const CLASS_INFO: Record<ClassId, string> = {
   hunter: 'A ranged archer who keeps monsters at a distance. Aim with the cursor, shoot from afar and dodge away when they get close; Double Shot and the pushing arrow control the fight. Arrows run out – buy more in the shop. Rewards good movement.',
   wizard: 'A spellcaster with a staff and little health. Magic bolts hit from afar, Firebolt falls from the sky where you aim, Earthquake knocks small monsters down and Magic Shield absorbs damage. You stand still while casting and a hit interrupts the spell – keep your distance.',
   healer: 'A support fighter with a mace (or a staff). Heal yourself, burn the undead with the same spell and bless yourself with extra Strength. Tough enough to fight up close, strongest against skeletons and zombies.',
-  minotaur: 'A horned brute with a two-handed battle axe. Charge headlong into a monster to knock it down, then spin with Rotatoro to hit everything around you. Very strong and tough, but slow to swing. Wears its own gear made for minotaurs; the axe also fells trees.',
 };
+/** opis klasy w kreatorze: minotaur-wojownik walczy toporem dwuręcznym i szarżuje zamiast parować */
+export const classInfo = (race: Race, cls: ClassId) => (race === 'minotaur' && cls === 'warrior'
+  ? 'A huge brawler with a two-handed battle axe. Each swing cuts through up to three enemies; Power Strike doubles the damage, Knockdown stuns and Rotatoro spins you three times, hitting everything within 2 tiles on every turn. Charge rams into monsters and knocks them down. Lots of health and Strength.'
+  : race === 'minotaur' && cls === 'hunter'
+    ? `${CLASS_INFO.hunter} Minotaurs wear their own gear – no human armour.`
+    : CLASS_INFO[cls]);
 /** brody (tylko człowiek-mężczyzna) */
 export const BEARDS: { id: string; name: string }[] = [
   { id: 'none', name: 'No beard' }, { id: 'stubble', name: 'Stubble' }, { id: 'medium', name: 'Medium' },
@@ -161,5 +180,10 @@ export function normalizeLook(race: Race, look0: Partial<Look> | object): Look {
   const beardId = old ? OLD_BEARD[look.beard as string] ?? 'none' : (look.beard as string);
   const beard = canHaveBeard(race, gender) && BEARDS.some((b) => b.id === beardId) ? beardId : 'none';
   const skin: Skin = look.skin === 'warm' || look.skin === 'fair' || look.skin === 'dark' ? look.skin : d.skin;
-  return { gender, skin, hair, hairColor, beard, beardColor: isColor(look.beardColor) ? look.beardColor : hairColor };
+  const out: Look = { gender, skin, hair, hairColor, beard, beardColor: isColor(look.beardColor) ? look.beardColor : hairColor };
+  if (race === 'minotaur') {
+    out.fur = FURS.some((f) => f.id === look.fur) ? (look.fur as string) : 'brown';
+    out.horns = HORNS.some((h) => h.id === look.horns) ? (look.horns as string) : 'both';
+  }
+  return out;
 }

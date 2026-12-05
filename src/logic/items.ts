@@ -1,6 +1,6 @@
 // Przedmioty (20), łup z potworów, ekwipunek i statystyki postaci z ekwipunku. Czysta logika (wg planu prototypu).
 import { BALANCE } from '../data/balance';
-import { derived, type Attributes, type ClassId } from './character';
+import { derived, type Attributes, type ClassId, type Race } from './character';
 import type { MobKind, Rng, Weapon } from './combat';
 import { FISH, FISH_BY_ID, WOOD, fishEffect } from './crafting';
 
@@ -29,6 +29,8 @@ export interface ItemDef {
   level: number;
   /** tylko dla klasy / klas (broń, tarcza; laski – czarodziej i uzdrowiciel) */
   cls?: ClassId | ClassId[];
+  /** tylko dla rasy (strój i topór minotaura) */
+  race?: Race;
   /** broń łowcy to łuk */
   bow?: boolean;
   /** broń czarodzieja to laska (pocisk magii, bez amunicji) */
@@ -102,42 +104,50 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'flowers', name: 'Flowers', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A small bouquet from the market.', quest: true }),
   // przedmioty minotaura (tylko dla minotaura; minotaur nie nosi zwykłych hełmów, zbroi, spodni, rękawic ani butów).
   // Zmieniają jego wygląd (przebarwienie części stroju wg poziomu – src/chars/minotaur.ts); topór ścina też drzewa.
-  I({ id: 'maxe1', name: 'Battle Axe', slot: 'weapon', tier: 1, level: 1, cls: 'minotaur', min: 10, max: 10, value: 40, desc: 'Also fells trees up to level 3.' }),
-  I({ id: 'maxe2', name: 'Iron Labrys', slot: 'weapon', tier: 2, level: 3, cls: 'minotaur', min: 15, max: 21, value: 170, desc: 'Also fells trees up to level 6.' }),
-  I({ id: 'maxe3', name: 'Golden Labrys', slot: 'weapon', tier: 3, level: 5, cls: 'minotaur', min: 23, max: 32, value: 500, desc: 'Also fells trees up to level 10.' }),
-  I({ id: 'mhelm1', name: 'Horn Caps', slot: 'helm', tier: 1, level: 1, cls: 'minotaur', armor: 5, value: 30 }),
-  I({ id: 'mhelm2', name: 'Iron Horn Caps', slot: 'helm', tier: 2, level: 3, cls: 'minotaur', armor: 12, value: 120 }),
-  I({ id: 'mhelm3', name: 'Golden Horn Caps', slot: 'helm', tier: 3, level: 5, cls: 'minotaur', armor: 20, value: 360 }),
-  I({ id: 'marmor1', name: 'Leather Harness', slot: 'armor', tier: 1, level: 1, cls: 'minotaur', armor: 15, value: 50 }),
-  I({ id: 'marmor2', name: 'Iron Harness', slot: 'armor', tier: 2, level: 3, cls: 'minotaur', armor: 35, value: 200 }),
-  I({ id: 'marmor3', name: 'Gilded Harness', slot: 'armor', tier: 3, level: 5, cls: 'minotaur', armor: 60, value: 600 }),
-  I({ id: 'mlegs1', name: 'Red Loincloth', slot: 'legs', tier: 1, level: 1, cls: 'minotaur', armor: 5, value: 35 }),
-  I({ id: 'mlegs2', name: 'Warhide Loincloth', slot: 'legs', tier: 2, level: 3, cls: 'minotaur', armor: 12, value: 140 }),
-  I({ id: 'mlegs3', name: 'Royal Loincloth', slot: 'legs', tier: 3, level: 5, cls: 'minotaur', armor: 20, value: 420 }),
-  I({ id: 'mgloves1', name: 'Studded Bracers', slot: 'gloves', tier: 1, level: 1, cls: 'minotaur', armor: 4, value: 40 }),
-  I({ id: 'mgloves2', name: 'Iron Bracers', slot: 'gloves', tier: 2, level: 3, cls: 'minotaur', armor: 8, value: 150 }),
-  I({ id: 'mgloves3', name: 'Golden Bracers', slot: 'gloves', tier: 3, level: 5, cls: 'minotaur', armor: 14, value: 400 }),
-  I({ id: 'mboots1', name: 'Leg Wraps', slot: 'boots', tier: 1, level: 1, cls: 'minotaur', armor: 5, speed: 0.05, value: 50 }),
-  I({ id: 'mboots2', name: 'Iron-shod Hooves', slot: 'boots', tier: 2, level: 3, cls: 'minotaur', armor: 10, speed: 0.1, value: 250 }),
-  I({ id: 'mboots3', name: 'Golden Hooves', slot: 'boots', tier: 3, level: 5, cls: 'minotaur', armor: 16, speed: 0.12, value: 520 }),
+  I({ id: 'maxe1', name: 'Battle Axe', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', race: 'minotaur', min: 10, max: 10, value: 40, desc: 'Also fells trees up to level 3.' }),
+  I({ id: 'maxe2', name: 'Iron Labrys', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', race: 'minotaur', min: 15, max: 21, value: 170, desc: 'Also fells trees up to level 6.' }),
+  I({ id: 'maxe3', name: 'Golden Labrys', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', race: 'minotaur', min: 23, max: 32, value: 500, desc: 'Also fells trees up to level 10.' }),
+  I({ id: 'mhelm1', name: 'Horn Caps', slot: 'helm', tier: 1, level: 1, race: 'minotaur', armor: 5, value: 30 }),
+  I({ id: 'mhelm2', name: 'Iron Horn Caps', slot: 'helm', tier: 2, level: 3, race: 'minotaur', armor: 12, value: 120 }),
+  I({ id: 'mhelm3', name: 'Golden Horn Caps', slot: 'helm', tier: 3, level: 5, race: 'minotaur', armor: 20, value: 360 }),
+  I({ id: 'marmor1', name: 'Leather Harness', slot: 'armor', tier: 1, level: 1, race: 'minotaur', armor: 15, value: 50 }),
+  I({ id: 'marmor2', name: 'Iron Harness', slot: 'armor', tier: 2, level: 3, race: 'minotaur', armor: 35, value: 200 }),
+  I({ id: 'marmor3', name: 'Gilded Harness', slot: 'armor', tier: 3, level: 5, race: 'minotaur', armor: 60, value: 600 }),
+  I({ id: 'mlegs1', name: 'Red Loincloth', slot: 'legs', tier: 1, level: 1, race: 'minotaur', armor: 5, value: 35 }),
+  I({ id: 'mlegs2', name: 'Warhide Loincloth', slot: 'legs', tier: 2, level: 3, race: 'minotaur', armor: 12, value: 140 }),
+  I({ id: 'mlegs3', name: 'Royal Loincloth', slot: 'legs', tier: 3, level: 5, race: 'minotaur', armor: 20, value: 420 }),
+  I({ id: 'mgloves1', name: 'Studded Bracers', slot: 'gloves', tier: 1, level: 1, race: 'minotaur', armor: 4, value: 40 }),
+  I({ id: 'mgloves2', name: 'Iron Bracers', slot: 'gloves', tier: 2, level: 3, race: 'minotaur', armor: 8, value: 150 }),
+  I({ id: 'mgloves3', name: 'Golden Bracers', slot: 'gloves', tier: 3, level: 5, race: 'minotaur', armor: 14, value: 400 }),
+  I({ id: 'mboots1', name: 'Leg Wraps', slot: 'boots', tier: 1, level: 1, race: 'minotaur', armor: 5, speed: 0.05, value: 50 }),
+  I({ id: 'mboots2', name: 'Iron-shod Hooves', slot: 'boots', tier: 2, level: 3, race: 'minotaur', armor: 10, speed: 0.1, value: 250 }),
+  I({ id: 'mboots3', name: 'Golden Hooves', slot: 'boots', tier: 3, level: 5, race: 'minotaur', armor: 16, speed: 0.12, value: 520 }),
   I({ id: 'gloves1', name: 'Archer\'s Gloves', slot: 'gloves', tier: 2, level: 2, dex: 5, value: 180, special: true }),
   I({ id: 'amulet1', name: 'Tower Amulet', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
 ].map((d) => [d.id, d]));
 
 /** nazwa klasy w liczbie mnogiej (wymagania przedmiotów) */
-export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers', minotaur: 'Minotaurs' };
-/** minotaur nosi tylko swój strój: zwykłe hełmy, zbroje, spodnie, rękawice i buty nie pasują na rogi, kark i kopyta */
-const MINO_SLOTS: ItemKind[] = ['helm', 'armor', 'legs', 'gloves', 'boots'];
-const notForMino = (d: ItemDef) => !d.cls && MINO_SLOTS.includes(d.slot);
-/** czy klasa może założyć przedmiot */
-export const classOk = (d: ItemDef, cls: ClassId) => (cls === 'minotaur' && notForMino(d) ? false : !d.cls || (Array.isArray(d.cls) ? d.cls.includes(cls) : d.cls === cls));
-/** wymaganie klasy słownie: „Wizards and Healers only”; zwykły strój – „Not for Minotaurs” */
-export const classReq = (d: ItemDef) => (d.cls ? (Array.isArray(d.cls) ? d.cls : [d.cls]).map((c) => CLASS_PLURAL[c]).join(' and ') + ' only' : notForMino(d) ? 'Not for Minotaurs' : '');
+export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers' };
+/** minotaur nosi tylko swój strój i topór: zwykłe hełmy, zbroje, spodnie, rękawice, buty, tarcze i broń wręcz
+ *  nie pasują na rogi, kark i kopyta (łuki – tak) */
+const MINO_SLOTS: ItemKind[] = ['helm', 'armor', 'legs', 'gloves', 'boots', 'shield'];
+const notForMino = (d: ItemDef) => !d.race && (MINO_SLOTS.includes(d.slot) || (d.slot === 'weapon' && !d.bow));
+const raceOk = (d: ItemDef, race: Race) => (d.race ? d.race === race : !(race === 'minotaur' && notForMino(d)));
+/** czy postać (klasa, rasa) może założyć przedmiot */
+export const classOk = (d: ItemDef, cls: ClassId, race: Race = 'human') =>
+  raceOk(d, race) && (!d.cls || (Array.isArray(d.cls) ? d.cls.includes(cls) : d.cls === cls));
+/** wymaganie słownie: „Wizards and Healers only”, „Minotaur Warriors only”, „Not for Minotaurs” */
+export const classReq = (d: ItemDef, race: Race = 'human') => {
+  const cl = d.cls ? (Array.isArray(d.cls) ? d.cls : [d.cls]).map((c) => CLASS_PLURAL[c]).join(' and ') : '';
+  if (d.race) return `${d.race === 'minotaur' ? 'Minotaur' : d.race} ${cl || 'characters'} only`.replace('Minotaur characters', 'Minotaurs');
+  if (race === 'minotaur' && notForMino(d)) return 'Not for Minotaurs';
+  return cl ? `${cl} only` : '';
+};
 
 export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 3 ? '#4a8af0' : d.tier === 2 ? '#4ac04a' : '#b8b0a0');
 
 /** opis przedmiotu do podpowiedzi (HTML) */
-export function describe(d: ItemDef, level: number, cls: ClassId): string {
+export function describe(d: ItemDef, level: number, cls: ClassId, race: Race = 'human'): string {
   const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : isFood(d.id) ? 'Food' : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.slot === 'weapon' && twoHanded(d)) lines.push('<span class="t-dim">Two-handed (no shield)</span>');
@@ -149,7 +159,8 @@ export function describe(d: ItemDef, level: number, cls: ClassId): string {
   if (d.hpPct) lines.push(`+${Math.round(d.hpPct * 100)}% max health`);
   const req: string[] = [];
   if (d.level > 1) req.push(`<span style="color:${level >= d.level ? '#c8bca4' : '#ff8a7a'}">Requires level ${d.level}</span>`);
-  if (d.cls || (cls === 'minotaur' && notForMino(d))) req.push(`<span style="color:${classOk(d, cls) ? '#c8bca4' : '#ff8a7a'}">${classReq(d)}</span>`);
+  const cr = classReq(d, race);
+  if (cr) req.push(`<span style="color:${classOk(d, cls, race) ? '#c8bca4' : '#ff8a7a'}">${cr}</span>`);
   return [...lines, ...req, `<span class="t-dim">Value: ${d.value} gold</span>`].join('<br>');
 }
 
@@ -163,16 +174,16 @@ export interface Inventory {
   mats: Record<MaterialId, number>;
 }
 
-export function startInventory(cls: ClassId): Inventory {
+export function startInventory(cls: ClassId, race: Race = 'human'): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
-  eq.weapon = cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : cls === 'minotaur' ? 'maxe1' : 'staff1';
-  if (cls === 'minotaur') eq.legs = 'mlegs1';      // przepaska – jak w paczce grafik
+  eq.weapon = race === 'minotaur' && cls === 'warrior' ? 'maxe1' : cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : 'staff1';
+  if (race === 'minotaur') eq.legs = 'mlegs1';      // przepaska – jak w paczce grafik
   return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: Object.fromEntries(MATERIALS.map((m) => [m, 0])) as Record<MaterialId, number> };
 }
 
 /** powód, dla którego nie można założyć przedmiotu, albo null */
-export function equipError(d: ItemDef, level: number, cls: ClassId): string | null {
-  if (!classOk(d, cls)) return `${classReq(d)}.`;
+export function equipError(d: ItemDef, level: number, cls: ClassId, race: Race = 'human'): string | null {
+  if (!classOk(d, cls, race)) return `${classReq(d, race)}.`;
   if (level < d.level) return `Requires level ${d.level}.`;
   return null;
 }
@@ -185,12 +196,12 @@ export function addToBag(inv: Inventory, id: string): boolean {
 }
 
 /** załóż przedmiot z plecaka (zamiana z założonym); zwraca błąd albo null */
-export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cls: ClassId): string | null {
+export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cls: ClassId, race: Race = 'human'): string | null {
   const id = inv.bag[bagIndex];
   const d = id ? ITEMS[id] : undefined;
   if (!d) return 'Empty slot.';
   if (!isEquip(d)) return d.slot === 'tool' ? 'Tools work from your backpack – no need to equip them.' : 'This cannot be equipped.';
-  const e = equipError(d, level, cls);
+  const e = equipError(d, level, cls, race);
   if (e) return e;
   // broń dwuręczna (laska, łuk) i tarcza wykluczają się
   const w = inv.eq.weapon ? ITEMS[inv.eq.weapon] : null;
@@ -219,8 +230,8 @@ export function unequip(inv: Inventory, slot: Slot): string | null {
 }
 
 /** walidacja zapisanego ekwipunku: nieznane przedmioty znikają, rozmiary poprawione */
-export function sanitizeInventory(raw: unknown, cls: ClassId): Inventory {
-  const inv = startInventory(cls);
+export function sanitizeInventory(raw: unknown, cls: ClassId, race: Race = 'human'): Inventory {
+  const inv = startInventory(cls, race);
   if (!raw || typeof raw !== 'object') return inv;
   const r = raw as Partial<Inventory>;
   const ok = (x: unknown): x is string => typeof x === 'string' && x in ITEMS;

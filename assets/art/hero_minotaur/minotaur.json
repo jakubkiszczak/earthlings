@@ -1,0 +1,78 @@
+{
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "scale": 1.2,
+ "horns": [
+  "both",
+  "broken",
+  "straight",
+  "curved",
+  "up",
+  "down",
+  "filed"
+ ],
+ "cells": {
+  "base": [
+   100,
+   112,
+   50,
+   100
+  ],
+  "base_bow": [
+   100,
+   112,
+   50,
+   100
+  ],
+  "shoot": [
+   100,
+   112,
+   50,
+   100
+  ],
+  "fishing": [
+   192,
+   144,
+   96,
+   100
+  ],
+  "fishing_bow": [
+   192,
+   144,
+   96,
+   100
+  ],
+  "chop": [
+   192,
+   144,
+   96,
+   100
+  ],
+  "charge": [
+   192,
+   144,
+   96,
+   100
+  ],
+  "spin": [
+   192,
+   144,
+   96,
+   100
+  ]
+ },
+ "shoot": [
+  "nock",
+  "draw",
+  "release",
+  "recover"
+ ]
+}

@@ -1,7 +1,7 @@
 // Przypisania akcji do przycisków myszy i klawiszy tacy (sterowanie WSAD). Czysta logika – bez grafiki i DOM.
 // Akcje: zwykły atak, umiejętności klasy, unik, siad, mikstury, broń z plecaka (zmiana broni).
-import type { ClassId } from './character';
-import { SKILLS, type SkillId } from './combat';
+import type { ClassId, Race } from './character';
+import { skillsOf, type SkillId } from './combat';
 
 export type ActionId = 'attack' | SkillId | 'dash' | 'parry' | 'sit' | 'pot:hp' | 'pot:mp' | `item:${string}`;
 
@@ -25,34 +25,34 @@ export function keyOfCode(code: string): BindKey | null {
 export const keyLabel = (k: BindKey) => (k === 'Shift' ? 'Shft' : k);
 
 /** akcje do wyboru dla klasy (bez broni z plecaka – te dochodzą z ekwipunku) */
-export function classActions(cls: ClassId): ActionId[] {
-  // wojownik zamiast uniku ma obronę mieczem (pasywną)
-  return ['attack', ...SKILLS[cls].map((s) => s.id), cls === 'warrior' ? 'parry' : 'dash', 'sit', 'pot:hp', 'pot:mp'];
+export function classActions(cls: ClassId, race: Race = 'human'): ActionId[] {
+  // wojownik zamiast uniku ma obronę mieczem (pasywną); minotaur-wojownik – szarżę (na miejscu uniku)
+  return ['attack', ...skillsOf(cls, race).map((s) => s.id), cls === 'warrior' && race !== 'minotaur' ? 'parry' : 'dash', 'sit', 'pot:hp', 'pot:mp'];
 }
 
 /** domyślne przypisania: LPM – zwykły atak, PPM – pierwsza umiejętność, 1–2 umiejętności, Q/E mikstury */
-export function defaultBinds(cls: ClassId): Binds {
-  const [a, b, c] = SKILLS[cls];
+export function defaultBinds(cls: ClassId, race: Race = 'human'): Binds {
+  const [a, b, c] = skillsOf(cls, race);
   return { LMB: 'attack', RMB: a.id, '1': a.id, ...(b ? { '2': b.id } : {}), ...(c ? { '3': c.id } : {}), Q: 'pot:hp', E: 'pot:mp' };
 }
 
 /** czy akcja jest poprawna dla klasy (broń: dowolny przedmiot – sprawdzany przy użyciu) */
-export function validAction(a: unknown, cls: ClassId): a is ActionId {
+export function validAction(a: unknown, cls: ClassId, race: Race = 'human'): a is ActionId {
   if (typeof a !== 'string') return false;
   if (a.startsWith('item:')) return a.length > 5;
-  return classActions(cls).includes(a as ActionId);
+  return classActions(cls, race).includes(a as ActionId);
 }
 
 /** przypisania z zapisu: nieznane klawisze i akcje innej klasy znikają; brak zapisu → domyślne */
-export function sanitizeBinds(raw: unknown, cls: ClassId): Binds {
-  if (!raw || typeof raw !== 'object') return defaultBinds(cls);
+export function sanitizeBinds(raw: unknown, cls: ClassId, race: Race = 'human'): Binds {
+  if (!raw || typeof raw !== 'object') return defaultBinds(cls, race);
   const out: Binds = {};
   for (const k of BIND_KEYS) {
     const v = (raw as Record<string, unknown>)[k];
-    if (validAction(v, cls)) out[k] = v;
+    if (validAction(v, cls, race)) out[k] = v;
   }
   // nowa umiejętność klasy (np. Trzęsienie ziemi czarodzieja) – na wolny klawisz 3, jeśli nigdzie jej nie ma
-  const third = SKILLS[cls][2];
+  const third = skillsOf(cls, race)[2];
   if (third && !Object.values(out).includes(third.id) && !out['3']) out['3'] = third.id;
   return out;
 }

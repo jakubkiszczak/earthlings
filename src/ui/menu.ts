@@ -11,7 +11,7 @@ import { portraitArt } from './art';
 import { dollReady, lookLoaded, playerSheet, prepareLook } from '../chars/doll';
 import { loadMinotaur, minotaurLoaded, minotaurSheet } from '../chars/minotaur';
 import {
-  ATTRS, BEARDS, CLASS_INFO, CLASSES, classAllowed, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
+  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, RACE_CLASSES, UPCOMING_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
   type AttrId, type Attributes, type ClassId, type Look, type Race,
 } from '../logic/character';
@@ -61,11 +61,13 @@ class Preview {
   private want: PreviewLook | null = null;
   set(look: PreviewLook) {
     this.want = look;
-    if (look.cls === 'minotaur') {
-      // minotaur: gotowe arkusze z paczki (bez wyglądu paper doll), przebarwione wg ekwipunku; nowa postać – topór i przepaska
+    if (look.race === 'minotaur') {
+      // minotaur: gotowe arkusze z generatora (bez wyglądu paper doll), przebarwione wg ekwipunku i sierści;
+      // nowa postać – topór (wojownik) albo łuk (łowca) i przepaska
       const female = look.gender === 'female', gear = look.gear ?? { weapon: 1, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0, legs: 1 };
-      if (minotaurLoaded(female)) { this.show(minotaurSheet(female, gear)); return; }
-      void loadMinotaur(female).then(() => { if (this.want === look) this.show(minotaurSheet(female, gear)); });
+      const ml = { fur: look.fur, horns: look.horns, kit: look.cls === 'hunter' ? 'bow' as const : 'axe' as const };
+      if (minotaurLoaded(female, ml)) { this.show(minotaurSheet(female, gear, ml)); return; }
+      void loadMinotaur(female, ml).then(() => { if (this.want === look) this.show(minotaurSheet(female, gear, ml)); });
       return;
     }
     if (!dollReady()) { this.show(new CharSheet(legacyLook({ race: look.race, cls: look.cls, look }))); return; }
@@ -475,6 +477,12 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     const cBeard = carousel(() => BEARDS, () => look.beard, (v) => { look = { ...look, beard: v }; }, 'Beard');
     const cBeardColor = carousel(colorList, () => look.beardColor, (v) => { look = { ...look, beardColor: v }; }, 'Beard colour');
     const beardNote = el('div', 'hint', '');
+    // minotaur: kolor sierści i rodzaj rogów
+    const cFur = choice(FURS, () => look.fur ?? 'brown', (v) => { look = { ...look, fur: v }; }, Object.fromEntries(FURS.map((f) => [f.id, f.swatch])));
+    const cHorns = carousel(() => HORNS, () => look.horns ?? 'both', (v) => { look = { ...look, horns: v }; }, 'Horns');
+    const furGrp = group('Fur', cFur.w), hornGrp = group('Horns', cHorns.w);
+    // klasy w przygotowaniu (nieaktywne)
+    const soon = el('div', 'choice soon');
     // atrybuty
     const attrBox = el('div', 'attrs');
     const pointsEl = el('div', 'points');
@@ -494,15 +502,17 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     const createBtn = el('button', 'iwbtn main', 'Create character');
     const back = el('button', 'iwbtn', 'Back');
     back.addEventListener('click', selectScreen);
-    mid.append(group('Name', nameIn), group('Race', cRace.w), group('Class', cCls.w), clsInfo, group('Gender', cGender.w));
+    const clsGrp = el('div'); clsGrp.append(cCls.w, soon);
+    mid.append(group('Name', nameIn), group('Race', cRace.w), group('Class', clsGrp), clsInfo, group('Gender', cGender.w));
     const look_ = ipanel('parch', 'Appearance');
-    look_.append(
+    const humanoid = [
       group('Skin', cSkin.w),
       group('Hairstyle', cHair.w),
       group('Hair colour', cHairColor.w),
       group('Beard', (() => { const d = el('div'); d.append(cBeard.w, beardNote); return d; })()),
       group('Beard colour', cBeardColor.w),
-    );
+    ];
+    look_.append(...humanoid, furGrp, hornGrp);
     const attrs = ipanel('parch', 'Attributes');
     attrs.append(pointsEl, attrBox);
     // układ: postać i atrybuty | podgląd na środku | wygląd – kolumny tej samej wysokości
@@ -517,10 +527,21 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     function update() {
       look = normalizeLook(race, look);
       const beardOk = canHaveBeard(race, look.gender), mino = race === 'minotaur';
-      // minotaur: sierść, rogi i oczy ma z rasy – wybiera się tylko płeć
+      // minotaur: zamiast skóry, włosów i brody – sierść i rogi
       cRace.sync(); cCls.sync(); cGender.sync(); cSkin.sync(mino); cHair.sync(mino); cHairColor.sync(mino); cBeard.sync(!beardOk || mino); cBeardColor.sync(!beardOk || mino || look.beard === 'none');
-      clsInfo.textContent = CLASS_INFO[cls];
-      beardNote.textContent = mino ? 'Minotaurs: fur, horns and eyes come with the breed – choose only the gender.' : race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
+      cFur.sync(!mino); cHorns.sync(!mino);
+      furGrp.style.display = hornGrp.style.display = mino ? '' : 'none';
+      for (const g of humanoid) g.style.display = mino ? 'none' : '';
+      // klasy rasy, które dopiero będą (np. minotaur: druid, szaman) – wyszarzone
+      soon.innerHTML = '';
+      for (const n of UPCOMING_CLASSES[race] ?? []) {
+        const b = el('button', 'opt', `${n} <small>soon</small>`) as HTMLButtonElement;
+        b.disabled = true; b.title = `${n} – coming soon`;
+        soon.append(b);
+      }
+      soon.style.display = soon.childElementCount ? '' : 'none';
+      clsInfo.textContent = classInfo(race, cls);
+      beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
       const base = baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total);
       for (const r of attrRows) {
         r.val.textContent = String(total[r.id]);

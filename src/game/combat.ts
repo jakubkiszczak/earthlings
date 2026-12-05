@@ -6,8 +6,8 @@ import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
-  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, attackInterval, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillId, type Vec,
+  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, skillsOf, isMinoWarrior, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
+  afterArmor, attackInterval, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -71,6 +71,9 @@ export interface CombatDeps {
 
 export class PlayerCombat {
   readonly cls: ClassId;
+  /** minotaur-wojownik: topór, szarża zamiast obrony, Rotatoro */
+  readonly mino: boolean;
+  readonly skills: SkillDef[];
   hp: number;
   mana: number;
   arrows: number;
@@ -97,8 +100,8 @@ export class PlayerCombat {
   private dash: { from: Vec; to: Vec; t: number } | null = null;
   /** szarża minotaura (zamiast uniku): rozbieg, bieg po prostej from → to, taranowanie pierwszego potwora na drodze */
   private charge: { from: Vec; to: Vec; t: number; run: number; hit: number } | null = null;
-  /** Rotatoro minotaura: czas od początku obrotu; dmg – obrażenia już zadane */
-  private spin: { t: number; dmg: boolean } | null = null;
+  /** Rotatoro minotaura: czas od początku obrotu; hits – trafienia już zadane (jedno na obrót) */
+  private spin: { t: number; hits: number } | null = null;
   private readonly shots: Projectile[] = [];
   /** czar czarodzieja w trakcie rzucania */
   private cast: Cast | null = null;
@@ -117,6 +120,8 @@ export class PlayerCombat {
 
   constructor(char: SavedChar, private readonly d: CombatDeps, readonly inv: InventoryController) {
     this.cls = char.cls;
+    this.mino = isMinoWarrior(char.cls, char.race);
+    this.skills = skillsOf(char.cls, char.race);
     this.hp = inv.stats.hpMax;
     this.mana = inv.stats.manaMax;
     this.arrows = char.arrows ?? START_ARROWS;
@@ -139,7 +144,7 @@ export class PlayerCombat {
     const ic = this.d.icons;
     if (a === 'attack') {
       const staffHealer = this.cls === 'healer' && this.inv.stats.staff;
-      if (this.cls === 'minotaur') return { key: '', icon: ICON_LABRYS, name: 'Axe Strike', cd: this.attackEvery,
+      if (this.mino) return { key: '', icon: ICON_LABRYS, name: 'Axe Strike', cd: this.attackEvery,
         desc: 'Swing your two-handed axe towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.' };
       const name = this.cls === 'warrior' ? 'Sword Strike' : this.cls === 'hunter' ? 'Shoot' : this.cls === 'healer' ? (staffHealer ? 'Staff Strike' : 'Mace Strike') : 'Magic Bolt';
       const icon = this.cls === 'warrior' ? ic.icon_sword : this.cls === 'hunter' ? ICONS2.bow : this.cls === 'healer' ? (staffHealer ? ICONS.staff : ic.icon_bash) : ICONS.staff;
@@ -151,13 +156,13 @@ export class PlayerCombat {
     }
     if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${parryChance(this.inv.stats.attrs.dex)}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
     if (a === 'dash' && this.cls === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: `Middle mouse button: blink ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles in a flash of light (+2% per 10 Intelligence from 20). Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
-    if (a === 'dash' && this.cls === 'minotaur') return { key: '', icon: ICON_CHARGE, name: 'Charge', cd: BALANCE.charge.cooldown,
+    if (a === 'dash' && this.mino) return { key: '', icon: ICON_CHARGE, name: 'Charge', cd: BALANCE.charge.cooldown,
       desc: `Middle mouse button: lower your horns and charge up to ${BALANCE.charge.dist / 32} tiles. The first monster in your way takes full damage and is knocked down for ${BALANCE.charge.stun} s. You take no damage while running.` };
     if (a === 'dash') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dash', desc: 'Middle mouse button: dash 2 tiles. You take no damage for a moment.', cd: DASH_CD };
     if (a === 'sit') return { key: '', icon: ICON_SIT, name: 'Sit', desc: 'Rest: +100 health per minute. You stand up when you move, attack or get hit.' };
     if (a === 'pot:hp') return { key: '', icon: ic.icon_hp, hud: 'potion_hp', name: 'Health Potion', desc: 'Restores 15% health. Dropped by monsters.', count: this.inv.inv.hpPot };
     if (a === 'pot:mp') return { key: '', icon: ic.icon_mp, hud: 'potion_sp', name: 'Mana Potion', desc: 'Restores 15% mana. Dropped by monsters.', count: this.inv.inv.mpPot };
-    const s = SKILLS[this.cls].find((x) => x.id === a);
+    const s = this.skills.find((x) => x.id === a);
     if (!s) return null;
     const icon = s.id === 'power' ? ic.icon_sword : s.id === 'knockdown' ? ic.icon_bash : s.id === 'double' ? ICONS.double
       : s.id === 'rotatoro' ? ICON_ROTATORO : s.id === 'firebolt' ? ICONS.firebolt : s.id === 'shield' ? ICONS.mshield : s.id === 'heal' ? ic.icon_heal : s.id === 'bless' ? ic.icon_light : ICONS.push;
@@ -174,7 +179,7 @@ export class PlayerCombat {
       const bow = this.cls === 'hunter' && this.ranged;
       return [left, cd, bow ? this.arrows : undefined, this.dead || (bow && this.arrows <= 0)];
     }
-    const s = SKILLS[this.cls].find((x) => x.id === a);
+    const s = this.skills.find((x) => x.id === a);
     return [left, cd, undefined, this.dead || (!!s && this.mana < s.mana)];
   }
 
@@ -275,11 +280,11 @@ export class PlayerCombat {
   /** odnowienie akcji (s) i pełny czas – do tacy */
   cooldownOf(a: ActionId): [number, number] {
     if (a === 'attack') return [this.atkCd, this.attackEvery];
-    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : this.cls === 'minotaur' ? BALANCE.charge.cooldown : DASH_CD];
+    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : this.mino ? BALANCE.charge.cooldown : DASH_CD];
     if (a === 'parry') return [this.parryCd, PARRY_CD];
     if (a === 'pot:hp' || a === 'pot:mp') return [this.potCd, 1];
-    const i = SKILLS[this.cls].findIndex((s) => s.id === a);
-    return i >= 0 ? [this.cds[i], SKILLS[this.cls][i].cd] : [0, 0];
+    const i = this.skills.findIndex((s) => s.id === a);
+    return i >= 0 ? [this.cds[i], this.skills[i].cd] : [0, 0];
   }
 
   /** potwór wskazany kursorem: wręcz – najbliższy w łuku przed postacią; z dystansu – najbliższy linii kursora w stożku */
@@ -340,15 +345,15 @@ export class PlayerCombat {
 
   /** umiejętność klasy w stronę kursora (Tarcza magii – na siebie) */
   private castSkill(id: SkillId, aim: Vec) {
-    const idx = SKILLS[this.cls].findIndex((s) => s.id === id);
+    const idx = this.skills.findIndex((s) => s.id === id);
     if (idx < 0) return;
-    const s = SKILLS[this.cls][idx];
+    const s = this.skills[idx];
     if (this.cds[idx] > 0 || this.cast || this.charge || this.spin) return;
     if (this.mana < s.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return; }
     if (id === 'rotatoro') {
       this.mana -= s.mana; this.cds[idx] = s.cd; this.atkCd = PLAYER_ATTACK_EVERY;
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#fff1c4');
-      this.spin = { t: 0, dmg: false };
+      this.spin = { t: 0, hits: 0 };
       this.d.hero.path = [];
       sfx.play('skill');
       return;
@@ -692,7 +697,7 @@ export class PlayerCombat {
 
   /** obrona wojownika mieczem: szansa z Zręczności, raz na PARRY_CD s; nie działa na magię; zwraca czy zablokował */
   tryParry(type?: DmgType): boolean {
-    if (this.cls !== 'warrior' || this.parryCd > 0 || this.dead || this.sitting || this.swimming || !canParry(type)) return false;
+    if (this.cls !== 'warrior' || this.mino || this.parryCd > 0 || this.dead || this.sitting || this.swimming || !canParry(type)) return false;
     if (this.rng() * 100 >= parryChance(this.inv.stats.attrs.dex)) return false;
     this.parryCd = PARRY_CD;
     this.d.hero.parry();
@@ -700,7 +705,7 @@ export class PlayerCombat {
     sfx.play('parry');
     return true;
   }
-  get parryReady() { return this.cls === 'warrior' && this.parryCd <= 0; }
+  get parryReady() { return this.cls === 'warrior' && !this.mino && this.parryCd <= 0; }
 
   /** obrażenia dla gracza (po pancerzu i uniku) */
   takeDamage(dmg: number, opts: { drown?: boolean } = {}) {
@@ -829,11 +834,11 @@ export class PlayerCombat {
 
   /** czy umiejętność można teraz użyć (odnowienie, mana) – z komunikatem */
   skillReady(id: SkillId): boolean {
-    const idx = SKILLS[this.cls].findIndex((s) => s.id === id);
+    const idx = this.skills.findIndex((s) => s.id === id);
     if (idx < 0 || this.dead) return false;
     if (this.d.world.inInterior) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return false; }
-    if (this.cds[idx] > 0) { this.d.hud.float(`${SKILLS[this.cls][idx].name} ready in ${Math.ceil(this.cds[idx])} s`, '#c8bca4'); return false; }
-    if (this.mana < SKILLS[this.cls][idx].mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return false; }
+    if (this.cds[idx] > 0) { this.d.hud.float(`${this.skills[idx].name} ready in ${Math.ceil(this.cds[idx])} s`, '#c8bca4'); return false; }
+    if (this.mana < this.skills[idx].mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return false; }
     return true;
   }
 
@@ -1100,7 +1105,7 @@ export class PlayerCombat {
     if (l < 0.01) return false;
     const h = this.d.hero, from: Vec = [h.u, h.v];
     if (this.charge || this.spin) return false;
-    const wiz = this.cls === 'wizard', mino = this.cls === 'minotaur';
+    const wiz = this.cls === 'wizard', mino = this.mino;
     const D = wiz ? teleportDist(this.inv.stats.attrs.ene) : mino ? BALANCE.charge.dist : DASH_DIST;
     let to: Vec = from;
     for (let s = 8; s <= D; s += 8) {
@@ -1204,19 +1209,19 @@ export class PlayerCombat {
     if (k >= 1) { this.charge = null; h.castFrame = null; h.rooted = false; }
   }
 
-  /** Rotatoro: zamach (klatka 0), 3 obroty po 8 klatek, powrót (klatka 9); obrażenia w połowie pierwszego obrotu */
+  /** Rotatoro: zamach (klatka 0), 3 obroty po 8 klatek, powrót (klatka 9); obrażenia w połowie każdego obrotu (3 trafienia) */
   private updateSpin(dt: number) {
     const S = this.spin;
     if (!S) return;
     const h = this.d.hero;
     if (this.dead) { this.spin = null; h.castFrame = null; h.rooted = false; return; }
-    const WIND = 0.15, TURN = 0.06, END = WIND + 24 * TURN, REC = 0.2;
+    const WIND = 0.15, TURN = 0.06, TURNS = 3, END = WIND + TURNS * 8 * TURN, REC = 0.2;
     S.t += dt;
     h.rooted = true;
     h.path = [];
     h.castFrame = S.t < WIND ? 'spin0' : S.t < END ? `spin${1 + (Math.floor((S.t - WIND) / TURN) % 8)}` : 'spin9';
-    if (!S.dmg && S.t >= WIND + 4 * TURN) {
-      S.dmg = true;
+    while (S.hits < TURNS && S.t >= WIND + (S.hits * 8 + 4) * TURN) {
+      S.hits++;
       const R = BALANCE.rotatoro, p = this.heroPos();
       this.d.effects.ring(0xd8b878);
       const hitMobs = [...this.d.mobs.alive()].filter((m) => m.state !== 'dead' && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= R.radius);

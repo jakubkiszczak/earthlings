@@ -1,7 +1,7 @@
 // Walka: potwory (statystyki, AI), obrażenia, umiejętności, doświadczenie. Czysta logika bez grafiki –
 // współrzędne globalne w tekselach świata (gu, gv), czas w sekundach. Do przeniesienia na serwer.
 import { BALANCE } from '../data/balance';
-import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId } from './character';
+import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
 export type MobKind = 'wolf' | 'skeleton' | 'zombie';
 export type Vec = [number, number];
@@ -285,11 +285,10 @@ export const START_WEAPON: Record<ClassId, Weapon> = {
   hunter: { name: 'Short Bow', min: 10, max: 10 },
   wizard: { name: 'Apprentice Staff', min: 10, max: 10 },
   healer: { name: 'Iron Mace', min: 10, max: 10, blunt: true },
-  minotaur: { name: 'Battle Axe', min: 10, max: 10 },
 };
 
 /** atrybut obrażeń klasy: Siła (wręcz), Zręczność (łuk), Energia (magia) */
-const dmgAttr = (cls: ClassId, a: Attributes) => (cls === 'warrior' || cls === 'healer' || cls === 'minotaur' ? a.str : cls === 'hunter' ? a.dex : a.ene);
+const dmgAttr = (cls: ClassId, a: Attributes) => (cls === 'warrior' || cls === 'healer' ? a.str : cls === 'hunter' ? a.dex : a.ene);
 
 /** obrażenia jednego ciosu/strzału/pocisku: broń + Siła/2 (wręcz), Zręczność/2 (łuk) albo Energia/2 (magia) */
 export function playerDamage(cls: ClassId, a: Attributes, w: Weapon, rng: Rng): number {
@@ -314,7 +313,7 @@ export const afterArmor = (dmg: number, armor: number) => Math.max(1, Math.round
 export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield' | 'quake' | 'heal' | 'bless' | 'rotatoro';
 export interface SkillDef { id: SkillId; name: string; mana: number; cd: number; desc: string }
 
-export const SKILLS: Record<ClassId, SkillDef[]> = {
+const SKILLS_BASE: Record<ClassId, SkillDef[]> = {
   warrior: [
     { id: 'power', name: 'Power Strike', mana: 10, cd: 5, desc: 'A blow that deals double damage.' },
     { id: 'knockdown', name: 'Knockdown', mana: 15, cd: 10, desc: 'Knocks the target down for 3 s.' },
@@ -336,11 +335,21 @@ export const SKILLS: Record<ClassId, SkillDef[]> = {
     { id: 'bless', name: 'Blessing of Strength', mana: BALANCE.bless.mana, cd: BALANCE.bless.cooldown,
       desc: `+${BALANCE.bless.pct * 100}% Strength for ${BALANCE.bless.time} s.` },
   ],
-  minotaur: [
-    { id: 'rotatoro', name: 'Rotatoro', mana: BALANCE.rotatoro.mana, cd: BALANCE.rotatoro.cooldown,
-      desc: `Spin with your axe: ${BALANCE.rotatoro.mult * 100}% damage to every monster within ${BALANCE.rotatoro.radius / 32} tiles of you. You stand still while spinning.` },
-  ],
 };
+/** minotaur-wojownik: Silny cios, Powalenie i Rotatoro (szarża zamiast obrony – PlayerCombat.dodge) */
+export const MINO_SKILLS: Record<ClassId, SkillDef[]> = {
+  warrior: [
+    ...SKILLS_BASE.warrior,
+    { id: 'rotatoro', name: 'Rotatoro', mana: BALANCE.rotatoro.mana, cd: BALANCE.rotatoro.cooldown,
+      desc: `Spin three times with your axe: every turn deals ${BALANCE.rotatoro.mult * 100}% damage to every monster within ${BALANCE.rotatoro.radius / 32} tiles of you. You stand still while spinning.` },
+  ],
+  hunter: SKILLS_BASE.hunter, wizard: SKILLS_BASE.wizard, healer: SKILLS_BASE.healer,
+};
+export const SKILLS = SKILLS_BASE;
+/** umiejętności postaci (klasa i rasa) */
+export const skillsOf = (cls: ClassId, race: Race = 'human'): SkillDef[] => (race === 'minotaur' ? MINO_SKILLS : SKILLS_BASE)[cls];
+/** minotaur-wojownik: topór, szarża, Rotatoro */
+export const isMinoWarrior = (cls: ClassId, race: Race | undefined) => race === 'minotaur' && cls === 'warrior';
 
 export interface Progress { level: number; exp: number; points: number }
 

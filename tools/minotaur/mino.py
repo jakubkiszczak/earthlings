@@ -40,6 +40,9 @@ PARTS = {
     'legwrap': ('leather', (0, 0, 2)), 'hoofx': ('hoof', (0, 0, 1)),
     'horngold': ('gold', (1, 0, 0)), 'horncap': ('horntip', (0, 0, 1)),
     'loin': ('cloth', (0, 0, 1)),
+    # łuk minotaura-łowcy (Glastemia)
+    'bowwood': ('wood', (1, 0, 0)), 'bowgrip': ('leather', (1, 0, 1)), 'bowstring': ('horn', (0, 1, 1)),
+    'arrow': ('wood', (0, 0, 2)), 'arrowhead': ('steel', (1, 0, 0)),
 }
 for _k, (_b, _o) in PARTS.items():
     PAL[_k] = [tuple(int(c + o) for c, o in zip(col, _o)) for col in PAL[_b]]
@@ -53,8 +56,18 @@ if FEMALE:
     PAL['chest'] = [(184, 132, 94), (152, 104, 74), (116, 78, 58), (86, 56, 44)]
     PAL['muzzle'] = [(194, 160, 136), (160, 128, 108), (124, 98, 82), (92, 72, 62)]
     PAL['nose'] = [(150, 100, 112), (118, 76, 90), (88, 56, 68), (62, 40, 50)]
+# łaty (Glastemia): osobny materiał sierści – gra maluje je w kolorze łat albo jak resztę sierści
+PAL['furspot'] = [tuple(c + o for c, o in zip(col, (0, 0, 2))) for col in PAL['fur']]
+_all = [c for v in PAL.values() for c in v]
+assert len(_all) == len(set(_all)), 'kolory materiałów muszą być unikalne'
+# warianty (Glastemia): rogi, broń (axe / bow / none), łaty; skala całości ×1,2
+HORN = os.environ.get('MINO_HORNS', 'both')
+WEAPON = 'axe'
+SPOTS = True
+BIG = 1.2
 # proporcje: BW – szerokość tułowia, HS/HR – długość/grubość rogów, LW/AW – nogi/ręce, PW – naramiennik, SC – skala całości
 BW, HS, HR, LW, AW, PW, SC = (0.84, 0.8, 0.78, 0.88, 0.84, 0.85, 0.94) if FEMALE else (1, 1, 1, 1, 1, 1, 1)
+SC *= BIG
 
 
 def nrm(v):
@@ -159,6 +172,105 @@ def _scaled(p, k):
     return Cap(p.a * k, p.b * k, p.r * k, p.mat, p.grp)
 
 
+# ---------------- rogi (Glastemia): warianty ----------------
+HORNS = ['both', 'broken', 'straight', 'curved', 'up', 'down', 'filed']
+
+
+def horn_prims(kind, sx, Hf, Rh_):
+    """róg po stronie sx w układzie głowy: kość (horn), szpic / nasadka (horncap), pierścień u nasady (horngold)"""
+    if kind == 'none':
+        return []
+    H, R = HS, HR
+    base = Hf((sx * 7.0, -0.4, 5.4))
+    if kind == 'broken' and sx < 0:                   # prawy róg odłamany w połowie – postrzępiony koniec
+        k = [base, Hf((sx * 11.0 * H, 0.1, 6.5))]
+        out = chain(k, [2.8 * R], 'horn', 3)
+        out.append(Ell(Hf((sx * 11.6 * H, 0.3, 6.9)), (1.9 * R, 1.6 * R, 2.2 * R), 'horncap', 3, Rh_ @ Ry(sx * 0.6)))
+        out.append(Cap(Hf((sx * 11.2 * H, 0.1, 7.6)), Hf((sx * 12.0 * H, 0.4, 8.6)), 0.8 * R, 'horncap', 3))
+    else:
+        mid, cap = {
+            'both': ([(12.0, 0.2, 6.8), (15.2, 1.0, 10.4)], [(16.0, 2.2, 14.6), (14.6, 3.4, 18.4)]),
+            'broken': ([(12.0, 0.2, 6.8), (15.2, 1.0, 10.4)], [(16.0, 2.2, 14.6), (14.6, 3.4, 18.4)]),
+            'straight': ([(12.0, 0.6, 6.4), (16.6, 1.4, 7.2)], [(19.4, 2.0, 7.8), (22.0, 2.6, 8.3)]),
+            'curved': ([(12.4, 0.8, 7.0), (15.4, 4.0, 9.4)], [(14.4, 7.4, 10.8), (11.6, 9.6, 10.4)]),
+            'up': ([(9.4, -0.2, 9.4), (10.6, 0.3, 14.6)], [(10.6, 0.9, 18.6), (9.8, 1.6, 22.4)]),
+            'down': ([(12.2, -0.2, 5.2), (15.2, 1.4, 2.0)], [(14.8, 3.4, -1.6), (12.8, 5.2, -3.6)]),
+            'filed': ([(10.4, -0.1, 6.3)], [(11.2, 0.0, 6.6)]),
+        }[kind]
+        f = lambda q: Hf((sx * q[0] * H, q[1], q[2] * (H if kind != 'down' else 1)))
+        pts = [base] + [f(q) for q in mid]
+        out = chain(pts, [2.8 * R, 2.3 * R][:len(pts) - 1], 'horn', 3)
+        if kind == 'filed':                              # spiłowany: płaski, jaśniejszy przekrój
+            out += chain([pts[-1], f(cap[0])], [2.5 * R], 'horncap', 3)
+        else:
+            out += chain([pts[-1], f(cap[0]), f(cap[1])], [1.7 * R, 0.9 * R], 'horncap', 3)
+    out.append(Ell(Hf((sx * 8.4, -0.2, 5.8)), (2.2 * R, 2.2 * R, 1.6), 'horngold', 3, Rh_))   # pierścień
+    return out
+
+
+# ---------------- łaty (Glastemia): płaskie plamy na powierzchni ciała ----------------
+def _patch(c, n, a, mat='furspot'):
+    n = nrm(n); t1 = nrm(np.cross(n, [0, 0, 1.0]) if abs(n[2]) < 0.9 else np.cross(n, [1.0, 0, 0])); t2 = np.cross(n, t1)
+    return Ell(c - n * 0.35, (a[0], a[1], 0.75), mat, 1, np.stack([t1, t2, n], 1))
+
+
+def _on_ell(Tf, Rm, ctr, r, u):
+    u = nrm(u); pl = u / math.sqrt(((u / np.asarray(r)) ** 2).sum())
+    nl = pl / np.asarray(r) ** 2
+    return Tf(np.asarray(ctr) + pl), Rm @ nrm(nl)
+
+
+SPOT_TORSO = [((0.5, 0.7, 0.4), (4.2, 3.2)), ((-0.7, -0.6, 0.2), (4.6, 3.6)), ((0.95, -0.1, -0.2), (3.4, 2.8)),
+              ((-0.3, 0.9, -0.5), (3.0, 2.4)), ((0.2, -0.9, -0.4), (3.2, 2.6))]
+
+
+def spot_prims(T, Rt, Hf, Rh_, P):
+    out = []
+    for u, a in SPOT_TORSO:
+        c, n = _on_ell(T, Rt, (0, 0, 10.5), (11 * BW, 7.6, 8.4), u)
+        out.append(_patch(c, n, a))
+    hr = (8.8, 8.2, 8.6) if FEMALE else (9.6, 8.8, 9.0)
+    for u, a in [((-0.55, 0.6, 0.55), (3.4, 2.8)), ((0.6, -0.5, 0.4), (3.0, 2.6))]:
+        c, n = _on_ell(Hf, Rh_, (0, 0, 0), hr, u)
+        a = tuple(x * 0.85 for x in a)
+        out.append(Ell(c - n * 0.35, (a[0], a[1], 0.75), 'furspot', 2, _patch(c, n, a).R))
+    # udo lewej nogi i przedramię prawej ręki – plama na powierzchni kapsuły
+    hip = T((5 * (0.92 if FEMALE else 1), 0, -1))
+    knee, _ = ik(hip, np.array(P['Lf'], float), 7.4, 6.8, (0, 1, 0.1))
+    ax_ = nrm(knee - hip); side = nrm(np.cross(ax_, [0, 0, 1.0]) if abs(ax_[2]) < 0.95 else np.array([1.0, 0, 0]))
+    for sgn in (1, -1):
+        n = nrm(side * sgn + Rt @ np.array([0, 0.6, 0]))
+        out.append(Ell((hip + knee) / 2 + n * (4.3 * LW - 0.35), (2.6, 3.2, 0.75), 'furspot', 6, _patch(np.zeros(3), n, (1, 1)).R))
+    return out
+
+
+# ---------------- łuk (Glastemia) ----------------
+def bow_prims(grip, d, b, draw=0.0, hand=None, arrow=False):
+    """łuk: majdan w grip, ramiona wzdłuż d (góra), wygięte do łucznika (−b); cięciwa do dłoni hand przy naciągu"""
+    grip = np.asarray(grip, float); d = nrm(d); b = nrm(np.asarray(b, float) - np.dot(b, d) * d)
+    L = 16.5
+    pts = [grip + d * (L * t) - b * (3.2 * t * t) for t in np.linspace(-1, 1, 9)]
+    out = [Cap(pts[i], pts[i + 1], 1.15 if abs(i - 3.5) < 2 else 0.9, 'bowwood', 8) for i in range(8)]
+    out.append(Cap(grip - d * 1.6, grip + d * 1.6, 1.35, 'bowgrip', 8))
+    top, bot = pts[-1], pts[0]
+    if draw > 0 and hand is not None:
+        nock = np.asarray(hand, float)
+    else:
+        nock = (top + bot) / 2 - b * 0.2
+    out += [Cap(top, nock, 0.42, 'bowstring', 8), Cap(nock, bot, 0.42, 'bowstring', 8)]
+    if arrow:
+        tipp = grip + b * 4.0 if draw > 0 else nock + b * 18
+        out.append(Cap(nock, tipp, 0.5, 'arrow', 8))
+        out.append(Ell(tipp + b * 0.9, (0.9, 0.9, 1.6), 'arrowhead', 8, frame_from(b, d)))
+    return out
+
+
+def BOW_BACK(P):
+    pel = np.array(P.get('pel', (0, 0, 16)), float)
+    Rt = Rz(math.radians(P.get('twist', 0))) @ Rx(-math.radians(P.get('lean', 0)))
+    return dict(grip=tuple(pel + Rt @ np.array([0, -8.6, 8.0])), d=tuple(Rt @ np.array([0.62, 0, 0.78])), b=tuple(Rt @ np.array([0, -1.0, 0])))
+
+
 # ---------------- character ----------------
 DEFAULT = dict(
     pel=(0, 0, 16), lean=5, twist=0, roll=0, head_pitch=7, head_yaw=0,
@@ -216,10 +328,7 @@ def build_char(pose):
         prims.append(Ell(Hf((sx * 9.8, -1.6, 1.2)), (3.8, 1.6, 2.1), 'fur', 2, Rh_ @ Ry(-sx * 0.5)))
         if not FEMALE:                                    # krzaczaste, zmarszczone brwi (u niej bez)
             prims.append(Ell(Hf((sx * 3.9, 7.9, 4.1)), (3.5, 1.5, 1.35), 'furdark', 2, Rh_ @ Ry(-sx * 0.5)))
-        pts = [Hf((sx * 7.0, -0.4, 5.4)), Hf((sx * 12.0 * HS, 0.2, 6.8)), Hf((sx * 15.2 * HS, 1.0, 10.4 * HS))]
-        prims += chain(pts, [2.8 * HR, 2.3 * HR], 'horn', 3)
-        prims += chain([pts[-1], Hf((sx * 16.0 * HS, 2.2, 14.6 * HS)), Hf((sx * 14.6 * HS, 3.4, 18.4 * HS))], [1.7 * HR, 0.9 * HR], 'horncap', 3)
-        prims.append(Ell(Hf((sx * 8.4, -0.2, 5.8)), (2.2 * HR, 2.2 * HR, 1.6), 'horngold', 3, Rh_))   # horn ring
+        prims += horn_prims(HORN, sx, Hf, Rh_)
         # eyes (2px tall), nostrils
         e = Hf((sx * 3.9, 8.1, 2.3))
         stamps.append((e, Rh_ @ nrm((sx * 0.45, 0.85, 0.2)), 'eyec' if P['eyes_closed'] else 'eye', Rh_ @ np.array([-sx, 0, 0.0])))
@@ -246,12 +355,20 @@ def build_char(pose):
     prims += chain([tb, (tb + tt) / 2 + np.array([0, -1.5, 0]), tt], [1.5, 1.2], 'fur', 9)
     prims.append(Ell(tt + np.array([0, 0, -1.2]), (2.0, 2.0, 2.8), 'furdark', 9))
 
+    if SPOTS:
+        prims += spot_prims(T, Rt, Hf, Rh_, P)
     # axe
     ax = P['axe']
     grip = np.array(ax['grip'] if ax['grip'] is not None else P['Rh'], float)
     d = nrm(ax['d']); Bm = frame_from(d, ax['b'])
     b = Bm[:, 0]
-    if ax.get('world') is None:
+    if WEAPON == 'bow' and P.get('bow') is None and ax.get('world') is None:
+        prims += bow_prims(**BOW_BACK(P))                 # łuk przewieszony przez plecy
+    if WEAPON == 'bow' and P.get('bow') is not None:
+        prims += bow_prims(**P['bow'])
+    if WEAPON != 'axe':
+        pass
+    elif ax.get('world') is None:
         prims.append(Cap(grip - 9 * d, grip + 20 * d, 1.2, 'axewood', 8))
         prims.append(Ell(grip - 9.5 * d, (1.9, 1.9, 1.9), 'axesteel', 8))
         for k in (-4, 2):
@@ -306,7 +423,7 @@ def build_char(pose):
         prims = [p.xf(np.eye(3), sh_) for p in prims]
         decals = [(p + sh_, m, k) for p, m, k in decals]
         stamps = [(p + sh_, n, k, iv) for p, n, k, iv in stamps]
-    if ax.get('world') is not None:
+    if ax.get('world') is not None and WEAPON == 'axe':
         g_, d_, b_ = [np.array(v, float) for v in ax['world']]
         d_ = nrm(d_); Bm = frame_from(d_, b_); bb = Bm[:, 0]
         prims.append(Cap(g_ - 9 * d_, g_ + 22 * d_, 1.3, 'axewood', 8))

@@ -6,7 +6,7 @@ import type { CellPos } from '../types';
 
 export const SAVE_KEY = 'earthlings.saves';
 export const SAVE_VERSION = 1;
-export const MAX_CHARS = 3;
+export const MAX_CHARS = 9;
 
 export interface SavedChar {
   id: string;

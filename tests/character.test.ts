@@ -69,16 +69,17 @@ describe('zapis', () => {
     expect(s.chars.map((c) => c.id)).toEqual(['a']);
   });
 
-  it('zapisuje, aktualizuje, ogranicza do 3 postaci i usuwa', () => {
+  it('zapisuje, aktualizuje, ogranicza do 9 postaci i usuwa', () => {
     const mem = new Map<string, string>();
     const st = new SaveStore({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) });
     for (let i = 0; i < MAX_CHARS; i++) expect(st.upsert(char(`c${i}`, `Postac${i}`))).toBe(true);
-    expect(st.upsert(char('c9'))).toBe(false);
+    expect(MAX_CHARS).toBe(9);
+    expect(st.upsert(char('cX'))).toBe(false);
     expect(st.upsert({ ...char('c1', 'Postac1'), gold: 50 })).toBe(true);
     expect(st.list().find((c) => c.id === 'c1')!.gold).toBe(50);
     st.remove('c0');
-    expect(st.list().map((c) => c.id)).toEqual(['c1', 'c2']);
-    expect(parseSave(serializeSave(st.load())).chars).toHaveLength(2);
+    expect(st.list().map((c) => c.id)).toEqual(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']);
+    expect(parseSave(serializeSave(st.load())).chars).toHaveLength(8);
   });
 
   it('bez dostępu do pamięci przeglądarki nie wybucha', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MOBS, RESPAWN, afterArmor, bowRange, hpRegen, damageMob, damageRange, deathPenalty, gainExp, makeMob, pickKind, playerDamage,
+  MOBS, RESPAWN, afterArmor, bowRange, hpRegen, damageMob, damageRange, deathPenalty, gainExp, levelUpValue, makeMob, pickKind, playerDamage,
   seeded, spawnPoints, stepToward, updateMob, type MobEvent, type Vec,
 } from '../src/logic/combat';
 
@@ -10,7 +10,7 @@ const fixed = (x: number) => () => x;
 describe('potwory – statystyki z planu', () => {
   it('HP, obrażenia i exp', () => {
     expect([MOBS.skeleton.hp, MOBS.skeleton.dmg, MOBS.skeleton.exp]).toEqual([130, 50, 100]);   // +30% HP
-    expect([MOBS.zombie.hp, MOBS.zombie.dmg, MOBS.zombie.exp]).toEqual([300, 140, 150]);
+    expect([MOBS.zombie.hp, MOBS.zombie.dmg, MOBS.zombie.exp]).toEqual([300, 140, 400]);
     expect([MOBS.wolf.hp, MOBS.wolf.dmg, MOBS.wolf.exp]).toEqual([104, 30, 50]);   // +30% HP
   });
 });
@@ -131,6 +131,13 @@ describe('gracz', () => {
     expect(p.level).toBe(10);
     expect(p.exp).toBe(0);
     expect(gainExp(p, 100)).toBe(0);
+  });
+
+  it('awans: zdrowie i mana +5% bieżącej wartości, najwyżej maks.', () => {
+    expect(levelUpValue(100, 300)).toBe(105);
+    expect(levelUpValue(40, 300)).toBe(42);
+    expect(levelUpValue(298, 300)).toBe(300);
+    expect(levelUpValue(0, 300)).toBe(0);
   });
 
   it('zasięg łuku: 180 tekseli (8 kafli − 30%), +1 kafel za każde 10 Zręczności powyżej 20', () => {

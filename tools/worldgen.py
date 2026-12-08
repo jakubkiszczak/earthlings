@@ -99,9 +99,13 @@ def stream_v(gu):
 
 
 # (u środka mostu, rodzaj); mosty biegną wzdłuż v (w poprzek strumienia), pół-długość pomostu, pół-szerokość
-STREAM_BRIDGES = [(700, 'kladka_z_porecza'), (CTR, 'most_kamienny_lukowy'), (2520, 'most_kamienny'), (3150, 'most_drewniany')]
-SB_HALF_L, SB_HALF_W = 88, 10
-SB_EXTEND = 88                           # o tyle tekseli wydłużamy pomosty z paczki (oryginał ~88 – strumień jest 2× szerszy)
+# mosty z paczki mosty_komplet: kładka, kamienny zdobiony (3 łuki) na drodze z miasta, kamienny łukowy, drewniany zdobiony
+STREAM_BRIDGES = [(700, 'kladka_drewniana'), (CTR, 'most_kamienny_zdobiony'), (2520, 'most_kamienny_lukowy'), (3150, 'most_drewniany_zdobiony')]
+SB_HALF_W = 10
+SB_MIN_LEN = 176                         # krótsze pomosty wydłużamy do tej długości (koryto 112 + przyczółki na brzegach)
+_SB_META = json.load(open(Path(__file__).resolve().parent.parent / 'assets/art/props/bridges/mosty.json'))
+SB_LEN = {k: max(SB_MIN_LEN, m['len_texels']) for k, m in _SB_META.items()}   # długość pomostu w grze (teksele)
+SB_HALF = {k: L // 2 for k, L in SB_LEN.items()}
 # łowiska ryb (globalne u): strumień – z dala od mostów STREAM_BRIDGES; morze – wzdłuż brzegu (poza cmentarzem)
 # (u, wymagany poziom łowienia); w strumieniu łąki i ruiny – w gęstym lesie korony drzew zasłaniają wodę
 FISH_STREAM_U = [(1000, 1), (1600, 1), (2230, 2), (2850, 3)]
@@ -117,6 +121,8 @@ def lengthen_bridge(a, anc, along_u, D):
         b, (bx, by) = lengthen_bridge(np.ascontiguousarray(a[:, ::-1]), (w - 1 - anc[0], anc[1]), True, D)
         return np.ascontiguousarray(b[:, ::-1]), (b.shape[1] - 1 - bx, by)
     D -= D % 2
+    if D <= 0:
+        return a, tuple(anc)
     op = a[..., 3] > 0
     cnt = op.sum(0)
     cands = [x for x in range(w // 2 - 12, w // 2 + 13, 1) if 2 <= x < w - 2]
@@ -136,9 +142,9 @@ def lengthen_bridge(a, anc, along_u, D):
 
 def on_stream_bridge(gu, gv, pad=0):
     m = np.zeros(np.shape(gu), bool)
-    for (bu, _) in STREAM_BRIDGES:
+    for (bu, kind) in STREAM_BRIDGES:
         bv = float(stream_v(np.array([bu]))[0])
-        m |= (np.abs(gu - bu) < SB_HALF_W + pad) & (np.abs(gv - bv) < SB_HALF_L + pad)
+        m |= (np.abs(gu - bu) < SB_HALF_W + pad) & (np.abs(gv - bv) < SB_HALF[kind] + pad)
     return m
 SEA_H = BASE - 4                         # poziom tafli morza (krok 4 od plaży – da się wejść)
 BRIDGE = dict(u0=int(CTR - BR_HALF_W), u1=int(CTR + BR_HALF_W), v0=int(river_v(CTR) - BR_HALF_L), v1=int(river_v(CTR) + BR_HALF_L))
@@ -747,11 +753,11 @@ def layout(gu, gv):
     MAT[swat] = TR.WATER
     MAT[sbank & ~swat & (MAT == TR.PATH)] = TR.DIRT
     # dojścia do mostów: teren przy końcach pomostów na poziomie gruntu (bez uskoku za dłuższym mostem)
-    for (bu_, _) in STREAM_BRIDGES:
+    for (bu_, kd_) in STREAM_BRIDGES:
         bv_ = float(stream_v(np.array([bu_]))[0])
         dv_ = np.abs(gv - bv_)
-        near_ = (np.abs(gu - bu_) < SB_HALF_W + 24) & (dv_ < SB_HALF_L + 90) & ~swat
-        cap_ = BASE + np.maximum(0, dv_ - (SB_HALF_L + 6)) * 0.8                     # rampa ~0,8 na teksel (krok ≤ 8)
+        near_ = (np.abs(gu - bu_) < SB_HALF_W + 24) & (dv_ < SB_HALF[kd_] + 90) & ~swat
+        cap_ = BASE + np.maximum(0, dv_ - (SB_HALF[kd_] + 6)) * 0.8                     # rampa ~0,8 na teksel (krok ≤ 8)
         H[near_] = np.minimum(H[near_], np.round(cap_[near_]))
     # miasto: wyrównany teren, plac, mur z bramami
     town = (gu > C + 40) & (gu < 2 * C - 40) & (gv > C + 40) & (gv < 2 * C - 40)
@@ -964,7 +970,7 @@ def build_sprites():
     for kind, mm in bmeta.items():
         for k, vw in mm['views'].items():
             a_ = np.array(Image.open(BRD / vw['file']).convert('RGBA'))
-            spr[f'{kind}_{k}'] = lengthen_bridge(a_, tuple(vw['anchor']), along_u=k in ('1', '3'), D=SB_EXTEND)
+            spr[f'{kind}_{k}'] = lengthen_bridge(a_, tuple(vw['anchor']), along_u=k in ('1', '3'), D=SB_LEN[kind] - mm['len_texels'])
     spr['wwin_u'] = props2.iso_face(*props2.wall_window(), along='u', depth=2)   # okienko w murze (ściana o normalnej +q)
     spr['wwin_v'] = props2.iso_face(*props2.wall_window(), along='v', depth=2)   # (ściana o normalnej +p)
     spr['tavernsign'] = props2.tavern_sign()
@@ -1294,9 +1300,9 @@ def gen_cell(ci, cj, sizes):
 
     under_bridge = (np.abs(gu - CTR) < BR_HALF_W + 14) & (gv > BRIDGE['v0'] - 6) & (gv < BRIDGE['v1'] + 6) & (not SEA)
     # pod mostami nad strumieniem i obok nich teren (brzegi koryta) nie zasłania pomostu – sprite wystaje poza pomost
-    for (bu_, _) in STREAM_BRIDGES:
+    for (bu_, kd_) in STREAM_BRIDGES:
         bv_ = float(stream_v(np.array([bu_]))[0])
-        under_bridge |= (np.abs(gu - bu_) < SB_HALF_W + 30) & (np.abs(gv - bv_) < SB_HALF_L + 24)
+        under_bridge |= (np.abs(gu - bu_) < SB_HALF_W + 30) & (np.abs(gv - bv_) < SB_HALF[kd_] + 24)
     bcx, bcy = int(((BRIDGE['u0'] + BRIDGE['u1']) / 2) // C), int(((BRIDGE['v0'] + BRIDGE['v1']) / 2) // C)
     d = OUT / f'c{ci}{cj}'
     d.mkdir(parents=True, exist_ok=True)

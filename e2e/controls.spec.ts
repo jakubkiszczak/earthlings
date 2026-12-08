@@ -48,6 +48,9 @@ test('sterowanie: WSAD, skok spacją (3 kafle), LPM – atak w stronę kursora, 
   await page.mouse.click(vp.width - 60, vp.height / 2 - 10);
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__game!.heroDir())).toBe('E');
+  // przy kursorze kółko odnowienia ciosu (wojownik: ok. 3 s do następnego LPM)
+  expect(await page.evaluate(() => window.__game!.cursorRing())).toMatch(/^cooldown:/);
+  await page.screenshot({ path: 'test-results/cursor_ring.png' });
 
   // powrót do miasta
   await page.evaluate((h) => window.__game!.warp(h.cx, h.cy, h.u, h.v), home);

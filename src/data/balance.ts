@@ -6,7 +6,7 @@ export const BALANCE = {
   mobs: {
     wolf: { name: 'Wolf', size: 'small', hp: 104, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
     skeleton: { name: 'Skeleton', hp: 130, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
-    zombie: { name: 'Zombie', hp: 300, dmg: 140, exp: 150, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
+    zombie: { name: 'Zombie', hp: 300, dmg: 140, exp: 400, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
   },
   /** odporność potworów na rodzaj obrażeń (0.3 = −30%): szkielet – strzały i broń obuchowa (maczuga) */
   mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 } } as Partial<Record<'wolf' | 'skeleton' | 'zombie', Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth', number>>>>,
@@ -27,6 +27,8 @@ export const BALANCE = {
   /** rzucanie czarów: każde pełne 10 Zręczności ponad 10 skraca czas o 0,5 s (do min. 25% czasu) */
   castDex: { fromDex: 10, perTen: 0.5, minPart: 0.25 },
   meleeRange: 34,
+  /** zasięg broni wręcz w kaflach (1 kafel = 32 teksele): krótki miecz 1, długi miecz 2, topór 1, długi topór 2, włócznia 3; pięści i maczuga 1 */
+  reach: { fists: 1, shortsword: 1, longsword: 2, axe: 1, longaxe: 2, spear: 3, mace: 1 },
   /** cios wręcz trafia do 3 potworów przy bohaterze; obrażenia dzielone losowo (razem 100%) */
   cleaveTargets: 3,
   /** odnowienie skoku (s) */
@@ -63,6 +65,8 @@ export const BALANCE = {
   startPoints: 10,
   pointsPerLevel: 5,
   maxLevel: 10,
+  /** awans: zdrowie i mana rosną o tę część bieżącej wartości (bez pełnego leczenia) */
+  levelUpGain: 0.05,
   expToNext: [0, 1000, 1300, 1800, 2500, 3400, 4500, 5900, 7600, 9600],
 
   /** łup */

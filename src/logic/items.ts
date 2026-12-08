@@ -38,6 +38,8 @@ export interface ItemDef {
   /** broń obuchowa (maczuga, młot) – szkielety są na nią odporne */
   blunt?: boolean;
   min?: number; max?: number;
+  /** broń wręcz: zasięg w kaflach (BALANCE.reach) */
+  reach?: number;
   armor?: number;
   /** premia do szybkości ruchu (0.05 = +5%) */
   speed?: number;
@@ -56,9 +58,9 @@ export interface ItemDef {
 
 const I = (d: ItemDef) => d;
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
-  I({ id: 'sword1', name: 'Short Sword', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', min: 10, max: 10, value: 40 }),
-  I({ id: 'sword2', name: 'Soldier\'s Sword', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', min: 14, max: 20, value: 160 }),
-  I({ id: 'sword3', name: 'Blade of Dawn', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', min: 22, max: 30, value: 480 }),
+  I({ id: 'sword1', name: 'Short Sword', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', reach: BALANCE.reach.shortsword, min: 10, max: 10, value: 40 }),
+  I({ id: 'sword2', name: 'Soldier\'s Sword', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', reach: BALANCE.reach.longsword, min: 14, max: 20, value: 160 }),
+  I({ id: 'sword3', name: 'Blade of Dawn', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', reach: BALANCE.reach.longsword, min: 22, max: 30, value: 480 }),
   I({ id: 'bow1', name: 'Short Bow', slot: 'weapon', tier: 1, level: 1, cls: 'hunter', bow: true, min: 10, max: 10, value: 40 }),
   I({ id: 'bow2', name: 'Hunting Bow', slot: 'weapon', tier: 2, level: 3, cls: 'hunter', bow: true, min: 14, max: 20, value: 160 }),
   I({ id: 'bow3', name: 'Elven Bow', slot: 'weapon', tier: 3, level: 5, cls: 'hunter', bow: true, min: 22, max: 30, value: 480 }),
@@ -66,9 +68,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'staff2', name: 'Oak Staff', slot: 'weapon', tier: 2, level: 3, cls: ['wizard', 'healer'], staff: true, min: 14, max: 20, value: 160, desc: 'Allows you to cast magic spells.' }),
   I({ id: 'staff3', name: 'Staff of Embers', slot: 'weapon', tier: 3, level: 5, cls: ['wizard', 'healer'], staff: true, min: 22, max: 30, value: 480, desc: 'Allows you to cast magic spells. Fire orb.' }),
   // maczugi uzdrowiciela (broń obuchowa; uzdrowiciel bije też laskami)
-  I({ id: 'mace1', name: 'Iron Mace', slot: 'weapon', tier: 1, level: 1, cls: 'healer', blunt: true, min: 10, max: 10, value: 40 }),
-  I({ id: 'mace2', name: 'Flanged Mace', slot: 'weapon', tier: 2, level: 3, cls: 'healer', blunt: true, min: 14, max: 20, value: 160 }),
-  I({ id: 'mace3', name: 'Morning Star', slot: 'weapon', tier: 3, level: 5, cls: 'healer', blunt: true, min: 22, max: 30, value: 480 }),
+  I({ id: 'mace1', name: 'Iron Mace', slot: 'weapon', tier: 1, level: 1, cls: 'healer', blunt: true, reach: BALANCE.reach.mace, min: 10, max: 10, value: 40 }),
+  I({ id: 'mace2', name: 'Flanged Mace', slot: 'weapon', tier: 2, level: 3, cls: 'healer', blunt: true, reach: BALANCE.reach.mace, min: 14, max: 20, value: 160 }),
+  I({ id: 'mace3', name: 'Morning Star', slot: 'weapon', tier: 3, level: 5, cls: 'healer', blunt: true, reach: BALANCE.reach.mace, min: 22, max: 30, value: 480 }),
   I({ id: 'shield1', name: 'Wooden Shield', slot: 'shield', tier: 1, level: 1, cls: 'warrior', armor: 5, value: 30 }),
   I({ id: 'shield2', name: 'Iron-bound Shield', slot: 'shield', tier: 2, level: 3, cls: 'warrior', armor: 12, value: 120 }),
   I({ id: 'shield3', name: 'Tower Shield', slot: 'shield', tier: 3, level: 5, cls: 'warrior', armor: 20, value: 360 }),
@@ -104,9 +106,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'flowers', name: 'Flowers', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A small bouquet from the market.', quest: true }),
   // przedmioty minotaura (tylko dla minotaura; minotaur nie nosi zwykłych hełmów, zbroi, spodni, rękawic ani butów).
   // Zmieniają jego wygląd (przebarwienie części stroju wg poziomu – src/chars/minotaur.ts); topór ścina też drzewa.
-  I({ id: 'maxe1', name: 'Battle Axe', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', race: 'minotaur', min: 10, max: 10, value: 40, desc: 'Also fells trees up to level 3.' }),
-  I({ id: 'maxe2', name: 'Iron Labrys', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', race: 'minotaur', min: 15, max: 21, value: 170, desc: 'Also fells trees up to level 6.' }),
-  I({ id: 'maxe3', name: 'Golden Labrys', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', race: 'minotaur', min: 23, max: 32, value: 500, desc: 'Also fells trees up to level 10.' }),
+  I({ id: 'maxe1', name: 'Battle Axe', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', race: 'minotaur', reach: BALANCE.reach.axe, min: 10, max: 10, value: 40, desc: 'Also fells trees up to level 3.' }),
+  I({ id: 'maxe2', name: 'Iron Labrys', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', race: 'minotaur', reach: BALANCE.reach.longaxe, min: 15, max: 21, value: 170, desc: 'Also fells trees up to level 6.' }),
+  I({ id: 'maxe3', name: 'Golden Labrys', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', race: 'minotaur', reach: BALANCE.reach.longaxe, min: 23, max: 32, value: 500, desc: 'Also fells trees up to level 10.' }),
   I({ id: 'mhelm1', name: 'Horn Caps', slot: 'helm', tier: 1, level: 1, race: 'minotaur', armor: 5, value: 30 }),
   I({ id: 'mhelm2', name: 'Iron Horn Caps', slot: 'helm', tier: 2, level: 3, race: 'minotaur', armor: 12, value: 120 }),
   I({ id: 'mhelm3', name: 'Golden Horn Caps', slot: 'helm', tier: 3, level: 5, race: 'minotaur', armor: 20, value: 360 }),
@@ -152,6 +154,7 @@ export function describe(d: ItemDef, level: number, cls: ClassId, race: Race = '
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.slot === 'weapon' && twoHanded(d)) lines.push('<span class="t-dim">Two-handed (no shield)</span>');
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
+  if (d.slot === 'weapon' && d.reach) lines.push(`Reach: ${d.reach} ${d.reach === 1 ? 'tile' : 'tiles'}`);
   if (d.armor) lines.push(`Armor ${d.armor}`);
   if (d.speed) lines.push(`+${Math.round(d.speed * 100)}% movement speed`);
   if (d.dex) lines.push(`+${d.dex} Dexterity`);
@@ -263,7 +266,7 @@ export interface Stats {
   speed: number;
 }
 
-const FISTS: Weapon = { name: 'Fists', min: 1, max: 3, blunt: true };
+const FISTS: Weapon = { name: 'Fists', min: 1, max: 3, blunt: true, reach: BALANCE.reach.fists };
 
 /** szybkość ruchu ze Zręczności: do 30 bez zmian, potem +3% za każde pełne 10 punktów */
 export const dexSpeed = (dex: number) => Math.floor(Math.max(0, dex - 30) / 10) * 0.03;
@@ -278,7 +281,7 @@ export function computeStats(base: Attributes, inv: Inventory): Stats {
     attrs,
     luck: attrs.luc,
     armor: items.reduce((a, d) => a + (d.armor ?? 0), 0),
-    weapon: w ? { name: w.name, min: w.min!, max: w.max!, blunt: w.blunt } : FISTS,
+    weapon: w ? { name: w.name, min: w.min!, max: w.max!, blunt: w.blunt, reach: w.bow || w.staff ? undefined : w.reach ?? 1 } : FISTS,
     bow: !!w?.bow,
     staff: !!w?.staff,
     hpMax: Math.round(dv.hp * (1 + items.reduce((a, d) => a + (d.hpPct ?? 0), 0))),

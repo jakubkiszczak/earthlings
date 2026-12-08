@@ -50,6 +50,8 @@ export const ATTACK_ANIM = 0.35;    // s animacji ataku
 export const MELEE_RANGE = BALANCE.meleeRange;
 export const BOW_RANGE = BALANCE.bowRange;       // ok. 5,6 kafla na start (8 kafli − 30%)
 export const TILE = 32;
+/** zasięg ciosu wręcz (teksele) z zasięgu broni w kaflach: 1 kafel = dawny MELEE_RANGE (34), każdy następny +32 */
+export const meleeReach = (w?: { reach?: number } | null): number => MELEE_RANGE + ((w?.reach ?? 1) - 1) * TILE;
 export const PLAYER_ATTACK_EVERY = BALANCE.playerAttackEvery;
 /** odstęp zwykłych ataków łukiem i bronią ręczną (s) ze Zręczności */
 export const attackInterval = (dex: number) => {
@@ -279,7 +281,7 @@ export function damageMob(m: Mob, dmg: number): boolean {
 }
 
 // ------------------------------------------------------------------ gracz: obrażenia, umiejętności, exp
-export interface Weapon { name: string; min: number; max: number; /** broń obuchowa (maczuga) */ blunt?: boolean }
+export interface Weapon { name: string; min: number; max: number; /** broń obuchowa (maczuga) */ blunt?: boolean; /** zasięg wręcz w kaflach */ reach?: number }
 export const START_WEAPON: Record<ClassId, Weapon> = {
   warrior: { name: 'Short Sword', min: 10, max: 10 },
   hunter: { name: 'Short Bow', min: 10, max: 10 },
@@ -352,6 +354,11 @@ export const skillsOf = (cls: ClassId, race: Race = 'human'): SkillDef[] => (rac
 export const isMinoWarrior = (cls: ClassId, race: Race | undefined) => race === 'minotaur' && cls === 'warrior';
 
 export interface Progress { level: number; exp: number; points: number }
+
+/** wartość zdrowia / many po awansie: + BALANCE.levelUpGain bieżącej wartości, najwyżej maks. */
+export function levelUpValue(cur: number, max: number): number {
+  return Math.min(max, Math.round(cur * (1 + BALANCE.levelUpGain)));
+}
 
 /** dodanie doświadczenia; zwraca liczbę awansów (na maks. poziomie exp się nie nalicza) */
 export function gainExp(p: Progress, amount: number): number {

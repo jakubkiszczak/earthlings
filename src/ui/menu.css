@@ -116,7 +116,7 @@
 .iwinput { font: inherit; color: #3a2414; background: #f4e6c4; border: 0; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #8a6a3a; padding: calc(var(--s) * 1px) calc(var(--s) * 3px); width: 100%; box-sizing: border-box; outline: none; }
 .iwsmall { font-size: .8em; color: #b8c8a8; align-self: center; }
 /* wybór postaci */
-.iwselect .slots { padding: calc(var(--s) * 2px); }
+.iwselect .slots { padding: calc(var(--s) * 2px); display: grid; grid-template-columns: repeat(5, auto); justify-content: center; }   /* 9 miejsc: 5 + 4 */
 .iwselect .slot { background: #16251d; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #384832; color: #e8e2d4; font-family: inherit; }
 .iwselect .slot.on { background: #20382a; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #fce282, 0 0 calc(var(--s) * 4px) #b88628; }
 .iwselect .slot.dying { opacity: .85; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #a83a2a; }

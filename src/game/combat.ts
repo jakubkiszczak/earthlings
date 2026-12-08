@@ -6,8 +6,8 @@ import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
-  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, MELEE_RANGE, MOBS, PLAYER_ATTACK_EVERY, SKILLS, skillsOf, isMinoWarrior, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, attackInterval, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
+  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, meleeReach, MOBS, PLAYER_ATTACK_EVERY, SKILLS, skillsOf, isMinoWarrior, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
+  afterArmor, attackInterval, castTime, damageMob, gainExp, levelUpValue, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -87,6 +87,8 @@ export class PlayerCombat {
   private drainT = 0;
   private deadT = 0;
   private atkCd = 0;
+  /** pełny czas bieżącego odnowienia ciosu (do kółka przy kursorze) */
+  private atkMax = 1;
   private readonly cds: number[] = [0, 0, 0];
   /** siedzenie: szybsza regeneracja, bez ataku */
   sitting = false;
@@ -200,7 +202,9 @@ export class PlayerCombat {
   get bowShot() { return this.cls === 'hunter' && this.ranged; }
   /** czarodziej z laską: pocisk magii bez amunicji */
   get magic() { return this.cls === 'wizard' && this.inv.stats.staff; }
-  get range() { return this.magic ? staffRange(this.inv.stats.attrs.ene) : this.ranged ? bowRange(this.inv.stats.attrs.dex) : MELEE_RANGE; }
+  get range() { return this.magic ? staffRange(this.inv.stats.attrs.ene) : this.ranged ? bowRange(this.inv.stats.attrs.dex) : this.meleeRange; }
+  /** zasięg ciosu wręcz wg broni (krótki miecz 1 kafel, długi 2, …) */
+  get meleeRange() { return meleeReach(this.inv.stats.weapon); }
 
   /** usiądź / wstań */
   toggleSit() { if (this.sitting) this.stand(); else this.sit(); }
@@ -277,6 +281,19 @@ export class PlayerCombat {
     else { this.mana = Math.min(this.manaMax, this.mana + n); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${n}`, '#8ab0ff'); }
   }
 
+  private setAtk(t: number) { this.atkCd = t; this.atkMax = Math.max(t, 0.01); }
+
+  /** kółko przy kursorze: postęp rzucania czaru (do wystrzału / aktywacji) albo odnowienia zwykłego ciosu, 0–1; null – gotowe */
+  readiness(): { kind: 'cast' | 'cooldown'; p: number } | null {
+    const c = this.cast;
+    if (c && !c.released && !c.activated) {
+      const end = c.off + (c.sp.projectile?.spawn ?? c.sp.shield?.activate.t ?? 1);
+      if (end > 0.25) return { kind: 'cast', p: Math.min(1, c.t / end) };
+    }
+    if (this.atkCd > 0) return { kind: 'cooldown', p: 1 - this.atkCd / this.atkMax };
+    return null;
+  }
+
   /** odnowienie akcji (s) i pełny czas – do tacy */
   cooldownOf(a: ActionId): [number, number] {
     if (a === 'attack') return [this.atkCd, this.attackEvery];
@@ -290,7 +307,7 @@ export class PlayerCombat {
   /** potwór wskazany kursorem: wręcz – najbliższy w łuku przed postacią; z dystansu – najbliższy linii kursora w stożku */
   aimMob(aim: Vec, melee: boolean): Mob | null {
     const p = this.heroPos(), ax = aim[0] - p[0], ay = aim[1] - p[1], al = Math.hypot(ax, ay) || 1;
-    const range = melee ? MELEE_RANGE + 10 : this.range;
+    const range = melee ? this.meleeRange + 10 : this.range;
     let best: Mob | null = null, bs = 1e9;
     for (const m of this.d.mobs.alive()) {
       const dx = m.pos[0] - p[0], dy = m.pos[1] - p[1], d = Math.hypot(dx, dy);
@@ -330,12 +347,12 @@ export class PlayerCombat {
   private basicAttack(aim: Vec) {
     if (this.atkCd > 0 || this.cast || this.charge || this.spin) return;
     const ranged = this.ranged;
-    if (ranged && !this.magic && this.arrows <= 0) { this.d.hud.float('No arrows', '#ffb08a'); this.atkCd = 0.5; return; }
+    if (ranged && !this.magic && this.arrows <= 0) { this.d.hud.float('No arrows', '#ffb08a'); this.setAtk(0.5); return; }
     const st = this.inv.stats, dmg = playerDamage(this.cls, this.dmgAttrs, st.weapon, this.rng);
-    if (this.magic && this.d.spells?.ready) { this.startCast('magic_bolt', aim, dmg); this.atkCd = PLAYER_ATTACK_EVERY; return; }
+    if (this.magic && this.d.spells?.ready) { this.startCast('magic_bolt', aim, dmg); this.setAtk(PLAYER_ATTACK_EVERY); return; }
     this.faceAim(aim);
     this.d.hero.attack(!ranged, this.bowShot);
-    this.atkCd = this.attackEvery;
+    this.setAtk(this.attackEvery);
     if (ranged) { this.fire(aim, dmg, false, 0, this.magic ? 'magic' : 'arrow'); return; }
     if (!this.cleave(aim, dmg)) sfx.play('swing');      // zamach w powietrze
   }
@@ -351,7 +368,7 @@ export class PlayerCombat {
     if (this.cds[idx] > 0 || this.cast || this.charge || this.spin) return;
     if (this.mana < s.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return; }
     if (id === 'rotatoro') {
-      this.mana -= s.mana; this.cds[idx] = s.cd; this.atkCd = PLAYER_ATTACK_EVERY;
+      this.mana -= s.mana; this.cds[idx] = s.cd; this.setAtk(PLAYER_ATTACK_EVERY);
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#fff1c4');
       this.spin = { t: 0, hits: 0 };
       this.d.hero.path = [];
@@ -366,7 +383,7 @@ export class PlayerCombat {
     }
     if (id === 'shield') { this.castShield(); return; }
     if (id === 'heal' || id === 'bless') {
-      this.mana -= s.mana; this.cds[idx] = s.cd; this.atkCd = PLAYER_ATTACK_EVERY;
+      this.mana -= s.mana; this.cds[idx] = s.cd; this.setAtk(PLAYER_ATTACK_EVERY);
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#c8f0a0');
       if (id === 'heal') this.castHeal(aim);
       else {
@@ -379,14 +396,14 @@ export class PlayerCombat {
     }
     if ((id === 'firebolt' || id === 'quake') && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
     if (id === 'quake') {
-      this.mana -= s.mana; this.cds[idx] = s.cd; this.atkCd = PLAYER_ATTACK_EVERY;
+      this.mana -= s.mana; this.cds[idx] = s.cd; this.setAtk(PLAYER_ATTACK_EVERY);
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '…', '#d8b878');
       if (this.d.spells?.ready) this.startCast('earthquake', this.heroPos(), 0); else this.quake();
       return;
     }
     if (id === 'firebolt' && this.d.spells?.ready) {
       this.mana -= s.mana; this.cds[idx] = s.cd;
-      this.atkCd = PLAYER_ATTACK_EVERY;
+      this.setAtk(PLAYER_ATTACK_EVERY);
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '…', '#ffb060');
       this.startCast('firebolt', aim, fireboltDamage());
       return;
@@ -400,7 +417,7 @@ export class PlayerCombat {
     this.cds[idx] = s.cd;
     this.faceAim(aim);
     hero.attack(false, this.bowShot);
-    this.atkCd = PLAYER_ATTACK_EVERY;
+    this.setAtk(PLAYER_ATTACK_EVERY);
     this.d.floaters.add(hero.sx, hero.sy - 78, s.name + '!', '#fff1c4');
     sfx.play('skill');
     hero.glow();
@@ -748,13 +765,19 @@ export class PlayerCombat {
     this.mana = this.manaMax;
   }
 
+  /** awans: zdrowie i mana rosną o BALANCE.levelUpGain (5%) bieżącej wartości (bez pełnego leczenia) */
+  private levelUpGain() {
+    this.hp = levelUpValue(this.hp, this.hpMax);
+    this.mana = levelUpValue(this.mana, this.manaMax);
+  }
+
   /** doświadczenie spoza walki (np. testy, nagrody) */
   addExp(n: number) {
     const ups = gainExp(this.progress, n);
     this.inv.points += this.progress.points;
     this.progress.points = 0;
     this.d.hud.setExp(this.progress.exp, this.expMax());
-    if (ups) { this.hp = this.hpMax; this.mana = this.manaMax; sfx.play('levelup'); this.d.onLevelUp(); }
+    if (ups) { this.levelUpGain(); sfx.play('levelup'); this.d.onLevelUp(); }
   }
 
   private kill(m: Mob) {
@@ -786,7 +809,7 @@ export class PlayerCombat {
     if (before < MAX_LEVEL) this.d.floaters.add(x, y - 30, `+${exp} XP`, '#ffe48a');
     this.d.hud.setExp(this.progress.exp, this.expMax());
     if (ups) {
-      this.hp = this.hpMax; this.mana = this.manaMax;
+      this.levelUpGain();
       this.d.effects.ring(0xffe27a);
       sfx.play('levelup');
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, `Level ${this.progress.level}!`, '#ffe27a', true);
@@ -878,7 +901,7 @@ export class PlayerCombat {
   private cleave(aim: Vec, dmg: number): boolean {
     const first = this.aimMob(aim, true);
     if (!first) return false;
-    const p = this.heroPos(), r = MELEE_RANGE + 10;
+    const p = this.heroPos(), r = this.meleeRange + 10;
     const near = this.d.mobs.alive()
       .filter((m) => m !== first && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= r)
       .sort((a, b) => Math.hypot(a.pos[0] - p[0], a.pos[1] - p[1]) - Math.hypot(b.pos[0] - p[0], b.pos[1] - p[1]));

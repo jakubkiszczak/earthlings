@@ -1,13 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { enterGame, keepAlive } from './helpers';
 
-/** wejście na Łąki (wilki), bohater obok najbliższego wilka; zwraca id wilka */
+/** wejście na Łąki (wilki) – z dala od strumienia (v ≈ 600–710), bohater obok najbliższego wilka; zwraca id wilka */
 async function nearWolf(page: Page): Promise<number> {
-  await page.evaluate(() => window.__game!.warp(1, 0, 640, 640));
+  await page.evaluate(() => window.__game!.warp(1, 0, 640, 400));
   await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
   const wolf = await page.evaluate(() => {
     const g = window.__game!;
-    const w = g.mobs().filter((m) => m.kind === 'wolf').sort((a, b) => Math.hypot(a.u - 640, a.v - 640) - Math.hypot(b.u - 640, b.v - 640))[0];
+    // wilk bez innych potworów w pobliżu (także miejsca maga 240 tekseli dalej) – drugi wilk przerywałby rzucanie czaru
+    const all = g.mobs().filter((m) => m.state !== 'dead');
+    const lonely = (w: { id: number; u: number; v: number }) => all.every((m) => m.id === w.id || (Math.hypot(m.u - w.u, m.v - w.v) > 300 && Math.hypot(m.u - (w.u - 240), m.v - w.v) > 300));
+    const cand = g.mobs().filter((m) => m.kind === 'wolf' && m.v < 540).sort((a, b) => Math.hypot(a.u - 640, a.v - 400) - Math.hypot(b.u - 640, b.v - 400));
+    const w = cand.find(lonely) ?? cand[0];
     return w;
   });
   expect(wolf, 'na Łąkach są wilki').toBeTruthy();
@@ -132,6 +136,8 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await enterGame(page, 'Mag', 'human', 'wizard');
   const id = await nearWolf(page);
+  // pozostałe potwory daleko (na Łąkach przy strumieniu jest legowisko wilków – goniły maga i przerywały czar)
+  await page.evaluate((i) => { const g = window.__game!; g.mobs().forEach((m, k) => { if (m.id !== i) g.moveMob(m.id, 1240, 40 + k * 6); }); }, id);
   // bez trybu pokoju: w nim potwór „traci” gracza i od razu wraca do pełnego zdrowia (calmMob);
   // wilk trzymany 240 tekseli od maga (poza zasięgiem zauważenia 192, w zasięgu Firebolta 256) – atak przerwałby rzucanie
   await page.evaluate((i) => window.__game!.place(window.__game!.mobs().find((m) => m.id === i)!.u - 240, window.__game!.mobs().find((m) => m.id === i)!.v), id);

@@ -1,0 +1,95 @@
+{
+ "cell": [
+  176,
+  200
+ ],
+ "feet_anchor": [
+  88,
+  156
+ ],
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "frames": 10,
+ "frame_names": [
+  "start",
+  "gather_1",
+  "gather_2",
+  "burst",
+  "roar_1",
+  "roar_2",
+  "flex_1",
+  "flex_2",
+  "settle_1",
+  "settle_2"
+ ],
+ "frame_times": [
+  0.12,
+  0.16,
+  0.2,
+  0.08,
+  0.16,
+  0.16,
+  0.26,
+  0.26,
+  0.2,
+  0.3
+ ],
+ "total_s": 1.9,
+ "files": {
+  "character": "minotaur_levelup_{dir}.png (golden glow baked in)",
+  "fx_behind": "levelup_fx_tyl_{dir}.png (ground rune ring, shockwave, back half of the light pillar and sparks)",
+  "fx_front": "levelup_fx_przod_{dir}.png (front half of the pillar and sparks, burst rays)",
+  "combined": "minotaur_levelup_razem_{dir}.png (all layers merged, ready to play)",
+  "text": "levelup_napis.png (optional \"LEVEL UP!\" overlay)"
+ },
+ "draw_order": [
+  "fx_behind",
+  "character",
+  "fx_front",
+  "text"
+ ],
+ "text": {
+  "show_frames": [
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "offset_from_feet_px": {
+   "4": [
+    -25,
+    -135
+   ],
+   "5": [
+    -25,
+    -138
+   ],
+   "6": [
+    -25,
+    -140
+   ],
+   "7": [
+    -25,
+    -141
+   ],
+   "8": [
+    -25,
+    -142
+   ]
+  }
+ },
+ "events": {
+  "level_up_sound": 3,
+  "stat_popup": 4
+ },
+ "note": "the FX layers are generic (ground-centred on the feet anchor) and can be reused for any hero; the character frames are specific to the minotaur."
+}

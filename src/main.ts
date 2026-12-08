@@ -31,6 +31,8 @@ import { cellStep } from './logic/cells';
 import { Atlas } from './render/atlas';
 import { createClouds } from './render/clouds';
 import { Effects } from './render/effects';
+import { loadLevelUp } from './render/levelup';
+import { CursorRing } from './ui/cursorring';
 import { Portal } from './render/portal';
 import { Sky } from './render/sky';
 import { Xray } from './render/xray';
@@ -82,7 +84,7 @@ declare global {
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
       mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
-      drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
+      drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void; levelingUp(): boolean; cursorRing(): string;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
     };
@@ -225,6 +227,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // czary czarodzieja z paczki (osie czasu, efekty, pociski)
   const spellFx = new SpellFx(world.layer);
   if (char.cls === 'wizard') await spellFx.load();
+  // animacja zdobycia poziomu (paczka levelup_komplet) – dla każdej postaci
+  const levelFx = await loadLevelUp();
+  // kółko przy kursorze: rzucanie czaru / czas do następnego ciosu LPM
+  const cursorRing = new CursorRing();
 
   // kontury zasłoniętych postaci (nad światem, pod chmurami nie – widoczne zawsze)
   const xray = new Xray(app.renderer, world);
@@ -335,7 +341,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     moveTo: (u, v) => goToWorld(u, v, false),
     // po śmierci: okienko z przyciskiem „Respawn” – dopiero po kliknięciu odrodzenie przy drzwiach katedry
     onDeath: () => respawnWin.show(),
-    onLevelUp: () => { showChar(); hud.setInventory(invc.view()); savePos(); },
+    onLevelUp: () => { hero.levelUp(levelFx); showChar(); hud.setInventory(invc.view()); savePos(); },
     onKill: (m) => {
       // zadanie Liwii: zombie zabite na cmentarzysku; z 10. wypada księga (raz – dopóki leży na ziemi, nie wypada druga)
       const cem = info.cemetery;
@@ -1195,6 +1201,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     give: (id) => invc.addItem(id),
     dropSizes: () => loot.drops.map((d) => [d.icon.texture.width, d.icon.width]),
     exp: (n) => combat!.addExp(n),
+    levelingUp: () => hero.levelingUp,
+    cursorRing: () => cursorRing.state,
     inv: () => ({ ...invc.inv, points: invc.points, armor: invc.stats.armor, str: invc.stats.attrs.str, gold: invc.gold }),
   };
 
@@ -1216,6 +1224,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       hero.move = md;
       for (const k of ['LMB', 'RMB'] as const) if (controls.held(k)) doAction(k, false);
     } else hero.move = null;
+    cursorRing.update(busy || combat.dead || world.inInterior ? null : combat.readiness());
     if (!busy) {
       const grid = world.grid;
       const C = world.size;

@@ -31,7 +31,7 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
   await expect(page.locator('.note')).toContainText('Accounts are not available yet');
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect(page.locator('.slot.empty')).toHaveCount(3);
+  await expect(page.locator('.slot.empty')).toHaveCount(9);
   await page.getByRole('button', { name: 'New character' }).click();
 
   // kreator: okno jak ekwipunek; 30 fryzur, 30 kolorów włosów i brody (przewijanie strzałkami), ciemna skóra, opis klasy
@@ -127,6 +127,6 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('earthlings.saves')!); s.chars[0].deleteAt = Date.now() + 1500; localStorage.setItem('earthlings.saves', JSON.stringify(s)); });
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect(page.locator('.slot.empty')).toHaveCount(3, { timeout: 10_000 });
+  await expect(page.locator('.slot.empty')).toHaveCount(9, { timeout: 10_000 });
   expect(errors).toEqual([]);
 });

@@ -10861,273 +10861,6 @@
    "sha256": "ed43299709cce958"
   },
   {
-   "path": "assets/art/props/bridges/kladka_z_porecza_1.png",
-   "role": "world-prop",
-   "size": [
-    106,
-    70
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "aabf4bf6e769b189"
-  },
-  {
-   "path": "assets/art/props/bridges/kladka_z_porecza_2.png",
-   "role": "world-prop",
-   "size": [
-    106,
-    70
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "0028ee4892a37904"
-  },
-  {
-   "path": "assets/art/props/bridges/kladka_z_porecza_3.png",
-   "role": "world-prop",
-   "size": [
-    106,
-    67
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "09e584b2cc9f933f"
-  },
-  {
-   "path": "assets/art/props/bridges/kladka_z_porecza_4.png",
-   "role": "world-prop",
-   "size": [
-    106,
-    67
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "dfc2b04659bbd026"
-  },
-  {
-   "path": "assets/art/props/bridges/most_drewniany_1.png",
-   "role": "world-prop",
-   "size": [
-    102,
-    71
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "d63541d7847702ee"
-  },
-  {
-   "path": "assets/art/props/bridges/most_drewniany_2.png",
-   "role": "world-prop",
-   "size": [
-    102,
-    71
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "35c1aa74a4a6cdda"
-  },
-  {
-   "path": "assets/art/props/bridges/most_drewniany_3.png",
-   "role": "world-prop",
-   "size": [
-    102,
-    71
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "29b865165b6190bc"
-  },
-  {
-   "path": "assets/art/props/bridges/most_drewniany_4.png",
-   "role": "world-prop",
-   "size": [
-    102,
-    71
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "b7ed549960e331f6"
-  },
-  {
-   "path": "assets/art/props/bridges/most_kamienny_1.png",
-   "role": "world-prop",
-   "size": [
-    114,
-    82
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "443f268e5c617fc8"
-  },
-  {
-   "path": "assets/art/props/bridges/most_kamienny_2.png",
-   "role": "world-prop",
-   "size": [
-    114,
-    82
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "be9b22d5ab57e209"
-  },
-  {
-   "path": "assets/art/props/bridges/most_kamienny_3.png",
-   "role": "world-prop",
-   "size": [
-    114,
-    82
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "552a73cdbe8bf680"
-  },
-  {
-   "path": "assets/art/props/bridges/most_kamienny_4.png",
-   "role": "world-prop",
-   "size": [
-    114,
-    82
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "1fb1a9d07cefc5c2"
-  },
-  {
-   "path": "assets/art/props/bridges/most_kamienny_lukowy_1.png",
-   "role": "world-prop",
-   "size": [
-    122,
-    86
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "b577e895812c4817"
-  },
-  {
-   "path": "assets/art/props/bridges/most_kamienny_lukowy_2.png",
-   "role": "world-prop",
-   "size": [
-    122,
-    86
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "fd05d0673cec3e8c"
-  },
-  {
-   "path": "assets/art/props/bridges/most_kamienny_lukowy_3.png",
-   "role": "world-prop",
-   "size": [
-    122,
-    85
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "5290864adfc6d7c8"
-  },
-  {
-   "path": "assets/art/props/bridges/most_kamienny_lukowy_4.png",
-   "role": "world-prop",
-   "size": [
-    122,
-    85
-   ],
-   "filter": "nearest",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "69bf391e9e2cb71a"
-  },
-  {
-   "path": "assets/art/props/bridges/mosty.json",
-   "role": "world-prop",
-   "source": {
-    "kind": "provided-by-author",
-    "tool": "paczka mosty.zip (pochodzenie do potwierdzenia przy publikacji)",
-    "post": "original"
-   },
-   "status": "approved",
-   "sha256": "6a2b22e7a0dc74ab"
-  },
-  {
    "path": "assets/art/fx/fx_kurz_ladowanie.png",
    "role": "fx",
    "source": {
@@ -14107,6 +13840,540 @@
    },
    "status": "approved",
    "sha256": "7dfe0aa0d40e4900"
+  },
+  {
+   "path": "assets/art/props/bridges/kladka_drewniana_most_1.png",
+   "role": "world-prop",
+   "size": [
+    202,
+    119
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1701bd7b83005a23"
+  },
+  {
+   "path": "assets/art/props/bridges/kladka_drewniana_most_2.png",
+   "role": "world-prop",
+   "size": [
+    202,
+    119
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ffc7a1276f3c14b5"
+  },
+  {
+   "path": "assets/art/props/bridges/kladka_drewniana_most_3.png",
+   "role": "world-prop",
+   "size": [
+    202,
+    119
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "22d6d3691cfa9da6"
+  },
+  {
+   "path": "assets/art/props/bridges/kladka_drewniana_most_4.png",
+   "role": "world-prop",
+   "size": [
+    202,
+    119
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a74d534da94438d6"
+  },
+  {
+   "path": "assets/art/props/bridges/most_drewniany_zdobiony_most_1.png",
+   "role": "world-prop",
+   "size": [
+    206,
+    134
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4034ca50ca7f7127"
+  },
+  {
+   "path": "assets/art/props/bridges/most_drewniany_zdobiony_most_2.png",
+   "role": "world-prop",
+   "size": [
+    206,
+    134
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cf69783affb4307f"
+  },
+  {
+   "path": "assets/art/props/bridges/most_drewniany_zdobiony_most_3.png",
+   "role": "world-prop",
+   "size": [
+    206,
+    134
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "07360015d9b52b63"
+  },
+  {
+   "path": "assets/art/props/bridges/most_drewniany_zdobiony_most_4.png",
+   "role": "world-prop",
+   "size": [
+    206,
+    134
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "56e619ff2fd6f720"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_lukowy_most_1.png",
+   "role": "world-prop",
+   "size": [
+    218,
+    123
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "272a9b8dd94856d7"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_lukowy_most_2.png",
+   "role": "world-prop",
+   "size": [
+    218,
+    123
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7184dfc8e585a75c"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_lukowy_most_3.png",
+   "role": "world-prop",
+   "size": [
+    218,
+    123
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c522a114e8fe4fb8"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_lukowy_most_4.png",
+   "role": "world-prop",
+   "size": [
+    218,
+    123
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a155f81cd2ea6eb2"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_zdobiony_most_1.png",
+   "role": "world-prop",
+   "size": [
+    266,
+    161
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7a08f0914285619c"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_zdobiony_most_2.png",
+   "role": "world-prop",
+   "size": [
+    266,
+    161
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4a03f2d43f75678d"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_zdobiony_most_3.png",
+   "role": "world-prop",
+   "size": [
+    266,
+    161
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a63d533617c96ad3"
+  },
+  {
+   "path": "assets/art/props/bridges/most_kamienny_zdobiony_most_4.png",
+   "role": "world-prop",
+   "size": [
+    266,
+    161
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – generator paczki, dłuższa rozpiętość (tools/mosty_komplet/long_bridges.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8d75e8284b8d3090"
+  },
+  {
+   "path": "assets/art/props/bridges/mosty.json",
+   "role": "world-prop",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka mosty_komplet.zip – widoki i kotwice (środek pomostu na poziomie wody) liczone z generatora paczki",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "717def922e8be494"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup.json",
+   "role": "fx",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1245fb2c31b6c5cc"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_przod_E.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "59a5ec2891292d75"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_przod_N.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "08cb36e82aecf416"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_przod_NE.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "772ea830e81a68dd"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_przod_NW.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a023a9e776ae9f23"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_przod_S.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a42d89e6e1ba91be"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_przod_SE.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4e06b73bab59add5"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_przod_SW.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d1cddac6a2878acb"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_przod_W.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f18cc7a2db8a5423"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_tyl_E.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b2fe79549d1f79c1"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_tyl_N.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7207d6dac971c48b"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_tyl_NE.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "80b00e1e228269c8"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_tyl_NW.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bdea0e5de3205f09"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_tyl_S.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "980f7c0a498313ef"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_tyl_SE.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d2213d145e8e723e"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_tyl_SW.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6d293d09fb8dd693"
+  },
+  {
+   "path": "assets/art/fx/levelup/levelup_fx_tyl_W.png",
+   "role": "fx",
+   "size": [
+    1760,
+    200
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka levelup_komplet.zip – uniwersalne warstwy efektu awansu (tył / przód), 8 kierunków × 10 klatek 176×200, stopy (88,156)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5e7557271b2fd928"
   }
  ]
 }

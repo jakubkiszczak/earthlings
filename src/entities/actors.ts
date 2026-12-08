@@ -7,6 +7,7 @@ import { npcSheet, type NpcName } from '../chars/npcpack';
 import { depthOf, screenDir } from '../world/view';
 import { createJump, isJumping, jumpFrame, jumpStats, requestJump, shadowFor, stepJump, type JumpState } from '../logic/jump';
 import type { WorldGrid } from '../world/grid';
+import { CROUCH, GLOW, levelUpFrame, type LevelUpFx } from '../render/levelup';
 
 export const HERO_SPEED = 96;   // jednostek świata na sekundę (+15%, +25%, potem ×1,3)
 const DOG_SPEED = 112;
@@ -101,6 +102,12 @@ export class Hero {
   fishFrame = -1;
   private chopT = 0;
   private swimT = 0;
+  /** animacja awansu (paczka levelup_komplet): czas od startu albo -1; warstwy efektu i złota poświata postaci */
+  private lvlT = -1;
+  private lvlFx: LevelUpFx | null = null;
+  private readonly lvlBack = new Sprite();
+  private readonly lvlFront = new Sprite();
+  private readonly lvlGlow = new Sprite();
 
   /** atlas – cień (wspólny atlas świata), sheet – klatki tej postaci */
   constructor(atlas: Atlas, layer: Container, start: [number, number], public sheet: FrameSource) {
@@ -109,7 +116,25 @@ export class Hero {
     this.headMark = new Graphics().poly([-3, 0, 3, 0, 0, 4]).fill(0xffd84a).stroke({ width: 1, color: 0x1a1210 });
     this.a.c.addChild(this.headMark);
     this.swim = new Swim(this.a, 12);
+    this.lvlGlow.blendMode = 'add';
+    this.lvlGlow.tint = 0xffc850;
+    this.a.c.addChildAt(this.lvlBack, 1);                             // nad cieniem (children[0]), pod postacią
+    this.a.c.addChildAt(this.lvlGlow, this.a.c.getChildIndex(this.a.s) + 1);
+    this.a.c.addChildAt(this.lvlFront, this.a.c.getChildIndex(this.lvlGlow) + 1);
+    for (const sp of [this.lvlBack, this.lvlFront, this.lvlGlow]) sp.visible = false;
   }
+
+  /** start animacji zdobycia poziomu (ok. 1,9 s); bez paczki – nic */
+  levelUp(fx: LevelUpFx | null) {
+    if (!fx) return;
+    this.lvlFx = fx;
+    this.lvlT = 0;
+    this.lvlBack.anchor.set(fx.feet[0] / fx.cell[0], fx.feet[1] / fx.cell[1]);
+    this.lvlFront.anchor.copyFrom(this.lvlBack.anchor);
+  }
+
+  /** trwa animacja awansu (test) */
+  get levelingUp() { return this.lvlT >= 0; }
 
   /** bieżąca klatka (do konturu zasłoniętej postaci) */
   frameName = 'hero_NE_idle0';
@@ -284,7 +309,10 @@ export class Hero {
     const hasJ = jf >= 0 && (!('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_jump${jf}`));
     const has0 = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);
     // czar (oś czasu z paczki) i teleport czarodzieja mają pierwszeństwo przed zwykłym atakiem
-    const spellF = !this.dead && this.tpFrame >= 0 && has0(`hero_${this.dir}_tp${this.tpFrame}`) ? `tp${this.tpFrame}`
+    const lk = this.lvlFx && this.lvlT >= 0 ? levelUpFrame(this.lvlFx, this.lvlT) : -1;
+    const crouch = lk >= 0 && CROUCH.has(lk) && !this.moving && e8 && has0(`hero_${this.dir}_jump0`);
+    const spellF = crouch && this.attackT < 0 && this.tpFrame < 0 && !this.castFrame ? 'jump0'
+      : !this.dead && this.tpFrame >= 0 && has0(`hero_${this.dir}_tp${this.tpFrame}`) ? `tp${this.tpFrame}`
       : !this.dead && this.castFrame && has0(`hero_${this.dir}_${this.castFrame}`) ? this.castFrame : null;
     this.frameName = this.dead ? (e8 ? `hero_${this.dir}_dead` : 'hero_dead') : this.sitting ? `hero_${this.dir}_sit${Math.floor(at * 1.2) % 2}`
       : spellF ? `hero_${this.dir}_${spellF}` : hasJ ? `hero_${this.dir}_jump${jf}` : `hero_${this.dir}_${fi}`;
@@ -330,6 +358,30 @@ export class Hero {
     // znacznik nad głową: na siedzisku razem z uniesieniem postaci, nad niższą (siedzącą) głową
     const seatUp = this.seat && this.sitting ? this.seat.lift - 16 : 0;
     this.headMark.position.set(0, ((this.sheet as { markY?: number }).markY ?? -74) - seatUp + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
+    this.updateLevelUp(dt);
+  }
+
+  private updateLevelUp(dt: number) {
+    const fx = this.lvlFx;
+    const k = fx && this.lvlT >= 0 && !this.dead ? levelUpFrame(fx, this.lvlT) : -1;
+    if (k < 0) {
+      this.lvlT = -1;
+      for (const sp of [this.lvlBack, this.lvlFront, this.lvlGlow]) sp.visible = false;
+      return;
+    }
+    this.lvlT += dt;
+    const d = fx!.back[this.dir] ? this.dir : 'S';
+    this.lvlBack.texture = fx!.back[d][k];
+    this.lvlFront.texture = fx!.front[d][k];
+    this.lvlBack.visible = this.lvlFront.visible = true;
+    // złota poświata: addytywna kopia bieżącej klatki postaci
+    const s = this.a.s, g = this.lvlGlow;
+    g.texture = s.texture;
+    g.anchor.copyFrom(s.anchor);
+    g.position.copyFrom(s.position);
+    g.scale.copyFrom(s.scale);
+    g.alpha = GLOW[k] ?? 0;
+    g.visible = g.alpha > 0 && s.visible;
   }
 }
 

@@ -4,7 +4,7 @@ import {
   ITEMS, MATERIALS, POTION_PCT, isFood, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
   type Inventory, type MaterialId, type Slot, type Stats,
 } from '../logic/items';
-import { TILE, MELEE_RANGE, bowRange, staffRange, damageRange, hpRegen, critChance } from '../logic/combat';
+import { TILE, meleeReach, bowRange, staffRange, damageRange, hpRegen, critChance } from '../logic/combat';
 import type { InvCell, InvView } from '../types';
 import { itemIcon } from '../ui/icons';
 
@@ -132,7 +132,7 @@ export class InventoryController {
         tip: describe(ITEMS[m], this.level(), this.cls, this.o.race).replace('</b>', `</b> ×${n}`) + (isFood(m) ? '<br><span class="t-dim">Click to eat</span>' : '') });
     }
     const stats: InvView['stats'] = {
-      attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((this.cls === 'hunter' && st.bow ? bowRange(a.dex) : this.cls === 'wizard' && st.staff ? staffRange(a.ene) : MELEE_RANGE) / TILE) * 10) / 10,
+      attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((this.cls === 'hunter' && st.bow ? bowRange(a.dex) : this.cls === 'wizard' && st.staff ? staffRange(a.ene) : meleeReach(st.weapon) - 2) / TILE) * 10) / 10,
       speed: Math.round(st.speed * 100), dodge: Math.round(st.dodge), luck: st.luck, crit: critChance(st.luck), hpMax: st.hpMax, manaMax: st.manaMax,
       hpRegen: Math.round(hpRegen(a.vit) * 60), manaRegen: Math.round(st.manaRegen * 60), race: RACES[this.o.race].name, cls: CLASSES[this.o.cls].name,
     };

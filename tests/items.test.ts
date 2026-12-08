@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../src/logic/combat';
+import { meleeReach, seeded } from '../src/logic/combat';
 import {
-  BAG_SIZE, ITEMS, addToBag, computeStats, equipError, equipFromBag, rollLoot, sanitizeInventory, startInventory, unequip,
+  BAG_SIZE, ITEMS, addToBag, describe as describe_, computeStats, equipError, equipFromBag, rollLoot, sanitizeInventory, startInventory, unequip,
 } from '../src/logic/items';
 
 const base = { str: 22, dex: 10, vit: 22, ene: 10, luc: 0 };
@@ -115,5 +115,16 @@ describe('narzędzia i materiały', () => {
     expect(s.bag[0]).toBeNull();
     expect(s.bag[1]).toBe('axe');
     expect(s.mats).toMatchObject({ wood: 3, lentil: 0, fish: 0 });
+  });
+});
+
+describe('zasięg broni wręcz', () => {
+  it('krótki miecz 1 kafel, długi miecz 2, topór 1, długi topór 2; pięści 1 – w tekselach 34 / 66', () => {
+    expect([ITEMS.sword1.reach, ITEMS.sword2.reach, ITEMS.sword3.reach]).toEqual([1, 2, 2]);
+    expect([ITEMS.maxe1.reach, ITEMS.maxe2.reach, ITEMS.mace1.reach]).toEqual([1, 2, 1]);
+    expect(meleeReach(null)).toBe(34);
+    expect(meleeReach({ reach: 2 })).toBe(66);
+    expect(meleeReach({ reach: 3 })).toBe(98);
+    expect(describe_(ITEMS.sword2, 3, 'warrior')).toMatch(/Reach: 2 tiles/);
   });
 });

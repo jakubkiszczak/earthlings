@@ -263,8 +263,9 @@ def stall(kind):
     return p.done(), (20, 39)
 
 
-def planter(seed):
-    """duża donica z kwiatami w rzucie izometrycznym: romb z ziemią i kwiatami, dwie kamienne ściany"""
+def planter(seed, flowers=True):
+    """duża donica z kwiatami w rzucie izometrycznym: romb z ziemią i kwiatami, dwie kamienne ściany;
+    flowers=False – ta sama donica po zerwaniu kwiatów (sama ziemia i kilka łodyżek)"""
     W, Hh = 50, 42
     p = Px(W, Hh)
     cx, top, hw, hh, wall = 25, 8, 23, 11, 12
@@ -288,6 +289,12 @@ def planter(seed):
             p.px(x, y1, '#c8b8a4'); p.px(x, y2, '#c8b8a4')
     # kwiaty i liście
     cols = [['#ff5a7a', '#ffd84a'], ['#f6f2e8', '#ff9a3a'], ['#9ab0ff', '#e85aa8'], ['#ff4a4a', '#fff0a0']][seed % 4]
+    if not flowers:
+        for _ in range(14):                                          # zerwane łodyżki
+            x, y = int(r.integers(6, W - 6)), int(r.integers(top + 3, top + 2 * hh - 3))
+            if abs(x - cx) / hw + abs(y - (top + hh)) / hh <= 0.7:
+                p.px(x, y, '#3a7a36'); p.px(x, y - 1, '#2c6630')
+        return p.done(), (cx, top + 2 * hh + wall - 1)
     for _ in range(120):
         x, y = int(r.integers(4, W - 4)), int(r.integers(top - 4, top + 2 * hh - 2))
         if abs(x - cx) / hw + abs(y - (top + hh)) / hh <= 0.85:

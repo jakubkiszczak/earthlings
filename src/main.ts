@@ -12,6 +12,7 @@ import { loadNpcPack, loadWolfPack } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
 import { faceOf } from './chars/face';
 import { TreeManager } from './game/trees';
+import { PlanterManager } from './game/planters';
 import { BALANCE } from './data/balance';
 import { isMaterial } from './logic/items';
 import { FishingManager, type FishSpot } from './game/fishing';
@@ -61,7 +62,7 @@ import { MARKET, OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial,
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { skillsOf, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
-import { World, type Item } from './world/world';
+import { World, type Item, type PlanterRef } from './world/world';
 import { depthOf, unrotVec } from './world/view';
 import './style.css';
 
@@ -80,7 +81,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -508,6 +509,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let wantBench: SeatGoal | null = null;
   // ścinanie drzew (siekiera w plecaku)
   const trees = new TreeManager(world, world.layer);
+  const planters = new PlanterManager(world);
   let wantChop: ReturnType<typeof trees.at> = null;
   let chopSwing = 0;
   let nearCrypt = false;
@@ -541,6 +543,22 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const [bx, by] = bobberOffset(hero.dir);
     const [du, dv] = unrotVec((bx + 2 * by) / 2, (2 * by - bx) / 2);          // piksele ekranu → wektor świata
     return [su - du, sv - dv];
+  }
+  /** kwiaty z donicy: bukiet „Flowers” do plecaka, donica pusta do odrośnięcia (BALANCE.flowerRegrow) */
+  function pickFlowers(p: PlanterRef) {
+    if (!planters.pick(p)) return;
+    const C = world.size;
+    hero.faceTo(p.gu - world.cx * C, p.gv - world.cy * C);
+    invc.addMaterial('flowers');
+    floaters.add(hero.sx, hero.sy - 44, `+1 ${ITEMS.flowers.name}`, '#e8d0a0');
+    sfx.play('pickup');
+  }
+  /** przerwanie łowienia (atak, umiejętność, czar, unik, skok) */
+  function stopFishing() {
+    wantFish = null;
+    if (!fishing.active) return;
+    fishing.cancel();
+    hud.float('You stop fishing', '#c8bca4');
   }
   function startFishing(spot: FishSpot) {
     if (fishing.active) return;
@@ -954,6 +972,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     const s = pickSkill!, t = pickUnderCursor();
     if (!t) { hud.float('Choose a character', '#c8bca4'); return; }
     setPick(null);
+    stopFishing();                                     // czar (leczenie, błogosławieństwo) przerywa łowienie
     combat!.castOn(s, t === 'self' ? null : t);
   }
   addEventListener('keydown', (e) => { if (pickSkill && e.key === 'Escape') { e.stopImmediatePropagation(); setPick(null); } }, true);
@@ -982,6 +1001,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     }
     if (!first && (a === 'sit' || a === 'pot:hp' || a === 'pot:mp')) return;
     if (a !== 'sit') { trees.cancel(); wantChop = null; }
+    if (a !== 'sit' && !a.startsWith('pot:')) stopFishing();   // atak i umiejętność przerywają łowienie
     combat!.perform(a, aimPoint());
   }
 
@@ -992,6 +1012,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
     let d = moveDir();
     if (!d) { const a = aimPoint(), h = heroG(); d = [a[0] - h[0], a[1] - h[1]]; }
+    stopFishing();
     combat!.dodge(d[0], d[1], standable(world.grid.heightAt(hero.u, hero.v)));
   }
 
@@ -1013,6 +1034,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       to = p;
     }
     trees.cancel(); wantChop = null;
+    stopFishing();
     combat!.cancelCast();                              // skok przerywa rzucanie czaru
     hero.startJump(to);
     jumpCd = BALANCE.jumpCooldown;
@@ -1039,6 +1061,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
     for (const c of interiorSeats()) add(c.g[0], c.g[1], 30, c.front ? 'Sit on the stool' : 'Sit on the chair', () => goChair(c));
     for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, !hasAxe() ? 'Chop (needs an axe)' : crafting.woodcutting.lvl < treeLevel(t) ? `Chop (needs Woodcutting ${treeLevel(t)})` : t.kind === 'oak' ? 'Chop the oak' : 'Chop the tree', () => goChop(t));
+    for (const p of world.planterRefs()) if (!planters.isEmpty(p)) add(p.gu, p.gv, 44, 'Pick flowers', () => pickFlowers(p));
     if (!world.inInterior && !hero.swimming && !fishing.active) {
       const sp = fishing.near(h[0], h[1]);
       // łowisko ma pierwszeństwo przed drzewami nad brzegiem (liczy się jak bardzo bliski obiekt)
@@ -1139,6 +1162,9 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     questSetKills: (n: number) => { quest.kills = n; questUi.renderTracker(); },
     questDropBook: () => loot.spawn([world.cx * world.size + hero.u, world.cy * world.size + hero.v], { gold: 0, hpPot: false, mpPot: false, item: null, quest: "Liwia's Magic Book" }),
     trees: () => trees.downCount,
+    planters: () => world.planterRefs().map((p) => ({ u: p.gu - world.cx * world.size, v: p.gv - world.cy * world.size, empty: planters.isEmpty(p) })),
+    interactLabel: () => nearestInteract()?.label ?? null,
+    planterTime: (s) => planters.update(s),
     swimming: () => hero.swimming,
     chopState: () => ({ p: trees.chopping?.p ?? -1, want: wantChop ? [wantChop.gu - world.cx * world.size, wantChop.gv - world.cy * world.size] : null, path: hero.path.length, sit: combat!.sitting, target: combat!.target }),
     mats: () => ({ ...invc.inv.mats }),
@@ -1282,6 +1308,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (stashWin.open && ds > 110) closeStash();
     } else if (stashWin.open) closeStash();
     trees.update(dt);
+    planters.update(dt);
     promptT -= dt;
     if (promptT <= 0) {
       promptT = 0.15;
@@ -1298,7 +1325,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       }
     }
     hero.chopping = !!trees.chopping && !hero.path.length;
-    // łowienie: przerywa je ruch, cios potwora, śmierć, siad i wejście do budynku
+    // łowienie: przerywa je ruch, cios potwora, śmierć, siad i wejście do budynku (atak, czar, unik i skok – stopFishing)
     if (fishing.active && (combat.dead || combat.sitting || world.inInterior || hero.path.length || combat.hp < fishHp)) {
       fishing.cancel();
       if (!combat.dead) hud.float('You stop fishing', '#c8bca4');

@@ -97,4 +97,6 @@ export const BALANCE = {
   food: { fish: { hp: 20, str: 3, vit: 3, time: 60 }, apple: { hp: 10 }, bread: { hp: 15 }, potato: { hp: 8 } } as Record<string, { hp: number; str?: number; vit?: number; time?: number }>,
   /** ścinanie drzew: czas (s), odrost (s), szansa na soczewicę */
   chopTime: 10, treeRespawn: 60, lentilChance: 0.25,
+  /** kwiaty w donicach odrastają po tylu sekundach */
+  flowerRegrow: 20,
 } as const;

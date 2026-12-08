@@ -887,6 +887,7 @@ def build_sprites():
             spr[f'flag{k}_{f_}'] = props2.flag(k, f_)
     for k in range(4):
         spr[f'planter{k}'] = props2.planter(k)
+        spr[f'planter_e{k}'] = props2.planter(k, flowers=False)      # po zerwaniu kwiatów (src/game/planters.ts)
     for k in range(2):
         spr[f'bench_r{k}'] = props2.bench(k)
     # drzewa z paczki (assets/art/props/trees): dąb, sosna, jabłoń, każde z 4 stron; kotwica = środek podstawy
@@ -1128,6 +1129,10 @@ def gen_cell(ci, cj, sizes):
         if SEA and v > river_v(u) - 44 - 50:                 # morze i pas plaży: bez drzew, krzewów i kamieni
             continue
         if abs(v - float(stream_v(np.array([u]))[0])) < STREAM_HALF + 26:   # strumień i jego brzegi
+            continue
+        # przy mostach bez drzew, krzewów i kamieni – korony zasłaniały pomost (w każdym obrocie widoku)
+        if any(abs(u - bu) < (150 if kind == 'tree' else 90) and abs(v - float(stream_v(np.array([bu]))[0])) < STREAM_HALF + (170 if kind == 'tree' else 100)
+               for (bu, _) in STREAM_BRIDGES):
             continue
         placed.append((kind, idx, u, v, lu, lv))
     # skrzynia przy sklepie
@@ -1684,7 +1689,8 @@ def main():
     frames, sizes = build_sprites()
     args = sys.argv[1:]
     do_shop = not args or 'shop' in args
-    want = [tuple(int(x) for x in a.split(',')) for a in args if a != 'shop'] or ([] if args else sorted(CELLS))
+    # 'atlas' – tylko atlas obiektów i world.json, bez komórek i wnętrz
+    want = [tuple(int(x) for x in a.split(',')) for a in args if a not in ('shop', 'atlas')] or ([] if args else sorted(CELLS))
     results = []
     if want:
         with Pool(min(3, len(want))) as pool:

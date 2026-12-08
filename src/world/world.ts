@@ -16,6 +16,8 @@ export const depthZ = (z: number, offset: number) => z * 10 + offset;
 /** obiekt warstwy głębi: pozycja bazowa (w komórce), z, prostokąt względem pozycji (do wykrywania zasłaniania) */
 export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number }
 /** drzewo w świecie (do ścinania): id z pozycji globalnej (to samo we wszystkich widokach), kontener i obrys */
+/** donica z kwiatami (zrywanie – src/game/planters.ts); id z pozycji globalnej, `k` – wariant grafiki (planter{k} / planter_e{k}) */
+export interface PlanterRef { id: string; gu: number; gv: number; s: Sprite; k: string }
 export interface TreeRef { id: string; gu: number; gv: number; obj: Container; bx0: number; by0: number; bx1: number; by1: number; /** rodzaj (ścinanie: poziom i drewno) */ kind: string }
 
 const BUCKET = 128;
@@ -37,6 +39,7 @@ interface LoadedCell {
   sources: ImageSource[];
   grid?: WorldGrid;
   trees: TreeRef[];
+  planters: PlanterRef[];
 }
 
 const key = (cx: number, cy: number) => `${cx},${cy}`;
@@ -108,6 +111,15 @@ export class World {
   /** nowe drzewa po zbudowaniu komórki (stan ścinania przywraca TreeManager) */
   onTrees?: (t: TreeRef[]) => void;
   /** drzewa wczytanych, widocznych komórek świata */
+  /** donice wczytanych, widocznych komórek świata */
+  planterRefs(): PlanterRef[] {
+    if (this.inInterior) return [];
+    const out: PlanterRef[] = [];
+    for (const c of this.cells.values()) if (c.ground.visible && c.info.cx < INTERIOR_BASE) out.push(...c.planters);
+    return out;
+  }
+  /** podmiana klatki sprite'a z atlasu (np. pusta donica) */
+  setFrame(s: Sprite, name: string): void { this.atlas.setFrame(s, name); }
   treeRefs(): TreeRef[] {
     if (this.inInterior) return [];
     const out: TreeRef[] = [];
@@ -415,6 +427,7 @@ export class World {
     const torches: LoadedCell['torches'] = [];
     const smokes: LoadedCell['smokes'] = [];
     const trees: TreeRef[] = [];
+    const planters: PlanterRef[] = [];
     for (const e of meta.ents) {
       const a = e.x - meta.X0, u = (e.z + a) / 2, v = (e.z - a) / 2;
       if (u < 0 || v < 0 || u >= C || v >= C) continue;
@@ -474,9 +487,15 @@ export class World {
         const gu = info.cx * C + lu, gv = info.cy * C + lv;
         trees.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, obj: c, bx0, by0, bx1, by1, kind: treeKindOf(e.s[0] ?? '') });
       }
+      const pm = /^planter(\d)$/.exec(e.s[0] ?? '');
+      if (pm && info.cx < INTERIOR_BASE) {
+        const [lu, lv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);
+        const gu = info.cx * C + lu, gv = info.cy * C + lv;
+        planters.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, s: c.children[0] as Sprite, k: pm[1] });
+      }
     }
     for (const it of items) this.layer.addChild(it.obj);
-    const cell: LoadedCell = { info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], trees };
+    const cell: LoadedCell = { info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], trees, planters };
     this.onTrees?.(trees);
     return cell;
   }

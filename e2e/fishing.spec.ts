@@ -38,6 +38,13 @@ test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na tar
   await page.screenshot({ path: 'test-results/lowienie.png' });
   await page.waitForFunction(() => !window.__game!.fishState().active, null, { timeout: 40_000 });
   expect((await page.evaluate(() => window.__game!.crafting())).fishing.exp).toBe(10);
+  // atak (LPM) przerywa łowienie
+  expect(await page.evaluate(() => window.__game!.fishNear())).toBe('Fish (level 1 spot)');
+  await page.waitForFunction(() => window.__game!.fishState().active, null, { timeout: 30_000 });
+  const vp = page.viewportSize()!;
+  await page.mouse.click(vp.width / 2 + 60, vp.height / 2 - 120);
+  await page.waitForFunction(() => !window.__game!.fishState().active, null, { timeout: 5_000 });
+  await expect(page.locator('.floats')).toContainText('You stop fishing');
   // okno umiejętności (K): łowienie i ścinanie, poziom 1
   await page.keyboard.press('k');
   await expect(page.locator('.craft')).toContainText('Fishing');

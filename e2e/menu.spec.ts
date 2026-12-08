@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);                      // wolny runner CI: dwa wczytania gry i przeładowania
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));

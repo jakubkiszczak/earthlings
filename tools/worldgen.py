@@ -91,7 +91,7 @@ SEA = True                               # południe świata to morze (od dawnej
 
 # strumień przez cały północny rząd komórek (wodospady na krawędziach świata) i mosty z paczki mosty.zip
 STREAM_H = BASE - 14                     # lustro wody w korycie (brzegi to niskie urwiska)
-STREAM_HALF = 28                         # pół szerokości koryta
+STREAM_HALF = 56                         # pół szerokości koryta (2× szerszy niż w pierwszej wersji)
 
 
 def stream_v(gu):
@@ -100,11 +100,38 @@ def stream_v(gu):
 
 # (u środka mostu, rodzaj); mosty biegną wzdłuż v (w poprzek strumienia), pół-długość pomostu, pół-szerokość
 STREAM_BRIDGES = [(700, 'kladka_z_porecza'), (CTR, 'most_kamienny_lukowy'), (2520, 'most_kamienny'), (3150, 'most_drewniany')]
-SB_HALF_L, SB_HALF_W = 44, 10
+SB_HALF_L, SB_HALF_W = 88, 10
+SB_EXTEND = 88                           # o tyle tekseli wydłużamy pomosty z paczki (oryginał ~88 – strumień jest 2× szerszy)
 # łowiska ryb (globalne u): strumień – z dala od mostów STREAM_BRIDGES; morze – wzdłuż brzegu (poza cmentarzem)
 # (u, wymagany poziom łowienia); w strumieniu łąki i ruiny – w gęstym lesie korony drzew zasłaniają wodę
 FISH_STREAM_U = [(1000, 1), (1600, 1), (2230, 2), (2850, 3)]
 FISH_SEA_U = [(1350, 1), (1900, 2), (2500, 4), (3200, 5)]
+
+
+def lengthen_bridge(a, anc, along_u, D):
+    """Wydłuża pomost z paczki o D tekseli wzdłuż jego osi bez skalowania: rozcina sprite pionowo w środkowej kolumnie
+    (wybranej tak, by nie wypadła na słupku), dalszą część przesuwa o (±D, D/2) i wypełnia przerwę kopiami pasa 2 px
+    sprzed cięcia, każdą o 1 px niżej (izometria 2:1). Oś u biegnie na ekranie w prawo-w dół, oś v – w lewo-w dół."""
+    h, w = a.shape[:2]
+    if not along_u:                                   # oś v = lustro osi u: liczymy na odbiciu i odbijamy z powrotem
+        b, (bx, by) = lengthen_bridge(np.ascontiguousarray(a[:, ::-1]), (w - 1 - anc[0], anc[1]), True, D)
+        return np.ascontiguousarray(b[:, ::-1]), (b.shape[1] - 1 - bx, by)
+    D -= D % 2
+    op = a[..., 3] > 0
+    cnt = op.sum(0)
+    cands = [x for x in range(w // 2 - 12, w // 2 + 13, 1) if 2 <= x < w - 2]
+    xm = min(cands, key=lambda x: (cnt[x - 2] + cnt[x - 1], abs(x - w // 2)))   # najmniej pikseli = bez słupka
+    out = np.zeros((h + D // 2 + 1, w + D, 4), np.uint8)
+    def paste(src, x0, y0):
+        m = src[..., 3] > 0
+        reg = out[y0:y0 + src.shape[0], x0:x0 + src.shape[1]]
+        reg[m] = src[m]
+    paste(a[:, :xm], 0, 0)
+    strip = a[:, xm - 2:xm]
+    for j in range(0, D, 2):
+        paste(strip, xm + j, (j + 2) // 2)
+    paste(a[:, xm:], xm + D, D // 2)
+    return out, (anc[0] + D // 2, anc[1] + D // 4)
 
 
 def on_stream_bridge(gu, gv, pad=0):
@@ -507,9 +534,12 @@ TOWNFOLK.append(dict(name='Old Tomas', kind='fisher', u=CTR + 60, v=TOWN_WALL[0]
 TOWNFOLK.append(dict(name='Gorm the Woodcutter', kind='woodcutter', u=TOWN_WALL[0] + 80, v=CTR + 60, face=(1, 0), train='woodcutting',
                      lines=['Pine is soft, oak is hard. Learn the trees before they learn you.', 'Every log you cut teaches your arms something.',
                             'Oaks need a practised woodcutter – come back when you are ready.']))
-TOWNFOLK.append(dict(name='Wall Guard', kind='guard', u=CTR - 300, v=TOWN_WALL[0], face=(0, -1),
-                     lines=['Quiet out there today. Too quiet.', 'Lost my helmet in a card game. Don\'t tell the captain.',
-                            'From up here you can see the stream and the meadows.']))
+# Walle – dowódca straży na północnym murze (wcześniej „Wall Guard”); w queście kamiennej twarzy pozwala porozmawiać z woźnicą
+TOWNFOLK.append(dict(name='Walle', kind='guard', u=CTR - 300, v=TOWN_WALL[0], face=(0, -1),
+                     lines=['I am Walle, captain of the Stilden guard. Nothing passes these walls without my say.',
+                            'A merchant caravan from the north never arrived. Only the coachman came back – pale as a ghost.',
+                            'The coachman rests upstairs in the tavern. Mitrandus is trying to bring him back to his senses.',
+                            'Quiet out there today. Too quiet. Keep your eyes on the northern road.']))
 # Domy: (środek u, v względem środka miasta, pół-wymiary hu, hv, wysokość okapu (przed skalą BLD_HS), dach, paleta dachu,
 #        ściany, ściana z drzwiami ('u' = +u, 'v' = +v), okna na ścianie +v, okna na ścianie +u, znacznik)
 # dach: gable_u – dwuspadowy z kalenicą wzdłuż u, gable_v – wzdłuż v, hip – czterospadowy; palety: TR.ROOF_PAL
@@ -716,6 +746,13 @@ def layout(gu, gv):
     H[swat] = STREAM_H
     MAT[swat] = TR.WATER
     MAT[sbank & ~swat & (MAT == TR.PATH)] = TR.DIRT
+    # dojścia do mostów: teren przy końcach pomostów na poziomie gruntu (bez uskoku za dłuższym mostem)
+    for (bu_, _) in STREAM_BRIDGES:
+        bv_ = float(stream_v(np.array([bu_]))[0])
+        dv_ = np.abs(gv - bv_)
+        near_ = (np.abs(gu - bu_) < SB_HALF_W + 24) & (dv_ < SB_HALF_L + 90) & ~swat
+        cap_ = BASE + np.maximum(0, dv_ - (SB_HALF_L + 6)) * 0.8                     # rampa ~0,8 na teksel (krok ≤ 8)
+        H[near_] = np.minimum(H[near_], np.round(cap_[near_]))
     # miasto: wyrównany teren, plac, mur z bramami
     town = (gu > C + 40) & (gu < 2 * C - 40) & (gv > C + 40) & (gv < 2 * C - 40)
     H[town] = BASE
@@ -926,7 +963,8 @@ def build_sprites():
     bmeta = json.load(open(BRD / 'mosty.json'))
     for kind, mm in bmeta.items():
         for k, vw in mm['views'].items():
-            spr[f'{kind}_{k}'] = (np.array(Image.open(BRD / vw['file']).convert('RGBA')), tuple(vw['anchor']))
+            a_ = np.array(Image.open(BRD / vw['file']).convert('RGBA'))
+            spr[f'{kind}_{k}'] = lengthen_bridge(a_, tuple(vw['anchor']), along_u=k in ('1', '3'), D=SB_EXTEND)
     spr['wwin_u'] = props2.iso_face(*props2.wall_window(), along='u', depth=2)   # okienko w murze (ściana o normalnej +q)
     spr['wwin_v'] = props2.iso_face(*props2.wall_window(), along='v', depth=2)   # (ściana o normalnej +p)
     spr['tavernsign'] = props2.tavern_sign()
@@ -1255,7 +1293,10 @@ def gen_cell(ci, cj, sizes):
         add('prop', lambda r: ssign(r, (1, 0)), shop['u1'] + 2, (shop['v0'] + shop['v1']) / 2 - 18, h=BASE + DOOR_H + 8, dz=2)
 
     under_bridge = (np.abs(gu - CTR) < BR_HALF_W + 14) & (gv > BRIDGE['v0'] - 6) & (gv < BRIDGE['v1'] + 6) & (not SEA)
-    under_bridge |= on_stream_bridge(gu, gv, 8)
+    # pod mostami nad strumieniem i obok nich teren (brzegi koryta) nie zasłania pomostu – sprite wystaje poza pomost
+    for (bu_, _) in STREAM_BRIDGES:
+        bv_ = float(stream_v(np.array([bu_]))[0])
+        under_bridge |= (np.abs(gu - bu_) < SB_HALF_W + 30) & (np.abs(gv - bv_) < SB_HALF_L + 24)
     bcx, bcy = int(((BRIDGE['u0'] + BRIDGE['u1']) / 2) // C), int(((BRIDGE['v0'] + BRIDGE['v1']) / 2) // C)
     d = OUT / f'c{ci}{cj}'
     d.mkdir(parents=True, exist_ok=True)

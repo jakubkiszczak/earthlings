@@ -12,3 +12,14 @@ docs/*.docx
 .venv/
 art_source/
 docs/*.xlsx
+# sekrety – nigdy w repo (publiczne): pliki środowiska, klucze, certyfikaty, dane logowania
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+service-account*.json
+.claude/

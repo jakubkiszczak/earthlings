@@ -7,7 +7,9 @@ import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { artUrl, loadArtManifest } from './ui/art';
 import { dollReady, heroActionsReady, loadDoll, loadHeroActions, playerSheet, prepareLook } from './chars/doll';
-import { loadMinotaur, minotaurSheet } from './chars/minotaur';
+import { loadMailo, loadMinotaur, minotaurSheet } from './chars/minotaur';
+import { TavernSiegeWindow } from './ui/tavernsiege';
+import type { TavernStats } from './logic/tavernsiege';
 import { loadNpcPack, loadWolfPack } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
 import { faceOf } from './chars/face';
@@ -29,7 +31,6 @@ import { Controls } from './input';
 import { BIND_KEYS, classActions, jumpDistance, sanitizeBinds, type ActionId, type BindKey, type Binds } from './logic/actions';
 import { cellStep } from './logic/cells';
 import { Atlas } from './render/atlas';
-import { createClouds } from './render/clouds';
 import { Effects } from './render/effects';
 import { loadLevelUp } from './render/levelup';
 import { CursorRing } from './ui/cursorring';
@@ -61,7 +62,7 @@ import { sfx } from './audio/sfx';
 import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
-import { MARKET, OFFERS, TRADE_SLOTS, buy as shopBuy, canAddToTrade, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
+import { CART_SLOTS, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { skillsOf, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
@@ -75,6 +76,9 @@ declare global {
     __ready?: boolean;
     __menu?: MenuApi;
     __game?: {
+      /** Tavern Siege: otwarcie wyzwania Stridera, stan gry, zagranie karty (i – indeks w ręce, discard – odrzucenie) */
+      siege: (cmd?: 'open' | 'state' | 'fast', i?: number, discard?: boolean) => unknown;
+      gold: () => number;
       /** portale przed drzwiami wnętrz (sklep, karczma) */
       door(key: string): { u: number; v: number } | null;
       /** obrót widoku (0–3) i jego zmiana */
@@ -146,7 +150,7 @@ async function main() {
   let started = false;
   await Promise.all([loadArtManifest(), loadDoll(), loadHeroActions()]);
   // czcionka gry (Fira Sans Condensed) przed pierwszymi napisami Pixi
-  await Promise.all([loadNpcPack(), loadWolfPack(), document.fonts.load("500 16px UI").catch(() => [])]);
+  await Promise.all([loadNpcPack(), loadWolfPack(), loadMailo().catch(() => undefined), document.fonts.load("500 16px UI").catch(() => [])]);
   const menu = createMenu(store, (c) => {
     if (started) return;
     started = true;
@@ -190,9 +194,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   spin.addChild(stage);
   app.stage.addChild(spin);
   stage.addChild(world.view);
-  const clouds = createClouds(16, 16, info.BAYER);
-  stage.addChild(clouds.sprite);
-  let cloudOx = 0, cloudOy = 0;
 
   const start = info.start;
   /** odrodzenie po śmierci – przy drzwiach katedry (starsze world.json: punkt startu) */
@@ -289,12 +290,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     },
     invClick(kind, key) {
       // przy otwartym sklepie klik w plecaku odkłada przedmiot do okna handlu
-      if (shop.open && !market && kind === 'bag') { tradeAdd(`bag:${key}`); return; }
+      if (shop.open && kind === 'bag') { tradeAdd(`bag:${key}`); return; }
       invc.click(kind, key);
     },
     openCrafting() { craftWin.toggle(); },
     stackClick(key) {
-      if (shop.open && !market) { tradeAdd(key); return; }
+      if (shop.open) { tradeAdd(key); return; }
       const [k, id] = key.split(':');
       if (k === 'pot') combat?.drink(id as 'hp' | 'mp');
       else if (k === 'mat') combat?.eat(id as MaterialId);
@@ -432,17 +433,27 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   // sklep: okno handlu u kupca
   let shopMsg = '';
-  /** straganiarka, u której otwarty jest handel (null – kupiec Bronek) */
+  /** straganiarka, u której otwarty jest handel (null – kupiec Mailo) */
   let market: NonNullable<ReturnType<typeof folk.at>> | null = null;
   /** trener, u którego otwarte jest okno nauki */
   let trainerNear: NonNullable<ReturnType<typeof folk.at>> | null = null;
   /** okno handlu: klucze przedmiotów odłożonych do sprzedaży (bag:i, pot:hp, mat:fish – 1 sztuka na wpis) */
   let tradeKeys: string[] = [];
+  /** koszyk: id ofert odłożonych do kupna (1 sztuka na wpis) */
+  let cartKeys: string[] = [];
+  const offersNow = () => (market ? MARKET : OFFERS);
+  const cartAdd = (id: string) => {
+    if (!shop.open) return;
+    if (!canAddToCart(cartKeys, id, offersNow())) { shopMsg = cartKeys.length >= CART_SLOTS ? 'The basket is full.' : ''; shop.render(shopState()); return; }
+    cartKeys.push(id); shopMsg = '';
+    sfx.play('click');
+    shop.render(shopState());
+  };
   /** wpisy, które nadal istnieją w plecaku (po założeniu / zjedzeniu przedmiotu znikają z okna handlu) */
   const validTrade = (keys: string[]) => keys.reduce<string[]>((acc, k) => (canAddToTrade(invc.inv, acc, k) ? [...acc, k] : acc), []);
   /** dołożenie przedmiotu (przeciągnięcie albo klik w plecaku przy otwartym sklepie) */
   const tradeAdd = (key: string) => {
-    if (!shop.open || market) return;
+    if (!shop.open) return;
     if (!canAddToTrade(invc.inv, tradeKeys, key)) { shopMsg = tradeKeys.length >= TRADE_SLOTS ? 'The trade window is full.' : ''; shop.render(shopState()); return; }
     tradeKeys.push(key); shopMsg = '';
     sfx.play('click');
@@ -451,27 +462,30 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** sklep otwiera ekwipunek obok siebie (przeciąganie z plecaka); zamknięcie sklepu zamyka też ten ekwipunek */
   let invByShop = false;
   const openShop = () => {
-    shopMsg = ''; tradeKeys = [];
-    if (!market) { invByShop = !hud.inventoryRect(); hud.showInventory(true); }
+    shopMsg = ''; tradeKeys = []; cartKeys = [];
+    invByShop = !hud.inventoryRect(); hud.showInventory(true);
     shop.show(shopState());
   };
   const closeShop = () => {
     if (!shop.open) return;
-    shop.hide(); market = null; tradeKeys = [];
+    shop.hide(); market = null; tradeKeys = []; cartKeys = [];
     if (invByShop) hud.showInventory(false);
     invByShop = false;
   };
   const shopState = (): ShopState => {
     const c = combat!;
-    const offers = market ? MARKET : OFFERS;
-    const buy = offers.map((o) => {
+    const offers = offersNow();
+    const row = (o: (typeof offers)[number]) => {
       const wrongCls = !!o.cls && o.cls !== char.cls;
       return {
         key: o.id, name: o.name, price: o.price, note: wrongCls ? 'Hunters only' : o.desc,
         icon: o.arrows ? ICONS.arrows : itemIcon(o.item ?? o.mat!, assets.icons), color: o.item ? RARITY_COLOR(ITEMS[o.item]) : o.mat ? '#d8c8a8' : undefined,
-        disabled: wrongCls || invc.gold < o.price, count: o.arrows && char.cls === 'hunter' ? c.arrows : o.mat ? invc.inv.mats[o.mat] : undefined,
+        disabled: wrongCls, count: o.arrows && char.cls === 'hunter' ? c.arrows : o.mat ? invc.inv.mats[o.mat] : undefined,
       };
-    });
+    };
+    const buy = offers.map(row);
+    cartKeys = cartKeys.filter((id) => offers.some((o) => o.id === id));
+    const cart: ShopRow[] = cartKeys.map((id) => { const r = row(offers.find((o) => o.id === id)!); return { ...r, count: undefined }; });
     tradeKeys = validTrade(tradeKeys);
     const trade: ShopRow[] = tradeKeys.map((key) => {
       const [k, v] = key.split(':');
@@ -479,7 +493,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (k === 'pot') return { key, name: v === 'hp' ? 'Health Potion' : 'Mana Potion', price: potionSellPrice(), icon: assets.icons[v === 'hp' ? 'icon_hp' : 'icon_mp'], color: v === 'hp' ? '#ff8a8a' : '#8ab0ff' };
       return { key, name: ITEMS[v].name, price: tradePrice(invc.inv, key), icon: itemIcon(v, assets.icons), color: '#d8c8a8' };
     });
-    return { gold: invc.gold, buy, trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread and flowers – the best on the square!' } : {}) };
+    return { gold: invc.gold, buy, cart, cartSlots: CART_SLOTS, cartTotal: cartTotal(cartKeys, offers), trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread and flowers – the best on the square!' } : {}) };
   };
   const trade = (fn: (w: { gold: number; arrows: number; inv: typeof invc.inv; cls: typeof char.cls }) => string | null) => {
     const w = { gold: invc.gold, arrows: combat!.arrows, inv: invc.inv, cls: char.cls };
@@ -492,8 +506,28 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     shop.render(shopState());
     if (!err) savePos();
   };
+  // gry karczemne: statystyki postaci (ranking) i okno Tavern Siege (wyzwanie Stridera)
+  const tv0 = (char.tavern ?? {}) as Partial<TavernStats>;
+  const tavernStats: TavernStats = { games: Math.max(0, (tv0.games ?? 0) | 0), wins: Math.max(0, (tv0.wins ?? 0) | 0), losses: Math.max(0, (tv0.losses ?? 0) | 0) };
+  const siege = new TavernSiegeWindow(document.body, {
+    playerName: char.name,
+    get level() { return combat?.progress.level ?? 1; },
+    gold: () => invc.gold,
+    pay: (n) => { if (invc.gold < n) return false; invc.gold -= n; invc.onChange(false); savePos(); return true; },
+    win: (n) => { invc.gold += n; invc.onChange(false); },
+    stats: () => tavernStats,
+    result: (won) => { tavernStats.games++; if (won) tavernStats.wins++; else tavernStats.losses++; savePos(); },
+    sfx: (n) => sfx.play(n as Parameters<typeof sfx.play>[0]),
+    onClose: () => undefined,
+  });
   const shop = new ShopWindow(document.querySelector<HTMLElement>('#hud')!,
-    (key) => trade((w) => shopBuy(w, key, market ? MARKET : OFFERS)),
+    (id) => cartAdd(id),
+    (i) => { cartKeys.splice(i, 1); shopMsg = ''; shop.render(shopState()); },
+    () => trade((w) => {
+      const r = buyCart(w, cartKeys, offersNow());
+      cartKeys = cartKeys.filter((_, i) => !r.bought.includes(i));
+      return r.err;
+    }),
     (key) => tradeAdd(key),
     (i) => { tradeKeys.splice(i, 1); shopMsg = ''; shop.render(shopState()); },
     () => trade((w) => {
@@ -714,7 +748,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cd = curDoor();
     const p = combat?.dead ? respawnAt : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest }, crafting });
+    store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest }, crafting, tavern: tavernStats });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -723,18 +757,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   const camera = new Camera();
 
-  function fitClouds() {
-    const M = world.meta;
-    clouds.resize(M.W * 3, M.H * 3);
-    clouds.sprite.position.set(-M.W, -M.H);
-  }
   function snapCamera() {
     const [x, y] = world.grid.toScreen(hero.u, hero.v);
     camera.snap(x, y - HERO_MID - seatLift());
   }
   /** uniesienie siedzącej postaci (ławka, krzesło, hoker) – paski HP/many i kamera idą z nią w górę */
   function seatLift() { return hero.sitting && hero.seat ? hero.seat.lift : 0; }
-  fitClouds();
   snapCamera();
   hud.zone(world.name);
 
@@ -757,7 +785,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       camera.shift(-sx, -sy);
       floaters.shift(-sx, -sy);
       spellFx.shift(-sx, -sy);
-      cloudOx += sx; cloudOy += sy;
       effects.clearMark();
       hud.zone(world.name);
     } catch (err) {
@@ -785,7 +812,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       hero.teleport([hero.u, hero.v]);
       effects.clearMark();
       hero.path = [];
-      fitClouds();
       snapCamera();
       hud.say(`View rotated (${['north', 'east', 'south', 'west'][world.rot]}).`);
     } catch (err) {
@@ -832,8 +858,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       effects.clearMark();
       combat?.setTarget(null);
       combat?.clearShots();
-      fitClouds();
-      clouds.sprite.visible = !world.inInterior;
       // kupiec tylko we wnętrzu sklepu
       if (npc) { xray.remove(npcTarget!); npc.destroy(); npc = null; npcTarget = null; }
       for (const st of staff) { xray.remove(st.t); st.n.destroy(); }
@@ -843,7 +867,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         const it = here.it;
         if (it.npc) {
         const n = new Npc(atlas, world.layer, {
-          name: it.npcName ?? 'Bronek the Merchant', u: it.npc[0], v: it.npc[1], h: it.npcH ?? it.floor ?? 48,
+          name: it.npcName ?? 'Mailo the Merchant', u: it.npc[0], v: it.npc[1], h: it.npcH ?? it.floor ?? 48,
           pack: it.npcPack, role: it.role ?? 'shop', face: [1, 1], lines: it.lines, behind: it.npcBehind,
         });
         npc = n;
@@ -911,6 +935,17 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   function npcAnchor(n: Npc): () => [number, number] {
     let p: [number, number] = [n.view.x, n.view.y - 66];
     return () => { if (!n.view.destroyed) p = [n.view.x, n.view.y - 66]; return p; };
+  }
+
+  /** Strider: wyzwanie do Tavern Siege */
+  function useGame(n: Npc) {
+    combat!.stand();
+    hero.path = [];
+    hero.faceTo(n.u, n.v);
+    const line = n.speak();
+    floaters.say(npcAnchor(n), n.name, line);
+    hud.say(line, n.name);
+    siege.challenge();
   }
 
   /** kupiec / karczmarz: handel albo rozmowa */
@@ -1115,7 +1150,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const n = npc;
       add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => useNpc(n));
     }
-    if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, `Talk to ${n.name.split(' ')[0]}`, () => sayNpc(n));
+    if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, n.role === 'game' ? `Play with ${n.name}` : `Talk to ${n.name.split(' ')[0]}`, () => (n.role === 'game' ? useGame(n) : sayNpc(n)));
     for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, f.def.shop ? `Trade with ${f.def.name}` : f.def.train ? `Train with ${f.def.name.replace(/ the .*/, '')}` : `Talk to ${f.def.name}`, () => talk(f));
     if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => openStash());
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
@@ -1164,7 +1199,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     const inNpc = mob || person || !inn ? null : [npc, ...staff.map((x) => x.n)].find((n) => n?.hit(wx, wy)) ?? null;
     if (npc) npc.label.visible = inNpc === npc;
     for (const { n } of staff) n.label.visible = inNpc === n;
-    hovered = inNpc ? { at: [world.cx * C + inNpc.u, world.cy * C + inNpc.v], run: () => (inNpc === npc ? useNpc(inNpc) : sayNpc(inNpc)) }
+    hovered = inNpc ? { at: [world.cx * C + inNpc.u, world.cy * C + inNpc.v], run: () => (inNpc === npc ? useNpc(inNpc) : inNpc.role === 'game' ? useGame(inNpc) : sayNpc(inNpc)) }
       : person ? { at: person.pos, run: () => talk(person) } : null;
     app.stage.cursor = pickSkill ? TARGET_CURSOR : hovered ? 'pointer' : 'crosshair';
     heroLabel.visible = !mob && !person && !guard && !inNpc && Math.abs(wx - hero.sx) <= 14 && wy <= hero.sy + 2 && wy >= hero.sy - 62;
@@ -1172,6 +1207,12 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
 
   window.__game = {
     cell: () => ({ cx: world.cx, cy: world.cy, name: world.name }),
+    siege: (cmd, i, discard) => {
+      if (cmd === 'open') { siege.challenge(); return true; }
+      if (cmd === 'fast') { siege.fast = true; return true; }
+      if (cmd === 'state') return siege.game ? JSON.parse(JSON.stringify({ sides: siege.game.sides, turn: siege.game.turn, winner: siege.game.winner })) : null;
+      return i == null ? false : siege.playCard(i, discard);
+    },
     hero: () => ({ u: hero.u, v: hero.v, h: heroH(), upper: hero.upper }),
     goTo: (u, v) => { combat?.setTarget(null); return goToWorld(u, v, true); },
     place: (u, v) => { hero.teleport([u, v]); snapCamera(); },
@@ -1181,6 +1222,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     shop: () => ({ u: info.shop.u, v: info.shop.v }),
     door: (key) => { const d = doors.find((x) => x.key === key); return d ? { u: d.door.u, v: d.door.v } : null; },
     npcName: () => npc?.name ?? null,
+    gold: () => invc.gold,
     staff: () => staff.map(({ n }) => ({ name: n.name, u: n.u, v: n.v, frame: n.frameName })),
     npcScreen: () => { if (!npc) return null; const p = npc.view.getGlobalPosition(); return [p.x, p.y - 40 * camera.zoom]; },
     heroScreen: () => [stage.x + hero.sx * camera.zoom, stage.y + (hero.sy - 30) * camera.zoom],
@@ -1272,7 +1314,6 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (!world.hasCurrent) return;                                  // przeładowanie widoku (obrót) – chwila bez komórki
     saveT += dt;
     if (saveT > AUTOSAVE && !busy) { saveT = 0; savePos(); }
-    clouds.update(t, cloudOx, cloudOy);
     // sterowanie: ruch WSAD (przerywa ścieżkę, wstaje z siedzenia), przytrzymane przyciski myszy powtarzają akcję
     if (!busy && !combat.dead) {
       const md = combat.dashing ? null : moveDir();
@@ -1297,7 +1338,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         markOffer.visible = quest.stage === 'none'; markTurnIn.visible = quest.stage === 'book';
         markOffer.y = markTurnIn.y = bob;
       }
-      hero.swimming = !world.inInterior && world.seaGlobal(gx + hero.u, world.cy * gC + hero.v);
+      hero.swimming = !world.inInterior && !hero.upper && world.swimGlobal(gx + hero.u, world.cy * gC + hero.v);
       combat.swimming = hero.swimming;
       if (hero.swimming && !wasSwimming) sfx.play('splash_big');
       if (hero.swimming && hero.moving) { splashT -= dt; if (splashT <= 0) { splashT = 0.57; sfx.play('splash'); } } else splashT = 0.2;

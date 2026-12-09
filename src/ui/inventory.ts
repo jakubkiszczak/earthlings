@@ -215,41 +215,34 @@ export class InventoryWindow {
     this.tip(r.lastElementChild as HTMLElement, () => '<b style="color:#ffd84a">Luck</b><br>Rare item drops, critical hits;<br>later also crafting and quests / NPC talks.');
     // wolne punkty – w linii nagłówka ATRYBUTY, po prawej
     P.free = r.appendChild(at(el('div', 'it ifree r'), c0, S.top + 1, cw - 2));
+    // kolumna COMBAT / DETAILS / RESISTANCES – własny układ na wyczyszczonym tle (płótno): tło okna ma ikonki
+    // i kreski dla 3 wierszy COMBAT i sekcji CHARACTER; tu 4 wiersze COMBAT (z szybkością ataku), DETAILS
+    // i odporności zamiast CHARACTER (rasa i klasa są pod imieniem)
+    const CL = statColumn(S);
+    const cv = at(document.createElement('canvas'), CL.x0, CL.y0, CL.x1 - CL.x0, CL.y1 - CL.y0) as HTMLCanvasElement;
+    cv.width = CL.x1 - CL.x0; cv.height = CL.y1 - CL.y0; cv.className = 'icol';
+    const paint = () => paintStatColumn(cv, bg, S, CL);
+    if (bg.complete && bg.naturalWidth) paint(); else bg.addEventListener('load', paint, { once: true });
+    r.append(cv);
     head(c0, S.combatHead, 'COMBAT');
-    // sekcja COMBAT przewijana (kółkiem / paskiem): obrażenia, pancerz, zasięg, szybkość ataku, na dole ODPORNOŚCI;
-    // własne tło pergaminu i ikonki (wycinki tła okna dla 3 pierwszych wierszy, Zręczność – dla szybkości ataku)
-    const top = S.combat[0], lh = S.lh, box = at(el('div', 'iscroll'), c0, top, cw, S.combat.length * lh);
-    box.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
-    r.append(box);
-    let y = 0;
-    const srow = (key: string, name: string, icon: string | [number, number]) => {
-      const ic = at(el('div', 'isicon'), 0, y + 3, 13, 13);
-      if (typeof icon === 'string') ic.classList.add('res', icon);
-      else { ic.style.backgroundImage = `url(${bg.src})`; ic.style.backgroundPosition = `-${icon[0]}px -${icon[1]}px`; }
-      box.append(ic, at(el('div', 'it ink'), 13, y + 1));
-      (box.lastElementChild as HTMLElement).textContent = name;
-      P[key] = box.appendChild(at(el('div', 'it ink val r'), 0, y + 1, cw - 4));
-      y += lh;
-    };
-    srow('s_dmg', 'Damage', [c0, S.combat[0] + 3]); srow('s_armor', 'Armor', [c0, S.combat[1] + 3]);
-    srow('s_range', 'Attack range', [c0, S.combat[2] + 3]); srow('s_aspd', 'Attack speed', [c0, S.attr[2] + 3]);
-    box.append(at(el('div', 'it ihead', 'RESISTANCES'), 0, y + 2)); y += lh;
-    for (const [k, n] of [['fire', 'Fire magic'], ['air', 'Air magic'], ['earth', 'Earth magic'], ['water', 'Water magic'], ['poison', 'Poison'], ['dark', 'Dark magic']]) srow('r_' + k, n, k);
-    box.append(at(el('div', ''), 0, y, 1, 2));                       // zapas pod ostatnim wierszem
+    row(c0, CL.combat[0], 's_dmg', 'Damage'); row(c0, CL.combat[1], 's_armor', 'Armor');
+    row(c0, CL.combat[2], 's_range', 'Attack range'); row(c0, CL.combat[3], 's_aspd', 'Attack speed');
     this.tip(P.s_aspd, () => 'Attacks per second (Dexterity).<br><span class="t-dim">Wizard\'s staff: fixed 1 per second.</span>');
-    head(c1, S.detHead ?? S.top, 'DETAILS');
-    row(c1, S.det[0], 's_speed', 'Speed'); row(c1, S.det[1], 's_dodge', 'Dodge'); row(c1, S.det[2], 's_luck', 'Critical hit');
-    row(c1, S.det[3], 's_hpmax', 'Max health'); row(c1, S.det[4], 's_mpmax', 'Max mana');
+    head(c1, CL.detHead, 'DETAILS');
+    row(c1, CL.det[0], 's_speed', 'Speed'); row(c1, CL.det[1], 's_dodge', 'Dodge'); row(c1, CL.det[2], 's_luck', 'Critical hit');
+    row(c1, CL.det[3], 's_hpmax', 'Max health'); row(c1, CL.det[4], 's_mpmax', 'Max mana');
+    head(c0, CL.resHead, 'RESISTANCES');
+    RESISTS.forEach(([k, n], i) => {
+      const x = c0 + (i % 2) * (cw / 2 + 2), y = CL.res[Math.floor(i / 2)], w = cw / 2 - 4;
+      r.append(at(el('div', 'isicon res ' + k), x, y + 3, 13, 13), at(el('div', 'it ink', n), x + 13, y + 1));
+      P['r_' + k] = r.appendChild(at(el('div', 'it ink val r'), x, y + 1, w));
+    });
     head(c2, S.regHead ?? S.top, 'REGENERATION');
     row(c2, S.reg[0], 's_hpreg', 'Health', undefined, S.regW ?? cw); row(c2, S.reg[1], 's_mpreg', 'Mana', undefined, S.regW ?? cw);
     S.bars.forEach((b, i) => {
       P['bar' + i] = r.appendChild(at(el('div', 'ibar ' + (i ? 'mp' : 'hp')), b[0], b[1], 0, b[3]));
       P['barT' + i] = r.appendChild(at(el('div', 'it c ibart'), b[0], b[1] - 2, b[2]));
     });
-    const cx2 = S.charX ?? c2;
-    head(cx2, S.charHead, 'CHARACTER');
-    P.race = r.appendChild(at(el('div', 'it ink'), cx2, S.char[0] + 1));
-    P.cls2 = r.appendChild(at(el('div', 'it ink'), cx2, S.char[1] + 1));
     // efekty
     r.append(at(el('div', 'it ihead light', 'ACTIVE<br>EFFECTS'), L.buffs.label[0], L.buffs.label[1]));
     P.buffs = r.appendChild(el('div', 'ibuffs'));
@@ -286,7 +279,7 @@ export class InventoryWindow {
     const P = this.parts, p = this.player, L = this.L;
     if (!L) return;
     P.name.textContent = p.name;
-    P.cls.textContent = `${this.view?.stats.cls ?? ''} · level ${p.level}`;
+    P.cls.textContent = `${this.view ? `${this.view.stats.race} ${this.view.stats.cls}` : ''} · level ${p.level}`;
     const xf = Math.max(0, Math.min(1, p.xp / p.xpMax));
     P.xp.style.width = Math.round(L.xp[2] * xf) + 'px';
     P.xpT.textContent = `XP ${Math.round(xf * 100)}%`;
@@ -327,7 +320,6 @@ export class InventoryWindow {
     P.s_speed.textContent = `${s.speed}%`; P.s_dodge.textContent = `${s.dodge}%`; P.s_luck.textContent = `${s.crit}%`;
     P.s_hpmax.textContent = String(s.hpMax); P.s_mpmax.textContent = String(s.manaMax);
     P.s_hpreg.textContent = `${s.hpRegen}/min`; P.s_mpreg.textContent = `${s.manaRegen}/min`;
-    P.race.textContent = `Race: ${s.race}`; P.cls2.textContent = `Class: ${s.cls}`;
     P.gold.textContent = fmt(v.gold);
     P.leftInfo.textContent = `Armor ${s.armor}`;
     for (const b of Array.from(P.tabs.children) as HTMLElement[]) b.classList.toggle('on', b.dataset.tab === this.tab);
@@ -383,4 +375,41 @@ export class InventoryWindow {
     this.t += dt;
     if (Math.floor(this.t * 1.6) !== k0) this.drawHero();
   }
+}
+
+// ------------------------------------------------------------------ kolumna statystyk
+const RESISTS = [['fire', 'Fire'], ['air', 'Air'], ['earth', 'Earth'], ['water', 'Water'], ['poison', 'Poison'], ['dark', 'Dark']] as const;
+type StatLayout = { cols: number[]; colW: number; combatHead: number; combat: number[]; det: number[]; attr: number[] };
+/** układ kolumny (piksele tła okna): wiersze co 17, odporności 2 × 3 co 16 */
+function statColumn(S: StatLayout) {
+  const c = S.combatHead + 17, combat = [0, 1, 2, 3].map((i) => c + i * 17);
+  const detHead = combat[3] + 24, det = [0, 1, 2, 3, 4].map((i) => detHead + 17 + i * 17);
+  const resHead = det[4] + 23, res = [0, 1, 2].map((i) => resHead + 17 + i * 16);
+  return { x0: S.cols[0] - 6, x1: S.cols[0] + S.colW + 6, y0: S.combatHead - 2, y1: res[2] + 17, combat, detHead, det, resHead, res };
+}
+/** tło kolumny: wycinek tła okna bez ikonek i kresek, na nim ikonki i kreski w nowych miejscach */
+function paintStatColumn(cv: HTMLCanvasElement, bg: HTMLImageElement, S: StatLayout, C: ReturnType<typeof statColumn>) {
+  const g = cv.getContext('2d')!, W = cv.width, H = cv.height, X = C.x0, Y = C.y0;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(bg, X, Y, W, H, 0, 0, W, H);
+  const icoX = S.cols[0] - X;
+  // ikonki: pas przy lewej krawędzi zastąpiony pergaminem tuż obok
+  g.drawImage(cv, icoX + 24, 0, 20, H, icoX - 4, 0, 20, H);
+  // kreski: wiersz zastąpiony wierszem 2 px wyżej (pergamin ma pionowy gradient)
+  const lines: number[] = [];
+  for (let y = 1; y < H; y++) {
+    const d = g.getImageData(W >> 1, y, 1, 1).data, u = g.getImageData(W >> 1, y - 2 < 0 ? y + 2 : y - 2, 1, 1).data;
+    if (d[0] + d[1] + d[2] < u[0] + u[1] + u[2] - 30) lines.push(y);
+  }
+  for (const y of lines) g.drawImage(cv, 0, y - 2, W, 1, 0, y, W, 1);
+  // wzorce kresek z tła: wiersza (198) i sekcji (243)
+  const rowLine = (y: number) => g.drawImage(bg, X, 198, W, 1, 0, y - Y, W, 1);
+  const secLine = (y: number) => g.drawImage(bg, X, 243, W, 1, 0, y - Y, W, 1);
+  const icon = (sy: number, dy: number) => g.drawImage(bg, S.cols[0], sy + 3, 13, 13, icoX, dy + 3 - Y, 13, 13);
+  const src = [S.combat[0], S.combat[1], S.combat[2], S.attr[2]];
+  C.combat.forEach((y, i) => { icon(src[i], y); if (i < 3) rowLine(y + 17); });
+  secLine(C.detHead - 5);
+  C.det.forEach((y, i) => { icon(S.det[i], y); if (i < 4) rowLine(y + 17); });
+  secLine(C.resHead - 5);
+  C.res.forEach((y, i) => { if (i < 2) rowLine(y + 16); });
 }

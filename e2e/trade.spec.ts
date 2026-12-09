@@ -22,7 +22,7 @@ test('sklep: kupiec, kupno strzał i butów, sprzedaż przeciąganiem do okna ha
   const bi = (await page.evaluate(() => window.__game!.inv())).bag.indexOf('armor3');
   await page.locator(`.ibag[data-key="bag:${bi}"]`).dragTo(page.locator('.shop .strade .sgrid'));
   await expect.poll(async () => page.evaluate(() => window.__game!.trade())).toEqual([`bag:${bi}`]);
-  await expect(page.locator('.shop .stotal')).toContainText('150 gold');
+  await expect(page.locator('.shop .strade .stotal')).toContainText('150 gold');
   // klik w przedmiot w oknie handlu – wraca do plecaka; ponownie odłożony (klik w plecaku) i sprzedany przyciskiem Sell
   await page.locator('.shop .sslot.full').first().click();
   expect(await page.evaluate(() => window.__game!.trade())).toEqual([]);
@@ -33,15 +33,23 @@ test('sklep: kupiec, kupno strzał i butów, sprzedaż przeciąganiem do okna ha
   await expect.poll(async () => (await page.evaluate(() => window.__game!.player())).gold).toBe(gold0 + 150);
   expect((await page.evaluate(() => window.__game!.inv())).bag).not.toContain('armor3');
 
-  // strzały: +100 za 10 zł
+  // kupno przeciąganiem: strzały przeciągnięte do koszyka, buty kliknięte; suma i przycisk Buy
   const a0 = (await page.evaluate(() => window.__game!.player())).arrows;
-  await page.locator('.shop [data-buy="arrows"]').click();
-  await expect.poll(async () => (await page.evaluate(() => window.__game!.player())).arrows).toBe(a0 + 100);
-  // buty za 50 zł → w plecaku; na Buty wędrowca (250) brakuje złota – przycisk wyłączony
+  await page.locator('.shop [data-buy="arrows"]').dragTo(page.locator('.shop .scart .sgrid'));
+  await expect(page.locator('.shop .scart .sslot.full')).toHaveCount(1);
   await page.locator('.shop [data-buy="boots1"]').click();
+  await expect(page.locator('.shop .scart .stotal')).toContainText('60 gold');
+  await page.screenshot({ path: 'test-results/sklep_koszyk.png' });
+  await page.locator('.shop .sbuy').click();
+  await expect.poll(async () => (await page.evaluate(() => window.__game!.player())).arrows).toBe(a0 + 100);
   await expect.poll(async () => (await page.evaluate(() => window.__game!.inv())).bag).toContain('boots1');
-  await expect(page.locator('.shop [data-buy="boots2"]')).toBeDisabled();
+  await expect(page.locator('.shop .scart .sslot.full')).toHaveCount(0);
   expect((await page.evaluate(() => window.__game!.player())).gold).toBe(gold0 + 150 - 10 - 50);
+  // na Buty wędrowca (250) brakuje złota – koszyk zostaje, komunikat
+  await page.locator('.shop [data-buy="boots2"]').click();
+  await page.locator('.shop .sbuy').click();
+  await expect(page.locator('.shop .smsg')).toContainText('more gold');
+  await expect(page.locator('.shop .scart .sslot.full')).toHaveCount(1);
   await page.screenshot({ path: 'test-results/sklep_po_zakupach.png' });
 
   // Esc zamyka okno

@@ -76,6 +76,7 @@ export class World {
 
   constructor(readonly info: WorldInfo, private readonly atlas: Atlas) {
     this.all = [...info.cells];
+    WorldGrid.swim = new Set([info.seaH, info.streamH].filter((h): h is number => h != null).map((h) => h + 1));
     Object.entries(info.interiors ?? {}).forEach(([, it], i) => {
       this.all.push({ cx: INTERIOR_BASE + i * 10, cy: INTERIOR_BASE,   // co 10 – wnętrza nie są sąsiadami (bez „doklejonego” drugiego budynku)
         name: it.name, biome: 'interior', dir: it.dir });
@@ -187,10 +188,11 @@ export class World {
 
   /** komórka siatki z taflą morza (pływanie) */
   private get seaCell() { return (this.info.seaH ?? -99) + 1; }
+  private get streamCell() { return (this.info.streamH ?? -99) + 1; }
   /** ląd (przechodni, nie morze) – dla potworów i łupu */
   landAt(g: { cellH(i: number, j: number): number; cellOf(u: number, v: number): [number, number] }, u: number, v: number): boolean {
     const h = g.cellH(...g.cellOf(u, v));
-    return h > 0 && h !== this.seaCell;
+    return h > 0 && h !== this.seaCell && h !== this.streamCell;
   }
   landGlobal = (gu: number, gv: number): boolean => {
     const l = this.locate(gu, gv);
@@ -205,6 +207,14 @@ export class World {
   seaGlobal = (gu: number, gv: number): boolean => {
     const l = this.locate(gu, gv);
     return !!l && l.g.cellH(...l.g.cellOf(l.u, l.v)) === this.seaCell;
+  };
+
+  /** czy punkt globalny to woda do pływania (morze albo strumień) */
+  swimGlobal = (gu: number, gv: number): boolean => {
+    const l = this.locate(gu, gv);
+    if (!l) return false;
+    const h = l.g.cellH(...l.g.cellOf(l.u, l.v));
+    return h === this.seaCell || h === this.streamCell;
   };
 
   walkableGlobal = (gu: number, gv: number): boolean => {

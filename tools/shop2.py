@@ -15,10 +15,11 @@ def shelf_big(seed, W=72):
     D, Hh = 16, 118
     g = Iso(W + D + 14, (W + D) // 2 + Hh + 16, D + 6, Hh + 10)
     r = np.random.default_rng(seed)
-    g.box(0, W, 0, 1.5, 0, Hh, '#4a2a12', '#4a2a12', '#2e1a0c')
+    # ciemny orzech (plecy, boki, wieniec) – odcina się od jasnego tynku i belek muru pruskiego za regałem
+    g.box(0, W, 0, 1.5, 0, Hh, '#24140a', '#24140a', '#160c06')
     for u0 in (0, W - 3):
-        g.box(u0, u0 + 3, 0, D, 0, Hh + 4, '#9a6230', '#7a4a20', '#4a2c14')
-    g.box(-1, W + 1, -0.5, D + 1, Hh, Hh + 5, '#c08a50', '#9a6230', '#5a3418')        # wieniec
+        g.box(u0, u0 + 3, 0, D, 0, Hh + 4, '#5a3418', '#46280f', '#2a180a')
+    g.box(-1, W + 1, -0.5, D + 1, Hh, Hh + 5, '#6e4220', '#55321a', '#341e0e')        # wieniec
     shelves = [4, 28, 52, 76, 100]
     for z in shelves:
         g.box(3, W - 3, 1.5, D, z - 3, z, '#c89058', '#a06a34', '#5a3418')

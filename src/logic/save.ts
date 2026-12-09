@@ -32,6 +32,8 @@ export interface SavedChar {
   crafting?: unknown;
   /** przypisania akcji do myszy i tacy (sprawdzane przy wczytaniu – sanitizeBinds) */
   binds?: unknown;
+  /** gry karczemne: rozegrane, wygrane, przegrane (ranking) */
+  tavern?: unknown;
   created: number;
   played: number;
   /** zaplanowane usunięcie (ms od epoki): po tym czasie postać znika ze wszystkim; do tego czasu można anulować */

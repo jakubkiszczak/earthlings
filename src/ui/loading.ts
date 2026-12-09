@@ -10,7 +10,7 @@ const TIPS = [
   'The chest by the fountain is shared by all your characters.',
   'Every 10 points of Dexterity above 30 makes you walk 3% faster.',
   'The more Dexterity a hunter has, the farther they shoot.',
-  'Bronek the Merchant buys anything you bring back from the wilds – for a quarter of its value.',
+  'Mailo the Merchant buys anything you bring back from the wilds – for a quarter of its value.',
   'Luck from the Ring of Fortune increases the gold you find and your chance of finding items.',
 ];
 

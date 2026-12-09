@@ -82,17 +82,19 @@
 
 /* okno handlu: siatka sprzedaży (drag & drop), suma i przycisk Sell */
 .shop { width: calc(var(--s) * 236px); }
-.shop .strade { display: grid; align-content: start; gap: calc(var(--s) * 2px); }
-.shop .strade .sgrid { display: grid; grid-template-columns: repeat(6, calc(var(--s) * 17px)); gap: calc(var(--s) * 1px); justify-content: center; }
+.shop .sside { display: grid; align-content: start; gap: calc(var(--s) * 4px); }
+.shop .strade, .shop .scart { display: grid; align-content: start; gap: calc(var(--s) * 2px); }
+.shop .srow[draggable="true"] { cursor: grab; }
+.shop .strade .sgrid, .shop .scart .sgrid { display: grid; grid-template-columns: repeat(6, calc(var(--s) * 17px)); gap: calc(var(--s) * 1px); justify-content: center; }
 .shop .sslot { width: calc(var(--s) * 17px); height: calc(var(--s) * 17px); background: #14121a; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #3a3040;
   display: grid; place-items: center; }
 .shop .sslot.full { box-shadow: inset 0 0 0 calc(var(--s) * 1px) var(--rc, #3a3040); cursor: pointer; }
 .shop .sslot.full:hover { background: #3a2418; }
 .shop .sslot img { width: calc(var(--s) * 14px); image-rendering: pixelated; pointer-events: none; }
-.shop.drop .strade .sgrid { outline: calc(var(--s) * 1px) dashed #c48e3e; outline-offset: calc(var(--s) * 1px); }
+.shop .drop .sgrid { outline: calc(var(--s) * 1px) dashed #c48e3e; outline-offset: calc(var(--s) * 1px); }
 .shop .shint { color: #8a8478; font-size: .75em; text-align: center; }
 .shop .stotal { display: flex; justify-content: space-between; align-items: center; color: #c8bca4; font-size: .9em; }
 .shop .stotal b { color: #ffd84a; font-weight: normal; }
-.shop .ssell { background: #2b2731; color: #fff1c4; padding: 0 calc(var(--s) * 8px); box-shadow: inset 0 calc(var(--s) * 1px) 0 #5f5864; cursor: pointer; }
-.shop .ssell:hover:not(:disabled) { background: #2a5a24; }
-.shop .ssell:disabled { opacity: .45; cursor: default; }
+.shop .ssell, .shop .sbuy { background: #2b2731; color: #fff1c4; padding: 0 calc(var(--s) * 8px); box-shadow: inset 0 calc(var(--s) * 1px) 0 #5f5864; cursor: pointer; }
+.shop .ssell:hover:not(:disabled), .shop .sbuy:hover:not(:disabled) { background: #2a5a24; }
+.shop .ssell:disabled, .shop .sbuy:disabled { opacity: .45; cursor: default; }

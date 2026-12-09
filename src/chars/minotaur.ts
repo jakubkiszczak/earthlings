@@ -177,7 +177,8 @@ function stripWeapon(px: Uint8ClampedArray, w: number, h: number, keys: Set<numb
 
 // ------------------------------------------------------------------ wczytanie arkuszy
 /** zestaw: topór (wojownik) albo łuk (łowca) */
-export type MinoKit = 'axe' | 'bow';
+/** zestaw arkuszy: topór (wojownik), łuk (łowca), npc – tylko podstawowe klatki (NPC, np. Mailo) */
+export type MinoKit = 'axe' | 'bow' | 'npc';
 export interface MinoLook { fur?: string; horns?: string; kit?: MinoKit }
 /** pliki arkuszy (8 kierunków w wierszach) i nazwy klatek bohatera; komórka, stopy */
 interface Kind { file: string; cell: [number, number]; feet: [number, number]; names: (n: number) => [string, number][] }
@@ -196,6 +197,7 @@ const KINDS: Record<MinoKit, Kind[]> = {
     { file: 'charge', ...ACT_CELL, names: seq('charge') },
     { file: 'spin', ...ACT_CELL, names: seq('spin') },
   ],
+  npc: [{ file: 'base', ...BASE_CELL, names: () => BASE_NAMES }],
   bow: [
     { file: 'base_bow', ...BASE_CELL, names: () => BASE_NAMES },
     { file: 'shoot', ...BASE_CELL, names: seq('shoot') },
@@ -208,7 +210,7 @@ type Cells = Map<string, { img: Img; feet: [number, number] }>;
 const cache = new Map<string, Promise<Cells>>();
 const loaded = new Map<string, Cells>();
 const lookKey = (female: boolean, look: MinoLook) =>
-  `${female ? 'f' : 'm'}/${MINO_HORNS.includes(look.horns ?? '') ? look.horns : 'both'}/${look.kit === 'bow' ? 'bow' : 'axe'}`;
+  `${female ? 'f' : 'm'}/${MINO_HORNS.includes(look.horns ?? '') ? look.horns : 'both'}/${look.kit === 'bow' || look.kit === 'npc' ? look.kit : 'axe'}`;
 
 /** arkusz z nałożonymi rogami (nakładka: piksele z alfą > 0 zastępują postać) */
 async function loadKind(g: string, horns: string, k: Kind): Promise<{ px: Uint8ClampedArray; w: number; h: number }> {
@@ -262,7 +264,8 @@ export class MinoSheet extends PlayerSheet {
 }
 
 /** klatki minotaura z przebarwieniem wg ekwipunku i sierści (grafiki muszą być wczytane – loadMinotaur) */
-export function minotaurSheet(female: boolean, gear: Partial<Gear>, look: MinoLook = {}): MinoSheet {
+export function minotaurSheet(female: boolean, gear: Partial<Gear>, look: MinoLook = {},
+  post?: (px: Uint8ClampedArray, w: number, h: number, feet: [number, number]) => void): MinoSheet {
   const cells = loaded.get(lookKey(female, look));
   if (!cells) throw new Error('Minotaur assets not loaded');
   const map = minoRecolor(female, gear, look.fur), names: string[] = [], data = new Map<string, ReturnType<typeof trim>>();
@@ -276,6 +279,7 @@ export function minotaurSheet(female: boolean, gear: Partial<Gear>, look: MinoLo
       const to = map.get((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]);
       if (to) { px[i] = to[0]; px[i + 1] = to[1]; px[i + 2] = to[2]; }
     }
+    if (post && !n.endsWith('_dead')) post(px, c.img.w, c.img.h, c.feet);
     names.push(n);
     data.set(n, trim({ w: c.img.w, h: c.img.h, px }, c.feet[0], c.feet[1]));
   }
@@ -284,4 +288,42 @@ export function minotaurSheet(female: boolean, gear: Partial<Gear>, look: MinoLo
   if (f) sh.markY = -f.ay - 8;
   if (female) sh.face = { chin: 28, crop: 15 };
   return sh;
+}
+
+// ------------------------------------------------------------------ Mailo: minotaur-sprzedawca w długiej szacie
+const MAILO_LOOK: MinoLook = { fur: 'grey', horns: 'both', kit: 'npc' };
+/** szata: głęboki morski błękit, złota lamówka u dołu i pas */
+const ROBE: Pal = [[78, 132, 150], [54, 102, 122], [38, 74, 94], [26, 50, 66]];
+const TRIM: Pal = [[244, 206, 92], [214, 168, 58], [164, 120, 40], [118, 84, 30]];
+export const loadMailo = () => loadMinotaur(false, MAILO_LOOK);
+/**
+ * długa szata od piersi do kostek: piksele ciała w pasie (stopy − 27 … stopy − 4) przebarwione wg jasności na szatę,
+ * przerwa między nogami (do 14 px od osi) zamalowana, złota lamówka u dołu i złoty pas; kontur i kopyta zostają
+ */
+function robe(px: Uint8ClampedArray, w: number, h: number, feet: [number, number]) {
+  const [fx, fy] = feet, y0 = Math.max(0, fy - 38), y1 = Math.min(h - 1, fy - 4), belt = fy - 17;   // od ramion (z rękawami) do kostek
+  const isOut = (i: number) => px[i] === OUT[0] && px[i + 1] === OUT[1] && px[i + 2] === OUT[2];
+  const set = (i: number, c: RGB) => { px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; };
+  const lum = (i: number) => px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+  for (let y = y0; y <= y1; y++) {
+    // przerwa między nogami: od najbardziej lewego do prawego piksela ciała blisko osi
+    let a = -1, b = -1;
+    if (y > fy - 16) for (let x = fx - 14; x <= fx + 14; x++) if (px[(y * w + x) * 4 + 3]) { if (a < 0) a = x; b = x; }
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const pal = y >= y1 - 1 || y === y0 || y === belt || y === belt + 1 ? TRIM : ROBE;   // złoty rąbek, kołnierz i pas
+      if (!px[i + 3]) {
+        if (a >= 0 && x > a && x < b) set(i, pal[x < fx - 3 ? 1 : x < fx + 4 ? 2 : 3]);
+        continue;
+      }
+      if (isOut(i)) continue;
+      const l = lum(i);
+      set(i, pal[l > 150 ? 0 : l > 105 ? 1 : l > 70 ? 2 : 3]);
+    }
+  }
+}
+/** arkusz Mailo (null, gdy grafiki minotaura nie są wczytane) */
+export function mailoSheet(): MinoSheet | null {
+  if (!minotaurLoaded(false, MAILO_LOOK)) return null;
+  return minotaurSheet(false, {}, MAILO_LOOK, robe);
 }

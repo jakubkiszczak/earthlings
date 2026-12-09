@@ -3,7 +3,16 @@ import { findPath, nearestWalkable, smoothPath } from '../logic/pathfinding';
 import type { CellMeta } from '../types';
 import { rotLocal } from './view';
 
+/** zasięg przejścia bramy w poprzek pomostu (teksele) */
+const GATE_ZONE = 56;
+/** pomost nad bramą (wysokość muru) – niższe pomosty to mosty nad strumieniem */
+const GATE_DECK_MIN = 120;
+
 export class WorldGrid {
+  /** wartości siatki (wysokość + 1) oznaczające wodę do pływania: morze, strumień (ustawia World) */
+  static swim = new Set<number>();
+  /** czy pole siatki to woda do pływania */
+  static isSwim = (h: number) => WorldGrid.swim.has(h);
   private readonly walk: Uint8ClampedArray;
   private readonly pick: Uint8ClampedArray;
 
@@ -33,6 +42,16 @@ export class WorldGrid {
   deckAt(u: number, v: number): number[] | null {
     for (const d of this.M.decks ?? []) if (u >= d[0] && u < d[1] && v >= d[2] && v < d[3]) return d;
     return null;
+  }
+
+  /** bohater pod pomostem (w przejściu bramy, ±GATE_ZONE w poprzek pomostu) albo na nim – rysowany nad murem */
+  inGateZone(u: number, v: number): boolean {
+    for (const d of this.M.decks ?? []) {
+      if (d[4] < GATE_DECK_MIN) continue;                       // mosty nad strumieniem – zwykła głębia
+      const alongU = d[1] - d[0] > d[3] - d[2], eu = alongU ? 0 : GATE_ZONE, ev = alongU ? GATE_ZONE : 0;
+      if (u >= d[0] - eu && u < d[1] + eu && v >= d[2] - ev && v < d[3] + ev) return true;
+    }
+    return false;
   }
 
   /** wysokość + 1 dla bohatera (0 = nieprzechodnia): na pomoście (upper) – wysokość pomostu, inaczej siatka */
@@ -75,12 +94,21 @@ export class WorldGrid {
 
   /** ścieżka (w punktach świata, bez punktu startu) z (u, v) do celu (tu, tv) */
   pathTo(u: number, v: number, tu: number, tv: number): [number, number][] | null {
-    const target = nearestWalkable(this.cellH, ...this.cellOf(tu, tv));
+    const H = this.pathH;
+    const target = nearestWalkable(H, ...this.cellOf(tu, tv));
     if (!target) return null;
     // start z najbliższej przechodniej komórki (np. postać zapisana w miejscu, gdzie teraz stoi donica)
-    const start = nearestWalkable(this.cellH, ...this.cellOf(u, v));
+    const start = nearestWalkable(H, ...this.cellOf(u, v));
     if (!start) return null;
-    const p = findPath(this.cellH, start[0], start[1], target[0], target[1], { size: this.M.NC });
-    return p ? smoothPath(this.cellH, p).slice(1).map(([i, j]) => this.cellCenter(i, j)) : null;
+    const p = findPath(H, start[0], start[1], target[0], target[1], { size: this.M.NC });
+    return p ? smoothPath(H, p).slice(1).map(([i, j]) => this.cellCenter(i, j)) : null;
+  }
+
+  /** wysokość do ścieżek: woda pod mostem nad strumieniem liczy się jak pomost (ścieżka prowadzi przez most) */
+  private readonly pathH = (ci: number, cj: number): number => {
+    const h = this.cellH(ci, cj);
+    if (!WorldGrid.isSwim(h)) return h;
+    const d = this.deckAt(...this.cellCenter(ci, cj));
+    return d && d[4] < GATE_DECK_MIN ? d[4] + 1 : h;
   }
 }

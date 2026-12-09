@@ -142,6 +142,28 @@ def lengthen_bridge(a, anc, along_u, D):
     return out, (anc[0] + D // 2, anc[1] + D // 4)
 
 
+def stream_bridge_decks(ou, ov, M):
+    """pomosty mostów nad strumieniem jako druga warstwa chodzenia komórki (lokalnie, z marginesem M):
+    [u0, u1, v0, v1, wysokość] – pod mostem płynie się strumieniem"""
+    out = []
+    for (bu, kind) in STREAM_BRIDGES:
+        bv = float(stream_v(np.array([bu]))[0])
+        hw, hl = SB_HW[kind] - 2, SB_HALF[kind] - 2
+        if ou - M - hw <= bu < ou + C + M + hw and ov - M - hl <= bv < ov + C + M + hl:
+            out.append([float(bu - hw - ou), float(bu + hw - ou), float(bv - hl - ov), float(bv + hl - ov), BASE])
+    return out
+
+
+def beside_stream_bridge(gu, gv):
+    """pas wzdłuż boków mostu (schody, balustrady) – nie da się tu stanąć ani wejść na most z boku"""
+    m = np.zeros(np.shape(gu), bool)
+    for (bu, kind) in STREAM_BRIDGES:
+        bv = float(stream_v(np.array([bu]))[0])
+        du_ = np.abs(gu - bu)
+        m |= (du_ >= SB_HW[kind] - 2) & (du_ < SB_HW[kind] + 16) & (np.abs(gv - bv) < SB_HALF[kind] + 16)
+    return m
+
+
 def on_stream_bridge(gu, gv, pad=0):
     m = np.zeros(np.shape(gu), bool)
     for (bu, kind) in STREAM_BRIDGES:
@@ -1580,8 +1602,11 @@ def gen_cell(ci, cj, sizes):
         NC_ = N // CELLW
         meta = dict(cx=ci, cy=cj, name=name, biome=biome, W=W, H=HS, X0=X0, Y0=Y0 + M, OFF=M, N=N, CELL=CELLW, NC=NC_,
                     size=C, rot=r, bands=bands, ents=ents)
+        decks_ = stream_bridge_decks(ou, ov, M)
+        if decks_:
+            meta['decks'] = decks_
         if (ci, cj) == (1, 1):                                         # pomosty nad bramami: osobna warstwa chodzenia
-            meta['decks'] = [[u0_ - ou, u1_ - ou, v0_ - ov + (4 if u1_ - u0_ > v1_ - v0_ else 0), v1_ - ov - (4 if u1_ - u0_ > v1_ - v0_ else 0), BASE + GATE_TH]
+            meta['decks'] = decks_ + [[u0_ - ou, u1_ - ou, v0_ - ov + (4 if u1_ - u0_ > v1_ - v0_ else 0), v1_ - ov - (4 if u1_ - u0_ > v1_ - v0_ else 0), BASE + GATE_TH]
                              if u1_ - u0_ > v1_ - v0_ else [u0_ - ou + 4, u1_ - ou - 4, v0_ - ov, v1_ - ov, BASE + GATE_TH]
                              for (u0_, u1_, v0_, v1_) in gate_decks()]
         json.dump(meta, open(d / f'meta{sfx}.json', 'w'), separators=(',', ':'))
@@ -1649,9 +1674,11 @@ def gen_cell(ci, cj, sizes):
     walk |= swim
     walk |= on_bridge
     Hc = np.where(on_bridge, BR_H, Hc)
-    on_sb = on_stream_bridge(Gc[0], Gc[1], -2)                 # pomosty mostów nad strumieniem
-    walk |= on_sb
-    Hc = np.where(on_sb, BASE, Hc)
+    # strumień: można wskoczyć i pływać (także pod mostami – pomosty to druga warstwa chodzenia `decks`);
+    # pas wzdłuż boków mostów na lądzie zablokowany – na most wchodzi się tylko od końców
+    stream_sw = (Mc == TR.WATER) & (Hc == STREAM_H)
+    walk |= stream_sw
+    walk &= ~(beside_stream_bridge(Gc[0], Gc[1]) & ~stream_sw)
     # usuń małe odcięte wysepki (np. wnętrza ruin)
     lab, nl = ndi.label(walk, structure=np.ones((3, 3)))
     if nl:
@@ -1789,6 +1816,7 @@ TAV_CHAIRS = [(-13, -25, 'vp'), (13, -25, 'vp'), (-13, 25, 'vm'), (13, 25, 'vm')
 CHAIR_FACE = {'up': (1, 0), 'um': (-1, 0), 'vp': (0, 1), 'vm': (0, -1)}
 
 
+STRIDER = (376 + 34, 210)  # Strider zamiast krzesła 'um' przy środkowym prawym stole (krzesło ma w klatkach)
 TAV_UP = (300.0, 44.0)     # portal na piętro u stóp schodów (karczma)
 TAV_BARRELS = [('barrels3', 74), ('barrels3b', 234)]   # niskie stosy beczek za barem (u = 14, przy ścianie)
 TAV_STEP = (42, 152)       # podest karczmarza za barem (środek u, v) – krasnolud stoi wyżej i widać go zza lady
@@ -1808,7 +1836,10 @@ def tavern_staff(bar_z, scv, stage_z):
     bard = dict(name='Ellie the Bard', pack='bard', u=36.0, v=float(scv) - 14, h=BASE + 12, role='talk', anim='play', face=[1.0, 0.55], above=stage_z,
                 lines=['A song for the brave one who walks in with mud on the boots!', 'I sing of dragons, but I have never seen one. Have you?',
                        'Tips go in the hat. The hat is on my head. It\'s complicated.'])
-    return [maid, bard]
+    # Strider – gracz karczemny: siedzi przy stole (krzesło wpalone w klatki paczki) i pyka fajkę; rozmowa → Tavern Siege
+    strider = dict(name='Strider', pack='strider', u=float(STRIDER[0]), v=float(STRIDER[1]), h=BASE, role='game', anim='pipe', face=[-1.0, 0.0],
+                   lines=['Care for a game of Tavern Siege? Gold on the table, towers on the cards.'])
+    return [maid, bard, strider]
 
 
 def tavern_seats():
@@ -1817,6 +1848,8 @@ def tavern_seats():
     seats = []
     for (cu, cv_) in TAV_TABLES:
         for (du, dv, f) in TAV_CHAIRS:
+            if (cu + du, cv_ + dv) == STRIDER:
+                continue
             seats.append(dict(u=float(cu + du), v=float(cv_ + dv), face=list(CHAIR_FACE[f]), h=tavern2.SEAT_H))
     for (u, v) in TAV_STOOLS:
         seats.append(dict(u=float(u), v=float(v), face=[-1, 0], h=tavern2.STOOL_H, front=True))
@@ -1889,6 +1922,8 @@ def gen_tavern():
         put(f'ttable2_{i % 3}', cu, cv_)
         put(f'tcandle_{i % 4}', cu, cv_, BASE + tavern2.TABLE_H, k='anim', z=int(cu + cv_) + 1, big=1)   # świecznik na stole
         for (du, dv, f) in TAV_CHAIRS:
+            if (cu + du, cv_ + dv) == STRIDER:
+                continue
             put(f'chair_{f}', cu + du, cv_ + dv)
     for (su, sv) in TAV_STOOLS:
         put('stool', su, sv)
@@ -2043,7 +2078,7 @@ def gen_tavern_up():
         vb = 2 if back else UP_CV1 + 8                          # ściana za wezgłowiem: tylna albo ścianka korytarza
         put(f'bed_{k % 4}', u0 + 19, vb + 23, block=(17, 27))
         put(f'nstand_{k % 2}', u0 + 44, vb + 9, block=(10, 10))
-        put('wardrobe', u0 + 10, vb + 84 if back else vb + 76, block=(11, 19))
+        put('wardrobe', u0 + 18, vb + 84 if back else vb + 76, block=(11, 19))   # odsunięta od ścianki działowej (u0 − 3…u0 + 2)
         tv = vb + 60 if back else vb + 66
         put(f'nstand_{(k + 1) % 2}', u0 + 86, tv, block=(10, 10))
         put('chair_vp', u0 + 86, tv - 17, block=(7, 7))
@@ -2115,6 +2150,7 @@ def main():
     hv_ = float(north_cliff_v(np.array([HEAD_U]))[0])
     world['cemetery'] = dict(u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'], v1=CEM['v1'])         # globalne
     world['seaH'] = SEA_H
+    world['streamH'] = STREAM_H                                    # lustro strumienia (pływanie)
     # wysepki na morzu (globalnie u, v, promień) – bez potworów
     world['seaIslands'] = [[round(f[0], 1), round(f[1], 1), round(f[2] * 1.3, 1)] for f in SEA_FEATURES if f[3] == 'island']
     # łowiska ryb: w strumieniu (środek koryta, z dala od mostów) i w morzu (kawałek od brzegu); h – poziom tafli
@@ -2128,7 +2164,7 @@ def main():
     ints = world.get('interiors', {})
     keep = lambda k: {x: ints.get(k, {})[x] for x in ('door', 'back') if x in ints.get(k, {})}   # drzwi z poprzedniego miasta
     if shop_int:
-        ints['shop'] = dict(shop_int, role='shop', npcName='Bronek the Merchant', npcPack='sklepikarz', **keep('shop'))
+        ints['shop'] = dict(shop_int, role='shop', npcName='Mailo the Merchant', npcPack='mailo', **keep('shop'))
     if tav_int:
         ints['tavern'] = dict(tav_int, **keep('tavern'))
     if up_int:

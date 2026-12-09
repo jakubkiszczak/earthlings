@@ -20,7 +20,7 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   expect(await page.evaluate(() => window.__game!.npcName())).toBe('Bogumił the Innkeeper');
   // karczmarka chodzi po sali, bard gra na scenie; w karczmie własny podkład w pętli
   const staff0 = await page.evaluate(() => window.__game!.staff());
-  expect(staff0.map((s) => s.name)).toEqual(['Hanka the Barmaid', 'Ellie the Bard']);
+  expect(staff0.map((s) => s.name)).toEqual(['Hanka the Barmaid', 'Ellie the Bard', 'Strider']);
   await page.waitForTimeout(3000);
   const staff1 = await page.evaluate(() => window.__game!.staff());
   expect(Math.hypot(staff1[0].u - staff0[0].u, staff1[0].v - staff0[0].v)).toBeGreaterThan(5);

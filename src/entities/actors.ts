@@ -6,7 +6,7 @@ import { nameLabel } from '../ui/worldlabel';
 import { npcSheet, type NpcName } from '../chars/npcpack';
 import { depthOf, screenDir } from '../world/view';
 import { createJump, isJumping, jumpFrame, jumpStats, requestJump, shadowFor, stepJump, type JumpState } from '../logic/jump';
-import type { WorldGrid } from '../world/grid';
+import { WorldGrid } from '../world/grid';
 import { CROUCH, GLOW, levelUpFrame, type LevelUpFx } from '../render/levelup';
 
 export const HERO_SPEED = 96;   // jednostek świata na sekundę (+15%, +25%, potem ×1,3)
@@ -78,6 +78,9 @@ const SWING = ['atk0', 'pow0', 'atk1', 'pow2'];
 const SWING_T = [0.06, 0.12, 0.22, 1];
 /** czas stania w miejscu przy strzale z łuku (s) – cała animacja strzału */
 const SHOT_HOLD = 0.35;
+
+/** zIndex bohatera w bramie (nad wszystkim w warstwie głębi) */
+const GATE_TOP = 1e9;
 
 export class Hero {
   u: number;
@@ -242,7 +245,9 @@ export class Hero {
       const d = grid.deckAt(u, v);
       if (d && (this.upper || Math.abs(d[4] + 1 - h0) <= 8)) return true;
       const h = grid.cellH(...grid.cellOf(u, v));
-      return h > 0 && (h0 === 0 || Math.abs(h - h0) <= 8) ? false : null;
+      // do wody (strumień – brzegi to niskie urwiska) da się wskoczyć i z niej wyjść: próg do 16
+      const tol = WorldGrid.isSwim(h) || WorldGrid.isSwim(h0) ? 16 : 8;
+      return h > 0 && (h0 === 0 || Math.abs(h - h0) <= tol) ? false : null;
     };
     for (const [a, b] of [[du, dv], [du, 0], [0, dv]] as [number, number][]) {
       const r = (a || b) ? ok(this.u + a, this.v + b) : null;
@@ -255,7 +260,14 @@ export class Hero {
   /** ekran i głębia bohatera z uwzględnieniem pomostu */
   private place(grid: WorldGrid): [number, number, number] {
     const d = this.upper ? grid.deckAt(this.u, this.v) : null;
-    if (!d) { this.upper = false; const [x, y] = grid.toScreen(this.u, this.v, true); return [x, y, actorZ(this.u, this.v)]; }
+    if (!d) {
+      this.upper = false;
+      const [x, y] = grid.toScreen(this.u, this.v, true);
+      // pod mostem (pływanie strumieniem) – pod sprite'em mostu (most ma głębię środka − 60)
+      const under = grid.deckAt(this.u, this.v);
+      if (under && under[4] < 120) return [x, y, Math.min(actorZ(this.u, this.v), Math.round(depthOf((under[0] + under[1]) / 2, (under[2] + under[3]) / 2) - 61) * 10)];
+      return [x, y, actorZ(this.u, this.v)];
+    }
     const [x, y] = grid.toScreenAt(this.u, this.v, d[4], true);
     return [x, y, Math.max(actorZ(this.u, this.v), Math.round(grid.deckDepth(d, depthOf)) * 10 + 7)];
   }
@@ -305,6 +317,9 @@ export class Hero {
       this.walkDist += Math.min(sp, dist);
       if (dist <= sp) { this.u = tu; this.v = tv; this.path.shift(); }
       else { this.u += (du / dist) * sp; this.v += (dv / dist) * sp; }
+      // ścieżka przez most nad strumieniem prowadzi po pomoście (nie wodą pod nim)
+      const bd = grid.deckAt(this.u, this.v);
+      if (bd && bd[4] < 120) this.upper = true;
       const [sdx, sdy] = screenDir(du, dv);
       if (Math.hypot(sdx, sdy) > 0.2) this.faceScreen(sdx, sdy);
       this.moving = true;
@@ -340,7 +355,8 @@ export class Hero {
     this.sy = y;
     this.a.c.position.set(this.sx, this.sy);
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
-    this.a.c.zIndex = z + (this.seat?.front && this.sitting ? 100 : 0);
+    // w przejściu bramy i na pomoście nad nią – zawsze nad murem i basztami (nie znika za nimi)
+    this.a.c.zIndex = grid.inGateZone(this.u, this.v) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);
     const swim = this.swimming && !this.dead;
     // klatki z paczki akcji (pływanie: unoszenie się 4 kl./s, kraul 7 kl./s; ścinanie: 7 klatek o różnym czasie)
     const has = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);
@@ -448,11 +464,12 @@ export interface NpcDef {
   h: number;
   /** postać z paczki assets/art/npc (karczmarz, karczmarka, sklepikarz, bard); bez paczki – generator */
   pack?: NpcName;
-  role?: 'shop' | 'inn' | 'talk';
+  role?: 'shop' | 'inn' | 'talk' | 'game';
   /** kierunek patrzenia, gdy gracz jest daleko */
   face?: [number, number];
   /** gra na lutni (bard): pętla gry, co jakiś czas śpiew */
-  anim?: 'play';
+  /** play – bard z lutnią; pipe – Strider pyka fajkę na krześle (krzesło w klatkach) */
+  anim?: 'play' | 'pipe';
   /** trasa: punkty (u, v, postój w s) i prędkość (jednostki świata / s) */
   route?: { pts: [number, number, number][]; speed: number };
   /** za ladą (u < behind.u) postać jest rysowana pod ladą (zIndex poniżej obiektu o głębokości behind.z) */
@@ -460,6 +477,18 @@ export interface NpcDef {
   /** stoi na podeście (scena): rysowany nad obiektem o głębokości above */
   above?: number;
   lines?: string[];
+}
+
+/** czasy klatek pykania fajki (paczka npc_tropiciel: odpoczynek, uniesienie, zaciągnięcie, wydmuchnięcie) */
+const PIPE_T = [0.5, 0.5, 0.14, 0.14, 0.24, 0.24, 0.14, 0.18, 0.2, 0.26];
+const PIPE_SUM = PIPE_T.reduce((a, b) => a + b, 0);
+/** klatka cyklu fajki; między cyklami dłuższy odpoczynek (klatki 0–1 przez 3 s) */
+function pipeFrame(at: number): number {
+  let t = at % (PIPE_SUM + 3);
+  if (t < 3) return Math.floor(t / 0.5) % 2;
+  t -= 3;
+  for (let k = 0; k < PIPE_T.length; k++) { if (t < PIPE_T[k]) return k; t -= PIPE_T[k]; }
+  return 0;
 }
 
 export class Npc {
@@ -525,6 +554,9 @@ export class Npc {
       // bard: gra na lutni (7 kl./s), co 14 s śpiewa przez 6 s; patrzy na salę
       const sing = at % 14 > 8;
       name = `hero_${this.dirOf(this.def.face ?? [1, 0])}_${sing ? 'sing' : 'play'}${Math.floor(at * 7) % 4}`;
+    } else if (this.def.anim === 'pipe') {
+      // Strider: cykl pykania fajki na siedząco (czasy klatek z paczki), patrzy w stronę stołu
+      name = `hero_${this.dirOf(this.def.face ?? [1, 0])}_sit${pipeFrame(at)}`;
     } else {
       const near = Math.hypot(hero[0] - this.u, hero[1] - this.v) < 200;
       if (!this.moving && near) this.face = [hero[0] - this.u, hero[1] - this.v];

@@ -69,3 +69,22 @@ describe('okno handlu (sprzedaż przeciąganiem)', () => {
     expect(t.length).toBe(TRADE_SLOTS);
   });
 });
+
+describe('koszyk (kupno przeciąganiem)', () => {
+  it('kupuje wszystko naraz, sprawdza złoto na całość i miejsce', async () => {
+    const { buyCart, cartTotal, canAddToCart, CART_SLOTS, OFFERS } = await import('../src/logic/shop');
+    const w = wallet(10_000), inv = w.inv, before = inv.bag.filter(Boolean);
+    const cart = ['boots1', 'rod', 'arrows'];
+    expect(cartTotal(cart)).toBe(cart.reduce((s, id) => s + OFFERS.find((o) => o.id === id)!.price, 0));
+    const r = buyCart(w, cart);
+    expect(r).toEqual({ bought: [0, 1, 2], err: null });
+    expect(w.gold).toBe(10_000 - cartTotal(cart));
+    expect(inv.bag.filter(Boolean)).toEqual([...before, 'boots1', 'rod']);
+    expect(w.arrows).toBe(OFFERS.find((o) => o.id === 'arrows')!.arrows);
+    const poor = wallet(1, 'warrior');
+    expect(buyCart(poor, ['boots1']).bought).toEqual([]);
+    expect(poor.gold).toBe(1);
+    expect(canAddToCart(Array(CART_SLOTS).fill('rod'), 'rod')).toBe(false);
+    expect(canAddToCart([], 'nope')).toBe(false);
+  });
+});

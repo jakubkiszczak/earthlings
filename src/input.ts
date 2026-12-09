@@ -19,7 +19,8 @@ export interface ControlHandlers {
 
 const typing = () => {
   const a = document.activeElement as HTMLElement | null;
-  return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
+  // okno gry karczemnej przejmuje klawiaturę i mysz
+  return document.body.classList.contains('tsiege-on') || (!!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
 };
 
 export class Controls {

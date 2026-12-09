@@ -110,3 +110,33 @@ export function sellTrade(w: Wallet, trade: string[]): number {
   }
   return got;
 }
+
+// ------------------------------------------------------------------ kupno przeciąganiem (koszyk)
+/** koszyk: id ofert (1 sztuka / paczka strzał na wpis) */
+export const CART_SLOTS = 12;
+
+/** czy ofertę da się dołożyć do koszyka (istnieje, jest miejsce) */
+export function canAddToCart(cart: string[], id: string, offers: Offer[] = OFFERS): boolean {
+  return cart.length < CART_SLOTS && offers.some((o) => o.id === id);
+}
+
+/** suma ceny koszyka */
+export const cartTotal = (cart: string[], offers: Offer[] = OFFERS) =>
+  cart.reduce((s, id) => s + (offers.find((o) => o.id === id)?.price ?? 0), 0);
+
+/**
+ * kupno całego koszyka: najpierw sprawdzenie złota na całość, potem kolejno; przy pełnym plecaku reszta zostaje
+ * w koszyku. Zwraca kupione wpisy (indeksy koszyka) i ewentualny błąd.
+ */
+export function buyCart(w: Wallet, cart: string[], offers: Offer[] = OFFERS): { bought: number[]; err: string | null } {
+  if (!cart.length) return { bought: [], err: 'The basket is empty.' };
+  const total = cartTotal(cart, offers);
+  if (w.gold < total) return { bought: [], err: `You need ${total - w.gold} more gold.` };
+  const bought: number[] = [];
+  for (let i = 0; i < cart.length; i++) {
+    const err = buy(w, cart[i], offers);
+    if (err) return { bought, err };
+    bought.push(i);
+  }
+  return { bought, err: null };
+}

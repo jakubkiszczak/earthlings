@@ -14374,6 +14374,177 @@
    },
    "status": "approved",
    "sha256": "5e7557271b2fd928"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_S.png",
+   "role": "npc",
+   "size": [
+    1804,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b8f153042da90c9e"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_SE.png",
+   "role": "npc",
+   "size": [
+    1804,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0dbfd357fb2d6117"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_E.png",
+   "role": "npc",
+   "size": [
+    1804,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ccd32f3e70ed9081"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_NE.png",
+   "role": "npc",
+   "size": [
+    1804,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "84aac93cdb585663"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_N.png",
+   "role": "npc",
+   "size": [
+    1804,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7d3d9b7c653cebaf"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_NW.png",
+   "role": "npc",
+   "size": [
+    1804,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "165a7ee5ec14bb8d"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_W.png",
+   "role": "npc",
+   "size": [
+    1804,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ede683bcb47f1562"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_SW.png",
+   "role": "npc",
+   "size": [
+    1804,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5700a0a2cec6b3f4"
+  },
+  {
+   "path": "assets/art/npc/npc_strider.json",
+   "role": "npc",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9a14909cb2484a75"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_portret.png",
+   "role": "npc",
+   "size": [
+    128,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0dbddae0b757df36"
+  },
+  {
+   "path": "assets/art/npc/npc_strider_portret_ramka.png",
+   "role": "npc",
+   "size": [
+    136,
+    136
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_tropiciel (Strider)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ce28f2e6a97ef73f"
   }
  ]
 }

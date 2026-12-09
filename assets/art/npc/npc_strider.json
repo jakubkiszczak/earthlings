@@ -1,0 +1,56 @@
+{
+ "npc": "strider",
+ "cell": [
+  82,
+  93
+ ],
+ "feet_anchor": [
+  41,
+  82
+ ],
+ "frames": 22,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "sit": [
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21
+  ],
+  "sit_down": [
+   10,
+   11
+  ],
+  "death": [
+   0
+  ]
+ },
+ "note": "Strider (paczka npc_tropiciel): idle = pykanie fajki na stoj\u0105co (0-9), sit = na krze\u015ble wpalonym w klatki (12-21)"
+}

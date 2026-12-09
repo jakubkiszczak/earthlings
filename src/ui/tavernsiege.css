@@ -1,0 +1,53 @@
+/* Tavern Siege: piksele natywne 400×225, powiększenie całkowite (zoom), font UI */
+.tsiege { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(8, 6, 4, .82); pointer-events: auto; }
+.tsbox { position: relative; width: 400px; height: 225px; overflow: hidden; font-family: UI, sans-serif; font-weight: 500; font-size: 7px; line-height: 8px;
+  color: #402a1a; image-rendering: pixelated; user-select: none; }
+.tsbox > * { position: absolute; }
+.tsbox .tscv { left: 0; top: 0; width: 400px; height: 225px; image-rendering: pixelated; }
+.tsbox .gold { color: #ffd048; } .tsbox .red { color: #ce4034; }
+.tsi { display: inline-block; width: 10px; height: 10px; background-image: url(/generated/tavern_siege/icons.png); background-repeat: no-repeat;
+  image-rendering: pixelated; vertical-align: -2px; margin-right: 2px; }
+.tspanel { background: #ecd6a6; box-shadow: 0 0 0 1px #402a1a, inset 0 0 0 1px #ceb27e, inset 0 -2px 0 #ceb27e; padding: 2px 4px; }
+.tspanel.dark { background: #3a2618; color: #faf6e8; box-shadow: 0 0 0 1px #140c08, inset 0 0 0 1px #6a4a30; }
+.tsname1 { width: 128px; height: 14px; line-height: 10px; font-weight: 600; white-space: nowrap; }
+.tspot { left: 146px; top: 2px; width: 100px; height: 24px; text-align: center; font-weight: 600; }
+.tspot .tsturn { margin-top: 1px; color: #faf6e8; letter-spacing: .03em; }
+.tsres { width: 78px; height: 52px; }
+.tsres .tsrow { display: grid; grid-template-columns: 12px 1fr 14px 12px; align-items: center; height: 9px; white-space: nowrap; }
+.tsres .tsrow:not(:has(.tsi)) { grid-template-columns: 1fr 14px 12px; }
+.tsres .tsrow b { text-align: right; font-weight: 600; } .tsres .tsrow em { font-style: normal; color: #286e28; text-align: right; }
+.tsres .tsline { height: 1px; background: #ceb27e; margin: 1px 0; }
+.tscard { position: relative; width: 56px; height: 78px; background: var(--rc); box-shadow: 0 0 0 1px #1e140e, inset 0 2px 0 var(--rl); cursor: pointer; }
+.tscard.wood { --rc: #96683e; --rl: #c8986e; } .tscard.iron { --rc: #787e90; --rl: #aab0c2; } .tscard.mana { --rc: #8c54c8; --rl: #be86fa; }
+.tscard .tsname { position: absolute; left: 0; right: 0; top: 2px; text-align: center; color: #faf6e8; font-weight: 600; font-size: 6px; line-height: 7px;
+  text-shadow: 1px 0 0 #1e140e, -1px 0 0 #1e140e, 0 1px 0 #1e140e, 0 -1px 0 #1e140e; white-space: nowrap; overflow: hidden; }
+.tscard .tsart { position: absolute; left: 6px; top: 11px; width: 44px; height: 28px; background: url(/generated/tavern_siege/cards.png) no-repeat;
+  image-rendering: pixelated; box-shadow: 0 0 0 1px #281e1a; background-color: #c8ba96; }
+.tscard .tstext { position: absolute; left: 4px; right: 4px; top: 44px; height: 29px; background: #ecd6a6; text-align: center; font-size: 6px; line-height: 7px; padding-top: 2px; }
+.tscard .tscost { position: absolute; right: 1px; bottom: 1px; height: 11px; padding: 0 2px; background: #ecd6a6; box-shadow: 0 0 0 1px #1e140e; font-weight: 600; line-height: 11px; }
+.tscard .tscost .tsi { vertical-align: -2px; margin-right: 1px; }
+.tscard.dim { filter: brightness(.5) saturate(.6); cursor: default; }
+.tshand .tscard:not(.dim):hover { transform: translateY(-6px); box-shadow: 0 0 0 1px #1e140e, 0 0 0 2px #ffdc6e, inset 0 2px 0 var(--rl); }
+.tshand .tscard.dim:hover { transform: translateY(-3px); }
+.tshand { left: 22px; top: 142px; display: flex; gap: 4px; }
+.tslast { left: 172px; top: 34px; }
+.tslast .tscard { cursor: default; }
+.tsdisc { position: absolute; left: 0; right: 0; top: 30px; text-align: center; color: #ce4034; font-weight: 600; transform: rotate(-12deg);
+  text-shadow: 1px 0 0 #faf6e8, -1px 0 0 #faf6e8, 0 1px 0 #faf6e8, 0 -1px 0 #faf6e8; }
+.tsmsg { left: 90px; right: 90px; top: 118px; text-align: center; color: #ecd6a6; font-weight: 600; text-shadow: 1px 1px 0 #1e140e; }
+.tshint { left: 90px; right: 90px; text-align: center; top: 128px; color: #ecd6a6; font-size: 6px; line-height: 6px; text-shadow: 1px 1px 0 #1e140e; }
+.tsbtn { font: inherit; font-weight: 600; color: #faf6e8; background: #3a2618; border: 0; box-shadow: 0 0 0 1px #140c08, inset 0 1px 0 #6a4a30; padding: 1px 5px; cursor: pointer; }
+.tsbtn:hover:not(:disabled) { background: #2a5a24; }
+.tsbtn:disabled { opacity: .5; cursor: default; }
+.tsgiveup { left: 310px; top: 90px; width: 86px; }
+.tsend { left: 110px; top: 60px; width: 172px; text-align: center; padding: 6px; line-height: 9px; }
+.tstitle { font-size: 12px; line-height: 14px; font-weight: 600; letter-spacing: .05em; text-shadow: 1px 1px 0 #402a1a; }
+.tsbtns { display: flex; gap: 6px; justify-content: center; margin-top: 5px; }
+.tschal { left: 50px; top: 40px; width: 292px; min-height: 80px; padding: 6px 8px 6px 64px; line-height: 9px; }
+.tsportrait { position: absolute; left: 6px; top: 8px; width: 52px; height: 52px; image-rendering: pixelated; }
+.tschal .tssub { font-style: italic; margin: 2px 0 4px; }
+.tschal .tsrules { font-size: 6px; line-height: 8px; color: #5a3e28; }
+.tschal .tsstats { margin: 5px 0 4px; font-weight: 600; }
+.tschal .tsstake { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.tschal .tsmsg2 { margin-top: 4px; }
+body.tsiege-on #hud .shop, body.tsiege-on .tooltip { display: none !important; }

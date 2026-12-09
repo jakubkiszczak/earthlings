@@ -50,6 +50,8 @@ export interface WorldInfo {
   wallGuard?: CellPos & { h: number; face?: [number, number] };
   /** wysokość tafli morza (komórka siatki chodzenia o tej wysokości = pływanie) */
   seaH?: number;
+  /** wysepki na morzu: [u, v, promień] globalnie – bez potworów */
+  seaIslands?: [number, number, number][];
   /** ławki (axis – oś długości ławki w układzie świata) */
   benches?: (CellPos & { axis: 'u' | 'v' })[];
 }

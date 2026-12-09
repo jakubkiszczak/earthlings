@@ -81,20 +81,6 @@ export function createMinimap(host: HTMLElement) {
   for (const k of ['npc', 'party', 'enemy']) dots[k] = img(hudArt(`minimap_dot_${k}`));
   dots.quest = img(hudArt('minimap_quest'));
   const ctx = canvas.getContext('2d')!;
-  // miniatury terenu (1/4 rozmiaru), liczone raz na obraz w tle (createImageBitmap) – skalowanie pełnego obrazu
-  // w klatce zacinało grę po wejściu do nowej komórki; do czasu gotowej miniatury komórka nie jest rysowana
-  const thumbs = new WeakMap<object, ImageBitmap | 'pending'>();
-  const thumb = (src: CanvasImageSource, w: number, h: number): CanvasImageSource | null => {
-    const t = thumbs.get(src as object);
-    if (t && t !== 'pending') return t;
-    if (!t) {
-      thumbs.set(src as object, 'pending');
-      createImageBitmap(src as ImageBitmapSource, { resizeWidth: Math.max(1, Math.round(w / 4)), resizeHeight: Math.max(1, Math.round(h / 4)), resizeQuality: 'medium' })
-        .then((b) => thumbs.set(src as object, b))
-        .catch(() => thumbs.delete(src as object));
-    }
-    return null;
-  };
   let s = 0;
   function layout() {
     s = hudScale();
@@ -116,8 +102,7 @@ export function createMinimap(host: HTMLElement) {
     for (const gr of f.ground) {
       const x = c + (gr.x - f.heroX) * k, y = c + (gr.y - f.heroY) * k, w = gr.w * k, h = gr.h * k;
       if (x > D * s || y > D * s || x + w < 0 || y + h < 0) continue;          // poza kółkiem
-      const th = thumb(gr.img, gr.w, gr.h);
-      if (th) ctx.drawImage(th, x, y, w, h);
+      ctx.drawImage(gr.img, x, y, w, h);            // miniatura 1/4 liczona w workerze przy wczytaniu komórki
     }
     ctx.imageSmoothingEnabled = false;
     for (const m of f.markers) {

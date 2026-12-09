@@ -1,9 +1,9 @@
 // Atlas sprite'ów (sprites.png + ramki z meta.json): tekstury z pivotem w punkcie kotwicy.
-import { ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
+import { ImageSource, Rectangle, Sprite, Texture, type TextureSource } from 'pixi.js';
 import type { FrameRect } from '../types';
 import type { FrameSource } from '../chars/sheet';
 
-export const subTexture = (source: ImageSource, x: number, y: number, w: number, h: number) =>
+export const subTexture = (source: TextureSource, x: number, y: number, w: number, h: number) =>
   new Texture({ source, frame: new Rectangle(x, y, w, h) });
 
 export class Atlas implements FrameSource {

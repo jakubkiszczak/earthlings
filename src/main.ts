@@ -36,6 +36,7 @@ import { CursorRing } from './ui/cursorring';
 import { Portal } from './render/portal';
 import { Sky } from './render/sky';
 import { Xray } from './render/xray';
+import { SeaLife } from './render/sealife';
 import type { CellPos, GameBridge, InteriorInfo } from './types';
 import { createHud } from './ui/hud';
 import { createMinimap, type MinimapFrame } from './ui/minimap';
@@ -83,7 +84,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void; levelingUp(): boolean; cursorRing(): string;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -537,6 +538,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // łowienie ryb: łowiska z world.json, wędka w plecaku, 6 s, szansa ze Szczęścia
   const cryptBats = info.crypt?.tower ? new CryptBats(world.layer, world, info.crypt.tower) : null;
   const fishing = new FishingManager(world.layer, world, (info.fishing ?? []).map((f) => ({ u: f.u, v: f.v, h: f.h ?? info.seaH ?? 44, lvl: f.lvl ?? 1 })));
+  // ryby na morzu (skoki, płetwy, grzbiety) – tylko ozdoba
+  const seaLife = new SeaLife(world.layer, world, atlas);
   const hasRod = () => toolReach(invc.inv.bag, 'rod') > 0;
   let fishHp = 0;
   /** minigierka przy łowieniu trafiona – szansa złowienia +10% */
@@ -1175,6 +1178,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     chopState: () => ({ p: trees.chopping?.p ?? -1, want: wantChop ? [wantChop.gu - world.cx * world.size, wantChop.gv - world.cy * world.size] : null, path: hero.path.length, sit: combat!.sitting, target: combat!.target }),
     mats: () => ({ ...invc.inv.mats }),
     fishSpots: () => fishing.spots.map((f) => ({ u: f.u, v: f.v, lvl: f.lvl })),
+    seaLife: (spawn) => { if (spawn) seaLife.spawnNow([world.cx * world.size + hero.u, world.cy * world.size + hero.v], spawn as never); return seaLife.count; },
     crafting: () => JSON.parse(JSON.stringify(crafting)),
     minigame: () => minigame.active,
     setCraftExp: (id, exp) => { crafting[id as CraftId].exp = exp; craftWin.refresh(); },
@@ -1346,6 +1350,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     const lastSpot = fishing.active?.spot ?? null;
     cryptBats?.update(dt);
     const fished = fishing.update(dt);
+    seaLife.update(dt, [world.cx * world.size + hero.u, world.cy * world.size + hero.v]);
     hero.fishFrame = fishing.frame();
     if (!fishing.active && !trees.chopping && minigame.active) minigame.stop();
     if (minigame.update(dt, hero.sx + 36, hero.sy - 44 - seatLift())) fishing.resolve();      // minigierka minęła bez spacji – wynik bez premii          // koło obok postaci (nad nią są paski i podpowiedzi)

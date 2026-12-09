@@ -17,6 +17,7 @@ from scipy import ndimage as ndi
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pixelkit as K          # noqa: E402
 import props                  # noqa: E402
+import sealife                # noqa: E402
 import opengate               # noqa: E402
 import treebase               # noqa: E402
 import crypt as CRY           # noqa: E402
@@ -148,6 +149,56 @@ def on_stream_bridge(gu, gv, pad=0):
     return m
 SEA_H = BASE - 4                         # poziom tafli morza (krok 4 od plaży – da się wejść)
 BRIDGE = dict(u0=int(CTR - BR_HALF_W), u1=int(CTR + BR_HALF_W), v0=int(river_v(CTR) - BR_HALF_L), v1=int(river_v(CTR) + BR_HALF_L))
+
+
+# ------------------------------------------------------------------ morze: skały i wysepki (teren – piana wokół liczy się sama)
+# Skały: kamienny wierzch (TR.STONE) 1–3 poziomy nad taflą – blokują pływanie. Wysepki: piasek i trawa na poziomie plaży
+# (krok 4 nad taflą jak plaża) – da się na nie wypłynąć i odpocząć (pływanie dłużej niż SWIM_SAFE kosztuje zdrowie);
+# na wysepkach krzewy i kamienie, bez drzew. Wszystko z dala od brzegu, łowisk i krawędzi świata.
+SEA_ISLANDS, SEA_BIG_ROCKS, SEA_SMALL_ROCKS = 6, 22, 46
+
+
+def sea_features():
+    """[(u, v, R, rodzaj, wysokość wierzchu, ziarno)] – rodzaj: 'island' | 'rock' | 'pebble'; deterministycznie."""
+    rng = np.random.default_rng(4242)
+    W_ = GRID * C
+    out = []
+    fish = [(float(u_), float(river_v(np.array([u_]))[0])) for (u_, _) in FISH_SEA_U]
+
+    def ok(u, v, R, gap):
+        shore = float(river_v(np.array([u]))[0])
+        if v - R < shore + 70 or v + R > W_ - 70 or u - R < 70 or u + R > W_ - 70:
+            return False
+        if any(np.hypot(u - fu, v - fv) < R + 130 for (fu, fv) in fish):
+            return False
+        return all(np.hypot(u - a, v - b) > R + r_ + gap for (a, b, r_, _, _, _) in out)
+
+    for kind, n, (r0, r1), gap in (('island', SEA_ISLANDS, (55, 100), 160), ('rock', SEA_BIG_ROCKS, (14, 30), 70),
+                                   ('pebble', SEA_SMALL_ROCKS, (4, 9), 26)):
+        placed_, tries = 0, 0
+        while placed_ < n and tries < 4000:
+            tries += 1
+            R = float(rng.uniform(r0, r1))
+            u = float(rng.uniform(70, W_ - 70))
+            shore = float(river_v(np.array([u]))[0])
+            # małe kamienie częściej przy wysepkach i dużych skałach (grupy), reszta rozrzucona
+            if kind == 'pebble' and out and rng.random() < 0.6:
+                a, b, r_, _, _, _ = out[int(rng.integers(len(out)))]
+                ang = rng.uniform(0, 2 * np.pi)
+                dd = r_ + R + rng.uniform(30, 60)
+                u, v = a + np.cos(ang) * dd, b + np.sin(ang) * dd
+            else:
+                v = float(rng.uniform(shore + 70 + R, W_ - 70 - R))
+            if not ok(u, v, R, gap):
+                continue
+            # wysokość szczytu nad taflą: kamienie tuż nad wodą, duże skały kopulaste
+            hgt = BASE if kind == 'island' else SEA_H + int(rng.uniform(16, 22 + R * 1.1)) if kind == 'rock' else SEA_H + int(rng.uniform(9, 14))
+            out.append((u, v, R, kind, hgt, int(rng.integers(1 << 30))))
+            placed_ += 1
+    return out
+
+
+SEA_FEATURES = sea_features() if SEA else []
 
 
 # ------------------------------------------------------------------ obrót widoku (4 widoki co 90°)
@@ -704,6 +755,48 @@ def north_cliff_v(gu):
     return 100 + (j - 30) * flat                                        # poza głową ściana tylko się cofa (nic jej nie zasłania)
 
 
+def sea_shape(gu, gv, f):
+    """odległość względna od środka obiektu morza (< 1 – w środku), brzeg poszarpany szumem"""
+    u, v, R, kind, _, sd = f
+    jag = 0.22 if kind == 'island' else 0.32
+    n = (vnoise(gu, gv, max(4.0, R * 0.45), sd % 997) - 0.5) * 2 * jag + (vnoise(gu, gv, max(2.0, R * 0.18), sd % 991 + 7) - 0.5) * jag * 0.6
+    return np.hypot(gu - u, (gv - v) * (1.0 if kind == 'island' else 1.15)) / R - n
+
+
+def sea_islands(gu, gv, H, MAT, sea):
+    """skały i wysepki na morzu (SEA_FEATURES) wpisane w teren"""
+    g0, g1, h0, h1 = float(gu.min()), float(gu.max()), float(gv.min()), float(gv.max())
+    for f in SEA_FEATURES:
+        u, v, R, kind, hgt, sd = f
+        if u + R * 1.6 < g0 or u - R * 1.6 > g1 or v + R * 1.6 < h0 or v - R * 1.6 > h1:
+            continue
+        box = (np.abs(gu - u) < R * 1.6) & (np.abs(gv - v) < R * 1.6) & sea
+        if not box.any():
+            continue
+        d = np.full(gu.shape, 9.0, np.float32)
+        d[box] = sea_shape(gu[box], gv[box], f)
+        if kind == 'island':
+            m = d < 1
+            H[m] = BASE
+            sand = m & (d > 0.62 + (vnoise(gu, gv, 9, sd % 983) - 0.5) * 0.25)
+            MAT[m] = TR.GRASS
+            MAT[sand] = TR.DIRT
+            # kamienisty występ na brzegu wysepki (od strony morza – „za” wyspą)
+            cu, cv = u + R * 0.6 * np.cos(sd % 6), v + R * 0.6 * np.sin(sd % 6)
+            rk = m & (np.hypot(gu - cu, gv - cv) < R * 0.17 * (1 + (vnoise(gu, gv, 6, sd % 977) - 0.5)))
+            dk = np.hypot(gu - cu, gv - cv) / (R * 0.19)
+            H[rk] = np.maximum(H[rk], np.round(BASE + 3 + 9 * np.sqrt(np.clip(1 - dk[rk] ** 2, 0, 1)) * (0.8 + 0.4 * vnoise(gu[rk], gv[rk], 5, sd % 971))).astype(np.int32))
+            MAT[rk] = TR.STONE
+        else:
+            m = d < 1
+            # kopuła z poszarpanym wierzchem (bryły, uskoki) – nie płaski słup
+            gm, vm = gu[m], gv[m]
+            dome = np.sqrt(np.clip(1 - d[m] ** 2, 0, 1))
+            crag = 0.75 + 0.5 * vnoise(gm, vm, max(3.0, R * 0.3), sd % 967) - 0.25 * (vnoise(gm, vm, 3, sd % 961) > 0.7)
+            H[m] = np.round(SEA_H + 4 + (hgt - SEA_H - 4) * dome * crag).astype(np.int32)
+            MAT[m] = TR.STONE
+
+
 # ------------------------------------------------------------------ ukształtowanie
 def layout(gu, gv):
     """H i MAT dla tablic globalnych współrzędnych; plus lista budynków."""
@@ -744,6 +837,7 @@ def layout(gu, gv):
     MAT[coast & (rd < 80) & (vnoise(gu, gv, 13, 66) > 0.35) & (MAT == TR.GRASS)] = TR.DIRT
     H[sea] = SEA_H
     MAT[sea] = TR.WATER
+    sea_islands(gu, gv, H, MAT, sea)
     # strumień (północny rząd komórek): koryto poniżej gruntu, brzegi z szumem
     sd = np.abs(gv - stream_v(gu)) + (vnoise(gu, gv, 31, 91) - 0.5) * 10
     sbank = sd < STREAM_HALF + 10
@@ -903,6 +997,7 @@ def build_sprites():
     col, al, anc = props.chest()
     spr['chest'] = (rgba(col, al), anc)
     spr['bridge'] = bridge_sprite()
+    spr.update(sealife.sprites())                         # ryby na morzu (src/render/sealife.ts)
     spr['bridge_t'] = bridge_sprite(transpose=True)
     spr['lamp'] = props2.lamp_big()
     spr['shopsign'] = props2.shop_sign()
@@ -1179,6 +1274,25 @@ def gen_cell(ci, cj, sizes):
                for (bu, _) in STREAM_BRIDGES):
             continue
         placed.append((kind, idx, u, v, lu, lv))
+    # wysepki na morzu: kilka krzewów i kamieni (bez drzew – za blisko wody)
+    for f in SEA_FEATURES:
+        fu, fv, fR, fk, _, fsd = f
+        if fk != 'island' or not (ou - M - fR < fu < ou + C + M + fR and ov - M - fR < fv < ov + C + M + fR):
+            continue
+        for i in range(14):
+            a_ = hsh(fsd % 100003, i, 301) * 2 * np.pi
+            r_ = fR * (0.12 + 0.45 * float(hsh(fsd % 100003, i, 302)))
+            u, v = fu + np.cos(a_) * r_, fv + np.sin(a_) * r_
+            lu, lv = int(u - ou + M), int(v - ov + M)
+            if not (4 <= lu < N - 4 and 4 <= lv < N - 4) or H[lv, lu] != BASE or MAT[lv, lu] not in (TR.GRASS, TR.DIRT):
+                continue
+            if any(np.hypot(u - p_[2], v - p_[3]) < 22 for p_ in placed):
+                continue
+            pk = float(hsh(fsd % 100003, i, 303))
+            if pk < 0.55:
+                placed.append(('bush', int(pk / 0.55 * len(BUSH_VARIANTS)) % len(BUSH_VARIANTS), float(u), float(v), lu, lv))
+            elif pk < 0.8:
+                placed.append(('rock', int((pk - 0.55) / 0.25 * 4), float(u), float(v), lu, lv))
     # skrzynia przy sklepie
     shop = next(b for b in buildings if b['tag'] == 'shop')
     shop_door = (shop['u1'] + 16, (shop['v0'] + shop['v1']) / 2)        # portal przed drzwiami (+u)
@@ -1765,6 +1879,8 @@ def main():
     hv_ = float(north_cliff_v(np.array([HEAD_U]))[0])
     world['cemetery'] = dict(u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'], v1=CEM['v1'])         # globalne
     world['seaH'] = SEA_H
+    # wysepki na morzu (globalnie u, v, promień) – bez potworów
+    world['seaIslands'] = [[round(f[0], 1), round(f[1], 1), round(f[2] * 1.3, 1)] for f in SEA_FEATURES if f[3] == 'island']
     # łowiska ryb: w strumieniu (środek koryta, z dala od mostów) i w morzu (kawałek od brzegu); h – poziom tafli
     fish = [dict(u=float(u_), v=round(float(stream_v(np.array([u_]))[0]), 1), h=STREAM_H, lvl=l_) for (u_, l_) in FISH_STREAM_U]
     fish += [dict(u=float(u_), v=round(float(river_v(np.array([u_]))[0]) - 10, 1), h=SEA_H, lvl=l_) for (u_, l_) in FISH_SEA_U]

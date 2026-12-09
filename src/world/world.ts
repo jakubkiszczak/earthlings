@@ -2,8 +2,8 @@
 // Współrzędne gry są lokalne dla bieżącej komórki; sąsiedzi są przesunięci o (dx, dy) komórek.
 // Przejście przez krawędź przestawia środek bez przeładowania obrazu (płynnie), brakujących sąsiadów doczytuje w tle.
 import { treeKindOf } from '../logic/crafting';
-import { Container, Graphics, ImageSource, Sprite, Texture, type TextureSource } from 'pixi.js';
-import { loadCell, prefetchCell, type CellAssets } from '../assets';
+import { BufferImageSource, Container, Graphics, Sprite, Texture, TextureSource } from 'pixi.js';
+import { loadCell, prefetchCell, type CellAssets, type Pix } from '../assets';
 import { subTexture, type Atlas } from '../render/atlas';
 import { createWater } from '../render/water';
 import type { CellInfo, CellMeta, WorldInfo } from '../types';
@@ -21,6 +21,13 @@ export interface PlanterRef { id: string; gu: number; gv: number; s: Sprite; k: 
 export interface TreeRef { id: string; gu: number; gv: number; obj: Container; bx0: number; by0: number; bx1: number; by1: number; /** rodzaj (ścinanie: poziom i drewno) */ kind: string }
 
 const BUCKET = 128;
+const EMPTY = new Uint8Array(0);
+/** pas tekstury wysyłany w jednej klatce (1 Mi tekseli = 4 MB) */
+const STRIP_TEXELS = 1 << 20;
+interface Strip { src: BufferImageSource; y0: number; y1: number }
+const NOPIX: Pix = { w: 0, h: 0, data: EMPTY };
+/** tekstura z pikseli (alfa przemnożona w workerze) – wysłanie na GPU kilka ms zamiast 50–230 ms z <img> */
+const bufSource = (p: Pix) => new BufferImageSource({ resource: p.data, width: p.w, height: p.h, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'nearest', autoGenerateMipmaps: false });
 
 interface LoadedCell {
   info: CellInfo;
@@ -36,7 +43,9 @@ interface LoadedCell {
   torches: { s: Sprite; ph: number; flag?: string; n?: number; fps?: number }[];   // pochodnie (2 klatki), flagi i ogień w kominku (3 klatki, prefiks)
   /** dym z kominów */
   smokes: { g: Graphics; ph: number }[];
-  sources: ImageSource[];
+  sources: TextureSource[];
+  /** miniatura terenu (minimapa) */
+  thumb: CanvasImageSource | null;
   grid?: WorldGrid;
   trees: TreeRef[];
   planters: PlanterRef[];
@@ -130,9 +139,9 @@ export class World {
   groundImages(): { img: CanvasImageSource; x: number; y: number; w: number; h: number }[] {
     const out: { img: CanvasImageSource; x: number; y: number; w: number; h: number }[] = [];
     for (const c of this.cells.values()) {
-      if (!c.ground.visible || c.ground.destroyed) continue;
+      if (!c.ground.visible || c.ground.destroyed || !c.thumb) continue;
       const src = c.ground.texture.source;
-      out.push({ img: src.resource as CanvasImageSource, x: c.ground.x, y: c.ground.y, w: src.width, h: src.height });
+      out.push({ img: c.thumb, x: c.ground.x, y: c.ground.y, w: src.width, h: src.height });
     }
     return out;
   }
@@ -187,6 +196,11 @@ export class World {
     const l = this.locate(gu, gv);
     return !!l && this.landAt(l.g, l.u, l.v);
   };
+  /** czy punkt globalny leży na wysepce na morzu (bez potworów) */
+  onIsland(gu: number, gv: number): boolean {
+    for (const [u, v, r] of this.info.seaIslands ?? []) if (Math.hypot(gu - u, gv - v) < r) return true;
+    return false;
+  }
   /** czy punkt globalny to morze (bohater pływa) */
   seaGlobal = (gu: number, gv: number): boolean => {
     const l = this.locate(gu, gv);
@@ -317,8 +331,9 @@ export class World {
   }
 
   update(t: number, dt: number) {
+    if (this.trash.length) this.flushTrash(150);
     // bieżąca komórka zawsze widoczna (np. sąsiad, na którego weszliśmy, zanim jego tekstury zdążyły pójść na GPU)
-    if (this.pending.size) { const cur = this.cells.get(key(this.cx, this.cy)); if (cur && this.pending.has(cur)) this.setCellShown(cur, true); }
+    if (this.pending.size) { const cur = this.cells.get(key(this.cx, this.cy)); if (cur && this.pending.has(cur)) { this.flushUploads(cur); this.setCellShown(cur, true); } }
     for (const c of this.cells.values()) {
       c.water.update(t, dt);
       for (const w of c.sway) w.s.x = Math.round(Math.sin(t * 1.3 + w.ph) * w.amp);
@@ -349,7 +364,7 @@ export class World {
   }
   /** wysłanie tekstur na GPU zawczasu, jedna na klatkę (ustawia gra: renderer.texture.initSource) */
   uploader: ((src: TextureSource) => void) | null = null;
-  private readonly uploadQueue: (TextureSource | (() => void))[] = [];
+  private readonly uploadQueue: (TextureSource | (() => void) | Strip)[] = [];
   private pumping = false;
   /** wysłanie tekstury na GPU zawczasu (np. arkusze NPC miasta – inaczej wysyłane w klatce, w której pierwszy raz są widoczne) */
   preUpload(src: TextureSource) { if (!this.uploadQueue.includes(src)) { this.uploadQueue.push(src); this.pumpUploads(); } }
@@ -357,14 +372,54 @@ export class World {
     if (this.pumping || !this.uploader) return;
     this.pumping = true;
     const step = () => {
-      let src = this.uploadQueue.shift();
+      let it = this.uploadQueue.shift();
       // znaczniki w kolejce (funkcje) – np. pokazanie komórki po wysłaniu jej tekstur
-      while (typeof src === 'function') { src(); src = this.uploadQueue.shift(); }
-      if (!src) { this.pumping = false; return; }
-      if (!src.destroyed) { try { this.uploader!(src); } catch { /* tekstura wyśle się przy pierwszym rysowaniu */ } }
+      while (typeof it === 'function') { it(); it = this.uploadQueue.shift(); }
+      if (!it) { this.pumping = false; return; }
+      if (it instanceof TextureSource) { if (!it.destroyed) this.uploadQueue.unshift(...this.upload(it)); }
+      else if (!it.src.destroyed) this.strip(it);
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+  }
+  /**
+   * wysłanie tekstury na GPU. Duże bufory komórek (do 4096×2597) idą pasami po STRIP_TEXELS tekseli na klatkę:
+   * najpierw sama rezerwacja tekstury (bez danych), potem kolejne pasy (texSubImage2D). Zwraca pasy do wysłania;
+   * `now` – wszystko od razu (komórka potrzebna w tej klatce). Po wysłaniu piksele są zwalniane – Pixi nie zwalnia
+   * sam tekstur bez `autoGarbageCollect`, więc ponowne wysłanie nie jest potrzebne.
+   */
+  private upload(src: TextureSource, now = false): Strip[] {
+    const big = src instanceof BufferImageSource && src.pixelWidth * src.pixelHeight > STRIP_TEXELS && !now;
+    const data = src.resource;
+    try {
+      if (big) (src as { resource: unknown }).resource = null;                       // texImage2D bez danych: tylko rezerwacja pamięci GPU
+      this.uploader!(src);
+    } catch { if (big) src.resource = data; return []; /* tekstura wyśle się przy pierwszym rysowaniu */ }
+    if (!(src instanceof BufferImageSource)) return [];
+    if (!big) { this.release(src); return []; }
+    src.resource = data;
+    const rows = Math.max(1, Math.floor(STRIP_TEXELS / src.pixelWidth)), out: Strip[] = [];
+    for (let y = 0; y < src.pixelHeight; y += rows) out.push({ src, y0: y, y1: Math.min(src.pixelHeight, y + rows) });
+    return out;
+  }
+  /** tekstury komórki, która musi być widoczna już teraz – wysyłane od razu (bez czekania w kolejce) */
+  private flushUploads(c: LoadedCell) {
+    const mine = new Set<TextureSource>([...c.sources, ...c.water.sources]);
+    const q = this.uploadQueue, rest: typeof q = [];
+    for (const it of q) {
+      if (it instanceof TextureSource && mine.has(it)) this.upload(it, true);
+      else if (typeof it === 'object' && !(it instanceof TextureSource) && mine.has(it.src)) this.strip(it);
+      else rest.push(it);
+    }
+    q.length = 0; q.push(...rest);
+  }
+  private strip(st: Strip) {
+    const w = st.src.pixelWidth;
+    st.src.update(st.y0 * w, st.y1 * w);
+    if (st.y1 >= st.src.pixelHeight) this.release(st.src);
+  }
+  private release(src: BufferImageSource) {
+    if ((src as unknown as { _gpuData?: object })._gpuData && Object.keys((src as unknown as { _gpuData: object })._gpuData).length) src.resource = EMPTY;
   }
   private ensure(cx: number, cy: number): Promise<LoadedCell> {
     const k = key(cx, cy);
@@ -388,10 +443,13 @@ export class World {
         // sąsiad pokazuje się dopiero po wysłaniu jego tekstur na GPU (po jednej na klatkę) – inaczej pierwsze rysowanie
         // wysyłało kilka dużych obrazów terenu naraz (zacięcia przy przejściu, np. przy murach miasta)
         const hide = !urgent && !!this.uploader;
-        if (hide) this.setCellShown(c, false);
-        for (const src of [...c.sources, ...c.water.sources]) this.uploadQueue.push(src);
-        if (hide) this.uploadQueue.push(() => { if (this.cells.get(k) === c) this.setCellShown(c, true); });
-        this.pumpUploads();
+        const srcs = [...c.sources, ...c.water.sources];
+        if (hide) {
+          this.setCellShown(c, false);
+          for (const src of srcs) this.uploadQueue.push(src);
+          this.uploadQueue.push(() => { if (this.cells.get(k) === c) this.setCellShown(c, true); });
+          this.pumpUploads();
+        } else if (this.uploader) for (const src of srcs) this.upload(src, true);   // komórka potrzebna od razu (kilka ms na teksturę)
         return c;
       });
       p.catch(() => this.loading.delete(k));
@@ -410,10 +468,11 @@ export class World {
 
   private build(info: CellInfo, assets: CellAssets): LoadedCell {
     const meta = assets.meta, C = meta.size;
-    const groundSrc = new ImageSource({ resource: assets.img.ground, scaleMode: 'nearest' });
-    const bandsSrc = new ImageSource({ resource: assets.img.bands, scaleMode: 'nearest' });
+    const groundSrc = bufSource(assets.tex.ground), bandsSrc = bufSource(assets.tex.bands);
     const ground = new Sprite(new Texture({ source: groundSrc }));
-    const water = createWater(meta.W, meta.H, this.info.WA, this.info.BAYER, assets.img.water_a, assets.img.water_b, assets.px.waterBox);
+    const water = createWater(this.info.WA, this.info.BAYER, assets.tex.waterA, assets.tex.waterB, assets.px.waterBox);
+    // piksele są już w źródłach tekstur – CellAssets ich nie trzyma (zwalniane po wysłaniu na GPU)
+    assets.tex = { ground: NOPIX, bands: NOPIX, waterA: null, waterB: null };
     this.groundLayer.addChild(ground);
     this.waterLayer.addChild(water.sprite);
     const items: Item[] = [];
@@ -495,7 +554,7 @@ export class World {
       }
     }
     for (const it of items) this.layer.addChild(it.obj);
-    const cell: LoadedCell = { info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], trees, planters };
+    const cell: LoadedCell = { info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], thumb: assets.thumb, trees, planters };
     this.onTrees?.(trees);
     return cell;
   }
@@ -558,13 +617,23 @@ export class World {
     }
   }
 
+  /**
+   * obiekty zwolnionych komórek do zniszczenia – po kawałku na klatkę: każde removeChild z warstwy głębi (tysiące
+   * dzieci) przesuwa tablicę, a zwolnienie całej komórki naraz zajmowało 25–100 ms
+   */
+  private readonly trash: Container[] = [];
+  private flushTrash(n: number) {
+    for (let i = 0; i < n && this.trash.length; i++) this.trash.pop()!.destroy({ children: true });
+  }
+
   private unload(c: LoadedCell) {
     this.pending.delete(c);
     this.hashDirty = true;
-    for (const it of c.items) it.obj.destroy({ children: true });
+    for (const it of c.items) { it.obj.visible = false; this.trash.push(it.obj); }
     c.ground.destroy();
     c.water.destroy();
     for (const s of c.sources) s.destroy();
+    if (c.thumb && 'close' in c.thumb) (c.thumb as ImageBitmap).close();
   }
 
   /** przesunięcie obrazu przy zmianie środka o (dx, dy) komórek – do korekty kamery */

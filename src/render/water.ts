@@ -1,7 +1,8 @@
 // Woda animowana na GPU (shader), w siatce pikseli świata – dane z water_a.png (poziom, dwa pola falowania) i water_b.png
 // (piana). Ten sam wzór co dawna wersja na CPU: pasma fal, piana przy brzegu, dithering Bayera, paleta 9 kolorów,
 // odświeżanie 10× na sekundę (pikselowy styl). Siatka obejmuje tylko prostokąt z wodą; komórka bez wody nic nie kosztuje.
-import { Container, Geometry, GlProgram, Mesh, Shader, Texture, type TextureSource } from 'pixi.js';
+import { BufferImageSource, Container, Geometry, GlProgram, Mesh, Shader, type TextureSource } from 'pixi.js';
+import type { Pix } from '../assets';
 
 const fr = (v: number) => v - Math.floor(v);
 
@@ -30,13 +31,15 @@ uniform vec4 uT;          // fr(t*0.04), fr(t*0.07), fr(t*0.1), (t*1.6) mod 2pi
 uniform float uStep;      // floor(t*6)
 uniform vec4 uPal[9];     // paleta wody (0–255)
 uniform vec4 uBy[4];      // macierz Bayera (wiersze)
+uniform vec2 uOff;        // lewy górny róg prostokąta wody w obrazie komórki (tekstury są do niego przycięte)
 void main() {
   ivec2 p = ivec2(floor(vUV));
-  vec4 a = texelFetch(uA, p, 0);
+  ivec2 tp = p - ivec2(uOff);
+  vec4 a = texelFetch(uA, tp, 0);
   float ar = floor(a.r * 255.0 + 0.5);
   if (ar < 0.5) discard;
   float f1 = a.g, f2 = a.b;
-  float q = floor(texelFetch(uB, p, 0).r * 255.0 + 0.5) / 20.0 - 4.0;
+  float q = floor(texelFetch(uB, tp, 0).r * 255.0 + 0.5) / 20.0 - 4.0;
   float x = float(p.x), y = float(p.y);
   float v = (ar - 1.0) / 18.0;
   if (abs(fract(f2 * 2.0 + uT.x) - 0.5) < 0.06) v -= 1.0;
@@ -50,17 +53,18 @@ void main() {
 
 let program: GlProgram | null = null;
 
-/** W×H – rozmiar obrazu komórki, WA – paleta wody, BY – macierz Bayera */
-export function createWater(W: number, H: number, WA: [number, number, number][], BY: number[][], imgA: HTMLImageElement, imgB: HTMLImageElement,
+/** piksele (RGBA) → tekstura do odczytu texelFetch */
+const bufTex = (p: Pix) => new BufferImageSource({ resource: p.data, width: p.w, height: p.h, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'nearest', autoGenerateMipmaps: false });
+
+/** WA – paleta wody, BY – macierz Bayera, pa/pb – piksele water_a / water_b przycięte do prostokąta `box` (w obrazie komórki) */
+export function createWater(WA: [number, number, number][], BY: number[][], pa: Pix | null, pb: Pix | null,
   box: [number, number, number, number]) {
   // prostokąt z wodą (tylko on jest rysowany) – policzony w workerze przy wczytywaniu komórki
-  void W; void H;
   const [x0, y0, x1, y1] = box;
   const view = new Container();
-  if (x1 < 0) return { sprite: view, sources: [] as TextureSource[], destroy() { view.destroy(); }, update() { /* brak wody */ } };
+  if (x1 < 0 || !pa || !pb) return { sprite: view, sources: [] as TextureSource[], destroy() { view.destroy(); }, update() { /* brak wody */ } };
 
-  const texA = Texture.from(imgA), texB = Texture.from(imgB);
-  for (const t of [texA, texB]) { t.source.scaleMode = 'nearest'; t.source.autoGenerateMipmaps = false; }
+  const srcA = bufTex(pa), srcB = bufTex(pb);
   const X1 = x1 + 1, Y1 = y1 + 1;
   const geometry = new Geometry({
     attributes: {
@@ -79,8 +83,9 @@ export function createWater(W: number, H: number, WA: [number, number, number][]
     uStep: { value: 0, type: 'f32' as const },
     uPal: { value: pal, type: 'vec4<f32>' as const, size: 9 },
     uBy: { value: by, type: 'vec4<f32>' as const, size: 4 },
+    uOff: { value: new Float32Array([x0, y0]), type: 'vec2<f32>' as const },
   };
-  const shader = new Shader({ glProgram: program, resources: { uA: texA.source, uB: texB.source, waterUniforms: uniforms } });
+  const shader = new Shader({ glProgram: program, resources: { uA: srcA, uB: srcB, waterUniforms: uniforms } });
   const mesh = new Mesh({ geometry, shader });
   view.addChild(mesh);
 
@@ -98,8 +103,8 @@ export function createWater(W: number, H: number, WA: [number, number, number][]
   return {
     sprite: view as Container,
     /** tekstury do wysłania na GPU zawczasu */
-    sources: [texA.source, texB.source] as TextureSource[],
-    destroy() { view.destroy({ children: true }); geometry.destroy(); texA.destroy(true); texB.destroy(true); },
+    sources: [srcA, srcB] as TextureSource[],
+    destroy() { view.destroy({ children: true }); geometry.destroy(); srcA.destroy(); srcB.destroy(); },
     update(t: number, dt: number) {
       acc += dt;
       if (acc > 0.1) { setTime(t); acc = 0; }

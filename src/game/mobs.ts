@@ -66,7 +66,7 @@ export class MobManager {
       if (!g) continue;
       this.seededCells.add(k);
       const rng = seeded(c.cx * 7919 + c.cy * 104729 + 17);
-      const walk = (u: number, v: number) => this.world.landAt(g, u, v);
+      const walk = (u: number, v: number) => this.world.landAt(g, u, v) && !this.world.onIsland(c.cx * C + u, c.cy * C + v);
       // cmentarzysko: 2/3 potworów komórki w ogrodzeniu
       const cem = this.cemIn(c.cx, c.cy);
       const pts = cem
@@ -105,7 +105,7 @@ export class MobManager {
       const u = 48 + this.rng() * (C - 96), v = 48 + this.rng() * (C - 96);
       if (cem && i < 100 && !cem(u, v)) continue;
       const p: Vec = [cx * C + u, cy * C + v];
-      if (this.world.landAt(g, u, v) && Math.hypot(p[0] - player[0], p[1] - player[1]) > 256) return p;
+      if (this.world.landAt(g, u, v) && !this.world.onIsland(p[0], p[1]) && Math.hypot(p[0] - player[0], p[1] - player[1]) > 256) return p;
     }
     return null;
   }

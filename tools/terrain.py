@@ -7,6 +7,7 @@ import pixelkit as K
 from pixelkit import ramp, hsh, vnoise, fbm, vor
 
 GRASS, DIRT, PATH, WALL, PAVE, WATER, ROOF, WOOD = 0, 1, 2, 3, 4, 5, 6, 7
+STONE = 8            # naga skała (skały na morzu): spękany kamień, nie do chodzenia
 WALKABLE = [GRASS, DIRT, PATH, PAVE, WOOD]
 CLIFF_KIND = 10
 
@@ -119,6 +120,17 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
     wti = 2.6 + 1.6 * tC - 0.25 * (tDX + tDY) / 9.0 * 2 - 1.5 * ao
     wti = np.where((tF2 - tF1) < 1.0, 0.8, wti)
     top[m] = ramp(K.WL, wti[m], True, SX[m], SY[m])
+    # naga skała (skały i występy na morzu): bryły Voronoi oświetlone z lewej-góry, szczeliny, jaśniejsze krawędzie,
+    # porosty i ślady ptaków
+    m = MAT == STONE
+    if m.any():
+        sF1, sF2, sC, sDX, sDY = vor(u, v, 6.0, 90)
+        si = 3.0 + 1.5 * sC - 0.5 * (sDX + sDY) / 6.0 * 2 + 1.1 * edge - 1.8 * ao - 2.0 * shadow
+        si = np.where((sF2 - sF1) < 0.9, si - 1.8, si)
+        si = np.where(hsh(u, v, 91) > 0.985, si + 2.2, si)
+        top[m] = ramp(K.RK, si[m], True, SX[m], SY[m])
+        lich = m & (vnoise(u, v, 7, 92) > 0.72) & (hsh(u, v, 93) > 0.4) & ~((sF2 - sF1) < 0.9)
+        top[lich] = ramp(K.G, (1.6 + 1.0 * hsh(u, v, 94) - shadow)[lich], True, SX[lich], SY[lich])
     # budynki: mapa id, parametry (dach, ściany, drzwi, okna)
     BID = np.full((N, N), -1, np.int16)
     for i, b in enumerate(buildings):
@@ -249,6 +261,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         mort = gap < 1.1
         ri = np.where(mort, 0.1, ri)
         ri = np.where(z < 5, ri - 1.2, ri)
+        ri = np.where((mat == STONE) & (z < 52), ri - 1.1, ri)       # mokry pas skał morskich przy tafli
         rock = ramp(K.RK, ri, True, xs, ys)
         # mur: nieregularne ciosy, różne wysokości rzędów, narożniki (węgary), mech u podstawy
         zb = z - bbase[bid]                               # wysokość nad podstawą budynku

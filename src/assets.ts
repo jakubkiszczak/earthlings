@@ -32,11 +32,17 @@ export function readPixels(img: HTMLImageElement): Uint8ClampedArray {
 export const CELL_IMAGES = { ground: 'ground.webp', bands: 'bands.webp', water_a: 'water_a.png', water_b: 'water_b.png', walk: 'walk.png', pick: 'pick.png' } as const;
 export type CellImage = keyof typeof CELL_IMAGES;
 
+/** piksele RGBA (alfa przemnożona) gotowe do wysłania na GPU */
+export interface Pix { w: number; h: number; data: Uint8Array }
+
 export interface CellAssets {
   meta: CellMeta;
-  img: Record<CellImage, HTMLImageElement>;
-  /** piksele siatki chodzenia, mapy wyboru i wody (odczytane w workerze) oraz prostokąt wody [x0, y0, x1, y1] (x1 < 0 – brak) */
-  px: { walk: Uint8ClampedArray; pick: Uint8ClampedArray; water: Uint8ClampedArray; waterBox: [number, number, number, number] };
+  /** tekstury: teren, pasma głębi, woda (przycięta do prostokąta `px.waterBox`; null – komórka bez wody) */
+  tex: { ground: Pix; bands: Pix; waterA: Pix | null; waterB: Pix | null };
+  /** miniatura terenu 1/4 (minimapa); null – bez workera */
+  thumb: CanvasImageSource | null;
+  /** piksele siatki chodzenia i mapy wyboru (odczytane w workerze) oraz prostokąt wody [x0, y0, x1, y1] (x1 < 0 – brak) */
+  px: { walk: Uint8ClampedArray; pick: Uint8ClampedArray; waterBox: [number, number, number, number] };
 }
 
 const cellPath = (c: CellInfo, file: string) => `generated/world/${c.dir}/${file}`;
@@ -44,8 +50,10 @@ const cellPath = (c: CellInfo, file: string) => `generated/world/${c.dir}/${file
 /** plik widoku r (obrót co 90°): ground_r1.webp itd.; siatka chodzenia wspólna dla wszystkich widoków */
 const rotFile = (file: string, r: number) => (r && file !== 'walk.png' ? file.replace(/\.(\w+)$/, `_r${r}.$1`) : file);
 
-// ---------------------------------------------------------------- odczyt pikseli w workerze
-type PixReply = { id: number; w: number; h: number; data: Uint8ClampedArray; box: [number, number, number, number] | null; error?: string };
+// ---------------------------------------------------------------- dekodowanie w workerze
+type Box = [number, number, number, number];
+type PixReq = { op?: 'pixels' | 'rgba'; box?: boolean; crop?: Box; thumb?: boolean };
+type PixReply = { id: number; w: number; h: number; data: Uint8ClampedArray; box: Box | null; thumb?: ImageBitmap; error?: string };
 let worker: Worker | null | undefined;
 let nextId = 1;
 const waiting = new Map<number, (r: PixReply) => void>();
@@ -59,40 +67,73 @@ function pixWorker(): Worker | null {
   return worker;
 }
 
-/** piksele obrazu (i opcjonalnie prostokąt niezerowego kanału R) – w workerze; bez workera na głównym wątku */
-export async function pixelsOf(url: string, box = false): Promise<{ data: Uint8ClampedArray; box: [number, number, number, number] }> {
-  const w = pixWorker();
-  if (w) {
-    const r = await new Promise<PixReply>((res) => { const id = nextId++; waiting.set(id, res); w.postMessage({ id, url, box }); });
-    if (!r.error) return { data: r.data, box: r.box ?? [0, 0, -1, -1] };
-  }
-  const img = await loadImage(url), data = readPixels(img);
-  let bb: [number, number, number, number] = [0, 0, -1, -1];
-  if (box) {
-    let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
-    for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) {
-      if (data[(y * img.width + x) * 4] === 0) continue;
+/** to samo co worker, na głównym wątku (przeglądarka bez OffscreenCanvas albo błąd workera) */
+async function decodeHere(url: string, q: PixReq): Promise<Omit<PixReply, 'id'>> {
+  const img = await loadImage(url), W = img.width, H = img.height, all = readPixels(img);
+  let bb: Box | null = null;
+  if (q.box) {
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (all[(y * W + x) * 4] === 0) continue;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
     bb = [x0, y0, x1, y1];
   }
-  return { data, box: bb };
+  let data = all, w = W, h = H;
+  const cut = q.op === 'rgba' ? (q.crop ?? (q.box ? bb : null)) : null;
+  if (cut) {
+    w = Math.max(0, cut[2] - cut[0] + 1); h = Math.max(0, cut[3] - cut[1] + 1);
+    data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) data.set(all.subarray(((cut[1] + y) * W + cut[0]) * 4, ((cut[1] + y) * W + cut[0] + w) * 4), y * w * 4);
+  }
+  if (q.op === 'rgba') for (let o = 0; o < data.length; o += 4) {
+    const a = data[o + 3];
+    if (a !== 255) { data[o] = (data[o] * a) / 255; data[o + 1] = (data[o + 1] * a) / 255; data[o + 2] = (data[o + 2] * a) / 255; }
+  }
+  let thumb: CanvasImageSource | undefined;
+  if (q.thumb) {
+    const t = document.createElement('canvas');
+    t.width = Math.max(1, Math.round(W / 4)); t.height = Math.max(1, Math.round(H / 4));
+    t.getContext('2d')!.drawImage(img, 0, 0, t.width, t.height);
+    thumb = t;
+  }
+  return { w, h, data, box: bb, thumb: thumb as ImageBitmap | undefined };
 }
 
+/** obraz zdekodowany w workerze (bez workera – na głównym wątku); url względny wobec strony */
+export async function decodeImage(url: string, q: PixReq = {}): Promise<Omit<PixReply, 'id'>> {
+  const abs = new URL(url, location.href).href;
+  const w = pixWorker();
+  if (w) {
+    const r = await new Promise<PixReply>((res) => { const id = nextId++; waiting.set(id, res); w.postMessage({ id, url: abs, ...q }); });
+    if (!r.error) return r;
+    console.warn(`Worker failed (${r.error}) – decoding on the main thread`);
+  }
+  return decodeHere(abs, q);
+}
+
+const toPix = (r: { w: number; h: number; data: Uint8ClampedArray }): Pix => ({ w: r.w, h: r.h, data: new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.length) });
+
 export async function loadCell(c: CellInfo, r = 0): Promise<CellAssets> {
-  const keys = Object.keys(CELL_IMAGES) as CellImage[];
   const url = (k: CellImage) => assetUrl(cellPath(c, rotFile(CELL_IMAGES[k], r)));
-  // obrazy do tekstur (walk i pick tylko jako piksele – bez dekodowania na głównym wątku)
-  const texKeys = keys.filter((k) => k !== 'walk' && k !== 'pick');
-  const [meta, walk, pick, water, ...imgs] = await Promise.all([
+  // woda: najpierw water_a (prostokąt wody), potem water_b przycięte do tego samego prostokąta
+  const water = decodeImage(url('water_a'), { op: 'rgba', box: true }).then(async (a) => {
+    const bx = a.box ?? [0, 0, -1, -1];
+    if (bx[2] < 0) return { box: bx, a: null, b: null };
+    const b = await decodeImage(url('water_b'), { op: 'rgba', crop: bx });
+    return { box: bx, a: toPix(a), b: toPix(b) };
+  });
+  const [meta, walk, pick, wat, ground, bands] = await Promise.all([
     loadJson<CellMeta>(cellPath(c, rotFile('meta.json', r))),
-    pixelsOf(url('walk')), pixelsOf(url('pick')), pixelsOf(url('water_a'), true),
-    ...texKeys.map((k) => loadImage(url(k))),
+    decodeImage(url('walk')), decodeImage(url('pick')), water,
+    decodeImage(url('ground'), { op: 'rgba', thumb: true }), decodeImage(url('bands'), { op: 'rgba' }),
   ]);
-  const img = Object.fromEntries(texKeys.map((k, i) => [k, imgs[i]])) as Record<CellImage, HTMLImageElement>;
-  // dekodowanie przed użyciem (bez zacięcia przy pierwszym rysowaniu)
-  await Promise.all(Object.values(img).map((i) => i.decode().catch(() => undefined)));
-  return { meta: meta as CellMeta, img, px: { walk: walk.data, pick: pick.data, water: water.data, waterBox: water.box } };
+  return {
+    meta: meta as CellMeta,
+    tex: { ground: toPix(ground), bands: toPix(bands), waterA: wat.a, waterB: wat.b },
+    thumb: ground.thumb ?? null,
+    px: { walk: walk.data, pick: pick.data, waterBox: wat.box },
+  };
 }
 
 const prefetched = new Set<string>();

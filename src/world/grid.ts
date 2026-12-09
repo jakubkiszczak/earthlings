@@ -29,6 +29,23 @@ export class WorldGrid {
     return [i * CELL + CELL / 2 - OFF, j * CELL + CELL / 2 - OFF];
   }
 
+  /** pomost nad przejściem (np. nad bramą) w (u, v): [u0, u1, v0, v1, h] albo null */
+  deckAt(u: number, v: number): number[] | null {
+    for (const d of this.M.decks ?? []) if (u >= d[0] && u < d[1] && v >= d[2] && v < d[3]) return d;
+    return null;
+  }
+
+  /** wysokość + 1 dla bohatera (0 = nieprzechodnia): na pomoście (upper) – wysokość pomostu, inaczej siatka */
+  heroCellH(u: number, v: number, upper: boolean): number {
+    const d = upper ? this.deckAt(u, v) : null;
+    return d ? d[4] + 1 : this.cellH(...this.cellOf(u, v));
+  }
+
+  /** głębia pomostu = najbliższy widzowi narożnik (bohater na pomoście rysowany za nią) */
+  deckDepth(d: number[], depth: (u: number, v: number) => number): number {
+    return Math.max(depth(d[0], d[2]), depth(d[0], d[3]), depth(d[1], d[2]), depth(d[1], d[3]));
+  }
+
   heightAt(u: number, v: number): number {
     const h = this.cellH(...this.cellOf(u, v));
     return h ? h - 1 : 0;

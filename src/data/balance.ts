@@ -56,8 +56,8 @@ export const BALANCE = {
   charge: { windup: 0.2, dist: 128, speed: 300, stun: 2, cooldown: 10, hitDist: 20 },
   /** Rotatoro minotaura: obrót z toporem – mult obrażeń wszystkim potworom w promieniu radius tekseli (2 kafle) */
   rotatoro: { mana: 50, cooldown: 10, radius: 64, mult: 1.5 },
-  /** regeneracja: +HP na minutę w siadzie; +HP na minutę za każde pełne 10 Witalności */
-  sitRegenPerMin: 100,
+  /** regeneracja w siadzie: zdrowie i mana +20% maksimum na minutę (ponad zwykłą regenerację) */
+  sitRegenPerMin: 0.2,
   vitRegenPerMin: 30,
   startArrows: 200,
 
@@ -66,7 +66,6 @@ export const BALANCE = {
   pointsPerLevel: 5,
   maxLevel: 10,
   /** awans: zdrowie i mana rosną o tę część bieżącej wartości (bez pełnego leczenia) */
-  levelUpGain: 0.05,
   expToNext: [0, 1000, 1300, 1800, 2500, 3400, 4500, 5900, 7600, 9600],
 
   /** łup */
@@ -85,7 +84,7 @@ export const BALANCE = {
   prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60, rod: 40, rod2: 800, rod3: 5000, axe2: 800, axe3: 5000 },
   /** rzemiosło (łowienie, ścinanie): PD do nauki poziomów 2–10 (indeks = poziom − 1), opłata u trenera = poziom × feePerLevel,
    *  PD za czynność; minigierka: zielone pole od arcMin° (poziom 1) do arcMax° (poziom 10), obrót znacznika (s), maks. obrotów */
-  crafting: { exp: [0, 300, 800, 1800, 3300, 5000, 7500, 10000, 15000, 30000], feePerLevel: 1000, expPerAction: 10, arcMin: 24, arcMax: 100, spin: 1.1, spins: 3 },
+  crafting: { exp: [0, 300, 800, 1800, 3300, 5000, 7500, 10000, 15000, 30000], feePerLevel: 1000, expPerAction: 10, greenExpMul: 3, arcMin: 24, arcMax: 100, spin: 1.1, spins: 3 },
   /** straganiarka na targu: ceny jedzenia i kwiatów */
   market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6 },
   /** łowienie ryb wędką: czas (s), szansa % = base + perLuck × (Szczęście − fromLuck), min / max; łowisko w zasięgu range tekseli */

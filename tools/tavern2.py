@@ -513,6 +513,7 @@ def all_sprites():
     for k in range(3):
         spr[f'fire2_{k}'] = hearth3(k)
     spr.update(wall_decor())
+    spr.update(room_sprites())
     return spr
 
 
@@ -791,3 +792,86 @@ def painting2(k):
     for i in range(10):
         p.px(x0 + 2 + i, y0 + 1, '#ffffff') if i % 3 == 0 else None
     return p.done(), (W // 2, H - 1)
+
+
+# ------------------------------------------------------------------ piętro karczmy: pokoje gościnne
+BLANKETS = [('#a83a3a', '#7a2626', '#4e1818'), ('#3a6aa8', '#28487a', '#18304e'), ('#4a8a4a', '#326232', '#1e3e1e'),
+            ('#a8823a', '#7a5e26', '#4e3c18')]
+
+
+def bed(k):
+    """łóżko wzdłuż v (wezgłowie przy v = 0): rama z desek, nogi, siennik, poduszka, koc w kolorze pokoju;
+    kotwica = środek łóżka na ziemi"""
+    L, W = 46, 26
+    g = Iso(90, 90, 52, 50)
+    bl = BLANKETS[k % len(BLANKETS)]
+    for (u, v) in ((0, 0), (W - 3, 0), (0, L - 3), (W - 3, L - 3)):
+        g.box(u, u + 3, v, v + 3, 0, 8, *WOOD_D)
+    g.box(0, W, 0, L, 6, 11, '#a06a34', '#7a4a20', '#4a2c14')                               # rama
+    g.box(1, W - 1, 1, L - 1, 11, 15, '#e8dcc0', '#c8b898', '#a08c6c')                     # siennik
+    g.box(3, W - 3, 3, 13, 15, 19, '#fbf6ea', '#e0d8c4', '#b8ac94')                        # poduszka
+    g.box(0.5, W - 0.5, 15, L - 0.5, 14, 17.5, *bl,
+          lambda f, a, b: '#f0e6d0' if f == 't' and 1 < b - 15 < 3 else None)            # koc z wywiniętym brzegiem
+    g.box(0, W, -2, 0.5, 0, 30, '#b07840', '#8a5626', '#5a3418',
+          lambda f, a, b: '#5a3418' if f != 't' and (int(b) % 7 == 6) else None)         # wezgłowie
+    g.box(-0.4, W + 0.4, -2.4, 0.9, 30, 32.5, '#d09a5a', '#a06a34', '#6a3e1c')
+    g.box(0, W, L - 1.5, L, 0, 18, '#a06a34', '#7a4a20', '#4a2c14')                        # niskie zapiecie w nogach
+    return g.p.done(), g.P(W / 2, L / 2, 0)
+
+
+def wardrobe():
+    """szafa przy ścianie u (drzwi od +u): dwa skrzydła z płycinami, gałki, gzyms; kotwica = środek podstawy"""
+    D, W, Hh = 14, 30, 58
+    g = Iso(60, 95, 36, 66)
+    g.box(0, D, 0, W, 0, 3, '#6a3e1c', '#5a3418', '#3a2414')
+    def doors(f, a, b):
+        if f != 'u':
+            return None
+        if b < 4 or b > Hh - 5:
+            return None
+        if abs(a - W / 2) < 0.7:
+            return '#3a2414'
+        if (a % (W / 2)) < 2 or (a % (W / 2)) > W / 2 - 2 or b < 7 or b > Hh - 8:
+            return '#8a5626'
+        return '#a06a34'
+    g.box(0, D, 0, W, 3, Hh, '#9a6230', '#b07840', '#6a3e1c', doors)
+    g.box(-1, D + 1.5, -1, W + 1, Hh, Hh + 3, '#c08a50', '#9a6230', '#5a3418')
+    g.dot(D + 0.3, W / 2 - 2, Hh / 2, '#e8c860'); g.dot(D + 0.3, W / 2 + 2, Hh / 2, '#e8c860')
+    return g.p.done(), g.P(D / 2, W / 2, 0)
+
+
+def nightstand(seed):
+    """stolik nocny / mały stolik (14×14) z szufladą, na blacie świeca, kubek albo książka; kotwica = środek na ziemi"""
+    S, Hh = 14, 18
+    g = Iso(36, 50, 18, 32)
+    r = np.random.default_rng(seed)
+    for (u, v) in ((0, 0), (S - 2, 0), (0, S - 2), (S - 2, S - 2)):
+        g.box(u, u + 2, v, v + 2, 0, Hh - 3, *WOOD_D)
+    g.box(0, S, 0, S, Hh - 7, Hh, '#b07840', '#9a6230', '#5a3418',
+          lambda f, a, b: '#5a3418' if f != 't' and b < Hh - 6.4 else '#e8c860' if f != 't' and abs(a - S / 2) < 1 and abs(b - (Hh - 3.5)) < 1 else None)
+    g.box(-0.5, S + 0.5, -0.5, S + 0.5, Hh, Hh + 1.5, '#c89058', '#a06a34', '#6a3e1c')
+    z = Hh + 1.5
+    g.box(3, 5.5, 3, 5.5, z, z + 6, '#f4ecd8', '#e8e0cc', '#b8b0a0')                         # świeca
+    g.dot(4, 4, z + 7, '#ffd040'); g.dot(4, 4, z + 8, '#ff8a2a')
+    if r.random() < 0.5:
+        g.box(7, 12, 6, 12, z, z + 2, '#7a2a2a', '#5a1e1e', '#3a1212')                    # książka
+    else:
+        g.box(8, 11, 8, 11, z, z + 4, '#9a9aa4', '#7a7a84', '#5a5a64')                    # kubek
+    return g.p.done(), g.P(S / 2, S / 2, 0)
+
+
+def _crop(sa):
+    """przycięcie do zawartości (z kotwicą)"""
+    a, (ax, ay) = sa
+    ys, xs = np.nonzero(a[..., 3])
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    return a[y0:y1, x0:x1].copy(), (ax - x0, ay - y0)
+
+
+def room_sprites():
+    """meble pokoi na piętrze karczmy"""
+    spr = {f'bed_{k}': _crop(bed(k)) for k in range(len(BLANKETS))}
+    spr['wardrobe'] = _crop(wardrobe())
+    spr['nstand_0'] = _crop(nightstand(0))
+    spr['nstand_1'] = _crop(nightstand(1))
+    return spr

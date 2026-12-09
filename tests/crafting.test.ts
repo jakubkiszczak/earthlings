@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CRAFT_EXP, FISH, FISH_BY_ID, WOOD, canTrain, craftProgress, fishOfLevel, gainCraftExp, greenArc, inGreen, newCrafting, sanitizeCrafting, toolReach, train, trainFee,
+  CRAFT_EXP, FISH, FISH_BY_ID, WOOD, canTrain, craftActionExp, craftProgress, fishOfLevel, gainCraftExp, greenArc, inGreen, newCrafting, sanitizeCrafting, toolReach, train, trainFee,
 } from '../src/logic/crafting';
 
 describe('rzemiosło: poziomy i nauka', () => {
@@ -61,5 +61,15 @@ describe('minigierka', () => {
     expect(inGreen(100, 100, 24)).toBe(true);
     expect(inGreen(113, 100, 24)).toBe(false);
     expect(inGreen(355, 5, 24)).toBe(true);
+  });
+});
+
+describe('PD za czynność rzemieślniczą', () => {
+  it('rośnie z wymaganym poziomem i ×3 za zielone pole', () => {
+    expect(craftActionExp(1, false)).toBe(10);
+    expect(craftActionExp(2, false)).toBe(20);
+    expect(craftActionExp(1, true)).toBe(30);
+    expect(craftActionExp(5, true)).toBe(150);
+    expect(craftActionExp(99, false)).toBe(100);
   });
 });

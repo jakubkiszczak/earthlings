@@ -2,7 +2,7 @@
 import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle, type TextureSource } from 'pixi.js';
 import { loadAssets, loadImage, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
-import { ITEMS, MATERIALS, sanitizeInventory, type MaterialId } from './logic/items';
+import { ITEMS, sanitizeInventory, type MaterialId } from './logic/items';
 import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { artUrl, loadArtManifest } from './ui/art';
@@ -21,7 +21,7 @@ import { Minigame } from './game/minigame';
 import { CraftingWindow } from './ui/crafting';
 import { bobberOffset } from './chars/fishing';
 import { fishChance, rollFish } from './logic/fishing';
-import { CRAFT_NAMES, TREE_LEVEL, WOOD, canTrain, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
+import { CRAFT_NAMES, TREE_LEVEL, WOOD, canTrain, craftActionExp, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
 import { Hero, Npc, HERO_SPEED } from './entities/actors';
@@ -61,7 +61,7 @@ import { sfx } from './audio/sfx';
 import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
-import { MARKET, OFFERS, buy as shopBuy, potionSellPrice, sellBag, sellMaterial, sellPotion, sellPrice } from './logic/shop';
+import { MARKET, OFFERS, TRADE_SLOTS, buy as shopBuy, canAddToTrade, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { skillsOf, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
@@ -81,10 +81,10 @@ declare global {
       rot(): number; rotate(dir: 1 | -1): Promise<void>;
       /** imię NPC we wnętrzu (kupiec / karczmarz) */
       npcName(): string | null;
-      cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number }; goTo(u: number, v: number): boolean;
+      cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number; h: number; upper: boolean }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void; levelingUp(): boolean; cursorRing(): string;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -247,7 +247,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   interface Door { key: string; it: InteriorInfo; cell: { cx: number; cy: number }; door: CellPos; back: [number, number]; enter: Portal; exit: Portal }
   const doors: Door[] = Object.entries(info.interiors ?? {}).flatMap(([key, it]) => {
     const cell = world.interiorCell(key);
-    const door = it.door ?? (key === 'shop' ? info.shop : undefined);
+    // drzwi we wnętrzu nadrzędnym (schody na piętro karczmy): komórka tego wnętrza
+    const pc = it.parent ? world.interiorCell(it.parent) : null;
+    const door = pc && it.door ? { ...it.door, cx: pc.cx, cy: pc.cy } : it.door ?? (key === 'shop' ? info.shop : undefined);
     if (!cell || !door) return [];
     // poświata wejścia głębiej – w otwartych drzwiach (sklep: drzwi od +u, karczma: od +v); punkt wejścia bez zmian
     const enter = new Portal(door.u, door.v);
@@ -256,6 +258,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   });
   const curDoor = () => doors.find((d) => d.cell.cx === world.cx && d.cell.cy === world.cy) ?? null;
   const exitPos = (d: Door) => ({ cx: d.door.cx, cy: d.door.cy, u: d.door.u + d.back[0], v: d.door.v + d.back[1] });
+  /** wyjście na świat (z piętra karczmy – przez karczmę): do zapisu pozycji */
+  const outPos = (d: Door) => { let o = d; while (o.it.parent) { const p = doors.find((k) => k.key === o.it.parent); if (!p) break; o = p; } return exitPos(o); };
   let npc: Npc | null = null;
   /** pozostali NPC wnętrza (karczmarka, bard) */
   let staff: { n: Npc; t: Parameters<Xray['add']>[0] }[] = [];
@@ -283,9 +287,14 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       refreshTray();
       savePos();
     },
-    invClick(kind, key) { invc.click(kind, key); },
+    invClick(kind, key) {
+      // przy otwartym sklepie klik w plecaku odkłada przedmiot do okna handlu
+      if (shop.open && !market && kind === 'bag') { tradeAdd(`bag:${key}`); return; }
+      invc.click(kind, key);
+    },
     openCrafting() { craftWin.toggle(); },
     stackClick(key) {
+      if (shop.open && !market) { tradeAdd(key); return; }
       const [k, id] = key.split(':');
       if (k === 'pot') combat?.drink(id as 'hp' | 'mp');
       else if (k === 'mat') combat?.eat(id as MaterialId);
@@ -427,6 +436,31 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let market: NonNullable<ReturnType<typeof folk.at>> | null = null;
   /** trener, u którego otwarte jest okno nauki */
   let trainerNear: NonNullable<ReturnType<typeof folk.at>> | null = null;
+  /** okno handlu: klucze przedmiotów odłożonych do sprzedaży (bag:i, pot:hp, mat:fish – 1 sztuka na wpis) */
+  let tradeKeys: string[] = [];
+  /** wpisy, które nadal istnieją w plecaku (po założeniu / zjedzeniu przedmiotu znikają z okna handlu) */
+  const validTrade = (keys: string[]) => keys.reduce<string[]>((acc, k) => (canAddToTrade(invc.inv, acc, k) ? [...acc, k] : acc), []);
+  /** dołożenie przedmiotu (przeciągnięcie albo klik w plecaku przy otwartym sklepie) */
+  const tradeAdd = (key: string) => {
+    if (!shop.open || market) return;
+    if (!canAddToTrade(invc.inv, tradeKeys, key)) { shopMsg = tradeKeys.length >= TRADE_SLOTS ? 'The trade window is full.' : ''; shop.render(shopState()); return; }
+    tradeKeys.push(key); shopMsg = '';
+    sfx.play('click');
+    shop.render(shopState());
+  };
+  /** sklep otwiera ekwipunek obok siebie (przeciąganie z plecaka); zamknięcie sklepu zamyka też ten ekwipunek */
+  let invByShop = false;
+  const openShop = () => {
+    shopMsg = ''; tradeKeys = [];
+    if (!market) { invByShop = !hud.inventoryRect(); hud.showInventory(true); }
+    shop.show(shopState());
+  };
+  const closeShop = () => {
+    if (!shop.open) return;
+    shop.hide(); market = null; tradeKeys = [];
+    if (invByShop) hud.showInventory(false);
+    invByShop = false;
+  };
   const shopState = (): ShopState => {
     const c = combat!;
     const offers = market ? MARKET : OFFERS;
@@ -438,11 +472,14 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         disabled: wrongCls || invc.gold < o.price, count: o.arrows && char.cls === 'hunter' ? c.arrows : o.mat ? invc.inv.mats[o.mat] : undefined,
       };
     });
-    const sell: ShopRow[] = invc.inv.bag.flatMap((id, i) => (id ? [{ key: `bag:${i}`, name: ITEMS[id].name, price: sellPrice(id), icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]) }] : []));
-    if (invc.inv.hpPot) sell.push({ key: 'pot:hp', name: 'Health Potion', price: potionSellPrice(), icon: assets.icons.icon_hp, color: '#ff8a8a', count: invc.inv.hpPot });
-    if (invc.inv.mpPot) sell.push({ key: 'pot:mp', name: 'Mana Potion', price: potionSellPrice(), icon: assets.icons.icon_mp, color: '#8ab0ff', count: invc.inv.mpPot });
-    for (const m of MATERIALS) if (invc.inv.mats[m]) sell.push({ key: `mat:${m}`, name: ITEMS[m].name, price: sellPrice(m), icon: itemIcon(m, assets.icons), color: '#d8c8a8', count: invc.inv.mats[m] });
-    return { gold: invc.gold, buy, sell, message: shopMsg, ...(market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread and flowers – the best on the square!' } : {}) };
+    tradeKeys = validTrade(tradeKeys);
+    const trade: ShopRow[] = tradeKeys.map((key) => {
+      const [k, v] = key.split(':');
+      if (k === 'bag') { const id = invc.inv.bag[Number(v)]!; return { key, name: ITEMS[id].name, price: sellPrice(id), icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]) }; }
+      if (k === 'pot') return { key, name: v === 'hp' ? 'Health Potion' : 'Mana Potion', price: potionSellPrice(), icon: assets.icons[v === 'hp' ? 'icon_hp' : 'icon_mp'], color: v === 'hp' ? '#ff8a8a' : '#8ab0ff' };
+      return { key, name: ITEMS[v].name, price: tradePrice(invc.inv, key), icon: itemIcon(v, assets.icons), color: '#d8c8a8' };
+    });
+    return { gold: invc.gold, buy, trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread and flowers – the best on the square!' } : {}) };
   };
   const trade = (fn: (w: { gold: number; arrows: number; inv: typeof invc.inv; cls: typeof char.cls }) => string | null) => {
     const w = { gold: invc.gold, arrows: combat!.arrows, inv: invc.inv, cls: char.cls };
@@ -457,12 +494,15 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   };
   const shop = new ShopWindow(document.querySelector<HTMLElement>('#hud')!,
     (key) => trade((w) => shopBuy(w, key, market ? MARKET : OFFERS)),
-    (key) => trade((w) => {
-      const [k, v] = key.split(':');
-      const got = k === 'bag' ? sellBag(w, Number(v)) : k === 'mat' ? sellMaterial(w, v as MaterialId) : sellPotion(w, v as 'hp' | 'mp');
+    (key) => tradeAdd(key),
+    (i) => { tradeKeys.splice(i, 1); shopMsg = ''; shop.render(shopState()); },
+    () => trade((w) => {
+      const got = sellTrade(w, validTrade(tradeKeys));
+      tradeKeys = [];
       return got ? null : 'Nothing to sell.';
     }),
-    () => { shop.hide(); market = null; });
+    () => closeShop(),
+    (n, f) => hud.tip(n, f));
   let wantShop = false;
 
   // skrzynia przy fontannie (wspólna dla postaci z tej przeglądarki)
@@ -519,6 +559,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const planters = new PlanterManager(world);
   let wantChop: ReturnType<typeof trees.at> = null;
   let chopSwing = 0;
+  /** minigierka przy ścinaniu trafiona – PD ×3 */
+  let chopGreen = false;
   let nearCrypt = false;
   let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
   // siekiera z plecaka albo założony topór minotaura
@@ -528,10 +570,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // minigierka przy łowieniu i ścinaniu (spacja na zielonym polu – czynność o połowę krótsza)
   const minigame = new Minigame(world.layer);
   /** PD rzemiosła; po przekroczeniu progu – podpowiedź o nauce u trenera */
-  function craftExp(id: CraftId) {
+  function craftExp(id: CraftId, lvl: number, green: boolean) {
     const s = crafting[id], before = canTrain(s);
-    gainCraftExp(crafting, id);
-    floaters.add(hero.sx + 18, hero.sy - 60, `+10 ${CRAFT_NAMES[id]} exp`, '#c8e0a0');
+    const n = gainCraftExp(crafting, id, craftActionExp(lvl, green));
+    floaters.add(hero.sx + 18, hero.sy - 60, `+${n} ${CRAFT_NAMES[id]} exp`, green ? '#9af07a' : '#c8e0a0');
     if (!before && canTrain(s)) hud.say(`You can now learn ${CRAFT_NAMES[id]} level ${s.lvl + 1} from the ${id === 'fishing' ? 'fishing' : 'woodcutting'} trainer (${trainFee(s.lvl + 1)} gold).`);
     craftWin.refresh();
   }
@@ -568,6 +610,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (!fishing.active) return;
     fishing.cancel();
     hud.float('You stop fishing', '#c8bca4');
+  }
+  /** przerwanie ścinania (atak, umiejętność, unik, skok, ruch) – komunikat tylko, gdy postać rąbała */
+  function stopChop() {
+    wantChop = null;
+    if (!trees.chopping) return;
+    trees.cancel();
+    hud.float('You stop chopping', '#c8bca4');
   }
   function startFishing(spot: FishSpot) {
     if (fishing.active) return;
@@ -663,7 +712,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // autozapis postaci (we wnętrzu – miejsce przed sklepem)
   const savePos = () => {
     const cd = curDoor();
-    const p = combat?.dead ? respawnAt : world.inInterior && cd ? exitPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
+    const p = combat?.dead ? respawnAt : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
     store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest }, crafting });
   };
@@ -792,6 +841,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const here = curDoor();
       if (here) {
         const it = here.it;
+        if (it.npc) {
         const n = new Npc(atlas, world.layer, {
           name: it.npcName ?? 'Bronek the Merchant', u: it.npc[0], v: it.npc[1], h: it.npcH ?? it.floor ?? 48,
           pack: it.npcPack, role: it.role ?? 'shop', face: [1, 1], lines: it.lines, behind: it.npcBehind,
@@ -800,6 +850,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         // karczmarz za barem bez obrysu przez ladę (widać go nad nią)
         npcTarget = { view: n.view, body: n.body, frame: () => n.frameName || 'hero_SE_idle0', kind: 'npc', source: n.sheet };
         if (n.role !== 'inn') xray.add(npcTarget);
+        }
         for (const d of it.staff ?? []) {
           const m = new Npc(atlas, world.layer, d);
           const t = { view: m.view, body: m.body, frame: () => m.frameName || 'hero_SE_idle0', kind: 'npc' as const, source: m.sheet };
@@ -841,9 +892,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       return;
     }
     if (person.def.shop === 'market') {                                // straganiarka: handel jedzeniem i kwiatami
-      shopMsg = '';
       market = person;
-      shop.show(shopState());
+      openShop();
       floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, person.def.lines[0]);
       return;
     }
@@ -869,9 +919,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hero.path = [];
     hero.faceTo(n.u, n.v);
     if (n.role === 'inn') { sayNpc(n); return; }
-    shopMsg = '';
     market = null;
-    shop.show(shopState());
+    openShop();
     floaters.say(npcAnchor(n), n.name, 'Welcome, traveller! What do you need?');
     hud.say('Welcome, traveller! What do you need?', n.name);
   }
@@ -957,7 +1006,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     world.layer.addChild(sp);
     dusts.push({ s: sp, t: 0 });
   }
-  const standable = (h0: number) => (u: number, v: number) => { const g = world.grid, c = g.cellH(...g.cellOf(u, v)); return c > 0 && Math.abs(c - 1 - h0) <= 8; };
+  // na pomoście nad bramą (hero.upper) wysokość pomostu – unik i skok nie zrzucają z niego na ziemię
+  const standable = (h0: number) => (u: number, v: number) => { const c = world.grid.heroCellH(u, v, hero.upper); return c > 0 && Math.abs(c - 1 - h0) <= 8; };
+  const heroH = () => Math.max(0, world.grid.heroCellH(hero.u, hero.v, hero.upper) - 1);
 
   /** akcja przypisana do klawisza / przycisku myszy; first – pierwsze naciśnięcie (nie przytrzymanie) */
   // ---------------- wybór celu (uzdrowiciel): Leczenie i Błogosławieństwo – okrągły kursor, klik na postać
@@ -1009,7 +1060,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       return;
     }
     if (!first && (a === 'sit' || a === 'pot:hp' || a === 'pot:mp')) return;
-    if (a !== 'sit') { trees.cancel(); wantChop = null; }
+    if (a !== 'sit') stopChop();
     if (a !== 'sit' && !a.startsWith('pot:')) stopFishing();   // atak i umiejętność przerywają łowienie
     combat!.perform(a, aimPoint());
   }
@@ -1021,8 +1072,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
     let d = moveDir();
     if (!d) { const a = aimPoint(), h = heroG(); d = [a[0] - h[0], a[1] - h[1]]; }
-    stopFishing();
-    combat!.dodge(d[0], d[1], standable(world.grid.heightAt(hero.u, hero.v)));
+    stopFishing(); stopChop();
+    combat!.dodge(d[0], d[1], standable(heroH()));
   }
 
   /** odnowienie skoku (s) – raz na BALANCE.jumpCooldown */
@@ -1035,14 +1086,14 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     let d = moveDir();
     if (!d) { const a = aimPoint(), h = heroG(), l = Math.hypot(a[0] - h[0], a[1] - h[1]) || 1; d = [(a[0] - h[0]) / l, (a[1] - h[1]) / l]; }
     // skok po prostej: 3 kafle (+1 za każde 15 Zręczności ponad 30), zatrzymuje się przed przeszkodą
-    const D = jumpDistance(invc.stats.attrs.dex), ok = standable(world.grid.heightAt(hero.u, hero.v));
+    const D = jumpDistance(invc.stats.attrs.dex), ok = standable(heroH());
     let to: [number, number] = [hero.u, hero.v];
     for (let s = 4; s <= D; s += 4) {
       const p: [number, number] = [hero.u + d[0] * s, hero.v + d[1] * s];
       if (!ok(p[0], p[1])) break;
       to = p;
     }
-    trees.cancel(); wantChop = null;
+    stopChop();
     stopFishing();
     combat!.cancelCast();                              // skok przerywa rzucanie czaru
     hero.startJump(to);
@@ -1086,7 +1137,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       // spacja w minigierce (łowienie, ścinanie) zamiast skoku
       const hit = minigame.press();
       if (hit === null) { jumpNow(); return; }
-      if (hit) { fishing.hurry(); trees.speed = 2; fishGreen = true; floaters.add(hero.sx, hero.sy - 96, fishing.active ? 'Perfect – faster, +10% catch chance!' : 'Perfect – twice as fast!', '#9af07a'); sfx.play('coin'); }
+      if (hit) { fishing.hurry(); trees.speed = 2; fishGreen = true; if (trees.chopping) chopGreen = true; floaters.add(hero.sx, hero.sy - 96, fishing.active ? 'Perfect – faster, +10% catch chance!' : 'Perfect – twice as fast!', '#9af07a'); sfx.play('coin'); }
       else floaters.add(hero.sx, hero.sy - 96, 'Missed', '#ff8a7a');
       fishing.resolve();
     },
@@ -1121,7 +1172,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
 
   window.__game = {
     cell: () => ({ cx: world.cx, cy: world.cy, name: world.name }),
-    hero: () => ({ u: hero.u, v: hero.v }),
+    hero: () => ({ u: hero.u, v: hero.v, h: heroH(), upper: hero.upper }),
     goTo: (u, v) => { combat?.setTarget(null); return goToWorld(u, v, true); },
     place: (u, v) => { hero.teleport([u, v]); snapCamera(); },
     warp: (cx, cy, u, v) => jump(cx, cy, [u, v]),
@@ -1155,6 +1206,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     mobBurn: (id) => mobs.mobs.get(id)?.burn ?? 0,
     talkToMerchant: () => { if (npc) { wantShop = true; goToWorld(npc.u + 64, npc.v, true); } },
     shopOpen: () => shop.open,
+    tradeAdd: (key) => tradeAdd(key),
+    trade: () => [...tradeKeys],
     openStash: () => { if (stashPos) { wantStash = true; goToWorld(stashPos[0] - world.cx * world.size + 28, stashPos[1] - world.cy * world.size, true); } },
     stashOpen: () => stashWin.open,
     moveMob: (id, u, v) => { const m = mobs.mobs.get(id); if (m) { m.pos = [world.cx * world.size + u, world.cy * world.size + v]; m.state = 'idle'; } },
@@ -1224,7 +1277,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (!busy && !combat.dead) {
       const md = combat.dashing ? null : moveDir();
       if (md && combat.sitting) combat.stand();
-      if (md) { wantBench = null; wantShop = false; wantChop = null; wantFish = null; trees.cancel(); if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
+      if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
       hero.move = md;
       for (const k of ['LMB', 'RMB'] as const) if (controls.held(k)) doAction(k, false);
     } else hero.move = null;
@@ -1234,7 +1287,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const C = world.size;
       const ppos: [number, number] = [world.cx * C + hero.u, world.cy * C + hero.v];
       mobEvents.length = 0;
-      mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.inInterior && !peaceful, h: grid.heightAt(hero.u, hero.v) }, mobEvents);
+      mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.inInterior && !peaceful, h: heroH() }, mobEvents);
       for (const e of mobEvents) combat.onMobEvent(e);
       combat.update(dt);
       jumpCd = Math.max(0, jumpCd - dt);
@@ -1282,7 +1335,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     const inside = curDoor();
     for (const d of doors) {
       if (!d.enter.ghost.parent) xray.overlay.addChild(d.enter.ghost, d.exit.ghost);
-      const inTown = !world.inInterior && world.cx === d.door.cx && world.cy === d.door.cy;
+      const inTown = world.cx === d.door.cx && world.cy === d.door.cy;           // w mieście albo we wnętrzu nadrzędnym
       d.enter.view.visible = inTown;
       if (!inTown) d.enter.ghost.visible = false;
       if (inTown) {
@@ -1311,8 +1364,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         hero.path = [];
         useNpc(npc);
       }
-      if (shop.open && dn > 140) shop.hide();
-    } else if (shop.open && (!market || dist(market.pos, heroG()) > 140)) { shop.hide(); market = null; }
+      if (shop.open && dn > 140) closeShop();
+    } else if (shop.open && (!market || dist(market.pos, heroG()) > 140)) closeShop();
     if (craftWin.open && trainerNear && dist(trainerNear.pos, heroG()) > 160) { craftWin.hide(); }
     // skrzynia: otwórz po podejściu, zamknij po odejściu
     if (stashPos && !world.inInterior) {
@@ -1354,7 +1407,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     hero.fishFrame = fishing.frame();
     if (!fishing.active && !trees.chopping && minigame.active) minigame.stop();
     if (minigame.update(dt, hero.sx + 36, hero.sy - 44 - seatLift())) fishing.resolve();      // minigierka minęła bez spacji – wynik bez premii          // koło obok postaci (nad nią są paski i podpowiedzi)
-    if (fished != null) { craftExp('fishing'); minigame.stop(); }
+    if (fished != null) { craftExp('fishing', lastSpot?.lvl ?? 1, fishGreen); minigame.stop(); }
     if (fished === true) {
       const f = rollFish(lastSpot?.lvl ?? 1, invc.stats.luck, Math.random);
       invc.addMaterial(f.id);
@@ -1370,11 +1423,12 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     }
     if (wantChop && !hero.path.length && !combat.dead) {
       const C = world.size, tu = wantChop.gu - world.cx * C, tv = wantChop.gv - world.cy * C;
-      if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop); chopSwing = 0; minigame.start(crafting.woodcutting.lvl); hud.float('Press SPACE when the marker is on green!', '#c8e0a0'); }
+      if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop); chopSwing = 0; chopGreen = false; minigame.start(crafting.woodcutting.lvl); hud.float('Press SPACE when the marker is on green!', '#c8e0a0'); }
       wantChop = null;
     }
     if (trees.chopping) {
-      if (hero.path.length || combat.dead || combat.target != null || combat.sitting || world.inInterior) trees.cancel();
+      if (combat.dead || world.inInterior) trees.cancel();
+      else if (hero.path.length || combat.target != null || combat.sitting) stopChop();
       else {
         // animacja siekiery z paczki (bez niej – zwykły cios); dźwięk przy uderzeniu w pień
         if (hero.chopHit) sfx.sample((['tree_chop_1', 'tree_chop_2', 'tree_chop_3'] as const)[Math.floor(Math.random() * 3)], 0.9);
@@ -1384,7 +1438,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         if (felled) {
           if (!sfx.sample('tree_fall', 1)) sfx.play('die_skeleton');
           loot.spawn([felled.gu, felled.gv], { gold: 0, hpPot: false, mpPot: false, item: WOOD[treeLevel(felled) - 1].id });
-          craftExp('woodcutting');
+          craftExp('woodcutting', treeLevel(felled), chopGreen);
           if (lootRng() < BALANCE.lentilChance) loot.spawn([felled.gu + 6, felled.gv + 6], { gold: 0, hpPot: false, mpPot: false, item: 'lentil' });
           hud.say('The tree falls. It will grow back in a minute.');
         }
@@ -1412,7 +1466,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const inTown = world.inInterior || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m);
       const cem = info.cemetery, gu = world.cx * C + hero.u, gv = world.cy * C + hero.v;
       const inCem = !!cem && gu > cem.u0 - 120 && gu < cem.u1 + 120 && gv > cem.v0 - 120 && gv < cem.v1 + 120;
-      music.setZone(world.inInterior && curDoor()?.key === 'tavern' ? 'tavern' : inTown ? 'town' : inCem ? 'graveyard' : 'wild');
+      music.setZone(world.inInterior && curDoor()?.key.startsWith('tavern') ? 'tavern' : inTown ? 'town' : inCem ? 'graveyard' : 'wild');
       music.update(dt);
     }
     mobs.render(world.layer);

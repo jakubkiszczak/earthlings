@@ -7,10 +7,10 @@ import type { CharFrames, FrameData } from './chargen';
 import { PlayerSheet } from './doll';
 
 export type NpcName = 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie' | 'karczmarz' | 'karczmarka' | 'sklepikarz' | 'bard'
-  | 'straznik_bez_helmu' | 'straganiarka' | 'rybak' | 'drwal';
+  | 'straznik_bez_helmu' | 'straganiarka' | 'rybak' | 'drwal' | 'tyson';
 const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu'];
 /** postacie bez własnych plików: arkusze innej postaci + zmiana wyglądu przy wczytaniu (straganiarka = karczmarka) */
-const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka', rybak: 'sklepikarz', drwal: 'karczmarz' };
+const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka', rybak: 'sklepikarz', drwal: 'karczmarz', tyson: 'straznik_bez_helmu' };
 type Swap = [number[], number[]][];
 /** trenerzy rzemiosła: zamiana kolorów ubrania w całej klatce i włosów / brody w wierszach głowy (pliki paczki bez zmian) */
 const TRAINER_LOOK: Partial<Record<NpcName, { all: Swap; head: Swap }>> = {
@@ -125,6 +125,7 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
         if (n === 'czarodziej' && p !== 'dead' && p !== 'fall') robeEnhance(px, cw, ch, p === 'walk' ? k : -1);
         if (src(n) === 'karczmarka' && p !== 'dead') stockings(px, cw, ch);
         if (n === 'straganiarka') vendorLook(px, cw, ch, d.startsWith('N'));        // ciemna karnacja, białe włosy z kokiem
+        if (n === 'tyson') swapAll(px, TYSON_SKIN);                               // Tyson: strażnik bez hełmu, ciemniejsza karnacja
         const tl = TRAINER_LOOK[n];
         if (tl) trainerLook(px, cw, ch, tl);
         if (n === 'czarodziejka' && p !== 'dead') stockings(px, cw, ch, 67);      // Liwia: krótka sukienka – ciemne pończochy od rąbka
@@ -134,6 +135,15 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
     }
   }
   return new PlayerSheet({ names, data } as CharFrames);
+}
+
+// ------------------------------------------------------------------ Tyson (piętro karczmy): ciemniejsza karnacja
+const TYSON_SKIN: [number[], number[]][] = [[[238, 183, 121], [150, 100, 66]], [[222, 160, 104], [128, 84, 54]], [[204, 140, 88], [108, 70, 44]], [[172, 112, 70], [86, 54, 34]]];
+function swapAll(px: Uint8ClampedArray, tbl: [number[], number[]][]) {
+  for (let o = 0; o < px.length; o += 4) {
+    if (!px[o + 3]) continue;
+    for (const [f, t] of tbl) if (px[o] === f[0] && px[o + 1] === f[1] && px[o + 2] === f[2]) { px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; break; }
+  }
 }
 
 // ------------------------------------------------------------------ karczmarka: ciemne pończochy

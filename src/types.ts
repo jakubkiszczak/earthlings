@@ -64,8 +64,10 @@ export interface InteriorInfo {
   spawn: [number, number];
   /** portal wyjścia */
   exit: [number, number];
-  /** sprzedawca za ladą */
-  npc: [number, number];
+  /** sprzedawca za ladą (piętro karczmy – brak) */
+  npc?: [number, number];
+  /** wnętrze, w którym są drzwi (piętro karczmy → karczma); brak – drzwi w świecie */
+  parent?: string;
   /** wysokość podłogi */
   floor?: number;
   /** portal przed drzwiami w świecie i przesunięcie miejsca wyjścia względem niego */
@@ -101,6 +103,8 @@ export interface CellMeta {
   rot?: number;
   bands: Band[];
   ents: WorldEnt[];
+  /** pomosty nad bramami (u0, u1, v0, v1, wysokość) – druga warstwa chodzenia nad przejściem */
+  decks?: number[][];
 }
 
 /** Układ HUD z tools/ui2.py (assets/generated/ui2/ui2.json), w pikselach natywnych. */
@@ -157,6 +161,9 @@ export interface InvView {
   points: number;
 }
 
+/** rodzaje odporności postaci (okno ekwipunku; na razie bez przedmiotów, które je dają – zawsze 0%) */
+export type ResistId = 'fire' | 'air' | 'earth' | 'water' | 'poison' | 'dark';
+
 /** statystyki do okna ekwipunku */
 export interface InvStats {
   attrs: { str: number; dex: number; vit: number; ene: number; luc: number };
@@ -169,6 +176,10 @@ export interface InvStats {
   luck: number;
   /** szansa na trafienie krytyczne (%) – ze Szczęścia */
   crit: number;
+  /** szybkość ataku: ataki na sekundę (Zręczność; laska czarodzieja – stały odstęp) */
+  aspd: number;
+  /** odporności (%): magia ognia, powietrza, ziemi, wody, trucizna, czarna magia */
+  resist: Record<ResistId, number>;
   hpMax: number;
   manaMax: number;
   hpRegen: number;

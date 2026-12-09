@@ -102,7 +102,8 @@ def stream_v(gu):
 # (u środka mostu, rodzaj); mosty biegną wzdłuż v (w poprzek strumienia), pół-długość pomostu, pół-szerokość
 # mosty z paczki mosty_komplet: kładka, kamienny zdobiony (3 łuki) na drodze z miasta, kamienny łukowy, drewniany zdobiony
 STREAM_BRIDGES = [(700, 'kladka_drewniana'), (CTR, 'most_kamienny_zdobiony'), (2520, 'most_kamienny_lukowy'), (3150, 'most_drewniany_zdobiony')]
-SB_HALF_W = 10
+# przechodnia pół-szerokość pomostu (teksele) – mosty 2× szersze niż w paczce (`BR.WIDE` w tools/mosty_komplet/long_bridges.py)
+SB_HW = {'kladka_drewniana': 14, 'most_drewniany_zdobiony': 18, 'most_kamienny_lukowy': 16, 'most_kamienny_zdobiony': 20}
 SB_MIN_LEN = 176                         # krótsze pomosty wydłużamy do tej długości (koryto 112 + przyczółki na brzegach)
 _SB_META = json.load(open(Path(__file__).resolve().parent.parent / 'assets/art/props/bridges/mosty.json'))
 SB_LEN = {k: max(SB_MIN_LEN, m['len_texels']) for k, m in _SB_META.items()}   # długość pomostu w grze (teksele)
@@ -145,7 +146,7 @@ def on_stream_bridge(gu, gv, pad=0):
     m = np.zeros(np.shape(gu), bool)
     for (bu, kind) in STREAM_BRIDGES:
         bv = float(stream_v(np.array([bu]))[0])
-        m |= (np.abs(gu - bu) < SB_HALF_W + pad) & (np.abs(gv - bv) < SB_HALF[kind] + pad)
+        m |= (np.abs(gu - bu) < SB_HW[kind] + pad) & (np.abs(gv - bv) < SB_HALF[kind] + pad)
     return m
 SEA_H = BASE - 4                         # poziom tafli morza (krok 4 od plaży – da się wejść)
 BRIDGE = dict(u0=int(CTR - BR_HALF_W), u1=int(CTR + BR_HALF_W), v0=int(river_v(CTR) - BR_HALF_L), v1=int(river_v(CTR) + BR_HALF_L))
@@ -270,6 +271,37 @@ def bridge_sprite(transpose=False):
     ax = (0 - 0 + pad - pad) + S - x0
     ay = (2 * pad) // 2 - BR_H + 40 + BR_H - y0
     return rgba, (int(ax), int(ay))
+
+
+def gate_deck_sprite(along_p=True):
+    """pomost nad bramą (widok): kamienna płyta grubości DECK_T z blankami po obu stronach, wzdłuż p albo q;
+    kotwica = środek pomostu na wysokości chodnika"""
+    pad = 4
+    L, Wd = 2 * (GATE + 6), 2 * DECK_HW
+    S = L + 2 * pad
+    iv, iu = np.mgrid[0:S, 0:S]
+    P, Q = iu - pad, iv - pad
+    a, c = (P, Q) if along_p else (Q, P)                           # a – wzdłuż pomostu, c – w poprzek
+    deck = (a >= 0) & (a < L) & (c >= 0) & (c < Wd)
+    Z0 = 30                                                        # podstawa ponad mchem u stóp muru (z < 20)
+    H = np.full((S, S), Z0, np.int32)
+    MAT = np.full((S, S), TR.WALL, np.int8)
+    H[deck] = Z0 + DECK_T
+    edge = deck & ((c < 4) | (c >= Wd - 4))
+    H[edge] = Z0 + DECK_T + 8
+    H[edge & (((a // 8) % 2) == 0)] = Z0 + DECK_T + 14                 # blanki jak na murze
+    Wi, Hs_ = 2 * S, S + 40 + Z0 + DECK_T
+    R = TR.render(P, Q, H, MAT, [], PALS, Wi, Hs_, S, 40 + Z0 + DECK_T, seed=9)
+    lp_, lq_ = (L, Wd) if along_p else (Wd, L)
+    keep = (R['pu'] >= 0) & (R['pu'] < lp_) & (R['pv'] >= 0) & (R['pv'] < lq_) & (R['kind'] >= 0)
+    ys, xs = np.nonzero(keep)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    rgba = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
+    rgba[..., :3] = np.clip(R['img'][y0:y1, x0:x1], 0, 255)
+    rgba[..., 3] = np.where(keep[y0:y1, x0:x1], 255, 0)
+    # kotwica: środek pomostu (lp/2, lq/2) na wysokości DECK_T → x = p − q + S, y = (p + q)/2 − h + Y0
+    ax, ay = lp_ / 2 - lq_ / 2 + S - x0, (lp_ + lq_) / 4 - (Z0 + DECK_T) + 40 + Z0 + DECK_T - y0
+    return rgba, (int(round(ax)), int(round(ay)))
 
 
 def lamp_sprite():
@@ -415,34 +447,83 @@ def town_wall(gu, gv):
         walk &= ~bt
     # schody z chodnika muru na baszty przy bramach: rampa ze stopniami (4 w górę co 4 teksele) w zewnętrznej połowie
     # chodnika (wewnętrzna zostaje płaska – tam dochodzą schody z miasta), przejście w blankach i przechodni dach baszty
-    for (ax, wpos, along0, sg) in tower_stairs():
+    # (także na duże wieże w narożnikach – z obu odcinków muru: wejście jedną rampą, zejście drugą)
+    for (ax, wpos, along0, sg, tr_, th_) in tower_stairs():
         across, along = (gu, gv) if ax == 'u' else (gv, gu)
         out_dir = -1 if wpos == a0 else 1
         d = (across - wpos) * out_dir                                    # >0 na zewnątrz
         e = (along - along0) * sg                                        # 0 przy baszcie, rośnie od niej
+        L_ = (th_ - WALL_H) // 4 * 4
         lane = (d >= -2) & (d < WALL_W - 5)
-        ramp = lane & (e >= 0) & (e < TSTAIR_L)
-        k = (TSTAIR_L - 1 - e) // 4
-        Hw[ramp] = BASE + WALL_H + np.clip((k + 1) * 4, 0, GATE_TH - WALL_H)[ramp].astype(np.int32)
+        ramp = lane & (e >= 0) & (e < L_)
+        k = (L_ - 1 - e) // 4
+        Hw[ramp] = BASE + WALL_H + np.clip((k + 1) * 4, 0, th_ - WALL_H)[ramp].astype(np.int32)
         walk |= ramp
-        pu_, pv_ = (wpos, along0 - sg * GATE_T) if ax == 'u' else (along0 - sg * GATE_T, wpos)
-        top = (np.abs(gu - pu_) < GATE_T - 5) & (np.abs(gv - pv_) < GATE_T - 5)
+        pu_, pv_ = (wpos, along0 - sg * tr_) if ax == 'u' else (along0 - sg * tr_, wpos)
+        top = (np.abs(gu - pu_) < tr_ - 5) & (np.abs(gv - pv_) < tr_ - 5)
         gap = lane & (e < 0) & (e >= -6)                                 # przejście w blankach baszty
-        Hw[gap] = BASE + GATE_TH
+        Hw[gap] = BASE + th_
         walk |= top | gap
+    # pomosty nad bramami: przejścia w blankach baszt od strony bramy (sam pomost to osobna warstwa – pod nim brama)
+    for (u0_, u1_, v0_, v1_) in gate_decks():
+        alu = (u1_ - u0_) > (v1_ - v0_)                                  # pomost wzdłuż u (mur na stałym v)
+        across, along = (gv, gu) if alu else (gu, gv)
+        c_ = (v0_ + v1_) / 2 if alu else (u0_ + u1_) / 2
+        for sg in (-1, 1):
+            e = (along - CTR) * sg
+            gap = (np.abs(across - c_) < DECK_HW) & (e >= GATE) & (e < GATE + 6)
+            Hw[gap] = BASE + GATE_TH
+            walk |= gap
     return Hw, walk, gate
+
+
+DECK_HW = 14                                              # pół-szerokość pomostu nad bramą
+DECK_T = 22                                               # grubość pomostu (lico pod chodnikiem)
+
+
+def gate_decks():
+    """pomosty nad bramami łączące baszty (globalnie u0, u1, v0, v1): chodnik na wysokości dachu baszt (GATE_TH)"""
+    a0, a1 = TOWN_WALL
+    out = []
+    for w in (a0, a1):
+        out.append((CTR - GATE - 6, CTR + GATE + 6, w - DECK_HW, w + DECK_HW))          # mur na stałym v – brama w u
+        out.append((w - DECK_HW, w + DECK_HW, CTR - GATE - 6, CTR + GATE + 6))          # mur na stałym u – brama w v
+    return out
+
+
+TORCH_STEP = 180                                          # pochodnie na murze co 20 kroków (krok = 9 tekseli)
+
+
+def wall_walk_torches():
+    """pochodnie na murze: na wewnętrznym licu zewnętrznego przedpiersia (świecą na chodnik), co TORCH_STEP
+    wzdłuż każdego odcinka, z dala od baszt, ramp i narożnych wież; (u, v, normalna lica)"""
+    a0, a1 = TOWN_WALL
+    out = []
+    for (wpos, ax) in ((a0, 'u'), (a1, 'u'), (a0, 'v'), (a1, 'v')):
+        od = -1 if wpos == a0 else 1
+        for sg in (-1, 1):
+            al = CTR + sg * (GATE + 2 * GATE_T + TSTAIR_L + 18)
+            while abs(al - CTR) < (a1 - a0) / 2 - CORNER_T - (CORNER_TH - WALL_H) - 14:
+                acr = wpos + od * (WALL_W - 5)
+                n = (-od, 0) if ax == 'u' else (0, -od)
+                out.append(((acr, al) if ax == 'u' else (al, acr)) + (n,))
+                al += sg * TORCH_STEP
+    return out
 
 
 TSTAIR_L = (GATE_TH - WALL_H) // 4 * 4                    # długość rampy na basztę (40 = 10 stopni)
 
 
 def tower_stairs():
-    """rampy z muru na baszty bramne: (oś muru, pozycja muru, krawędź baszty wzdłuż muru, kierunek od baszty)"""
+    """rampy z muru na baszty bramne i wieże narożne: (oś muru, pozycja muru, krawędź wieży wzdłuż muru,
+    kierunek od wieży, pół-wymiar wieży, wysokość wieży)"""
     a0, a1 = TOWN_WALL
     out = []
     for (ax, wpos) in (('u', a0), ('u', a1), ('v', a0), ('v', a1)):
         for sg in (-1, 1):
-            out.append((ax, wpos, CTR + sg * (GATE + 2 * GATE_T), sg))
+            out.append((ax, wpos, CTR + sg * (GATE + 2 * GATE_T), sg, GATE_T, GATE_TH))
+        out.append((ax, wpos, a0 + CORNER_T, 1, CORNER_T, CORNER_TH))
+        out.append((ax, wpos, a1 - CORNER_T, -1, CORNER_T, CORNER_TH))
     return out
 
 
@@ -850,7 +931,7 @@ def layout(gu, gv):
     for (bu_, kd_) in STREAM_BRIDGES:
         bv_ = float(stream_v(np.array([bu_]))[0])
         dv_ = np.abs(gv - bv_)
-        near_ = (np.abs(gu - bu_) < SB_HALF_W + 24) & (dv_ < SB_HALF[kd_] + 90) & ~swat
+        near_ = (np.abs(gu - bu_) < SB_HW[kd_] + 24) & (dv_ < SB_HALF[kd_] + 90) & ~swat
         cap_ = BASE + np.maximum(0, dv_ - (SB_HALF[kd_] + 6)) * 0.8                     # rampa ~0,8 na teksel (krok ≤ 8)
         H[near_] = np.minimum(H[near_], np.round(cap_[near_]))
     # miasto: wyrównany teren, plac, mur z bramami
@@ -997,6 +1078,8 @@ def build_sprites():
     col, al, anc = props.chest()
     spr['chest'] = (rgba(col, al), anc)
     spr['bridge'] = bridge_sprite()
+    spr['gdeck_p'] = gate_deck_sprite(True)
+    spr['gdeck_q'] = gate_deck_sprite(False)
     spr.update(sealife.sprites())                         # ryby na morzu (src/render/sealife.ts)
     spr['bridge_t'] = bridge_sprite(transpose=True)
     spr['lamp'] = props2.lamp_big()
@@ -1399,6 +1482,12 @@ def gen_cell(ci, cj, sizes):
             add('prop', face_spr(n, ('wwin_v', 'wwin_u')), u, v, h=BASE + 58, dz=2)
         for (u, v, n) in gate_torches():
             add('torch', face_spr(n, ('torch0', 'torch0')), u, v, h=BASE + 78, dz=3)
+        for (u, v, n) in wall_walk_torches():                            # pochodnie na chodniku muru
+            add('torch', face_spr(n, ('torch0', 'torch0')), u, v, h=BASE + WALL_H + 4, dz=3)
+        for (u0_, u1_, v0_, v1_) in gate_decks():                         # pomosty nad bramami (z = najbliższy narożnik)
+            alu = (u1_ - u0_) > (v1_ - v0_)
+            add('prop', lambda r, alu=alu: ['gdeck_p' if rot_vec(*((1, 0) if alu else (0, 1)), r)[0] != 0 else 'gdeck_q'],
+                (u0_ + u1_) / 2, (v0_ + v1_) / 2, h=BASE + GATE_TH, dz=GATE + 6 + DECK_HW)
         tsign = sign(('tavernsign', 'tavernsign_m'))
         add('prop', lambda r: tsign(r, (0, 1)), (tav['u0'] + tav['u1']) / 2 + 20, tav['v1'] + 2, h=BASE + DOOR_H + 10, dz=2)
         ridge = tav['eave'] + int((tav['v1'] - tav['v0']) / 2 * tav.get('pitch', 0.8))
@@ -1416,7 +1505,7 @@ def gen_cell(ci, cj, sizes):
     # pod mostami nad strumieniem i obok nich teren (brzegi koryta) nie zasłania pomostu – sprite wystaje poza pomost
     for (bu_, kd_) in STREAM_BRIDGES:
         bv_ = float(stream_v(np.array([bu_]))[0])
-        under_bridge |= (np.abs(gu - bu_) < SB_HALF_W + 30) & (np.abs(gv - bv_) < SB_HALF[kd_] + 24)
+        under_bridge |= (np.abs(gu - bu_) < SB_HW[kd_] + 30) & (np.abs(gv - bv_) < SB_HALF[kd_] + 24)
     bcx, bcy = int(((BRIDGE['u0'] + BRIDGE['u1']) / 2) // C), int(((BRIDGE['v0'] + BRIDGE['v1']) / 2) // C)
     d = OUT / f'c{ci}{cj}'
     d.mkdir(parents=True, exist_ok=True)
@@ -1491,6 +1580,10 @@ def gen_cell(ci, cj, sizes):
         NC_ = N // CELLW
         meta = dict(cx=ci, cy=cj, name=name, biome=biome, W=W, H=HS, X0=X0, Y0=Y0 + M, OFF=M, N=N, CELL=CELLW, NC=NC_,
                     size=C, rot=r, bands=bands, ents=ents)
+        if (ci, cj) == (1, 1):                                         # pomosty nad bramami: osobna warstwa chodzenia
+            meta['decks'] = [[u0_ - ou, u1_ - ou, v0_ - ov + (4 if u1_ - u0_ > v1_ - v0_ else 0), v1_ - ov - (4 if u1_ - u0_ > v1_ - v0_ else 0), BASE + GATE_TH]
+                             if u1_ - u0_ > v1_ - v0_ else [u0_ - ou + 4, u1_ - ou - 4, v0_ - ov, v1_ - ov, BASE + GATE_TH]
+                             for (u0_, u1_, v0_, v1_) in gate_decks()]
         json.dump(meta, open(d / f'meta{sfx}.json', 'w'), separators=(',', ':'))
         if r == 0:
             (ROOT / 'build_tmp').mkdir(exist_ok=True)
@@ -1696,6 +1789,7 @@ TAV_CHAIRS = [(-13, -25, 'vp'), (13, -25, 'vp'), (-13, 25, 'vm'), (13, 25, 'vm')
 CHAIR_FACE = {'up': (1, 0), 'um': (-1, 0), 'vp': (0, 1), 'vm': (0, -1)}
 
 
+TAV_UP = (300.0, 44.0)     # portal na piętro u stóp schodów (karczma)
 TAV_BARRELS = [('barrels3', 74), ('barrels3b', 234)]   # niskie stosy beczek za barem (u = 14, przy ścianie)
 TAV_STEP = (42, 152)       # podest karczmarza za barem (środek u, v) – krasnolud stoi wyżej i widać go zza lady
 TAV_STEP_H = 10
@@ -1841,6 +1935,147 @@ def gen_tavern():
                        'Nothing beats resting by the fireplace. Sit down and your health comes back.'])
 
 
+# ------------------------------------------------------------------ piętro karczmy: korytarz i 8 pokoi gościnnych
+UPU, UPV = 448, 320       # piętro: 4 pokoje z tyłu (v < UP_CV0), korytarz, 4 pokoje z przodu
+UP_CV0, UP_CV1 = 128, 192 # korytarz (v)
+UP_PART = 34              # niskie ścianki działowe (widać, co jest w pokojach)
+UP_WALL = 150             # tylne ściany piętra
+UP_ROOM = UPU // 4        # szerokość pokoju (u)
+UP_DOOR = (58, 88)        # drzwi w ściance od korytarza (u względem początku pokoju)
+UP_LOCKED = 3             # zamknięty pokój (tylny rząd, ostatni) – przed drzwiami Tyson
+NU = max(UPU, UPV) + 2 * MI
+HU = 200
+
+
+def up_rooms():
+    """pokoje piętra: (indeks, u0, tył?, v ściany od korytarza, v podłogi przy ściance – wezgłowie)"""
+    out = []
+    for k in range(4):
+        out.append((k, k * UP_ROOM, True))
+    for k in range(4):
+        out.append((4 + k, k * UP_ROOM, False))
+    return out
+
+
+def gen_tavern_up():
+    d = OUT / 'tavern_up'
+    d.mkdir(parents=True, exist_ok=True)
+    iv, iu = np.mgrid[0:NU, 0:NU]
+    u = (iu - MI).astype(np.int64); v = (iv - MI).astype(np.int64)
+    H = np.full((NU, NU), BASE, np.int32)
+    MAT = np.full((NU, NU), TR.WOOD, np.int8)
+    def wall(u0, u1, v0, v1, top):
+        return dict(u0=u0, u1=u1, v0=v0, v1=v1, base=BASE, eave=BASE + top, top=BASE + top, roof='flat', walls='plaster',
+                    door=None, wins_u=0, wins_v=0, winz=60)
+    walls = [wall(-10, -1, -10, UPV + 5, UP_WALL), wall(-10, UPU + 5, -10, -1, UP_WALL)]
+    # ścianki działowe: wzdłuż korytarza (z drzwiami do każdego pokoju) i między pokojami
+    for (vw0, vw1) in ((UP_CV0 - 6, UP_CV0 - 1), (UP_CV1, UP_CV1 + 5)):
+        x = 0
+        for k in range(4):
+            a, b = k * UP_ROOM + UP_DOOR[0], k * UP_ROOM + UP_DOOR[1]
+            walls.append(wall(x, a - 1, vw0, vw1, UP_PART))
+            x = b
+        walls.append(wall(x, UPU - 1, vw0, vw1, UP_PART))
+    for k in range(1, 4):
+        walls.append(wall(k * UP_ROOM - 3, k * UP_ROOM + 2, 0, UP_CV0 - 7, UP_PART))
+        walls.append(wall(k * UP_ROOM - 3, k * UP_ROOM + 2, UP_CV1 + 6, UPV - 1, UP_PART))
+    for b in walls:
+        m = (u >= b['u0']) & (u <= b['u1']) & (v >= b['v0']) & (v <= b['v1'])
+        H[m] = b['top']; MAT[m] = TR.WALL
+    front = ((u >= UPU) & (u < UPU + 6) & (v >= -10) & (v < UPV + 6)) | ((v >= UPV) & (v < UPV + 6) & (u >= -10) & (u < UPU + 6))
+    H[front] = BASE + 8; MAT[front] = TR.WALL
+    # zamknięte drzwi pokoju za Tysonem (deski, wyższe niż ścianka)
+    lk0 = UP_LOCKED * UP_ROOM
+    locked = (u >= lk0 + UP_DOOR[0]) & (u < lk0 + UP_DOOR[1]) & (v >= UP_CV0 - 6) & (v < UP_CV0)
+    H[locked] = BASE + 48; MAT[locked] = TR.WOOD
+    W_, HS_ = 2 * NU, NU + HU + 8
+    R = TR.render(u, v, H, MAT, walls, PALS, W_, HS_, NU, HU, seed=88)
+    img, dep, kind = R['img'], R['dep'], R['kind']
+    pu_l = np.clip(R['pu'] + MI, 0, NU - 1); pv_l = np.clip(R['pv'] + MI, 0, NU - 1)
+    inside = (R['pu'] >= -10) & (R['pu'] < UPU + 6) & (R['pv'] >= -10) & (R['pv'] < UPV + 6)
+    kind[~inside] = -1
+    pu_, pv_ = R['pu'].astype(np.float32), R['pv'].astype(np.float32)
+    # dywaniki w pokojach (wzór z bordiurą, kolor pokoju) i chodnik w korytarzu
+    floor_px = (kind >= 0) & (H[pv_l, pu_l] == BASE)
+    by = K.BAYER[np.arange(img.shape[0])[:, None] % 4, np.arange(img.shape[1])[None, :] % 4]
+    RUGC = [(150, 34, 38), (30, 52, 110), (40, 90, 50), (150, 110, 40)]
+    rugs = []
+    for (k, u0, back) in up_rooms():
+        rv0, rv1 = (56, 112) if back else (UP_CV1 + 50, UP_CV1 + 106)
+        rugs.append((u0 + 40, u0 + 100, rv0, rv1, RUGC[k % 4]))
+    rugs.append((14, UPU - 14, UP_CV0 + 14, UP_CV1 - 14, (120, 30, 30)))
+    for (a0, a1, b0, b1, c_) in rugs:
+        rug = floor_px & (pu_ > a0) & (pu_ < a1) & (pv_ > b0) & (pv_ < b1)
+        edge = np.minimum(np.minimum(pu_ - a0, a1 - pu_), np.minimum(pv_ - b0, b1 - pv_))
+        dia = (np.abs(pu_ - (a0 + a1) / 2) / 7 + np.abs(pv_ - (b0 + b1) / 2) / 7) % 3
+        col = np.where((edge < 2)[..., None], np.array([50, 26, 18.]),
+              np.where((edge < 5)[..., None], np.array([214, 168, 70.]),
+              np.where((dia < 0.7)[..., None], np.array([226, 182, 86.]), np.array(c_, np.float64))))
+        col = col * (0.92 + 0.16 * (by[..., None] - 0.47))
+        img[rug] = col[rug]
+    # ciepłe światło: pochodnie w pokojach i korytarzu
+    lightf = 0.78 - (pu_ + pv_) / (UPU + UPV) * 0.06
+    srcs = [(u_ + 4, v_, 0.32, 60) for (u_, v_, _) in up_torches()]
+    for (su, sv, a_, r_) in srcs:
+        lightf = lightf + a_ * np.exp(-(((pu_ - su) ** 2 + (pv_ - sv) ** 2) / (r_ * r_)))
+    lightf = np.clip(lightf, 0.66, 1.4)
+    img *= lightf[..., None] * np.array([1.0, 0.86, 0.66])
+    save_water(d, R, kind, pu_l, pv_l)
+    # tylne ściany do terenu (zawsze pod wyposażeniem), ścianki działowe – pasy głębi (zasłaniają postać za nimi)
+    back_wall = (u < 0) | (v < 0)
+    bands, AW, AH = save_layers(d, R, img, kind, dep, H, pu_l, pv_l, MI, no_occ=back_wall)
+    NC = NU // CELLW
+    Hc = H[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
+    uc = u[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]; vc = v[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
+    walk = (Hc == BASE) & (uc >= 4) & (uc < UPU - 4) & (vc >= 4) & (vc < UPV - 4)
+    ents = []
+    def scrh(lu, lv, h):
+        return int(lu - lv + NU), int((lu + lv + 2 * MI) // 2 - h + HU)
+    def put(nm, cu, cv_, h=BASE, k='prop', z=None, block=None, **kw):
+        nonlocal walk
+        x, y = scrh(cu, cv_, h)
+        ents.append(dict(k=k, s=[nm], x=x, y=y, z=int(cu + cv_) if z is None else z, **kw))
+        if block:
+            hu_, hv_ = block
+            walk &= ~((np.abs(uc - cu) < hu_) & (np.abs(vc - cv_) < hv_))
+    seats = []
+    for (k, u0, back) in up_rooms():
+        vb = 2 if back else UP_CV1 + 8                          # ściana za wezgłowiem: tylna albo ścianka korytarza
+        put(f'bed_{k % 4}', u0 + 19, vb + 23, block=(17, 27))
+        put(f'nstand_{k % 2}', u0 + 44, vb + 9, block=(10, 10))
+        put('wardrobe', u0 + 10, vb + 84 if back else vb + 76, block=(11, 19))
+        tv = vb + 60 if back else vb + 66
+        put(f'nstand_{(k + 1) % 2}', u0 + 86, tv, block=(10, 10))
+        put('chair_vp', u0 + 86, tv - 17, block=(7, 7))
+        seats.append(dict(u=float(u0 + 86), v=float(tv - 17), face=[0, 1], h=tavern2.SEAT_H))
+    for (cu, cv_, hh) in up_torches():
+        put('torch0', cu, cv_, BASE + hh, k='torch', big=1)
+    Image.fromarray(np.where(walk, BASE + 1, 0).astype(np.uint8)).save(d / 'walk.png')
+    meta = dict(cx=-1, cy=-1, name='Tavern – upper floor', biome='interior', W=W_, H=HS_, X0=NU, Y0=HU + MI, OFF=MI, N=NU, CELL=CELLW, NC=NC,
+                size=max(UPU, UPV), bands=bands, ents=ents)
+    json.dump(meta, open(d / 'meta.json', 'w'), separators=(',', ':'))
+    (ROOT / 'build_tmp').mkdir(exist_ok=True)
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(ROOT / 'build_tmp' / 'preview_tavern_up.png')
+    print('piętro karczmy zapisane', flush=True)
+    cmid = (UP_CV0 + UP_CV1) / 2
+    tyson = dict(name='Tyson', pack='tyson', u=float(lk0 + sum(UP_DOOR) / 2), v=float(UP_CV0 + 12), h=BASE, role='talk', face=[1.0, 1.0],
+                 lines=['Nobody goes in. Twelfth hour of my watch and I\'m starving.', 'Orders are orders. This room stays shut.',
+                        'Bring me something to eat and maybe we can talk.'])
+    return dict(dir='tavern_up', name='The Golden Tankard Inn – Rooms', spawn=[40.0, cmid], exit=[14.0, cmid],
+                floor=BASE, seats=seats, staff=[tyson],
+                locked=[float(lk0 + UP_DOOR[0]), float(lk0 + UP_DOOR[1]), float(UP_CV0 - 6), float(UP_CV0)])
+
+
+def up_torches():
+    """pochodnie piętra (u, v, wysokość nad podłogą): na lewej ścianie każdego pokoju i na tylnej ścianie korytarza"""
+    out = []
+    for (k, u0, back) in up_rooms():
+        vb = 2 if back else UP_CV1 + 8
+        out.append((u0 + (1 if u0 == 0 else 3), vb + (40 if back else 50), 26 if u0 else 90))
+    out += [(1, (UP_CV0 + UP_CV1) / 2 - 20, 90)]
+    return out
+
+
 def _job(args):
     return gen_cell(*args)
 
@@ -1858,6 +2093,7 @@ def main():
             results = pool.map(_job, [(i, j, sizes) for (i, j) in want])
     shop_int = gen_interior() if do_shop else None
     tav_int = gen_tavern() if do_shop else None
+    up_int = gen_tavern_up() if do_shop else None
     town = dict(results).get((1, 1))
     wpath = OUT / 'world.json'
     world = json.load(open(wpath)) if wpath.exists() else {}
@@ -1895,6 +2131,9 @@ def main():
         ints['shop'] = dict(shop_int, role='shop', npcName='Bronek the Merchant', npcPack='sklepikarz', **keep('shop'))
     if tav_int:
         ints['tavern'] = dict(tav_int, **keep('tavern'))
+    if up_int:
+        # piętro: wejście portalem u stóp schodów w karczmie (drzwi we wnętrzu „tavern”), wyjście – z powrotem przed schody
+        ints['tavern_up'] = dict(up_int, parent='tavern', door=dict(cx=-1, cy=-1, u=TAV_UP[0], v=TAV_UP[1]), back=[0.0, 22.0])
     if town:
         ints.setdefault('shop', {})['door'] = dict(cx=1, cy=1, u=town['shop'][0], v=town['shop'][1])
         ints['shop']['back'] = [22.0, 6.0]

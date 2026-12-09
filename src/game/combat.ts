@@ -6,8 +6,8 @@ import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
-  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, SIT_REGEN, KNOCKBACK, meleeReach, MOBS, PLAYER_ATTACK_EVERY, SKILLS, skillsOf, isMinoWarrior, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, attackInterval, castTime, damageMob, gainExp, levelUpValue, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
+  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, sitRegen, KNOCKBACK, meleeReach, MOBS, PLAYER_ATTACK_EVERY, SKILLS, skillsOf, isMinoWarrior, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
+  afterArmor, attackInterval, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -765,10 +765,10 @@ export class PlayerCombat {
     this.mana = this.manaMax;
   }
 
-  /** awans: zdrowie i mana rosną o BALANCE.levelUpGain (5%) bieżącej wartości (bez pełnego leczenia) */
+  /** awans: zdrowie i mana odnowione do 100% */
   private levelUpGain() {
-    this.hp = levelUpValue(this.hp, this.hpMax);
-    this.mana = levelUpValue(this.mana, this.manaMax);
+    this.hp = this.hpMax;
+    this.mana = this.manaMax;
   }
 
   /** doświadczenie spoza walki (np. testy, nagrody) */
@@ -992,8 +992,8 @@ export class PlayerCombat {
       }
       if (this.target != null) this.setTarget(null);
     } else { this.swimT = 0; this.drainT = 0; }
-    this.mana = Math.min(this.manaMax, this.mana + this.inv.stats.manaRegen * dt);
-    this.hp = Math.min(this.hpMax, this.hp + (hpRegen(this.inv.stats.attrs.vit) + (this.sitting ? SIT_REGEN : 0)) * dt);
+    this.mana = Math.min(this.manaMax, this.mana + (this.inv.stats.manaRegen + (this.sitting ? sitRegen(this.manaMax) : 0)) * dt);
+    this.hp = Math.min(this.hpMax, this.hp + (hpRegen(this.inv.stats.attrs.vit) + (this.sitting ? sitRegen(this.hpMax) : 0)) * dt);
     // odskok: szybki ruch po prostej, bez obrażeń
     if (this.dash) {
       const k = Math.min(1, (this.dash.t += dt) / DASH_TIME), e = 1 - (1 - k) * (1 - k);

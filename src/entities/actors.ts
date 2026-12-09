@@ -145,6 +145,7 @@ export class Hero {
 
   teleport(to: [number, number]) {
     [this.u, this.v] = to;
+    this.upper = false;
     this.path = [];
     this.jumpS = null;
     this.trail.length = 0;
@@ -235,15 +236,28 @@ export class Hero {
 
   /** krok ruchu klawiszami z kolizją: pole przechodnie i różnica wysokości ≤ 8 (jak ścieżki); ślizg wzdłuż przeszkód */
   private stepMove(grid: WorldGrid, du: number, dv: number): boolean {
-    const h0 = grid.cellH(...grid.cellOf(this.u, this.v));
-    const ok = (u: number, v: number) => {
+    const h0 = grid.heroCellH(this.u, this.v, this.upper);
+    // pomost nad bramą: wejście z tej samej wysokości (z dachu baszty), pod pomostem zwykła siatka
+    const ok = (u: number, v: number): boolean | null => {
+      const d = grid.deckAt(u, v);
+      if (d && (this.upper || Math.abs(d[4] + 1 - h0) <= 8)) return true;
       const h = grid.cellH(...grid.cellOf(u, v));
-      return h > 0 && (h0 === 0 || Math.abs(h - h0) <= 8);
+      return h > 0 && (h0 === 0 || Math.abs(h - h0) <= 8) ? false : null;
     };
     for (const [a, b] of [[du, dv], [du, 0], [0, dv]] as [number, number][]) {
-      if ((a || b) && ok(this.u + a, this.v + b)) { this.u += a; this.v += b; return true; }
+      const r = (a || b) ? ok(this.u + a, this.v + b) : null;
+      if (r !== null) { this.u += a; this.v += b; this.upper = r; return true; }
     }
     return false;
+  }
+  /** bohater na pomoście nad bramą (druga warstwa chodzenia) */
+  upper = false;
+  /** ekran i głębia bohatera z uwzględnieniem pomostu */
+  private place(grid: WorldGrid): [number, number, number] {
+    const d = this.upper ? grid.deckAt(this.u, this.v) : null;
+    if (!d) { this.upper = false; const [x, y] = grid.toScreen(this.u, this.v, true); return [x, y, actorZ(this.u, this.v)]; }
+    const [x, y] = grid.toScreenAt(this.u, this.v, d[4], true);
+    return [x, y, Math.max(actorZ(this.u, this.v), Math.round(grid.deckDepth(d, depthOf)) * 10 + 7)];
   }
 
   /** czas żółtej poświaty broni (umiejętność) */
@@ -321,12 +335,12 @@ export class Hero {
     this.headMark.visible = !this.dead;
     // pozycja bez zaokrąglania do pikseli świata: przy zoomie ×3 krok co 1 piksel świata to skok o 3 px ekranu
     // (postać „przeskakuje”); roundPixels i tak przyciąga do pikseli ekranu
-    const [x, y] = grid.toScreen(this.u, this.v, true);
+    const [x, y, z] = this.place(grid);
     this.sx = x;
     this.sy = y;
     this.a.c.position.set(this.sx, this.sy);
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
-    this.a.c.zIndex = actorZ(this.u, this.v) + (this.seat?.front && this.sitting ? 100 : 0);
+    this.a.c.zIndex = z + (this.seat?.front && this.sitting ? 100 : 0);
     const swim = this.swimming && !this.dead;
     // klatki z paczki akcji (pływanie: unoszenie się 4 kl./s, kraul 7 kl./s; ścinanie: 7 klatek o różnym czasie)
     const has = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);

@@ -144,6 +144,37 @@ export function minoRecolor(female: boolean, gear: Partial<Gear>, fur = 'brown')
   return map;
 }
 
+// ------------------------------------------------------------------ bez broni
+/** kolory części broni w PNG (z ciemnymi liniami wewnętrznymi) */
+function weaponKeys(): Set<number> {
+  const out = new Set<number>();
+  for (const part of Object.keys(PARTS)) if (SLOT_OF[part] === 'weapon') for (const c of partPal(part)) { out.add(key(c)); out.add(key(inner(c))); }
+  return out;
+}
+/** usuwa piksele broni i osierocony kontur (piksel konturu bez sąsiada w kolorze innym niż kontur) */
+function stripWeapon(px: Uint8ClampedArray, w: number, h: number, keys: Set<number>) {
+  const removed = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < px.length; i += 4, p++) {
+    if (px[i + 3] && keys.has((px[i] << 16) | (px[i + 1] << 8) | px[i + 2])) { px[i + 3] = 0; removed[p] = 1; }
+  }
+  const isOut = (i: number) => px[i] === OUT[0] && px[i + 1] === OUT[1] && px[i + 2] === OUT[2];
+  const drop: number[] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x, i = p * 4;
+    if (!px[i + 3] || !isOut(i)) continue;
+    let nearRemoved = false, nearBody = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const q = yy * w + xx;
+      if (removed[q]) nearRemoved = true;
+      else if (px[q * 4 + 3] && !isOut(q * 4)) nearBody = true;
+    }
+    if (nearRemoved && !nearBody) drop.push(i);
+  }
+  for (const i of drop) px[i + 3] = 0;
+}
+
 // ------------------------------------------------------------------ wczytanie arkuszy
 /** zestaw: topór (wojownik) albo łuk (łowca) */
 export type MinoKit = 'axe' | 'bow';
@@ -235,8 +266,11 @@ export function minotaurSheet(female: boolean, gear: Partial<Gear>, look: MinoLo
   const cells = loaded.get(lookKey(female, look));
   if (!cells) throw new Error('Minotaur assets not loaded');
   const map = minoRecolor(female, gear, look.fur), names: string[] = [], data = new Map<string, ReturnType<typeof trim>>();
+  // bez broni: piksele topora / łuku (kolory części broni) znikają – puste ręce (klatki ścinania zostają z toporem)
+  const bare = !(Number(gear.weapon) > 0) ? weaponKeys() : null;
   for (const [n, c] of cells) {
     const px = new Uint8ClampedArray(c.img.px);
+    if (bare && !/_chop\d+$/.test(n)) stripWeapon(px, c.img.w, c.img.h, bare);
     if (map.size) for (let i = 0; i < px.length; i += 4) {
       if (!px[i + 3]) continue;
       const to = map.get((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]);

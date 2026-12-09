@@ -79,7 +79,8 @@ export const STAFF_RANGE = BALANCE.staffRange;
 export const staffRange = (ene: number) => STAFF_RANGE + Math.round(Math.floor(Math.max(0, ene - 25) / 10) * TILE * 1.3);
 
 /** siedzenie: dodatkowe +100 HP na minutę (na sekundę) */
-export const SIT_REGEN = BALANCE.sitRegenPerMin / 60;
+/** regeneracja w siadzie na sekundę: część maksimum (zdrowie i mana) */
+export const sitRegen = (max: number) => max * BALANCE.sitRegenPerMin / 60;
 
 /** odnawianie zdrowia: +30 HP na minutę za każde pełne 10 Witalności (na sekundę) */
 export const hpRegen = (vit: number) => (Math.floor(vit / 10) * BALANCE.vitRegenPerMin) / 60;
@@ -281,7 +282,7 @@ export function damageMob(m: Mob, dmg: number): boolean {
 }
 
 // ------------------------------------------------------------------ gracz: obrażenia, umiejętności, exp
-export interface Weapon { name: string; min: number; max: number; /** broń obuchowa (maczuga) */ blunt?: boolean; /** zasięg wręcz w kaflach */ reach?: number }
+export interface Weapon { name: string; min: number; max: number; /** broń obuchowa (maczuga) */ blunt?: boolean; /** zasięg wręcz w kaflach */ reach?: number; /** pięści (bez broni) – obrażenia tylko z Siły */ fists?: boolean }
 export const START_WEAPON: Record<ClassId, Weapon> = {
   warrior: { name: 'Short Sword', min: 10, max: 10 },
   hunter: { name: 'Short Bow', min: 10, max: 10 },
@@ -290,16 +291,17 @@ export const START_WEAPON: Record<ClassId, Weapon> = {
 };
 
 /** atrybut obrażeń klasy: Siła (wręcz), Zręczność (łuk), Energia (magia) */
-const dmgAttr = (cls: ClassId, a: Attributes) => (cls === 'warrior' || cls === 'healer' ? a.str : cls === 'hunter' ? a.dex : a.ene);
+/** atrybut obrażeń: bez broni (pięści) każda klasa bije Siłą; z bronią – Siła (wojownik, uzdrowiciel), Zręczność (łowca), Inteligencja (czarodziej) */
+const dmgAttr = (cls: ClassId, a: Attributes, w?: Weapon) => (w?.fists || cls === 'warrior' || cls === 'healer' ? a.str : cls === 'hunter' ? a.dex : a.ene);
 
 /** obrażenia jednego ciosu/strzału/pocisku: broń + Siła/2 (wręcz), Zręczność/2 (łuk) albo Energia/2 (magia) */
 export function playerDamage(cls: ClassId, a: Attributes, w: Weapon, rng: Rng): number {
   const base = w.min + Math.floor(rng() * (w.max - w.min + 1));
-  return base + Math.floor(dmgAttr(cls, a) / 2);
+  return base + Math.floor(dmgAttr(cls, a, w) / 2);
 }
 
 export const damageRange = (cls: ClassId, a: Attributes, w: Weapon): [number, number] => {
-  const b = Math.floor(dmgAttr(cls, a) / 2);
+  const b = Math.floor(dmgAttr(cls, a, w) / 2);
   return [w.min + b, w.max + b];
 };
 
@@ -355,10 +357,6 @@ export const isMinoWarrior = (cls: ClassId, race: Race | undefined) => race === 
 
 export interface Progress { level: number; exp: number; points: number }
 
-/** wartość zdrowia / many po awansie: + BALANCE.levelUpGain bieżącej wartości, najwyżej maks. */
-export function levelUpValue(cur: number, max: number): number {
-  return Math.min(max, Math.round(cur * (1 + BALANCE.levelUpGain)));
-}
 
 /** dodanie doświadczenia; zwraca liczbę awansów (na maks. poziomie exp się nie nalicza) */
 export function gainExp(p: Progress, amount: number): number {

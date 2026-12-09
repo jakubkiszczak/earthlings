@@ -33,9 +33,16 @@ export function sanitizeCrafting(raw: unknown): Crafting {
 }
 
 /** PD za wykonanie czynności (złowienie / próba, ścięte drzewo) */
-export function gainCraftExp(c: Crafting, id: CraftId, n = BALANCE.crafting.expPerAction): number {
+export function gainCraftExp(c: Crafting, id: CraftId, n: number = BALANCE.crafting.expPerAction): number {
   c[id].exp += n;
   return n;
+}
+
+/** PD za czynność rzemieślniczą (połów, ścięte drzewo, wydobycie, wykucie…): podstawa × wymagany poziom
+ *  (łowiska, drzewa, złoża, przedmiotu), ×3 po trafieniu w zielone pole minigierki */
+export function craftActionExp(lvl: number, green: boolean): number {
+  const L = Math.min(CRAFT_MAX, Math.max(1, Math.floor(lvl)));
+  return BALANCE.crafting.expPerAction * L * (green ? BALANCE.crafting.greenExpMul : 1);
 }
 
 /** postęp do następnego poziomu: [obecne PD ponad próg poziomu, potrzebne do następnego] (poziom 10 – pełny) */

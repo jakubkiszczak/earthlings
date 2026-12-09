@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BAG_SIZE, ITEMS, startInventory } from '../src/logic/items';
-import { buy, potionSellPrice, sellBag, sellPotion, sellPrice, type Wallet } from '../src/logic/shop';
+import { TRADE_SLOTS, buy, canAddToTrade, potionSellPrice, sellBag, sellPotion, sellPrice, sellTrade, tradeTotal, type Wallet } from '../src/logic/shop';
 
 const wallet = (gold: number, cls: 'warrior' | 'hunter' = 'hunter'): Wallet => ({ gold, arrows: 0, inv: startInventory(cls), cls });
 
@@ -40,5 +40,32 @@ describe('sklep', () => {
     expect(sellPotion(w, 'hp')).toBe(potionSellPrice());
     expect(sellPotion(w, 'hp')).toBe(0);
     expect(w.inv.hpPot).toBe(0);
+  });
+});
+
+describe('okno handlu (sprzedaż przeciąganiem)', () => {
+  it('dokłada tylko istniejące przedmioty i sztuki, suma i sprzedaż wszystkiego', () => {
+    const inv = startInventory('warrior'); inv.bag.fill(null); inv.hpPot = 0; inv.mpPot = 0;
+    inv.bag[0] = 'armor3';
+    inv.hpPot = 2;
+    inv.mats.wood = 1;
+    const t: string[] = [];
+    for (const k of ['bag:0', 'bag:0', 'bag:1', 'pot:hp', 'pot:hp', 'pot:hp', 'mat:wood', 'mat:wood']) if (canAddToTrade(inv, t, k)) t.push(k);
+    expect(t).toEqual(['bag:0', 'pot:hp', 'pot:hp', 'mat:wood']);
+    const total = tradeTotal(inv, t);
+    expect(total).toBe(sellPrice('armor3') + 2 * potionSellPrice() + sellPrice('wood'));
+    const w = { gold: 0, arrows: 0, inv, cls: 'warrior' as const };
+    expect(sellTrade(w, t)).toBe(total);
+    expect(w.gold).toBe(total);
+    expect(inv.bag[0]).toBeNull();
+    expect(inv.hpPot).toBe(0);
+    expect(inv.mats.wood).toBe(0);
+  });
+  it('najwyżej TRADE_SLOTS wpisów', () => {
+    const inv = startInventory('warrior'); inv.bag.fill(null); inv.hpPot = 0; inv.mpPot = 0;
+    inv.mats.wood = 99;
+    const t: string[] = [];
+    for (let i = 0; i < 30; i++) if (canAddToTrade(inv, t, 'mat:wood')) t.push('mat:wood');
+    expect(t.length).toBe(TRADE_SLOTS);
   });
 });

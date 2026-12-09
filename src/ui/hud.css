@@ -187,3 +187,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .picker .pic { width: 28px; height: 28px; image-rendering: pixelated; }
 /* Szczęście: złoty romb jak ikonki atrybutów na tle okna */
 .inv .ilucky { background: #f0c030; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: inset -2px -2px 0 #a87010; pointer-events: auto; }
+
+/* sekcja COMBAT okna ekwipunku: przewijana, odporności na dole */
+.inv .iscroll { overflow-y: auto; overflow-x: hidden; background: #dcc49a; box-shadow: inset 0 0 0 1px #c8ac80; scrollbar-width: thin; scrollbar-color: #8a5626 #c8ac80; pointer-events: auto; }
+.inv .iscroll > * { position: absolute; }
+.inv .isicon { background-repeat: no-repeat; image-rendering: pixelated; }
+.inv .isicon.res { width: 9px !important; height: 9px !important; margin: 2px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.inv .isicon.fire { background: #e0502a; } .inv .isicon.air { background: #a8d8f0; } .inv .isicon.earth { background: #8a6a3a; }
+.inv .isicon.water { background: #2a6ad0; } .inv .isicon.poison { background: #5aa83a; } .inv .isicon.dark { background: #5a2a7a; }

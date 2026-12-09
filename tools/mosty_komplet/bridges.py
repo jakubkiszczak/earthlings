@@ -14,6 +14,7 @@ WL = 5                      # water surface level (z)
 SIZES = {'A': 64, 'B': 88, 'C': 80, 'D': 128}
 # rozpiętość koryta (xa, xb) – Glastemia: dłuższe A, B, C pod 2× szerszy strumień (patrz long_bridges.py)
 SPAN = {'A': (22, 42), 'B': (24, 64), 'C': (25, 55), 'D': (22, 106)}
+WIDE = 1                                  # mnożnik szerokości pomostu (gra: 2 – mosty 2× szersze)
 
 
 def setN(n):
@@ -76,29 +77,31 @@ def bridge_A(G, d, N, cy):
     xa, xb = SPAN['A']
     x0, x1 = xa - 6, xb + 6
     rng = np.random.default_rng(3)
-    for sy in (-2, 2):                                                    # log stringers
+    STR = [s * WIDE for s in (-2, 2)] + ([0] if WIDE > 1 else [])
+    for sy in STR:                                                        # log stringers
         d.line((x0, cy + sy + .5, 7.3), (x1 + 1, cy + sy + .5, 7.3), WOOD, 0.75)
     for x in range(x0, x1 + 1):                                           # planks
         if x == xa + 7:
             continue                                                      # one plank missing
-        a = -3 - (1 if rng.random() < 0.3 else 0); b = 3 + (1 if rng.random() < 0.3 else 0)
+        a = -3 * WIDE - (1 if rng.random() < 0.3 else 0); b = 3 * WIDE + (1 if rng.random() < 0.3 else 0)
         d.fill(x, x, cy + a, cy + b, 8, 8, WOOD if x % 4 == 0 else PLANK)
     npile = max(1, round((xb - xa) / 20))                                 # pile bents spread over the river (1 for the original span)
     for i in range(npile):
         mid = int(xa + (xb - xa) * (i + 1) / (npile + 1))
-        for sy in (-2, 2):
+        for sy in STR:
             d.fill(mid, mid, cy + sy, cy + sy, 3, 7, WOOD)
-        d.line((mid + .5, cy - 2 + .5, 4.5), (mid + .5, cy + 2 + .5, 6.5), WOOD, 0.5)
+        d.line((mid + .5, cy - 2 * WIDE + .5, 4.5), (mid + .5, cy + 2 * WIDE + .5, 6.5), WOOD, 0.5)
     posts = list(range(x0, x1 + 1, 6))
+    PW = 3 * WIDE + 1                                                     # słupki poręczy za krawędzią desek
     for x in posts:
-        for sy in (-4, 4):
+        for sy in (-PW, PW):
             d.fill(x, x, cy + sy, cy + sy, 5 if xa <= x <= xb else 6, 12, POST)
-    for sy in (-4, 4):                                                    # sagging rope railing
+    for sy in (-PW, PW):                                                  # sagging rope railing
         for a, b in zip(posts[:-1], posts[1:]):
             for t in np.linspace(0, 1, (b - a) * 3):
                 x = a + (b - a) * t; z = 12 - 1.4 * math.sin(math.pi * t)
                 d.put(int(round(x)), cy + sy, int(round(z)), ROPE)
-    d.put(x0, cy - 4, 13, IRON); d.put(x1 - (x1 - x0) % 6, cy + 4, 13, IRON)
+    d.put(x0, cy - PW, 13, IRON); d.put(x1 - (x1 - x0) % 6, cy + PW, 13, IRON)
     return x0, x1, 8
 
 
@@ -106,7 +109,7 @@ def bridge_A(G, d, N, cy):
 def bridge_B(G, d, N, cy):
     xa, xb = SPAN['B']
     x0, x1 = xa - 7, xb + 7
-    W2 = 4
+    W2 = 4 * WIDE
     dz = lambda x: 9 + int(round(3.2 * math.sin(math.pi * min(max((x - x0) / (x1 - x0), 0), 1))))
     for x in range(x0, x1 + 1):
         z = dz(x)
@@ -159,7 +162,7 @@ def bridge_B(G, d, N, cy):
 def bridge_C(G, d, N, cy):
     xa, xb = SPAN['C']
     x0, x1 = xa - 7, xb + 7
-    W2 = 4
+    W2 = 4 * WIDE
     mid = (x0 + x1) / 2
     dz = lambda x: 8 + int(round(7.0 * math.sin(math.pi * min(max((x - x0) / (x1 - x0), 0), 1)) ** 0.8))
     rng = np.random.default_rng(5)
@@ -202,7 +205,7 @@ def bridge_C(G, d, N, cy):
 def bridge_D(G, d, N, cy):
     xa, xb = SPAN['D']
     x0, x1 = xa - 8, xb + 8
-    W2 = 5
+    W2 = 5 * WIDE
     dz = lambda x: 8 + int(round(8.0 * min(1.0, 2.6 * math.sin(math.pi * min(max((x - x0) / (x1 - x0), 0), 1)))))
     rng = np.random.default_rng(8)
     for x in range(x0, x1 + 1):
@@ -306,7 +309,7 @@ def build(kind, scene):
                     G[x, y, WL] = FOAM
         return G, A
     # bridge only: abutment blocks under the ends, nothing below the water surface
-    W = 6 if kind in ('C', 'D') else 4
+    W = ((6 if kind in ('C', 'D') else 4) - 1) * WIDE + 1
     m = STONE if kind in ('C', 'D') else WOOD
     for xx in ([x0 - 1, x0, x0 + 1, x0 + 2], [x1 - 2, x1 - 1, x1, x1 + 1]):
         for x in xx:

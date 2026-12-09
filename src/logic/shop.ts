@@ -71,3 +71,42 @@ export function sellMaterial(w: Wallet, id: MaterialId): number {
   w.gold += p;
   return p;
 }
+
+// ------------------------------------------------------------------ sprzedaż przeciąganiem (okno handlu)
+/** wpis w oknie handlu: `bag:i` – przedmiot z plecaka, `pot:hp|mp` – mikstura, `mat:<id>` – materiał (1 sztuka) */
+export const TRADE_SLOTS = 18;
+
+/** ile sztuk danego klucza leży już w oknie handlu */
+const inTrade = (trade: string[], key: string) => trade.filter((k) => k === key).length;
+
+/** czy klucz da się dołożyć do okna handlu (przedmiot istnieje, stos ma jeszcze wolne sztuki, jest miejsce) */
+export function canAddToTrade(inv: Inventory, trade: string[], key: string): boolean {
+  if (trade.length >= TRADE_SLOTS) return false;
+  const [k, v] = key.split(':');
+  if (k === 'bag') return !!inv.bag[Number(v)] && !trade.includes(key);
+  if (k === 'pot') return (v === 'hp' ? inv.hpPot : v === 'mp' ? inv.mpPot : 0) > inTrade(trade, key);
+  if (k === 'mat') return (inv.mats[v as MaterialId] ?? 0) > inTrade(trade, key);
+  return false;
+}
+
+/** cena jednego wpisu okna handlu */
+export function tradePrice(inv: Inventory, key: string): number {
+  const [k, v] = key.split(':');
+  if (k === 'bag') { const id = inv.bag[Number(v)]; return id ? sellPrice(id) : 0; }
+  if (k === 'pot') return potionSellPrice();
+  if (k === 'mat') return sellPrice(v);
+  return 0;
+}
+
+/** suma za całe okno handlu */
+export const tradeTotal = (inv: Inventory, trade: string[]) => trade.reduce((s, k) => s + tradePrice(inv, k), 0);
+
+/** sprzedaż wszystkiego z okna handlu; zwraca uzyskane złoto (wpisy, których już nie ma, są pomijane) */
+export function sellTrade(w: Wallet, trade: string[]): number {
+  let got = 0;
+  for (const key of trade) {
+    const [k, v] = key.split(':');
+    got += k === 'bag' ? sellBag(w, Number(v)) : k === 'pot' ? sellPotion(w, v as 'hp' | 'mp') : k === 'mat' ? sellMaterial(w, v as MaterialId) : 0;
+  }
+  return got;
+}

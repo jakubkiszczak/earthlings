@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MOBS, RESPAWN, afterArmor, bowRange, hpRegen, damageMob, damageRange, deathPenalty, gainExp, levelUpValue, makeMob, pickKind, playerDamage,
+  MOBS, RESPAWN, afterArmor, bowRange, hpRegen, damageMob, damageRange, deathPenalty, gainExp, makeMob, pickKind, playerDamage,
   seeded, spawnPoints, stepToward, updateMob, type MobEvent, type Vec,
 } from '../src/logic/combat';
 
@@ -115,6 +115,11 @@ describe('gracz', () => {
     expect(playerDamage('warrior', a, { name: '', min: 8, max: 12 }, fixed(0.999))).toBe(23);
   });
 
+  it('bez broni (pięści): obrażenia tylko z Siły, dla każdej klasy', () => {
+    const a = { str: 22, dex: 40, vit: 22, ene: 40, luc: 0 }, fists = { name: 'Fists', min: 0, max: 0, fists: true };
+    for (const c of ['warrior', 'hunter', 'wizard', 'healer'] as const) expect(damageRange(c, a, fists)).toEqual([11, 11]);
+  });
+
   it('pancerz zmniejsza obrażenia', () => {
     expect(afterArmor(100, 0)).toBe(100);
     expect(afterArmor(100, 100)).toBe(50);
@@ -133,12 +138,6 @@ describe('gracz', () => {
     expect(gainExp(p, 100)).toBe(0);
   });
 
-  it('awans: zdrowie i mana +5% bieżącej wartości, najwyżej maks.', () => {
-    expect(levelUpValue(100, 300)).toBe(105);
-    expect(levelUpValue(40, 300)).toBe(42);
-    expect(levelUpValue(298, 300)).toBe(300);
-    expect(levelUpValue(0, 300)).toBe(0);
-  });
 
   it('zasięg łuku: 180 tekseli (8 kafli − 30%), +1 kafel za każde 10 Zręczności powyżej 20', () => {
     expect(bowRange(20)).toBe(180);

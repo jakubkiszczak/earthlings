@@ -216,7 +216,27 @@ export class InventoryWindow {
     // wolne punkty – w linii nagłówka ATRYBUTY, po prawej
     P.free = r.appendChild(at(el('div', 'it ifree r'), c0, S.top + 1, cw - 2));
     head(c0, S.combatHead, 'COMBAT');
-    row(c0, S.combat[0], 's_dmg', 'Damage'); row(c0, S.combat[1], 's_armor', 'Armor'); row(c0, S.combat[2], 's_range', 'Attack range');
+    // sekcja COMBAT przewijana (kółkiem / paskiem): obrażenia, pancerz, zasięg, szybkość ataku, na dole ODPORNOŚCI;
+    // własne tło pergaminu i ikonki (wycinki tła okna dla 3 pierwszych wierszy, Zręczność – dla szybkości ataku)
+    const top = S.combat[0], lh = S.lh, box = at(el('div', 'iscroll'), c0, top, cw, S.combat.length * lh);
+    box.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+    r.append(box);
+    let y = 0;
+    const srow = (key: string, name: string, icon: string | [number, number]) => {
+      const ic = at(el('div', 'isicon'), 0, y + 3, 13, 13);
+      if (typeof icon === 'string') ic.classList.add('res', icon);
+      else { ic.style.backgroundImage = `url(${bg.src})`; ic.style.backgroundPosition = `-${icon[0]}px -${icon[1]}px`; }
+      box.append(ic, at(el('div', 'it ink'), 13, y + 1));
+      (box.lastElementChild as HTMLElement).textContent = name;
+      P[key] = box.appendChild(at(el('div', 'it ink val r'), 0, y + 1, cw - 4));
+      y += lh;
+    };
+    srow('s_dmg', 'Damage', [c0, S.combat[0] + 3]); srow('s_armor', 'Armor', [c0, S.combat[1] + 3]);
+    srow('s_range', 'Attack range', [c0, S.combat[2] + 3]); srow('s_aspd', 'Attack speed', [c0, S.attr[2] + 3]);
+    box.append(at(el('div', 'it ihead', 'RESISTANCES'), 0, y + 2)); y += lh;
+    for (const [k, n] of [['fire', 'Fire magic'], ['air', 'Air magic'], ['earth', 'Earth magic'], ['water', 'Water magic'], ['poison', 'Poison'], ['dark', 'Dark magic']]) srow('r_' + k, n, k);
+    box.append(at(el('div', ''), 0, y, 1, 2));                       // zapas pod ostatnim wierszem
+    this.tip(P.s_aspd, () => 'Attacks per second (Dexterity).<br><span class="t-dim">Wizard\'s staff: fixed 1 per second.</span>');
     head(c1, S.detHead ?? S.top, 'DETAILS');
     row(c1, S.det[0], 's_speed', 'Speed'); row(c1, S.det[1], 's_dodge', 'Dodge'); row(c1, S.det[2], 's_luck', 'Critical hit');
     row(c1, S.det[3], 's_hpmax', 'Max health'); row(c1, S.det[4], 's_mpmax', 'Max mana');
@@ -302,6 +322,8 @@ export class InventoryWindow {
     P.s_dmg.textContent = `${s.dmg[0]}–${s.dmg[1]}`;
     P.s_armor.textContent = String(s.armor);
     P.s_range.textContent = s.range != null ? `${s.range} tiles` : '—';
+    P.s_aspd.textContent = `${s.aspd.toFixed(2)}/s`;
+    for (const [k, val] of Object.entries(s.resist)) P['r_' + k].textContent = `${val}%`;
     P.s_speed.textContent = `${s.speed}%`; P.s_dodge.textContent = `${s.dodge}%`; P.s_luck.textContent = `${s.crit}%`;
     P.s_hpmax.textContent = String(s.hpMax); P.s_mpmax.textContent = String(s.manaMax);
     P.s_hpreg.textContent = `${s.hpRegen}/min`; P.s_mpreg.textContent = `${s.manaRegen}/min`;
@@ -329,6 +351,8 @@ export class InventoryWindow {
         const st = stacks[k - items.length];
         this.fill(cell, st, st.count);
         cell.classList.add('stack');
+        cell.draggable = true;                                  // stos (mikstury, materiały) – przeciąganie do okna handlu
+        cell.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/plain', st.key); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; });
         cell.addEventListener('click', () => this.game.stackClick(st.key));
       }
       this.tip(cell, () => cell.dataset.tip || '');

@@ -56,7 +56,7 @@ describe('ekwipunek', () => {
     expect(s.speed).toBeCloseTo(1.1);
     expect(s.weapon).toMatchObject({ min: 10, max: 10 });
     inv.eq.weapon = null;
-    expect(computeStats(base, inv).weapon).toMatchObject({ min: 1, max: 3 });
+    expect(computeStats(base, inv).weapon).toMatchObject({ min: 0, max: 0, fists: true });
   });
 
   it('Zręczność: do 30 bez zmian szybkości, potem +3% za każde 10', () => {

@@ -1,200 +1,200 @@
 {
  "kladka_drewniana": {
   "len_texels": 176,
-  "width_texels": 18,
+  "width_texels": 30,
   "views": {
    "1": {
     "file": "kladka_drewniana_most_1.png",
     "size": [
-     202,
-     119
+     214,
+     125
     ],
     "anchor": [
-     102,
-     68
+     108,
+     71
     ]
    },
    "2": {
     "file": "kladka_drewniana_most_2.png",
     "size": [
-     202,
-     119
+     214,
+     125
     ],
     "anchor": [
-     98,
-     67
+     104,
+     70
     ]
    },
    "3": {
     "file": "kladka_drewniana_most_3.png",
     "size": [
-     202,
-     119
+     214,
+     125
     ],
     "anchor": [
-     100,
-     65
+     106,
+     68
     ]
    },
    "4": {
     "file": "kladka_drewniana_most_4.png",
     "size": [
-     202,
-     119
+     214,
+     125
     ],
     "anchor": [
-     104,
-     66
+     110,
+     69
     ]
    }
   }
  },
  "most_drewniany_zdobiony": {
   "len_texels": 176,
-  "width_texels": 26,
+  "width_texels": 42,
   "views": {
    "1": {
     "file": "most_drewniany_zdobiony_most_1.png",
     "size": [
-     206,
-     134
+     222,
+     142
     ],
     "anchor": [
-     104,
-     82
+     112,
+     86
     ]
    },
    "2": {
     "file": "most_drewniany_zdobiony_most_2.png",
     "size": [
-     206,
-     134
+     222,
+     142
     ],
     "anchor": [
-     100,
-     81
+     108,
+     85
     ]
    },
    "3": {
     "file": "most_drewniany_zdobiony_most_3.png",
     "size": [
-     206,
-     134
+     222,
+     142
     ],
     "anchor": [
-     102,
-     79
+     110,
+     83
     ]
    },
    "4": {
     "file": "most_drewniany_zdobiony_most_4.png",
     "size": [
-     206,
-     134
+     222,
+     142
     ],
     "anchor": [
-     106,
-     80
+     114,
+     84
     ]
    }
   }
  },
  "most_kamienny_lukowy": {
   "len_texels": 176,
-  "width_texels": 26,
+  "width_texels": 46,
   "views": {
    "1": {
     "file": "most_kamienny_lukowy_most_1.png",
     "size": [
-     218,
-     123
+     238,
+     132
     ],
     "anchor": [
-     112,
-     69
+     122,
+     73
     ]
    },
    "2": {
     "file": "most_kamienny_lukowy_most_2.png",
     "size": [
-     218,
-     123
+     238,
+     132
     ],
     "anchor": [
-     104,
-     68
+     114,
+     72
     ]
    },
    "3": {
     "file": "most_kamienny_lukowy_most_3.png",
     "size": [
-     218,
-     123
+     238,
+     132
     ],
     "anchor": [
-     106,
-     64
+     116,
+     68
     ]
    },
    "4": {
     "file": "most_kamienny_lukowy_most_4.png",
     "size": [
-     218,
-     123
+     238,
+     132
     ],
     "anchor": [
-     114,
-     65
+     124,
+     69
     ]
    }
   }
  },
  "most_kamienny_zdobiony": {
   "len_texels": 222,
-  "width_texels": 42,
+  "width_texels": 62,
   "views": {
    "1": {
     "file": "most_kamienny_zdobiony_most_1.png",
     "size": [
-     266,
-     161
+     286,
+     171
     ],
     "anchor": [
-     132,
-     94
+     142,
+     98
     ]
    },
    "2": {
     "file": "most_kamienny_zdobiony_most_2.png",
     "size": [
-     266,
-     161
+     286,
+     171
     ],
     "anchor": [
-     130,
-     92
+     140,
+     98
     ]
    },
    "3": {
     "file": "most_kamienny_zdobiony_most_3.png",
     "size": [
-     266,
-     161
+     286,
+     171
     ],
     "anchor": [
-     132,
-     92
+     142,
+     96
     ]
    },
    "4": {
     "file": "most_kamienny_zdobiony_most_4.png",
     "size": [
-     266,
-     161
+     286,
+     171
     ],
     "anchor": [
-     134,
-     92
+     144,
+     98
     ]
    }
   }

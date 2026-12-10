@@ -13845,8 +13845,8 @@
    "path": "assets/art/props/bridges/kladka_drewniana_most_1.png",
    "role": "world-prop",
    "size": [
-    202,
-    119
+    226,
+    131
    ],
    "filter": "nearest",
    "source": {
@@ -13855,14 +13855,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "1701bd7b83005a23"
+   "sha256": "6d26703f199da392"
   },
   {
    "path": "assets/art/props/bridges/kladka_drewniana_most_2.png",
    "role": "world-prop",
    "size": [
-    202,
-    119
+    226,
+    131
    ],
    "filter": "nearest",
    "source": {
@@ -13871,14 +13871,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "ffc7a1276f3c14b5"
+   "sha256": "12475c4caeee775f"
   },
   {
    "path": "assets/art/props/bridges/kladka_drewniana_most_3.png",
    "role": "world-prop",
    "size": [
-    202,
-    119
+    226,
+    131
    ],
    "filter": "nearest",
    "source": {
@@ -13887,14 +13887,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "22d6d3691cfa9da6"
+   "sha256": "ecf61221067a1062"
   },
   {
    "path": "assets/art/props/bridges/kladka_drewniana_most_4.png",
    "role": "world-prop",
    "size": [
-    202,
-    119
+    226,
+    131
    ],
    "filter": "nearest",
    "source": {
@@ -13903,14 +13903,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "a74d534da94438d6"
+   "sha256": "33a35e78ab98e6c8"
   },
   {
    "path": "assets/art/props/bridges/most_drewniany_zdobiony_most_1.png",
    "role": "world-prop",
    "size": [
-    206,
-    134
+    238,
+    150
    ],
    "filter": "nearest",
    "source": {
@@ -13919,14 +13919,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "4034ca50ca7f7127"
+   "sha256": "b4360daea7659ae7"
   },
   {
    "path": "assets/art/props/bridges/most_drewniany_zdobiony_most_2.png",
    "role": "world-prop",
    "size": [
-    206,
-    134
+    238,
+    150
    ],
    "filter": "nearest",
    "source": {
@@ -13935,14 +13935,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "cf69783affb4307f"
+   "sha256": "fbe92401292dc995"
   },
   {
    "path": "assets/art/props/bridges/most_drewniany_zdobiony_most_3.png",
    "role": "world-prop",
    "size": [
-    206,
-    134
+    238,
+    150
    ],
    "filter": "nearest",
    "source": {
@@ -13951,14 +13951,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "07360015d9b52b63"
+   "sha256": "12048f5725d29a64"
   },
   {
    "path": "assets/art/props/bridges/most_drewniany_zdobiony_most_4.png",
    "role": "world-prop",
    "size": [
-    206,
-    134
+    238,
+    150
    ],
    "filter": "nearest",
    "source": {
@@ -13967,14 +13967,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "56e619ff2fd6f720"
+   "sha256": "9bc1a1bd10751a22"
   },
   {
    "path": "assets/art/props/bridges/most_kamienny_lukowy_most_1.png",
    "role": "world-prop",
    "size": [
-    218,
-    123
+    258,
+    141
    ],
    "filter": "nearest",
    "source": {
@@ -13983,14 +13983,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "272a9b8dd94856d7"
+   "sha256": "01dfd7eabc25359b"
   },
   {
    "path": "assets/art/props/bridges/most_kamienny_lukowy_most_2.png",
    "role": "world-prop",
    "size": [
-    218,
-    123
+    258,
+    141
    ],
    "filter": "nearest",
    "source": {
@@ -13999,14 +13999,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "7184dfc8e585a75c"
+   "sha256": "556349c78448e074"
   },
   {
    "path": "assets/art/props/bridges/most_kamienny_lukowy_most_3.png",
    "role": "world-prop",
    "size": [
-    218,
-    123
+    258,
+    141
    ],
    "filter": "nearest",
    "source": {
@@ -14015,14 +14015,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "c522a114e8fe4fb8"
+   "sha256": "7555530e7d9cc008"
   },
   {
    "path": "assets/art/props/bridges/most_kamienny_lukowy_most_4.png",
    "role": "world-prop",
    "size": [
-    218,
-    123
+    258,
+    141
    ],
    "filter": "nearest",
    "source": {
@@ -14031,14 +14031,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "a155f81cd2ea6eb2"
+   "sha256": "61d2488048b2b81b"
   },
   {
    "path": "assets/art/props/bridges/most_kamienny_zdobiony_most_1.png",
    "role": "world-prop",
    "size": [
-    266,
-    161
+    306,
+    181
    ],
    "filter": "nearest",
    "source": {
@@ -14047,14 +14047,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "7a08f0914285619c"
+   "sha256": "c92a39ccaad6346d"
   },
   {
    "path": "assets/art/props/bridges/most_kamienny_zdobiony_most_2.png",
    "role": "world-prop",
    "size": [
-    266,
-    161
+    306,
+    181
    ],
    "filter": "nearest",
    "source": {
@@ -14063,14 +14063,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "4a03f2d43f75678d"
+   "sha256": "0fc693d84d84f20e"
   },
   {
    "path": "assets/art/props/bridges/most_kamienny_zdobiony_most_3.png",
    "role": "world-prop",
    "size": [
-    266,
-    161
+    306,
+    181
    ],
    "filter": "nearest",
    "source": {
@@ -14079,14 +14079,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "a63d533617c96ad3"
+   "sha256": "f541ba651d2149ab"
   },
   {
    "path": "assets/art/props/bridges/most_kamienny_zdobiony_most_4.png",
    "role": "world-prop",
    "size": [
-    266,
-    161
+    306,
+    181
    ],
    "filter": "nearest",
    "source": {
@@ -14095,7 +14095,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "8d75e8284b8d3090"
+   "sha256": "c55454ebd0dfe916"
   },
   {
    "path": "assets/art/props/bridges/mosty.json",
@@ -14106,7 +14106,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "717def922e8be494"
+   "sha256": "f57fff25063088e2"
   },
   {
    "path": "assets/art/fx/levelup/levelup.json",
@@ -14389,7 +14389,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "b8f153042da90c9e"
+   "sha256": "a806078ae162b43a"
   },
   {
    "path": "assets/art/npc/npc_strider_SE.png",
@@ -14405,7 +14405,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "0dbfd357fb2d6117"
+   "sha256": "96ba6b5269472b61"
   },
   {
    "path": "assets/art/npc/npc_strider_E.png",
@@ -14421,7 +14421,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "ccd32f3e70ed9081"
+   "sha256": "12e9ff263a65543b"
   },
   {
    "path": "assets/art/npc/npc_strider_NE.png",
@@ -14437,7 +14437,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "84aac93cdb585663"
+   "sha256": "47d110667465e5f1"
   },
   {
    "path": "assets/art/npc/npc_strider_N.png",
@@ -14453,7 +14453,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "7d3d9b7c653cebaf"
+   "sha256": "e46cd781bc4ec801"
   },
   {
    "path": "assets/art/npc/npc_strider_NW.png",
@@ -14469,7 +14469,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "165a7ee5ec14bb8d"
+   "sha256": "dec1f56d6baf21e2"
   },
   {
    "path": "assets/art/npc/npc_strider_W.png",
@@ -14485,7 +14485,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "ede683bcb47f1562"
+   "sha256": "d9422690d9eb2c0d"
   },
   {
    "path": "assets/art/npc/npc_strider_SW.png",
@@ -14501,7 +14501,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "5700a0a2cec6b3f4"
+   "sha256": "37da3372f19b7067"
   },
   {
    "path": "assets/art/npc/npc_strider.json",
@@ -14545,6 +14545,145 @@
    },
    "status": "approved",
    "sha256": "ce28f2e6a97ef73f"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo_S.png",
+   "role": "npc",
+   "size": [
+    492,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo) + chód tools/mailo_walk.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9ff026a76b146817"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo_SE.png",
+   "role": "npc",
+   "size": [
+    492,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo) + chód tools/mailo_walk.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ad2e004350bd3afa"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo_E.png",
+   "role": "npc",
+   "size": [
+    492,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo) + chód tools/mailo_walk.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c290e1cdefb15644"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo_NE.png",
+   "role": "npc",
+   "size": [
+    492,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo) + chód tools/mailo_walk.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "77bee44a85aec747"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo_N.png",
+   "role": "npc",
+   "size": [
+    492,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo) + chód tools/mailo_walk.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0f1b38317a7da196"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo_NW.png",
+   "role": "npc",
+   "size": [
+    492,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo) + chód tools/mailo_walk.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1910160b7d0794a0"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo_W.png",
+   "role": "npc",
+   "size": [
+    492,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo) + chód tools/mailo_walk.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6336e65a8ed03fa7"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo_SW.png",
+   "role": "npc",
+   "size": [
+    492,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo) + chód tools/mailo_walk.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e9f7b533ddcbc070"
+  },
+  {
+   "path": "assets/art/npc/npc_mailo.json",
+   "role": "npc",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kupiec_minotaur (Mailo)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "786b818eeb99d2f7"
   }
  ]
 }

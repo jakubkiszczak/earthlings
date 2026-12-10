@@ -13,10 +13,16 @@ export type SampleName =
   | 'szkielet_krok' | 'szkielet_smierc' | 'zombie_jek' | 'zombie_smierc'
   | 'tree_chop_1' | 'tree_chop_2' | 'tree_chop_3' | 'tree_fall'
   // czary czarodzieja (paczki glastemia_czary_czarodzieja_1, glastemia_teleport_czarodzieja) – zsynchronizowane z animacją
-  | 'magic_bolt' | 'firebolt' | 'magic_shield' | 'teleport_blink';
+  | 'magic_bolt' | 'firebolt' | 'magic_shield' | 'teleport_blink'
+  // Tavern Siege (paczka karczma_dzwieki, tylko m4a – `afconvert` z WAV paczki)
+  | TsSample;
+export const TS_SAMPLES = ['ts_karta_zagranie', 'ts_atak_katapulta', 'ts_atak_taran', 'ts_atak_strzaly', 'ts_atak_oddzial',
+  'ts_budowa_mlotki', 'ts_budowa_kamien', 'ts_budowa_ukonczona', 'ts_zasoby_kopalnia', 'ts_zasoby_monety', 'ts_zasoby_drewno',
+  'ts_zasoby_mana', 'ts_czar_ogolny', 'ts_czar_ogien', 'ts_czar_lod', 'ts_czar_klatwa', 'ts_czar_oslona', 'ts_wynik_trafienie_wiezy'] as const;
+export type TsSample = (typeof TS_SAMPLES)[number];
 const SAMPLES: SampleName[] = ['miecz_zamach', 'miecz_cios', 'luk_strzal', 'wilk_warczenie', 'wilk_atak', 'wilk_smierc',
   'szkielet_krok', 'szkielet_smierc', 'zombie_jek', 'zombie_smierc', 'tree_chop_1', 'tree_chop_2', 'tree_chop_3', 'tree_fall',
-  'magic_bolt', 'firebolt', 'magic_shield', 'teleport_blink'];
+  'magic_bolt', 'firebolt', 'magic_shield', 'teleport_blink', ...TS_SAMPLES];
 /** efekt syntetyczny → nagranie (gdy wczytane) */
 const SYNTH_TO_SAMPLE: Partial<Record<SfxName, SampleName>> = {
   swing: 'miecz_zamach', hit: 'miecz_cios', bow: 'luk_strzal', die_wolf: 'wilk_smierc', die_skeleton: 'szkielet_smierc', die_zombie: 'zombie_smierc',
@@ -91,7 +97,7 @@ class Sfx {
     this.loading = true;
     const c = this.ctx;
     await Promise.all(SAMPLES.map(async (n) => {
-      for (const ext of ['ogg', 'm4a']) {
+      for (const ext of n.startsWith('ts_') ? ['m4a'] : ['ogg', 'm4a']) {
         try {
           const r = await fetch(assetUrl(`audio/sfx/${n}.${ext}`));
           if (!r.ok) continue;

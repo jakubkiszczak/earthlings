@@ -17,7 +17,7 @@ test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na tar
   await expect(page.locator('.shop')).toContainText('Potato');
   // straganiarka też skupuje wszystko (hełm z plecaka) i otwiera ekwipunek obok
   await page.evaluate(() => window.__game!.give('helm1'));
-  await expect(page.locator('.inv.open')).toHaveCount(1);
+  await expect(page.locator('.shop .shero')).toBeVisible();
   const hi = (await page.evaluate(() => window.__game!.inv())).bag.indexOf('helm1');
   await page.evaluate((i) => window.__game!.tradeAdd(`bag:${i}`), hi);
   expect(await page.evaluate(() => window.__game!.trade())).toEqual([`bag:${hi}`]);

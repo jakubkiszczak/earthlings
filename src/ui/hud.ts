@@ -81,15 +81,21 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
 
   // ---------------- podpowiedzi
   const tipEl = el('div', 'tip panel9');
+  /** element, nad którym wisi podpowiedź – gdy zniknie z DOM (przerysowane okno), podpowiedź też znika */
+  let tipOwner: HTMLElement | null = null;
+  const hideTip = () => { tipEl.style.display = 'none'; tipOwner = null; };
+  addEventListener('pointermove', () => { if (tipOwner && !tipOwner.isConnected) hideTip(); }, true);
+  addEventListener('pointerdown', () => { if (tipOwner && !tipOwner.isConnected) hideTip(); }, true);
   function tip(node: HTMLElement, fn: () => string) {
-    node.addEventListener('mouseenter', () => { const h = fn(); if (!h) return; tipEl.innerHTML = h; tipEl.style.display = 'block'; });
+    node.addEventListener('mouseenter', () => { const h = fn(); if (!h) return; tipEl.innerHTML = h; tipEl.style.display = 'block'; tipOwner = node; });
+    node.addEventListener('click', () => queueMicrotask(() => { if (!node.isConnected) hideTip(); }));
     node.addEventListener('mousemove', (e) => {
       const r = tipEl.getBoundingClientRect();
       tipEl.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 16) + 'px';
       tipEl.style.top = Math.max(8, e.clientY - r.height - 12) + 'px';
     });
-    node.addEventListener('mouseleave', () => { tipEl.style.display = 'none'; });
-    node.addEventListener('dragstart', () => { tipEl.style.display = 'none'; });       // przeciąganie przedmiotu
+    node.addEventListener('mouseleave', hideTip);
+    node.addEventListener('dragstart', hideTip);       // przeciąganie przedmiotu
   }
 
   // ---------------- grupy (zoom = skala)

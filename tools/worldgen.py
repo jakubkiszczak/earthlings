@@ -102,8 +102,8 @@ def stream_v(gu):
 # (u środka mostu, rodzaj); mosty biegną wzdłuż v (w poprzek strumienia), pół-długość pomostu, pół-szerokość
 # mosty z paczki mosty_komplet: kładka, kamienny zdobiony (3 łuki) na drodze z miasta, kamienny łukowy, drewniany zdobiony
 STREAM_BRIDGES = [(700, 'kladka_drewniana'), (CTR, 'most_kamienny_zdobiony'), (2520, 'most_kamienny_lukowy'), (3150, 'most_drewniany_zdobiony')]
-# przechodnia pół-szerokość pomostu (teksele) – mosty 2× szersze niż w paczce (`BR.WIDE` w tools/mosty_komplet/long_bridges.py)
-SB_HW = {'kladka_drewniana': 14, 'most_drewniany_zdobiony': 18, 'most_kamienny_lukowy': 16, 'most_kamienny_zdobiony': 20}
+# przechodnia pół-szerokość pomostu (teksele) – mosty 3× szersze niż w paczce (`BR.WIDE` w tools/mosty_komplet/long_bridges.py)
+SB_HW = {'kladka_drewniana': 21, 'most_drewniany_zdobiony': 27, 'most_kamienny_lukowy': 24, 'most_kamienny_zdobiony': 30}
 SB_MIN_LEN = 176                         # krótsze pomosty wydłużamy do tej długości (koryto 112 + przyczółki na brzegach)
 _SB_META = json.load(open(Path(__file__).resolve().parent.parent / 'assets/art/props/bridges/mosty.json'))
 SB_LEN = {k: max(SB_MIN_LEN, m['len_texels']) for k, m in _SB_META.items()}   # długość pomostu w grze (teksele)
@@ -1778,7 +1778,7 @@ def gen_interior():
     # regały przy tylnej ścianie v, manekiny ze zbrojami z przodu sali, skrzynie w rogach, akcesoria przy ścianie u
     for (cu, cv_, nm) in [(88, 0, 'shopshelf0'), (168, 0, 'shopshelf1'), (248, 0, 'shopshelf2'),
                           (296, 74, 'mannequin1'), (296, 112, 'mannequin2'), (296, 150, 'mannequin3'),
-                          (14, 236, 'shelfitems'), (14, 26, 'shelfitems'),
+                          (9, 234, 'shopshelf_u0'), (9, 28, 'shopshelf_u1'),
                           (30, 236, 'crates0'), (300, 36, 'crates1'), (110, 236, 'crates2')]:
         x, y = scr(cu, cv_)
         ents.append(dict(k='prop', s=[nm], x=x, y=y, z=int(cu + cv_)))
@@ -1816,7 +1816,8 @@ TAV_CHAIRS = [(-13, -25, 'vp'), (13, -25, 'vp'), (-13, 25, 'vm'), (13, 25, 'vm')
 CHAIR_FACE = {'up': (1, 0), 'um': (-1, 0), 'vp': (0, 1), 'vm': (0, -1)}
 
 
-STRIDER = (376 + 34, 210)  # Strider zamiast krzesła 'um' przy środkowym prawym stole (krzesło ma w klatkach)
+STRIDER = (376 + 13, 210 - 25)  # Strider na krześle 'vp' przy środkowym prawym stole – przodem do wejścia (drzwi od +v)
+STRIDER_LIFT = 8                # klatki siedzenia paczki bez krzesła (tools/strider_nochair.py): siedzisko paczki ~8 px niżej niż krzesła karczmy
 TAV_UP = (300.0, 44.0)     # portal na piętro u stóp schodów (karczma)
 TAV_BARRELS = [('barrels3', 74), ('barrels3b', 234)]   # niskie stosy beczek za barem (u = 14, przy ścianie)
 TAV_STEP = (42, 152)       # podest karczmarza za barem (środek u, v) – krasnolud stoi wyżej i widać go zza lady
@@ -1837,8 +1838,12 @@ def tavern_staff(bar_z, scv, stage_z):
                 lines=['A song for the brave one who walks in with mud on the boots!', 'I sing of dragons, but I have never seen one. Have you?',
                        'Tips go in the hat. The hat is on my head. It\'s complicated.'])
     # Strider – gracz karczemny: siedzi przy stole (krzesło wpalone w klatki paczki) i pyka fajkę; rozmowa → Tavern Siege
-    strider = dict(name='Strider', pack='strider', u=float(STRIDER[0]), v=float(STRIDER[1]), h=BASE, role='game', anim='pipe', face=[-1.0, 0.0],
-                   lines=['Care for a game of Tavern Siege? Gold on the table, towers on the cards.'])
+    # siedzi na zwykłym krześle karczmy (chair_vp, klatki paczki bez wpalonego krzesła), przodem do wejścia; co minutę zaprasza do gry
+    strider = dict(name='Strider', pack='strider', u=float(STRIDER[0]), v=float(STRIDER[1]) + 2, h=BASE + STRIDER_LIFT, role='game', anim='pipe',
+                   face=[0.0, 1.0], above=int(STRIDER[0] + STRIDER[1]),
+                   lines=['Care for a game of Tavern Siege? Gold on the table, towers on the cards.'],
+                   shouts=['Tavern Siege! Who dares to face me? Gold on the table!', 'Towers, walls and catapults – a game, anyone?',
+                           'Come on, brave ones! One round of Tavern Siege, double or nothing!', 'My tower stands unbeaten tonight. Prove me wrong!'])
     return [maid, bard, strider]
 
 
@@ -1922,9 +1927,7 @@ def gen_tavern():
         put(f'ttable2_{i % 3}', cu, cv_)
         put(f'tcandle_{i % 4}', cu, cv_, BASE + tavern2.TABLE_H, k='anim', z=int(cu + cv_) + 1, big=1)   # świecznik na stole
         for (du, dv, f) in TAV_CHAIRS:
-            if (cu + du, cv_ + dv) == STRIDER:
-                continue
-            put(f'chair_{f}', cu + du, cv_ + dv)
+            put(f'chair_{f}', cu + du, cv_ + dv)      # także krzesło Stridera (siada na nim, miejsce zajęte – nie ma go w seats)
     for (su, sv) in TAV_STOOLS:
         put('stool', su, sv)
     # piramidy leżących beczek za barem (dnem do sali)
@@ -2164,7 +2167,9 @@ def main():
     ints = world.get('interiors', {})
     keep = lambda k: {x: ints.get(k, {})[x] for x in ('door', 'back') if x in ints.get(k, {})}   # drzwi z poprzedniego miasta
     if shop_int:
-        ints['shop'] = dict(shop_int, role='shop', npcName='Mailo the Merchant', npcPack='mailo', **keep('shop'))
+        # Mailo bardzo powoli przechadza się za ladą (lada v 60–200) i przystaje
+        route = dict(pts=[[22.0, 130.0, 4.0], [26.0, 182.0, 5.0], [22.0, 130.0, 3.0], [26.0, 78.0, 5.0]], speed=12.0)
+        ints['shop'] = dict(shop_int, role='shop', npcName='Mailo the Merchant', npcPack='mailo', npcRoute=route, **keep('shop'))
     if tav_int:
         ints['tavern'] = dict(tav_int, **keep('tavern'))
     if up_int:

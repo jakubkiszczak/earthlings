@@ -81,7 +81,8 @@ const inTrade = (trade: string[], key: string) => trade.filter((k) => k === key)
 
 /** czy klucz da się dołożyć do okna handlu (przedmiot istnieje, stos ma jeszcze wolne sztuki, jest miejsce) */
 export function canAddToTrade(inv: Inventory, trade: string[], key: string): boolean {
-  if (trade.length >= TRADE_SLOTS) return false;
+  // miejsca liczone po rodzajach (stos mikstur / ryb zajmuje jedno miejsce)
+  if (!trade.includes(key) && new Set(trade).size >= TRADE_SLOTS) return false;
   const [k, v] = key.split(':');
   if (k === 'bag') return !!inv.bag[Number(v)] && !trade.includes(key);
   if (k === 'pot') return (v === 'hp' ? inv.hpPot : v === 'mp' ? inv.mpPot : 0) > inTrade(trade, key);
@@ -112,12 +113,25 @@ export function sellTrade(w: Wallet, trade: string[]): number {
 }
 
 // ------------------------------------------------------------------ kupno przeciąganiem (koszyk)
-/** koszyk: id ofert (1 sztuka / paczka strzał na wpis) */
+/** koszyk: id ofert (1 sztuka / paczka strzał na wpis); miejsca liczone po rodzajach, do CART_MAX sztuk jednego rodzaju */
 export const CART_SLOTS = 12;
+export const CART_MAX = 99;
 
-/** czy ofertę da się dołożyć do koszyka (istnieje, jest miejsce) */
+/** czy ofertę da się dołożyć do koszyka (istnieje, jest miejsce, nie przekracza CART_MAX sztuk) */
 export function canAddToCart(cart: string[], id: string, offers: Offer[] = OFFERS): boolean {
-  return cart.length < CART_SLOTS && offers.some((o) => o.id === id);
+  if (!offers.some((o) => o.id === id)) return false;
+  if (cart.includes(id)) return cart.filter((k) => k === id).length < CART_MAX;
+  return new Set(cart).size < CART_SLOTS;
+}
+
+/** czy towar można kupić w ilości (strzały, jedzenie – nie przedmioty ekwipunku) */
+export const stackOffer = (o: Offer) => !o.item;
+
+/** wpisy pogrupowane po kluczu, w kolejności pierwszego wystąpienia: [klucz, liczba] */
+export function groupKeys(keys: string[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
+  return [...m];
 }
 
 /** suma ceny koszyka */

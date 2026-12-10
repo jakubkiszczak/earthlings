@@ -2,14 +2,13 @@
 // klatki z wyposażeniem w komórce 82×93, kotwica w stopach. Arkusz ma te same nazwy klatek co bohater:
 // <prefix>_<DIR>_idle0..1 / walk0..3 / atk0..1 / sit0..1 / pow0..3 / dead; szkielet także spin0..7 (obrót czaszki)
 // i fall0..7 (rozpad na kości); bard także play0..3 / sing0..3 (gra na lutni stojąc) i splay0..3 / ssing0..3 (na siedząco).
-import { mailoSheet } from './minotaur';
 import { artUrl } from '../ui/art';
 import type { CharFrames, FrameData } from './chargen';
 import { PlayerSheet } from './doll';
 
 export type NpcName = 'mailo' | 'strider' | 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie' | 'karczmarz' | 'karczmarka' | 'sklepikarz' | 'bard'
   | 'straznik_bez_helmu' | 'straganiarka' | 'rybak' | 'drwal' | 'tyson';
-const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu', 'strider'];
+const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu', 'strider', 'mailo'];
 /** postacie bez własnych plików: arkusze innej postaci + zmiana wyglądu przy wczytaniu (straganiarka = karczmarka) */
 const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka', rybak: 'sklepikarz', drwal: 'karczmarz', tyson: 'straznik_bez_helmu' };
 type Swap = [number[], number[]][];
@@ -43,7 +42,7 @@ function trainerLook(px: Uint8ClampedArray, w: number, h: number, L: { all: Swap
 }
 const src = (n: NpcName) => ALIAS[n] ?? n;
 /** postacie z własnym opisem animacji (npc/npc_<nazwa>.json); pozostałe – npc/npc.json */
-const OWN_META: NpcName[] = ['zombie', 'strider'];
+const OWN_META: NpcName[] = ['zombie', 'strider', 'mailo'];
 const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] as const;
 
 interface PackMeta {
@@ -93,7 +92,6 @@ export const npcPackReady = (n: NpcName) => !!metaOf(n) && DIRS.every((d) => ima
 
 /** arkusz postaci z paczki (null, gdy paczki nie ma) */
 export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
-  if (n === 'mailo') return mailoSheet();                                     // minotaur w szacie (arkusze minotaura)
   const M = metaOf(n);
   if (!M || !npcPackReady(n)) return null;
   const [cw, ch] = M.cell, [ax, ay] = M.feet_anchor;

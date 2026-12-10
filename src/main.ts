@@ -1,16 +1,16 @@
 // Glastemia – punkt wejścia: wczytanie danych, świat 3×3 (bieżąca komórka), pętla gry.
 import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle, type TextureSource } from 'pixi.js';
-import { loadAssets, loadImage, type Assets } from './assets';
+import { assetUrl, loadAssets, loadImage, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
 import { ITEMS, sanitizeInventory, type MaterialId } from './logic/items';
 import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { artUrl, loadArtManifest } from './ui/art';
 import { dollReady, heroActionsReady, loadDoll, loadHeroActions, playerSheet, prepareLook } from './chars/doll';
-import { loadMailo, loadMinotaur, minotaurSheet } from './chars/minotaur';
+import { loadMinotaur, minotaurSheet } from './chars/minotaur';
 import { TavernSiegeWindow } from './ui/tavernsiege';
 import type { TavernStats } from './logic/tavernsiege';
-import { loadNpcPack, loadWolfPack } from './chars/npcpack';
+import { loadNpcPack, loadWolfPack, npcSheet } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
 import { faceOf } from './chars/face';
 import { TreeManager } from './game/trees';
@@ -62,7 +62,7 @@ import { sfx } from './audio/sfx';
 import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
-import { CART_SLOTS, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
+import { CART_MAX, CART_SLOTS, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { skillsOf, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
@@ -150,7 +150,7 @@ async function main() {
   let started = false;
   await Promise.all([loadArtManifest(), loadDoll(), loadHeroActions()]);
   // czcionka gry (Fira Sans Condensed) przed pierwszymi napisami Pixi
-  await Promise.all([loadNpcPack(), loadWolfPack(), loadMailo().catch(() => undefined), document.fonts.load("500 16px UI").catch(() => [])]);
+  await Promise.all([loadNpcPack(), loadWolfPack(), document.fonts.load("500 16px UI").catch(() => [])]);
   const menu = createMenu(store, (c) => {
     if (started) return;
     started = true;
@@ -263,7 +263,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const outPos = (d: Door) => { let o = d; while (o.it.parent) { const p = doors.find((k) => k.key === o.it.parent); if (!p) break; o = p; } return exitPos(o); };
   let npc: Npc | null = null;
   /** pozostali NPC wnętrza (karczmarka, bard) */
-  let staff: { n: Npc; t: Parameters<Xray['add']>[0] }[] = [];
+  let staff: { n: Npc; t: Parameters<Xray["add"]>[0]; shoutT?: number; shoutI?: number }[] = [];
 
   const bridge: GameBridge = {
     speed: 1,
@@ -442,35 +442,34 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** koszyk: id ofert odłożonych do kupna (1 sztuka na wpis) */
   let cartKeys: string[] = [];
   const offersNow = () => (market ? MARKET : OFFERS);
-  const cartAdd = (id: string) => {
+  /** dołożenie n sztuk towaru do koszyka (przeciągnięcie, klik; ilość z okienka) */
+  const cartAdd = (id: string, n = 1) => {
     if (!shop.open) return;
-    if (!canAddToCart(cartKeys, id, offersNow())) { shopMsg = cartKeys.length >= CART_SLOTS ? 'The basket is full.' : ''; shop.render(shopState()); return; }
-    cartKeys.push(id); shopMsg = '';
-    sfx.play('click');
+    let added = 0;
+    while (added < n && canAddToCart(cartKeys, id, offersNow())) { cartKeys.push(id); added++; }
+    shopMsg = added ? '' : new Set(cartKeys).size >= CART_SLOTS ? 'The basket is full.' : '';
+    if (added) sfx.play('click');
     shop.render(shopState());
   };
   /** wpisy, które nadal istnieją w plecaku (po założeniu / zjedzeniu przedmiotu znikają z okna handlu) */
   const validTrade = (keys: string[]) => keys.reduce<string[]>((acc, k) => (canAddToTrade(invc.inv, acc, k) ? [...acc, k] : acc), []);
   /** dołożenie przedmiotu (przeciągnięcie albo klik w plecaku przy otwartym sklepie) */
-  const tradeAdd = (key: string) => {
+  const tradeAdd = (key: string, n = 1) => {
     if (!shop.open) return;
-    if (!canAddToTrade(invc.inv, tradeKeys, key)) { shopMsg = tradeKeys.length >= TRADE_SLOTS ? 'The trade window is full.' : ''; shop.render(shopState()); return; }
-    tradeKeys.push(key); shopMsg = '';
-    sfx.play('click');
+    let added = 0;
+    while (added < n && canAddToTrade(invc.inv, tradeKeys, key)) { tradeKeys.push(key); added++; }
+    shopMsg = added ? '' : new Set(tradeKeys).size >= TRADE_SLOTS ? 'The trade window is full.' : '';
+    if (added) sfx.play('click');
     shop.render(shopState());
   };
-  /** sklep otwiera ekwipunek obok siebie (przeciąganie z plecaka); zamknięcie sklepu zamyka też ten ekwipunek */
-  let invByShop = false;
+  /** okno handlu ma własną listę przedmiotów bohatera – ekwipunek się nie otwiera */
   const openShop = () => {
     shopMsg = ''; tradeKeys = []; cartKeys = [];
-    invByShop = !hud.inventoryRect(); hud.showInventory(true);
     shop.show(shopState());
   };
   const closeShop = () => {
     if (!shop.open) return;
     shop.hide(); market = null; tradeKeys = []; cartKeys = [];
-    if (invByShop) hud.showInventory(false);
-    invByShop = false;
   };
   const shopState = (): ShopState => {
     const c = combat!;
@@ -483,17 +482,26 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         disabled: wrongCls, count: o.arrows && char.cls === 'hunter' ? c.arrows : o.mat ? invc.inv.mats[o.mat] : undefined,
       };
     };
-    const buy = offers.map(row);
+    const buy = offers.map((o) => ({ ...row(o), stack: stackOffer(o), max: CART_MAX }));
     cartKeys = cartKeys.filter((id) => offers.some((o) => o.id === id));
-    const cart: ShopRow[] = cartKeys.map((id) => { const r = row(offers.find((o) => o.id === id)!); return { ...r, count: undefined }; });
+    const cart: ShopRow[] = groupKeys(cartKeys).map(([id, n]) => ({ ...row(offers.find((o) => o.id === id)!), count: n }));
     tradeKeys = validTrade(tradeKeys);
-    const trade: ShopRow[] = tradeKeys.map((key) => {
+    /** wiersz przedmiotu bohatera (klucz bag:i / pot:hp / mat:fish), have – sztuk w plecaku */
+    const ownRow = (key: string, have = 1): ShopRow => {
       const [k, v] = key.split(':');
-      if (k === 'bag') { const id = invc.inv.bag[Number(v)]!; return { key, name: ITEMS[id].name, price: sellPrice(id), icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]) }; }
-      if (k === 'pot') return { key, name: v === 'hp' ? 'Health Potion' : 'Mana Potion', price: potionSellPrice(), icon: assets.icons[v === 'hp' ? 'icon_hp' : 'icon_mp'], color: v === 'hp' ? '#ff8a8a' : '#8ab0ff' };
-      return { key, name: ITEMS[v].name, price: tradePrice(invc.inv, key), icon: itemIcon(v, assets.icons), color: '#d8c8a8' };
-    });
-    return { gold: invc.gold, buy, cart, cartSlots: CART_SLOTS, cartTotal: cartTotal(cartKeys, offers), trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread and flowers – the best on the square!' } : {}) };
+      const base = k === 'bag' ? (() => { const id = invc.inv.bag[Number(v)]!; return { name: ITEMS[id].name, price: sellPrice(id), icon: itemIcon(id, assets.icons), color: RARITY_COLOR(ITEMS[id]) }; })()
+        : k === 'pot' ? { name: v === 'hp' ? 'Health Potion' : 'Mana Potion', price: potionSellPrice(), icon: assets.icons[v === 'hp' ? 'icon_hp' : 'icon_mp'], color: v === 'hp' ? '#ff8a8a' : '#8ab0ff' }
+          : { name: ITEMS[v].name, price: tradePrice(invc.inv, key), icon: itemIcon(v, assets.icons), color: '#d8c8a8' };
+      const left = have - tradeKeys.filter((t) => t === key).length;
+      return { key, ...base, count: k === 'bag' ? undefined : left, stack: k !== 'bag', max: left };
+    };
+    const own: ShopRow[] = [];
+    invc.inv.bag.forEach((id, i) => { if (id && !tradeKeys.includes(`bag:${i}`)) own.push(ownRow(`bag:${i}`)); });
+    if (invc.inv.hpPot) own.push(ownRow('pot:hp', invc.inv.hpPot));
+    if (invc.inv.mpPot) own.push(ownRow('pot:mp', invc.inv.mpPot));
+    for (const [m, n] of Object.entries(invc.inv.mats)) if (n > 0) own.push(ownRow(`mat:${m}`, n));
+    const trade: ShopRow[] = groupKeys(tradeKeys).map(([key, n]) => ({ ...ownRow(key), count: n }));
+    return { gold: invc.gold, buy, own: own.filter((r) => r.count == null || r.count > 0), cart, cartSlots: CART_SLOTS, cartTotal: cartTotal(cartKeys, offers), trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread and flowers – the best on the square!' } : {}) };
   };
   const trade = (fn: (w: { gold: number; arrows: number; inv: typeof invc.inv; cls: typeof char.cls }) => string | null) => {
     const w = { gold: invc.gold, arrows: combat!.arrows, inv: invc.inv, cls: char.cls };
@@ -518,18 +526,21 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     stats: () => tavernStats,
     result: (won) => { tavernStats.games++; if (won) tavernStats.wins++; else tavernStats.losses++; savePos(); },
     sfx: (n) => sfx.play(n as Parameters<typeof sfx.play>[0]),
+    sample: (n, gain = 1) => { sfx.sample(n as Parameters<typeof sfx.sample>[0], gain, 0, true); },
+    portrait: () => portrait,
+    foePortrait: () => { const sh = npcSheet('strider'); return (sh && faceOf(sh as unknown as CharSheet)) || assetUrl('art/npc/npc_strider_portret.png'); },
     onClose: () => undefined,
   });
   const shop = new ShopWindow(document.querySelector<HTMLElement>('#hud')!,
-    (id) => cartAdd(id),
-    (i) => { cartKeys.splice(i, 1); shopMsg = ''; shop.render(shopState()); },
+    (id, n) => cartAdd(id, n),
+    (id) => { cartKeys = cartKeys.filter((k) => k !== id); shopMsg = ''; shop.render(shopState()); },
     () => trade((w) => {
       const r = buyCart(w, cartKeys, offersNow());
       cartKeys = cartKeys.filter((_, i) => !r.bought.includes(i));
       return r.err;
     }),
-    (key) => tradeAdd(key),
-    (i) => { tradeKeys.splice(i, 1); shopMsg = ''; shop.render(shopState()); },
+    (key, n) => tradeAdd(key, n),
+    (key) => { tradeKeys = tradeKeys.filter((k) => k !== key); shopMsg = ''; shop.render(shopState()); },
     () => trade((w) => {
       const got = sellTrade(w, validTrade(tradeKeys));
       tradeKeys = [];
@@ -868,7 +879,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         if (it.npc) {
         const n = new Npc(atlas, world.layer, {
           name: it.npcName ?? 'Mailo the Merchant', u: it.npc[0], v: it.npc[1], h: it.npcH ?? it.floor ?? 48,
-          pack: it.npcPack, role: it.role ?? 'shop', face: [1, 1], lines: it.lines, behind: it.npcBehind,
+          pack: it.npcPack, role: it.role ?? 'shop', face: [1, 1], lines: it.lines, behind: it.npcBehind, route: it.npcRoute,
         });
         npc = n;
         // karczmarz za barem bez obrysu przez ladę (widać go nad nią)
@@ -878,7 +889,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         for (const d of it.staff ?? []) {
           const m = new Npc(atlas, world.layer, d);
           const t = { view: m.view, body: m.body, frame: () => m.frameName || 'hero_SE_idle0', kind: 'npc' as const, source: m.sheet };
-          xray.add(t);
+          if (d.anim !== 'pipe') xray.add(t);                // Strider siedzi za stołem – bez konturu przez blat
           staff.push({ n: m, t });
         }
       }
@@ -958,6 +969,19 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     openShop();
     floaters.say(npcAnchor(n), n.name, 'Welcome, traveller! What do you need?');
     hud.say('Welcome, traveller! What do you need?', n.name);
+  }
+
+  /** okrzyk NPC co minutę (Strider woła do gry; pierwszy po 8 s od wejścia), nie w trakcie gry karczemnej */
+  const SHOUT_EVERY = 60;
+  function shoutTick(st: { n: Npc; shoutT?: number; shoutI?: number }, dt: number) {
+    const list = st.n.def.shouts;
+    if (!list?.length) return;
+    st.shoutT = (st.shoutT ?? SHOUT_EVERY - 8) + dt;
+    if (st.shoutT < SHOUT_EVERY || document.body.classList.contains('tsiege-on')) return;
+    st.shoutT = 0;
+    const line = list[(st.shoutI = ((st.shoutI ?? -1) + 1) % list.length)];
+    floaters.say(npcAnchor(st.n), st.n.name, line);
+    hud.say(line, st.n.name);
   }
 
   /** NPC wnętrza mówi kolejną kwestię (dymek nad głową i czat) */
@@ -1396,7 +1420,10 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         if (!busy && d.exit.check(hero.u, hero.v)) { const e = exitPos(d); void jump(e.cx, e.cy, [e.u, e.v]); }
       }
     }
-    if (world.inInterior) for (const st of staff) st.n.update(world.grid, at, dt, [hero.u, hero.v]);
+    if (world.inInterior) for (const st of staff) {
+      st.n.update(world.grid, at, dt, [hero.u, hero.v]);
+      shoutTick(st, dt);
+    }
     if (npc && world.inInterior) {
       npc.update(world.grid, at, dt, [hero.u, hero.v]);
       const dn = Math.hypot(hero.u - npc.u, hero.v - npc.v);

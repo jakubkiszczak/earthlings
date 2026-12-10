@@ -1,0 +1,38 @@
+{
+ "npc": "mailo",
+ "cell": [
+  82,
+  93
+ ],
+ "feet_anchor": [
+  41,
+  82
+ ],
+ "frames": 6,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1
+  ],
+  "walk": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "death": [
+   0
+  ]
+ },
+ "note": "Mailo the Merchant (paczka npc_kupiec_minotaur): idle 0-1 (oddech, ok. 0,6 s), walk 2-5 – drobny krok pod szatą (tools/mailo_walk.py)"
+}

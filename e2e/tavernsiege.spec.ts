@@ -16,7 +16,7 @@ test('Tavern Siege: Strider przy stole, wyzwanie ze stawką, rozgrywka do końca
   expect(strider).toBeTruthy();
   expect(strider.frame).toMatch(/_sit\d$/);
   // podejście do Stridera i F – okno wyzwania
-  await page.evaluate(([u, v]) => window.__game!.place(u + 30, v), [strider.u, strider.v]);
+  await page.evaluate(([u, v]) => window.__game!.place(u + 14, v - 22), [strider.u, strider.v]);
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/strider.png' });
   await page.keyboard.press('f');
@@ -30,6 +30,17 @@ test('Tavern Siege: Strider przy stole, wyzwanie ze stawką, rozgrywka do końca
   expect(await page.evaluate(() => window.__game!.gold())).toBe(gold0 - 10);
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/tavern_siege.png' });
+  await expect(page.locator('.tsiege .tsava')).toHaveCount(2);
+  // zagranie z animacją (3 s): karta leci na stół, efekt, liczby przy uderzeniu, karta na stos odrzuconych
+  const first = page.locator('.tsiege .tshand .tscard:not(.dim)').first();
+  if (await first.count()) {
+    await first.click();
+    await expect(page.locator('.tsiege .tsfly:not(.ghost)')).toHaveCount(1);
+    await page.waitForTimeout(1350);
+    await page.screenshot({ path: 'test-results/tavern_siege_anim.png' });
+    await expect(page.locator('.tsiege .tsfly')).toHaveCount(0, { timeout: 8000 });
+    await expect(page.locator('.tsiege .tslast .tscard')).toHaveCount(1);
+  }
   // gramy: zagrywalna karta albo odrzucenie (PPM) pierwszej; przeciwnik gra od razu
   await page.evaluate(() => window.__game!.siege('fast'));
   for (let k = 0; k < 300; k++) {
@@ -47,5 +58,10 @@ test('Tavern Siege: Strider przy stole, wyzwanie ze stawką, rozgrywka do końca
   await expect(page.locator('.tsiege .tsstats')).toContainText('Games 1');
   await page.locator('.tsiege .tsleave').click();
   await expect(page.locator('.tsiege')).toBeHidden();
+  // ponowna rozmowa ze Striderem – bez komunikatu o ostatniej karcie z poprzedniej partii
+  await page.keyboard.press('f');
+  await expect(page.locator('.tsiege .tschal')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.tsiege .tsmsg2')).toHaveText('');
+  await page.locator('.tsiege .tsleave').click();
   expect(errors).toEqual([]);
 });

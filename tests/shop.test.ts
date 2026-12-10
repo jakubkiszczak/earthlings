@@ -61,12 +61,14 @@ describe('okno handlu (sprzedaż przeciąganiem)', () => {
     expect(inv.hpPot).toBe(0);
     expect(inv.mats.wood).toBe(0);
   });
-  it('najwyżej TRADE_SLOTS wpisów', () => {
+  it('najwyżej TRADE_SLOTS rodzajów (stos zajmuje jedno miejsce)', () => {
     const inv = startInventory('warrior'); inv.bag.fill(null); inv.hpPot = 0; inv.mpPot = 0;
     inv.mats.wood = 99;
     const t: string[] = [];
     for (let i = 0; i < 30; i++) if (canAddToTrade(inv, t, 'mat:wood')) t.push('mat:wood');
-    expect(t.length).toBe(TRADE_SLOTS);
+    expect(t.length).toBe(30);
+    for (let i = 0; i < TRADE_SLOTS + 5; i++) { inv.bag[i] = 'boots1'; if (canAddToTrade(inv, t, `bag:${i}`)) t.push(`bag:${i}`); }
+    expect(new Set(t).size).toBe(TRADE_SLOTS);
   });
 });
 
@@ -84,7 +86,9 @@ describe('koszyk (kupno przeciąganiem)', () => {
     const poor = wallet(1, 'warrior');
     expect(buyCart(poor, ['boots1']).bought).toEqual([]);
     expect(poor.gold).toBe(1);
-    expect(canAddToCart(Array(CART_SLOTS).fill('rod'), 'rod')).toBe(false);
+    const full = OFFERS.slice(0, CART_SLOTS).map((o) => o.id);
+    expect(canAddToCart(full, full[0])).toBe(true);
+    expect(canAddToCart(Array(99).fill('arrows'), 'arrows')).toBe(false);
     expect(canAddToCart([], 'nope')).toBe(false);
   });
 });

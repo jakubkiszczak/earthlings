@@ -245,6 +245,8 @@ export class Hero {
       const d = grid.deckAt(u, v);
       if (d && (this.upper || Math.abs(d[4] + 1 - h0) <= 8)) return true;
       const h = grid.cellH(...grid.cellOf(u, v));
+      // z mostu nad strumieniem nie da się spaść ani zeskoczyć do wody – schodzi się tylko na końcach, na brzeg
+      if (this.upper && WorldGrid.isSwim(h)) return null;
       // do wody (strumień – brzegi to niskie urwiska) da się wskoczyć i z niej wyjść: próg do 16
       const tol = WorldGrid.isSwim(h) || WorldGrid.isSwim(h0) ? 16 : 8;
       return h > 0 && (h0 === 0 || Math.abs(h - h0) <= tol) ? false : null;
@@ -257,6 +259,26 @@ export class Hero {
   }
   /** bohater na pomoście nad bramą (druga warstwa chodzenia) */
   upper = false;
+  /**
+   * głębia w wodzie przy niskim pomoście (most nad strumieniem to jeden długi sprite z głębią środka − 60): pod mostem
+   * i po jego dalszej stronie – za mostem, po bliższej – przed nim (inaczej głowa prześwituje przez pomost); null – zwykła
+   */
+  private bridgeZ(grid: WorldGrid): number | null {
+    const M = 48;
+    for (const d of grid.decks()) {
+      if (d[4] >= 120) continue;
+      const alongV = d[3] - d[2] > d[1] - d[0];
+      const [a0, a1, c0, c1] = alongV ? [d[2], d[3], d[0], d[1]] : [d[0], d[1], d[2], d[3]];
+      const along = alongV ? this.v : this.u, across = alongV ? this.u : this.v;
+      if (along < a0 - 8 || along >= a1 + 8 || across < c0 - M || across >= c1 + M) continue;
+      const uc = (d[0] + d[1]) / 2, vc = (d[2] + d[3]) / 2, dc = depthOf(uc, vc), az = actorZ(this.u, this.v);
+      if (across >= c0 && across < c1) return Math.min(az, Math.round(dc - 61) * 10);
+      // strona mostu: przesunięcie w poprzek mostu zmniejsza głębię → dalsza strona
+      const behind = (alongV ? depthOf(this.u, vc) : depthOf(uc, this.v)) < dc;
+      return behind ? Math.min(az, Math.round(dc - 61) * 10) : Math.max(az, Math.round(dc - 58) * 10);
+    }
+    return null;
+  }
   /** ekran i głębia bohatera z uwzględnieniem pomostu */
   private place(grid: WorldGrid): [number, number, number] {
     const d = this.upper ? grid.deckAt(this.u, this.v) : null;
@@ -264,9 +286,7 @@ export class Hero {
       this.upper = false;
       const [x, y] = grid.toScreen(this.u, this.v, true);
       // pod mostem (pływanie strumieniem) – pod sprite'em mostu (most ma głębię środka − 60)
-      const under = grid.deckAt(this.u, this.v);
-      if (under && under[4] < 120) return [x, y, Math.min(actorZ(this.u, this.v), Math.round(depthOf((under[0] + under[1]) / 2, (under[2] + under[3]) / 2) - 61) * 10)];
-      return [x, y, actorZ(this.u, this.v)];
+      return [x, y, this.bridgeZ(grid) ?? actorZ(this.u, this.v)];
     }
     const [x, y] = grid.toScreenAt(this.u, this.v, d[4], true);
     return [x, y, Math.max(actorZ(this.u, this.v), Math.round(grid.deckDepth(d, depthOf)) * 10 + 7)];
@@ -356,7 +376,7 @@ export class Hero {
     this.a.c.position.set(this.sx, this.sy);
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
     // w przejściu bramy i na pomoście nad nią – zawsze nad murem i basztami (nie znika za nimi)
-    this.a.c.zIndex = grid.inGateZone(this.u, this.v) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);
+    this.a.c.zIndex = grid.inGateZone(this.u, this.v, this.upper, depthOf) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);
     const swim = this.swimming && !this.dead;
     // klatki z paczki akcji (pływanie: unoszenie się 4 kl./s, kraul 7 kl./s; ścinanie: 7 klatek o różnym czasie)
     const has = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);
@@ -477,6 +497,8 @@ export interface NpcDef {
   /** stoi na podeście (scena): rysowany nad obiektem o głębokości above */
   above?: number;
   lines?: string[];
+  /** okrzyki co minutę (Strider zaprasza do gry) – kolejno, z dymkiem i na czacie */
+  shouts?: string[];
 }
 
 /** czasy klatek pykania fajki (paczka npc_tropiciel: odpoczynek, uniesienie, zaciągnięcie, wydmuchnięcie) */

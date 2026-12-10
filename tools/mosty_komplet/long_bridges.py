@@ -1,7 +1,7 @@
 """Mosty z paczki mosty_komplet w długości pod strumień Glastemii (koryto 112 tekseli = 56 wokseli).
 Kładka (A), drewniany zdobiony (B) i kamienny łukowy (C) renderowane z dłuższą rozpiętością (pomost ~88 wokseli = 176 tekseli,
 więcej pali / łuków), kamienny zdobiony (D) – jak w paczce. Zapis: assets/art/props/bridges/<nazwa>_most_1..4.png + mosty.json
-(kotwica = rzut środka pomostu na poziomie wody; 1 woksel = 2 teksele). Wszystkie 4 mosty 2× szersze (`BR.WIDE`). Uruchom: .venv/bin/python tools/mosty_komplet/long_bridges.py"""
+(kotwica = rzut środka pomostu na poziomie wody; 1 woksel = 2 teksele). Wszystkie 4 mosty 3× szersze (`BR.WIDE`). Uruchom: .venv/bin/python tools/mosty_komplet/long_bridges.py"""
 import json, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -16,7 +16,7 @@ OUT = ROOT / 'assets' / 'art' / 'props' / 'bridges'
 LONG = {'A': ((16, 89), 104), 'B': ((17, 88), 104), 'C': ((18, 89), 104)}    # (xa, xb), N
 
 
-BR.WIDE = 2                                                                   # mosty w grze 2× szersze niż w paczce
+BR.WIDE = 3                                                                   # mosty w grze 3× szersze niż w paczce (2× i jeszcze +50%)
 
 
 def setup(kind):

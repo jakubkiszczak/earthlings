@@ -85,6 +85,8 @@ export interface InteriorInfo {
   npcH?: number;
   /** karczmarz za ladą: rysowany pod barem (jak NpcDef.behind) */
   npcBehind?: { u: number; v1?: number; z: number };
+  /** trasa kupca (spacer za ladą): punkty [u, v, postój s] i prędkość */
+  npcRoute?: { pts: [number, number, number][]; speed: number };
   lines?: string[];
   /** pozostali NPC we wnętrzu (karczmarka, bard) */
   staff?: NpcDef[];

@@ -48,18 +48,15 @@ export class WorldGrid {
   }
 
   /**
-   * bohater na pomoście bramy albo w przejściu pod nim i przed murem (±GATE_ZONE w poprzek) – rysowany nad murem;
-   * za murem (dalsza strona względem widoku, depth – głębia widoku) zwykła głębia: mur go zasłania (kontur Xray)
+   * bohater na pomoście nad bramą (upper) – rysowany nad murem i basztami; w przejściu pod pomostem zwykła głębia:
+   * boki bramy i łuk zasłaniają go jak każdy mur (kontur Xray), strażnicy przed bramą też są przed nim
    */
-  inGateZone(u: number, v: number, upper = false, depth?: (u: number, v: number) => number): boolean {
+  inGateZone(u: number, v: number, upper = false): boolean {
+    if (!upper) return false;
     for (const d of this.M.decks ?? []) {
       if (d[4] < GATE_DECK_MIN) continue;                       // mosty nad strumieniem – zwykła głębia
       const alongU = d[1] - d[0] > d[3] - d[2], eu = alongU ? 0 : GATE_ZONE, ev = alongU ? GATE_ZONE : 0;
-      if (!(u >= d[0] - eu && u < d[1] + eu && v >= d[2] - ev && v < d[3] + ev)) continue;
-      if (upper || !depth) return true;
-      const uc = (d[0] + d[1]) / 2, vc = (d[2] + d[3]) / 2, half = alongU ? (d[3] - d[2]) / 2 : (d[1] - d[0]) / 2;
-      const across = alongU ? depth(uc, v) - depth(uc, vc) : depth(u, vc) - depth(uc, vc);
-      return across >= -half;
+      if (u >= d[0] - eu && u < d[1] + eu && v >= d[2] - ev && v < d[3] + ev) return true;
     }
     return false;
   }

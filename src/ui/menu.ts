@@ -1,5 +1,5 @@
-// Menu: logowanie (na razie bez kont) → menu główne (Graj / Ustawienia gry / Wesprzyj / Ustawienia konta) →
-// wybór postaci (do 3, podgląd jak w grze) → kreator (nazwa, rasa, klasa, wygląd, atrybuty).
+// Menu: logowanie (na razie bez kont) → menu główne (Join and play / Ustawienia gry / Wesprzyj / Ustawienia konta) →
+// wybór postaci (jeden przewijany rząd, podgląd jak w grze) → kreator (nazwa, rasa, klasa, wygląd, atrybuty).
 // DOM nad tłem z ilustracją ekranu wczytywania; grafiki ramek z HUD, tekst fontem Jersey 15, skala całkowita (--s).
 import { sfx } from '../audio/sfx';
 import { music } from '../audio/music';
@@ -11,7 +11,7 @@ import { portraitArt } from './art';
 import { dollReady, lookLoaded, playerSheet, prepareLook } from '../chars/doll';
 import { loadMinotaur, minotaurLoaded, minotaurSheet } from '../chars/minotaur';
 import {
-  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, RACE_CLASSES, UPCOMING_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
+  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, LOINS, MINO_EYES, SCARS, RACE_CLASSES, UPCOMING_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
   type AttrId, type Attributes, type ClassId, type Look, type Race,
 } from '../logic/character';
@@ -65,7 +65,7 @@ class Preview {
       // minotaur: gotowe arkusze z generatora (bez wyglądu paper doll), przebarwione wg ekwipunku i sierści;
       // nowa postać – topór (wojownik) albo łuk (łowca) i przepaska
       const female = look.gender === 'female', gear = look.gear ?? { weapon: 1, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0, legs: 1 };
-      const ml = { fur: look.fur, horns: look.horns, kit: look.cls === 'hunter' ? 'bow' as const : 'axe' as const };
+      const ml = { fur: look.fur, horns: look.horns, eyes: look.eyes, loin: look.loin, scar: look.scar, kit: look.cls === 'hunter' ? 'bow' as const : 'axe' as const };
       if (minotaurLoaded(female, ml)) { this.show(minotaurSheet(female, gear, ml)); return; }
       void loadMinotaur(female, ml).then(() => { if (this.want === look) this.show(minotaurSheet(female, gear, ml)); });
       return;
@@ -201,7 +201,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
   function mainMenu() {
     const box = el('div', 'mpanel panel9 mmain');
     const btn = (label: string, fn: () => void, cls = 'mbtn big') => { const b = el('button', cls, label); b.addEventListener('click', () => { sfx.play('click'); fn(); }); return b; };
-    const play = btn('Play', selectScreen);
+    const play = btn('Join and play', selectScreen);
     const support = el('a', 'mbtn big', 'Support us');
     support.href = 'https://www.patreon.com/cw/glastemia';
     support.target = '_blank';
@@ -336,12 +336,38 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     back.addEventListener('click', () => { stopTicker(); mainMenu(); });
     const row = el('div', 'iwrow');
     row.append(back, del, create, enter);
+    // jeden rząd: strzałki przewijają o jedno miejsce, kółko myszy – w poziomie
+    const sl = el('button', 'iwbtn small sarrow', '◀'), sr = el('button', 'iwbtn small sarrow', '▶');
+    sl.setAttribute('aria-label', 'Scroll left'); sr.setAttribute('aria-label', 'Scroll right');
+    const stepW = () => (slots.querySelector('.slot') as HTMLElement | null)?.offsetWidth ?? 100;
+    const arrows = () => {
+      sl.disabled = slots.scrollLeft <= 1;
+      sr.disabled = slots.scrollLeft + slots.clientWidth >= slots.scrollWidth - 1;
+    };
+    sl.addEventListener('click', () => slots.scrollBy({ left: -stepW() }));
+    sr.addEventListener('click', () => slots.scrollBy({ left: stepW() }));
+    slots.addEventListener('scroll', arrows);
+    slots.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); slots.scrollBy({ left: Math.sign(e.deltaY) * stepW() }); } }, { passive: false });
+    const sbox = el('div', 'sscroll');
+    sbox.append(sl, slots, sr);
     const pan = ipanel('green');
-    pan.append(slots);
+    pan.append(sbox);
     box.append(pan, info, row);
     if (!chars.length) box.append(el('div', 'iwnote', 'You have no characters yet – create your first one.'));
     root.append(box);
     render();
+    // szerokość rzędu: tyle pełnych miejsc, ile się mieści (najwyżej 5) – bez uciętego slotu na brzegu
+    const first = slots.querySelector('.slot') as HTMLElement | null;
+    if (first) {
+      const cs = getComputedStyle(slots), gap = parseFloat(cs.columnGap) || 0, pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const step = first.offsetWidth + gap, avail = window.innerWidth * 0.9 - 2 * sl.offsetWidth - 60;
+      const n = Math.max(1, Math.min(5, Math.floor((avail - pad + gap) / step)));
+      slots.style.width = `${n * step - gap + pad}px`;
+    }
+    // wybrana postać widoczna w rzędzie
+    const on = slots.querySelector('.slot.on') as HTMLElement | null;
+    if (on) slots.scrollLeft = Math.max(0, on.offsetLeft - slots.offsetLeft - (slots.clientWidth - on.offsetWidth) / 2);
+    arrows();
   }
 
   /** usunięcie postaci: hasło konta, czerwone ostrzeżenie, usunięcie po 4 h (do tego czasu można anulować) */
@@ -402,7 +428,8 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     turnR.addEventListener('click', () => pv.turn(-1));
     const turn = el('div', 'turn'); turn.append(turnL, el('span', 'iwsmall', 'Rotate'), turnR);
     const summary = el('div', 'csum');
-    left.append(pv.canvas, turn, summary);
+    const clsInfo = el('div', 'clsinfo');
+    left.append(pv.canvas, turn, summary, clsInfo);                     // opis klasy pod podglądem (stała wysokość okna)
     // postać: imię, rasa, klasa (z opisem), płeć
     const mid = ipanel('parch', 'Character');
     const nameIn = el('input', 'iwinput') as HTMLInputElement;
@@ -468,8 +495,11 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       if (!classAllowed(race, cls)) cls = RACE_CLASSES[race][0];         // krasnolud: wojownik, czarodziej, uzdrowiciel
     });
     const cCls = choice(() => RACE_CLASSES[race].map((id) => ({ id, name: CLASSES[id].name })), () => cls, (v) => { cls = v; });
-    const clsInfo = el('div', 'clsinfo');
-    const cGender = choice(GENDERS, () => look.gender, (v) => { look = { ...look, gender: v, hair: HAIR_STYLES[v][0].id }; });
+    const cGender = choice(GENDERS, () => look.gender, (v) => {
+      // minotaur: domyślne oczy płci (samiec czerwone, samica różowe), gdy nie wybrano innych
+      const eyes = look.eyes === (look.gender === 'female' ? 'pink' : 'red') ? (v === 'female' ? 'pink' : 'red') : look.eyes;
+      look = { ...look, gender: v, hair: HAIR_STYLES[v][0].id, eyes };
+    });
     const cSkin = choice(SKINS, () => look.skin, (v) => { look = { ...look, skin: v }; }, SKIN_SWATCH);
     const colorList = () => HAIR_COLORS.map((c) => ({ id: c.id, name: c.name, swatch: c.swatch }));
     const cHair = carousel(() => HAIR_STYLES[look.gender], () => look.hair, (v) => { look = { ...look, hair: v }; }, 'Hairstyle');
@@ -480,7 +510,11 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     // minotaur: kolor sierści i rodzaj rogów
     const cFur = choice(FURS, () => look.fur ?? 'brown', (v) => { look = { ...look, fur: v }; }, Object.fromEntries(FURS.map((f) => [f.id, f.swatch])));
     const cHorns = carousel(() => HORNS, () => look.horns ?? 'both', (v) => { look = { ...look, horns: v }; }, 'Horns');
-    const furGrp = group('Fur', cFur.w), hornGrp = group('Horns', cHorns.w);
+    const cEyes = choice(MINO_EYES, () => look.eyes ?? 'red', (v) => { look = { ...look, eyes: v }; }, Object.fromEntries(MINO_EYES.map((e) => [e.id, e.swatch])));
+    const cLoin = choice(LOINS, () => look.loin ?? 'red', (v) => { look = { ...look, loin: v }; }, Object.fromEntries(LOINS.map((l) => [l.id, l.swatch])));
+    const cScar = carousel(() => SCARS, () => look.scar ?? 'none', (v) => { look = { ...look, scar: v }; }, 'Scars');
+    const furGrp = group('Fur', cFur.w), hornGrp = group('Horns', cHorns.w), eyeGrp = group('Eyes', cEyes.w), loinGrp = group('Loincloth', cLoin.w), scarGrp = group('Scars', cScar.w);
+    const minoGrps = [furGrp, hornGrp, eyeGrp, loinGrp, scarGrp];
     // klasy w przygotowaniu (nieaktywne)
     const soon = el('div', 'choice soon');
     // atrybuty
@@ -503,7 +537,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     const back = el('button', 'iwbtn', 'Back');
     back.addEventListener('click', selectScreen);
     const clsGrp = el('div'); clsGrp.append(cCls.w, soon);
-    mid.append(group('Name', nameIn), group('Race', cRace.w), group('Class', clsGrp), clsInfo, group('Gender', cGender.w));
+    mid.append(group('Name', nameIn), group('Race', cRace.w), group('Class', clsGrp), group('Gender', cGender.w));
     const look_ = ipanel('parch', 'Appearance');
     const humanoid = [
       group('Skin', cSkin.w),
@@ -512,7 +546,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       group('Beard', (() => { const d = el('div'); d.append(cBeard.w, beardNote); return d; })()),
       group('Beard colour', cBeardColor.w),
     ];
-    look_.append(...humanoid, furGrp, hornGrp);
+    look_.append(...humanoid, ...minoGrps);
     const attrs = ipanel('parch', 'Attributes');
     attrs.append(pointsEl, attrBox);
     // układ: postać i atrybuty | podgląd na środku | wygląd – kolumny tej samej wysokości
@@ -529,8 +563,8 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       const beardOk = canHaveBeard(race, look.gender), mino = race === 'minotaur';
       // minotaur: zamiast skóry, włosów i brody – sierść i rogi
       cRace.sync(); cCls.sync(); cGender.sync(); cSkin.sync(mino); cHair.sync(mino); cHairColor.sync(mino); cBeard.sync(!beardOk || mino); cBeardColor.sync(!beardOk || mino || look.beard === 'none');
-      cFur.sync(!mino); cHorns.sync(!mino);
-      furGrp.style.display = hornGrp.style.display = mino ? '' : 'none';
+      cFur.sync(!mino); cHorns.sync(!mino); cEyes.sync(!mino); cLoin.sync(!mino); cScar.sync(!mino);
+      for (const g of minoGrps) g.style.display = mino ? '' : 'none';
       for (const g of humanoid) g.style.display = mino ? 'none' : '';
       // klasy rasy, które dopiero będą (np. minotaur: druid, szaman) – wyszarzone
       soon.innerHTML = '';

@@ -74,5 +74,12 @@
   "draw",
   "release",
   "recover"
+ ],
+ "scars": [
+  "chest",
+  "eye",
+  "cheek",
+  "shoulder",
+  "cross"
  ]
 }

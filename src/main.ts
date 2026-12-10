@@ -37,6 +37,7 @@ import { CursorRing } from './ui/cursorring';
 import { Portal } from './render/portal';
 import { Sky } from './render/sky';
 import { Xray } from './render/xray';
+import { sidestep, type Passer } from './game/passing';
 import { SeaLife } from './render/sealife';
 import type { CellPos, GameBridge, InteriorInfo } from './types';
 import { createHud } from './ui/hud';
@@ -202,7 +203,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // minotaur: gotowe arkusze z generatora (rogi i zestaw: topór – wojownik, łuk – łowca; przebarwiane wg przedmiotów i sierści),
   // pozostali – paper doll
   const mino = char.race === 'minotaur', minoF = char.look.gender === 'female';
-  const minoLook = { fur: char.look.fur, horns: char.look.horns, kit: char.cls === 'hunter' ? 'bow' as const : 'axe' as const };
+  const minoLook = { fur: char.look.fur, horns: char.look.horns, eyes: char.look.eyes, loin: char.look.loin, scar: char.look.scar, kit: char.cls === 'hunter' ? 'bow' as const : 'axe' as const };
   await Promise.all([world.center(pos.cx, pos.cy), mino ? loadMinotaur(minoF, minoLook) : prepareLook(lookOf(char))]);
   // postać gracza: paper doll (8 kierunków, wymienne wyposażenie); bez paczki grafik – dawny generator
   const heroSheet = (gear: ReturnType<typeof invGear>) => (mino ? minotaurSheet(minoF, gear, minoLook)
@@ -1523,6 +1524,13 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         const su = b.g[0] + b.face[0] * b.off - world.cx * C, sv = b.g[1] + b.face[1] * b.off - world.cy * C;
         if (combat!.sitting) hero.takeSeat(su, sv, b.face[0], b.face[1], [au, av], b.h + fl - world.grid.heightAt(su, sv), b.front);
       } else if (!hero.path.length) wantBench = null;
+    }
+    // strażnicy i mieszkańcy mijają się (zejście w bok na tym samym poziomie terenu), nikt nikogo nie blokuje
+    if (!world.inInterior) {
+      const ps: Passer[] = [];
+      for (const g of guards.guards) if (g.c.visible) ps.push({ pos: g.pos, face: g.face, off: g.off, moving: g.moving });
+      for (const f of folk.folk) if (f.c.visible) ps.push({ pos: f.pos, face: f.face, off: f.off, moving: !!f.walk?.moving });
+      sidestep(ps, dt, (p, gu, gv) => Math.abs(world.heightGlobal(gu, gv) - world.heightGlobal(p.pos[0], p.pos[1])) < 3);
     }
     guards.update(dt);
     folk.update(dt, [world.cx * world.size + hero.u, world.cy * world.size + hero.v]);

@@ -64,6 +64,13 @@ assert len(_all) == len(set(_all)), 'kolory materiałów muszą być unikalne'
 HORN = os.environ.get('MINO_HORNS', 'both')
 WEAPON = 'axe'
 SPOTS = True
+# Glastemia: łuk łowcy w lewej ręce (stanie, chód) zamiast na plecach – tylko arkusz base_bow (build_game.py)
+BOW_HELD = False
+# blizny (Glastemia): 5 rodzajów do wyboru w kreatorze; w arkuszach bez blizn, każdy rodzaj to nakładka
+# scars_<rodzaj>_<kind>.png liczona z tego samego renderu (render zapisuje piksele blizn w SCAR_LOG)
+SCARS = ['chest', 'eye', 'cheek', 'shoulder', 'cross']
+SCAR_LOG = None
+SKIN_MATS = ('fur', 'furdark', 'furspot', 'chest', 'muzzle')
 BIG = 1.2
 # proporcje: BW – szerokość tułowia, HS/HR – długość/grubość rogów, LW/AW – nogi/ręce, PW – naramiennik, SC – skala całości
 BW, HS, HR, LW, AW, PW, SC = (0.84, 0.8, 0.78, 0.88, 0.84, 0.85, 0.94) if FEMALE else (1, 1, 1, 1, 1, 1, 1)
@@ -310,9 +317,25 @@ def build_char(pose):
         prims.append(Ell(T((sx * 4.0 * BW, 4.8, 12.6)), (4.0, 3.0, 3.2) if FEMALE else (4.6, 3.2, 3.6), 'chest', 1, Rt))
     if FEMALE:                                            # opaska na piersi w kolorze przepaski
         prims.append(Ell(T((0, 5.2, 12.8)), (8.0, 3.2, 2.3), 'loin', 1, Rt))
-    for j in range(0 if FEMALE else 3):                  # blizny (u niej bez)
+    # blizny (Glastemia): wszystkie rodzaje jako osobne decale 'scar:<rodzaj>' – render rysuje je tylko do SCAR_LOG
+    def surf(c, r, R, u):                                 # punkt na powierzchni elipsoidy w kierunku u (układ elipsoidy)
+        u = nrm(np.asarray(u, float))
+        return c + R @ (np.asarray(r, float) * u)
+    def sline(c, r, R, u0, u1, n, tag):
+        for i in range(n):
+            t = i / max(1, n - 1)
+            decals.append((surf(c, r, R, np.asarray(u0, float) * (1 - t) + np.asarray(u1, float) * t), tag, 0 if i < n // 2 else 1))
+    for j in range(3):                                    # pazury na piersi (dawne blizny samca)
         for i in range(4):
-            decals.append((T((1.6 + j * 1.6 + i * 0.9, 8.2 - 0.1 * i, 15.0 - i * 1.3 - j * 0.3)), 'scar', 0 if i < 2 else 1))
+            decals.append((T((1.6 + j * 1.6 + i * 0.9, 8.2 - 0.1 * i, 15.0 - i * 1.3 - j * 0.3)), 'scar:chest', 0 if i < 2 else 1))
+    cc, cr = T((0, 3.6, 11)), (7.2 * BW, 4.6, 6.4)        # krzyż na piersi
+    sline(cc, cr, Rt, (-0.55, 0.8, 0.55), (0.45, 0.85, -0.5), 9, 'scar:cross')
+    sline(cc, cr, Rt, (0.55, 0.8, 0.55), (-0.45, 0.85, -0.5), 9, 'scar:cross')
+    hr = (8.8, 8.2, 8.6) if FEMALE else (9.6, 8.8, 9.0)    # przez lewe oko (od czoła po policzek)
+    sline(Hf((0, 0, 0)), hr, Rh_, (0.5, 0.62, 0.62), (0.36, 0.93, -0.12), 9, 'scar:eye')
+    mc, mr = (Hf((0, 7.0, -3.6)), (5.6, 4.4, 3.9)) if FEMALE else (Hf((0, 7.4, -4.0)), (6.6, 4.8, 4.6))
+    for dz_ in (0.0, -0.35):                              # dwie równoległe na prawym policzku (pysk)
+        sline(mc, mr, Rh_, (-0.85, 0.35, 0.45 + dz_), (-0.55, 0.75, 0.05 + dz_), 6, 'scar:cheek')
     # harness strap across chest (front + back)
     prims += chain([T((7.5, 6.2, 16)), T((1, 7.9, 10.5)), T((-7.5, 6.6, 4.5))], [1.25, 1.25], 'harness', 1)
     prims += chain([T((7.5, -6.0, 16)), T((1, -7.3, 10.5)), T((-7.5, -6.2, 4.5))], [1.25, 1.25], 'harness', 1)
@@ -362,7 +385,11 @@ def build_char(pose):
     grip = np.array(ax['grip'] if ax['grip'] is not None else P['Rh'], float)
     d = nrm(ax['d']); Bm = frame_from(d, ax['b'])
     b = Bm[:, 0]
-    if WEAPON == 'bow' and P.get('bow') is None and ax.get('world') is None:
+    sitting = P['pel'][2] < 9
+    if WEAPON == 'bow' and P.get('bow') is None and ax.get('world') is None and BOW_HELD and not sitting:
+        lh = np.array(P['Lh'], float)                     # łuk w lewej ręce, pionowo, cięciwą do tyłu
+        prims += bow_prims(grip=tuple(lh), d=tuple(Rt @ nrm((0.1, 0.32, 1))), b=tuple(Rt @ nrm((-1.0, 0.25, 0.0))))   # wygięty ku sylwetce – z przodu widać łuk i cięciwę
+    elif WEAPON == 'bow' and P.get('bow') is None and ax.get('world') is None:
         prims += bow_prims(**BOW_BACK(P))                 # łuk przewieszony przez plecy
     if WEAPON == 'bow' and P.get('bow') is not None:
         prims += bow_prims(**P['bow'])
@@ -380,7 +407,7 @@ def build_char(pose):
         for sb in (1, -1):
             prims.append(Ell(hcx + sb * 3.4 * b, (3.4, 3.6, 0.9), 'axesteel', 8, Bm))
             prims.append(Ell(hcx + sb * 5.6 * b, (1.8, 5.6, 1.0), 'axeedge', 8, Bm))
-    if ax.get('back'):
+    if ax.get('back') or (WEAPON == 'bow' and BOW_HELD and not sitting):
         Rh = np.array(P['Rh'], float); Lh = np.array(P['Lh'], float)
     else:
         Rh = grip
@@ -394,6 +421,12 @@ def build_char(pose):
         prims.append(Cap(sh, elb, 3.7 * AW, 'fur', g))
         prims.append(Cap(elb, hand, 3.2 * AW, 'fur', g))
         prims.append(Cap(elb + (hand - elb) * 0.35, elb + (hand - elb) * 0.8, 3.55 * AW, 'bracer', g))
+        if sx > 0:                                        # blizna: trzy cięcia na lewym ramieniu (bez naramiennika)
+            ua = nrm(elb - sh); out_ = nrm(np.cross(ua, Rt @ np.array([0, 1.0, 0])) * sx + Rt @ np.array([sx * 0.3, 0.6, 0]))
+            for k_ in range(3):
+                for i in range(5):
+                    t_ = 0.18 + k_ * 0.2 + i * 0.03
+                    decals.append((sh + (elb - sh) * t_ + out_ * (3.7 * AW - 0.2) + Rt @ np.array([0, (i - 2) * 0.55, 0]), 'scar:shoulder', 0 if i < 3 else 1))
         prims.append(Ell(hand, (2.9 * AW, 2.9 * AW, 2.9 * AW), 'furdark', g))
         if sx < 0:  # pauldron on the right shoulder
             prims.append(Ell(sh + Rt @ np.array([-0.6, 0, 2.2]), (5.4 * PW, 5.6 * PW, 3.8 * PW), 'pauldron', g, Rt))
@@ -477,11 +510,19 @@ def render(prims, decals, yaw, post=(0, 0, 0), stamps=()):
         img[s, :3] = np.array(PAL[m], np.uint8)[lvl[s]]
     img[hit, 3] = 255
     img = img.reshape(CH, CW, 4); T2 = T.reshape(CH, CW); G2 = GRP.reshape(CH, CW)
+    scars = {}
     # decals
     for p, m, k in decals:
         sx = p @ R_; su = p @ U_; dp = (p - (sx * R_ + su * U_ - 300 * F_)) @ F_
         X = int(math.floor(sx + AX)); Y = int(math.floor(AY - su))
         if 0 <= X < CW and 0 <= Y < CH and np.isfinite(T2[Y, X]) and dp < T2[Y, X] + 1.6:
+            if m.startswith('scar:'):                     # blizna do wyboru: tylko na sierści, zapis do nakładki
+                if mats[MAT[Y * CW + X]] in SKIN_MATS:            # jasna krawędź i ciemna bruzda pod nią
+                    lst = scars.setdefault(m[5:], [])
+                    lst.append((Y, X, PAL['scar'][k]))
+                    if Y + 1 < CH and MAT[(Y + 1) * CW + X] >= 0 and mats[MAT[(Y + 1) * CW + X]] in SKIN_MATS:
+                        lst.append((Y + 1, X, PAL['scar'][3]))
+                continue
             if m == 'eye':
                 img[Y, X, :3] = (26, 14, 16)
             else:
@@ -536,6 +577,8 @@ def render(prims, decals, yaw, post=(0, 0, 0), stamps=()):
         out |= sh(alpha, dy, dx, False)
     out &= ~alpha
     img[out, :3] = OUT; img[out, 3] = 255
+    if SCAR_LOG is not None:                              # piksele blizn (bez krawędzi wewnętrznych i konturu)
+        SCAR_LOG.append({v: [(y, x, c) for (y, x, c) in px_ if img[y, x, 3] and not edge[y, x]] for v, px_ in scars.items()})
     return img
 
 

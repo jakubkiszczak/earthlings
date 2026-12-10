@@ -22,6 +22,7 @@ import opengate               # noqa: E402
 import treebase               # noqa: E402
 import crypt as CRY           # noqa: E402
 import shop2                  # noqa: E402
+import lanterns               # noqa: E402
 import stage2                 # noqa: E402
 import props2                 # noqa: E402
 import tavern2                # noqa: E402
@@ -619,28 +620,13 @@ def house_chimney(b):
     return (int(pu - 4), int(pu + 4), int(pv - 4), int(pv + 4), int(ridge + 14))
 
 
-def town_banners():
-    """sztandary: przy wylotach ulic na plac i przy bramach (od środka miasta)"""
-    a0, a1 = TOWN_WALL
-    pts = []
-    for d in (-150, 150):
-        for s_ in (-40, 40):
-            pts += [(CTR + d, CTR + s_), (CTR + s_, CTR + d)]
-    for s_ in (-58, 58):
-        d_ = WALL_W + 60
-        pts += [(a0 + d_, CTR + s_), (a1 - d_, CTR + s_), (CTR + s_, a0 + d_), (CTR + s_, a1 - d_)]
-    pts = pts[::2]                                                       # o połowę mniej sztandarów (co drugi)
-    return [(float(u), float(v)) for (u, v) in pts]
-
-
 def town_flags():
-    """flagi na dachach: baszty przy bramach, wieża strażnicza, wieża katedry (u, v, wysokość podstawy masztu)"""
+    """sztandary z herbem tylko na murach: baszty przy bramach i narożne wieże (u, v, wysokość podstawy masztu);
+    w mieście (plac, ulice, wieża katedry) bez flag i sztandarów"""
     a0, a1 = TOWN_WALL
     g_ = GATE + GATE_T
     fl = [(CTR + s_ * g_, w, BASE + GATE_TH) for s_ in (-1, 1) for w in (a0, a1)] + [(w, CTR + s_ * g_, BASE + GATE_TH) for s_ in (-1, 1) for w in (a0, a1)]
     fl += [(x, y, BASE + CORNER_TH) for x in (a0, a1) for y in (a0, a1)]
-    fl += [
-          (CTR + CHURCH_TW[0], CTR + CHURCH_TW[1], BASE + CHURCH_TOWER_H + 40)]
     return [(float(u), float(v), int(h)) for (u, v, h) in fl]
 
 
@@ -1113,14 +1099,14 @@ def build_sprites():
     for t in (1, 2, 3):
         spr[f'mannequin{t}'] = props2.mannequin(t)
     spr['weaponrack'] = props2.iso_face(*props2.weapon_rack(), along='u')        # przy tylnej ścianie v
-    spr.update(shop2.all_sprites())                                              # regały, wystawa broni, skrzynie
+    spr.update(shop2.all_sprites())                                              # regały, okna sklepu, lada, skrzynie
+    spr.update(lanterns.build(rot_pt, BASE)[0])                                  # sznury z lampionami nad placem
     spr.update(stage2.all_sprites())                                             # karczma: świece, kandelabry, scena
     spr['shelfitems'] = props2.iso_face(*props2.accessory_shelf(), along='v')    # przy tylnej ścianie u
     spr['shelfitems_u'] = props2.iso_face(*props2.accessory_shelf(), along='u')
     for k in range(3):
         for g_ in range(4):                                          # stragan widziany z czterech stron
             spr[f'stall{k}_g{g_}'] = props2.stall_iso(k, g_)
-        spr[f'banner{k}'] = props2.banner(k)
         spr[f'head{k}_u'] = props2.iso_face(*props2.big(props2.mount_head)(k), along='u', depth=3)
         spr[f'head{k}_v'] = props2.iso_face(*props2.big(props2.mount_head)(k), along='v', depth=3)
         spr[f'dragonpic{k}_u'] = props2.iso_face(*props2.big(props2.dragon_painting)(k), along='u', depth=2)
@@ -1484,8 +1470,11 @@ def gen_cell(ci, cj, sizes):
                 d_ = rot_vec(*((1, 0) if ax_ == 'u' else (0, 1)), r)
                 return ['bench_r0' if d_[1] == 0 else 'bench_r1']
             add('prop', bench_name, CTR + bu, CTR + bv, sh=(5, 2, 22, 7, 0.5))
-        for i, (u, v) in enumerate(town_banners()):
-            add('prop', [f'banner{i % 3}'], u, v, sh=(3, 0, 6, 2, 0.6))
+        # sznury z lampionami (sklep – karczma – katedra): odcinki zaczepione we wsporniku A, głębia – środek odcinka
+        strs_ = lanterns.strings(BASE)
+        for (si, k, r_, dz_, nm_) in lanterns.build(rot_pt, BASE)[1]:
+            A3 = strs_[si][0]
+            add('lstring', lambda r, r_=r_, nm_=nm_: [nm_] if r == r_ else None, A3[0], A3[1], h=A3[2], dz=dz_)
         for i, (u, v, h) in enumerate(town_flags()):
             add('flag', [f'flag{i % 3}_0'], u, v, h=h, dz=4, ph=round(float(rr.random()), 3))
         # szyldy tylko gdy ich ściana jest widoczna (zwrócona do +p albo +q)
@@ -1650,7 +1639,7 @@ def gen_cell(ci, cj, sizes):
         for (a0_, a1_, b0_, b1_) in CRYPT_BLOCK:                       # sala i wieża krypty
             block(CRYPT_C[0] + a0_, CRYPT_C[0] + a1_, CRYPT_C[1] + b0_, CRYPT_C[1] + b1_)
     if (ci, cj) == (1, 1):
-        for (u, v) in town_lamps() + town_flowers() + town_banners() + [STASH] + PLANTERS + [q[0] for q in STALLS]:
+        for (u, v) in town_lamps() + town_flowers() + [STASH] + PLANTERS + [q[0] for q in STALLS]:
             cic, cjc = int((u - ou + M) // CELLW), int((v - ov + M) // CELLW)
             walk[cjc - 1:cjc + 2, cic - 1:cic + 2] = False
         cic, cjc = int((STASH[0] - ou + M) // CELLW), int((STASH[1] - ov + M) // CELLW)
@@ -1759,7 +1748,9 @@ def gen_interior():
     col = col * (0.92 + 0.16 * (by[..., None] - 0.47))
     img[rug] = col[rug] * lightf[rug][..., None]
     save_water(d, R, kind, pu_l, pv_l)
-    bands, AW, AH = save_layers(d, R, img, kind, dep, H, pu_l, pv_l, MI)
+    # tylne ściany sklepu w terenie (pod wyposażeniem): wysokie regały przy ścianie nie są przycinane przez pasy ściany
+    back_wall = (u < 0) | (v < 0)
+    bands, AW, AH = save_layers(d, R, img, kind, dep, H, pu_l, pv_l, MI, no_occ=back_wall)
     NC = NI // CELLW
     Hc = H[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     uc = u[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]; vc = v[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
@@ -1782,9 +1773,13 @@ def gen_interior():
                           (30, 236, 'crates0'), (300, 36, 'crates1'), (110, 236, 'crates2')]:
         x, y = scr(cu, cv_)
         ents.append(dict(k='prop', s=[nm], x=x, y=y, z=int(cu + cv_)))
-    # wystawa broni na ścianie za sprzedawcą
-    x, y = scrh(1, 130, BASE + 42)
-    ents.append(dict(k='prop', s=['weaponwall'], x=x, y=y, z=1 + 130))
+    # okna na ścianie za sprzedawcą – od regału do regału (v 54–208)
+    x, y = scrh(1, 131, BASE + 40)
+    ents.append(dict(k='prop', s=['shopwindows'], x=x, y=y, z=1 + 131))
+    # na ladzie: topór, miecz, hełm, kwiatek w doniczce (głębia – przedni brzeg lady, kupiec za ladą pod nimi)
+    for (nm, cv_) in (('counter_axe', 78), ('counter_sword', 112), ('counter_helmet', 152), ('counter_flowers', 186)):
+        x, y = scrh(64, cv_, BASE + 20)
+        ents.append(dict(k='prop', s=[nm], x=x, y=y, z=COUNTER[1] + cv_ + 2))
     for (cu, cv_, hh) in [(2, 56, 96), (2, 206, 96), (128, 2, 120), (208, 2, 120)]:
         x, y = scrh(cu, cv_, BASE + hh)
         ents.append(dict(k='torch', s=['torch0'], x=x, y=y, z=int(cu + cv_)))

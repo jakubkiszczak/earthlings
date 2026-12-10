@@ -19,7 +19,7 @@ export interface FolkDef {
   train?: 'fishing' | 'woodcutting';
 }
 interface Walk { route: Vec[]; ri: number; path: Vec[]; wait: number; pause: number; speed: number; dist: number; moving: boolean }
-interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk }
+interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk; off: Vec }
 /** spacer: punkty trasy (lokalnie w komórce mieszkańca), szybkość (jednostki świata / s), postój w punktach (s) */
 export interface FolkStroll { route: [number, number][]; speed: number; pause: number }
 
@@ -43,7 +43,7 @@ export class Townfolk {
       const label = nameLabel(def.name);
       c.addChild(sh, s, label);
       layer.addChild(c);
-      this.folk.push({ label, def, pos: [def.cx * C + def.u, def.cy * C + def.v], face: [...def.face] as Vec, c, s, sheet, e8: !!pack, frame: '', line: 0 });
+      this.folk.push({ label, def, pos: [def.cx * C + def.u, def.cy * C + def.v], face: [...def.face] as Vec, c, s, sheet, e8: !!pack, frame: '', line: 0, off: [0, 0] });
     }
   }
 
@@ -95,9 +95,10 @@ export class Townfolk {
       if (near) f.face = [dx, dy];
       else if (!f.walk) f.face = [...f.def.face] as Vec;
       // wysokość terenu pod stopami (strażnik stoi na murze); poza siatką chodzenia – poziom gruntu
-      const [x, y] = this.world.toScreenGlobalH(f.pos[0], f.pos[1], this.world.heightGlobal(f.pos[0], f.pos[1]) || FLOOR);
+      const gu = f.pos[0] + f.off[0], gv = f.pos[1] + f.off[1];          // z zejściem w bok przy mijaniu (passing.ts)
+      const [x, y] = this.world.toScreenGlobalH(gu, gv, this.world.heightGlobal(f.pos[0], f.pos[1]) || FLOOR);
       f.c.position.set(Math.round(x), Math.round(y));
-      f.c.zIndex = Math.round(depthOf(f.pos[0] - this.world.cx * C, f.pos[1] - this.world.cy * C)) * 10 + 6;
+      f.c.zIndex = Math.round(depthOf(gu - this.world.cx * C, gv - this.world.cy * C)) * 10 + 6;
       const [sdx, sdy] = screenDir(f.face[0], f.face[1]);
       const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
       const dir = f.e8 ? OCT8[oct] : OCT_DIR[oct];

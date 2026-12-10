@@ -22,7 +22,7 @@ const GUARD_EVERY = 0.8;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 
 interface Patrol { cx: number; cy: number; route: Vec[]; ri: number; path: Vec[]; wait: number }
-interface Guard { label: Text; post: Vec; pos: Vec; face: Vec; target: number | null; cd: number; atkT: number; moving: boolean; c: Container; s: Sprite; frame: string; walk: number; patrol?: Patrol }
+interface Guard { label: Text; post: Vec; pos: Vec; face: Vec; target: number | null; cd: number; atkT: number; moving: boolean; c: Container; s: Sprite; frame: string; walk: number; patrol?: Patrol; off: Vec }
 
 export class GuardManager {
   readonly guards: Guard[] = [];
@@ -51,7 +51,7 @@ export class GuardManager {
       const label = nameLabel(`Guard · lvl ${GUARD_LEVEL}`);
       c.addChild(sh, s, label);
       layer.addChild(c);
-      this.guards.push({ label, post, pos: [post[0], post[1]], face, target: null, cd: 0, atkT: -1, moving: false, c, s, frame: '', walk: 0, patrol });
+      this.guards.push({ label, post, pos: [post[0], post[1]], face, target: null, cd: 0, atkT: -1, moving: false, c, s, frame: '', walk: 0, patrol, off: [0, 0] });
     };
     for (const p of posts) make([p.cx * C + p.u, p.cy * C + p.v], [p.fu, p.fv]);
     for (const p of patrols) {
@@ -143,10 +143,12 @@ export class GuardManager {
   }
 
   private render(g: Guard) {
-    const [x, y] = this.world.toScreenGlobal(g.pos[0], g.pos[1]);
+    // pozycja z zejściem w bok przy mijaniu innych postaci (src/game/passing.ts)
+    const gu = g.pos[0] + g.off[0], gv = g.pos[1] + g.off[1];
+    const [x, y] = this.world.toScreenGlobal(gu, gv);
     g.c.position.set(x, y);
     const C = this.world.size;
-    g.c.zIndex = Math.round(depthOf(g.pos[0] - this.world.cx * C, g.pos[1] - this.world.cy * C)) * 10 + 6;
+    g.c.zIndex = Math.round(depthOf(gu - this.world.cx * C, gv - this.world.cy * C)) * 10 + 6;
     const [sdx, sdy] = screenDir(g.face[0], g.face[1]);
     const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
     const act = g.atkT >= 0 ? (g.atkT < 0.14 ? 'atk0' : 'atk1') : g.moving ? `walk${Math.floor(g.walk / 7) % 4}` : `idle${Math.floor(this.t * 1.5) % 2}`;

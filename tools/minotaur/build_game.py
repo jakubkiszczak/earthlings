@@ -7,6 +7,8 @@ Uruchomienie (osobno dla każdej płci – mino.py czyta MINO_FEMALE przy imporc
 Pliki (8 kierunków w wierszach, kolejność DIRS: S, SE, E, NE, N, NW, W, SW; klatki obok siebie):
   <kind>.png               – postać bez rogów (sierść z łatami jako osobny materiał 'furspot')
   horns_<wariant>_<kind>.png – nakładka rogów: tylko piksele różniące się od <kind>.png (gra kładzie ją na wierzch)
+  scars_<rodzaj>_<kind>.png  – nakładka blizn (mino.SCARS; piksele zapisane przez render w SCAR_LOG podczas renderu <kind>.png)
+Opcja --no-horns: tylko <kind>.png i blizny (nakładki rogów bez zmian, gdy nie zmienia się bryła).
 Rodzaje: base, fishing, chop, charge, spin (topór), base_bow, shoot, fishing_bow (łuk).
 Minotaur jest 1,2× większy niż w paczce (mino.BIG); komórka podstawowa 100×112, stopy (50, 100)."""
 import json, math, os, sys
@@ -70,6 +72,7 @@ def render_set(poses, cell, post_last=None):
 
 
 def kind_sheet(kind):
+    M.BOW_HELD = kind == 'base_bow'                   # łuk w ręce tylko w klatkach podstawowych łowcy
     if kind in ('base', 'base_bow'):
         M.WEAPON = 'axe' if kind == 'base' else 'bow'
         return render_set(M.poses(), BASE_CELL, post_last=14)
@@ -95,11 +98,29 @@ KINDS = ['base', 'fishing', 'chop', 'charge', 'spin', 'base_bow', 'shoot', 'fish
 
 if __name__ == '__main__':
     os.makedirs(DST, exist_ok=True)
-    kinds = sys.argv[1:] or KINDS
+    no_horns = '--no-horns' in sys.argv
+    kinds = [a for a in sys.argv[1:] if not a.startswith('--')] or KINDS
     for kind in kinds:
         M.HORN = 'none'
+        M.SCAR_LOG = []
         bare = kind_sheet(kind)
+        log, M.SCAR_LOG = M.SCAR_LOG, None
         Image.fromarray(bare).save(os.path.join(DST, f'{kind}.png'), optimize=True)
+        # nakładki blizn: wywołania renderu idą wierszami (kierunki), w wierszu klatki po kolei
+        cw = bare.shape[1] // (len(log) // len(M.DIRS))
+        ch = bare.shape[0] // len(M.DIRS)
+        assert len(log) % len(M.DIRS) == 0, (kind, len(log))
+        nf = len(log) // len(M.DIRS)
+        for v in M.SCARS:
+            ov = np.zeros_like(bare)
+            for i, fr in enumerate(log):
+                r_, c_ = divmod(i, nf)
+                for (y, x, col) in fr.get(v, []):
+                    ov[r_ * ch + y, c_ * cw + x] = (*col, 255)
+            Image.fromarray(ov).save(os.path.join(DST, f'scars_{v}_{kind}.png'), optimize=True)
+        if no_horns:
+            print(kind, bare.shape, 'bez rogów', flush=True)
+            continue
         for h in M.HORNS:
             M.HORN = h
             full = kind_sheet(kind)
@@ -114,6 +135,7 @@ if __name__ == '__main__':
         'cells': {'base': [*BASE_CELL], 'base_bow': [*BASE_CELL], 'shoot': [*BASE_CELL],
                   'fishing': [*ACT_CELL], 'fishing_bow': [*ACT_CELL], 'chop': [*ACT_CELL], 'charge': [*ACT_CELL], 'spin': [*ACT_CELL]},
         'shoot': [n for n, _ in shoot_poses()],
+        'scars': M.SCARS,
     }
     json.dump(meta, open(os.path.join(DST, '..', 'minotaur.json'), 'w'), indent=1)
     print('ok')

@@ -1,9 +1,9 @@
 """Wyposażenie sklepu (wersja 2): duże, wyraźne regały z towarem (mikstury, zwoje, księgi, skrzynki, kryształy),
-ściana za sprzedawcą z wystawą broni (miecze, łuki, kołczan ze strzałami, zbroja, hełm, tarcza), skrzynie i stosy skrzyń.
-Bryły w izometrii 2:1 (Iso z props2), wystawa jako płaski obraz pochylony wzdłuż ściany (iso_face)."""
+okna za sprzedawcą (od regału do regału), przedmioty na ladzie (topór, miecz, hełm, kwiatek), skrzynie i stosy skrzyń.
+Bryły w izometrii 2:1 (Iso z props2), okna jako płaski obraz pochylony wzdłuż ściany (iso_face)."""
 import numpy as np
 
-from props2 import Iso, Px, big, iso_face
+from props2 import Iso, Px, iso_face
 from tavern2 import vivid
 
 POTIONS = ['#e83a4a', '#3a7ae8', '#4ac04a', '#e8c040', '#b05ae8']
@@ -111,48 +111,88 @@ def shelf_big(seed, W=72, rot=0, kinds=None):
     return outline(vivid((g.p.done(), g.P(W / 2, D / 2, 0)), 1.12, 1.15))
 
 
-def weapon_wall():
-    """wystawa na ścianie za sprzedawcą (widok z przodu, 92×52): deski z hakami – dwa skrzyżowane miecze, łuk,
-    kołczan ze strzałami, napierśnik, hełm, okrągła tarcza"""
-    W, H = 92, 52
+def window_wall(W=154, H=96):
+    """okna za ladą (widok z przodu): dębowa rama na całą szerokość ściany między regałami, 5 łukowych kwater
+    z ołowianą kratką w romby; za szybą niebo z chmurami i korony drzew, kamienny parapet"""
     p = Px(W, H)
-    p.put(0, 0, W, H, '#5a3418')
-    for y in range(1, H - 1, 6):
-        p.put(1, y, W - 1, y + 5, '#8a5626'); p.put(1, y, W - 1, y + 1, '#a86e34')
-    p.put(0, 0, W, 2, '#3a2010'); p.put(0, H - 2, W, H, '#3a2010')
-    for x in (2, W - 4):
-        for y in (3, H - 5):
-            p.put(x, y, x + 2, y + 2, '#c8c0a8')
-    # skrzyżowane miecze
-    for (x0, y0, x1, y1) in ((6, 6, 26, 44), (26, 6, 6, 44)):
-        p.line(x0, y0, x1, y1, '#e8ecf0')
-        p.line(x0 + 1, y0, x1 + 1, y1, '#a8b0bc')
-    p.put(12, 34, 22, 36, '#e0b850'); p.put(15, 36, 18, 44, '#5a3418'); p.px(16, 45, '#e0b850')
-    # łuk
-    for t in np.linspace(-1.2, 1.2, 40):
-        p.px(int(36 + 6 * np.cos(t)), int(26 + 19 * np.sin(t)), '#8a5626')
-        p.px(int(37 + 6 * np.cos(t)), int(26 + 19 * np.sin(t)), '#c08a50')
-    p.line(38, 8, 38, 44, '#e8e2d0')
-    # kołczan ze strzałami
-    p.put(46, 16, 52, 44, '#7a3a1a'); p.put(46, 16, 48, 44, '#9a5226'); p.put(46, 28, 52, 30, '#e0b850')
-    for k, x in enumerate((46, 48, 50, 52)):
-        p.line(x, 6 + k, x, 16, '#c8a070'); p.put(x - 1, 4 + k, x + 2, 7 + k, '#f4f0e8'); p.px(x, 5 + k, '#e83a2a')
-    # napierśnik
-    p.put(58, 12, 74, 34, '#a8b0bc'); p.put(66, 12, 74, 34, '#7a8290'); p.put(58, 12, 74, 14, '#d8dce4')
-    p.put(56, 12, 60, 18, '#7a8290'); p.put(72, 12, 76, 18, '#5a6270'); p.put(64, 16, 66, 32, '#5a6270')
-    p.put(60, 30, 72, 33, '#8a5626'); p.px(66, 31, '#e0b850')
-    # hełm
-    p.put(60, 37, 72, 47, '#a8b0bc'); p.put(66, 37, 72, 47, '#7a8290'); p.put(60, 37, 72, 39, '#d8dce4'); p.put(65, 41, 67, 47, '#2a2a30')
-    # okrągła tarcza
-    for yy in range(-9, 10):
-        for xx in range(-9, 10):
-            d = xx * xx + yy * yy
-            if d <= 81:
-                c = '#e0b850' if d > 64 else '#8a1a2a' if (xx * yy) >= 0 else '#1a3a8a'
-                if d <= 4:
-                    c = '#e0b850'
-                p.px(83 + xx, 28 + yy, c)
+    n = 5
+    bw = (W - 8) / n
+    # rama: deski z jasną górną krawędzią
+    p.put(0, 0, W, H - 8, '#8a5626')
+    for y in range(0, H - 8, 5):
+        p.put(0, y, W, y + 1, '#7a4a20')
+    p.put(0, 0, W, 2, '#c08a52'); p.put(0, 0, 2, H - 8, '#a87238'); p.put(W - 2, 0, W, H - 8, '#5a3418')
+    sky_t, sky_b = np.array([110, 172, 228.]), np.array([206, 232, 246.])
+    for k in range(n):
+        x0, x1 = int(round(4 + k * bw)) + 2, int(round(4 + (k + 1) * bw)) - 2
+        cx, r_ = (x0 + x1 - 1) / 2, (x1 - x0) / 2
+        top = 6 + r_
+        for y in range(5, H - 10):
+            for x in range(x0 - 1, x1 + 1):
+                ins = y >= top or ((x - cx) / r_) ** 2 + ((y - top) / r_) ** 2 <= 1
+                ins2 = (y >= top - 1 and x0 - 1 <= x <= x1) or ((x - cx) / (r_ + 1.2)) ** 2 + ((y - top) / (r_ + 1.2)) ** 2 <= 1
+                if not ins:
+                    if ins2:
+                        p.px(x, y, '#d8a868' if x < cx else '#5a3418')              # profil wnęki
+                    continue
+                if x < x0 or x >= x1:
+                    p.px(x, y, '#d8a868' if x < cx else '#5a3418')
+                    continue
+                t = (y - 6) / (H - 16)
+                c = sky_t * (1 - t) + sky_b * t
+                for (ccx, ccy, rw) in ((cx - 4 + k * 3 % 7, 22 + k % 2 * 6, 7), (cx + 6 - k % 3 * 2, 34 - k % 2 * 4, 5)):
+                    if ((x - ccx) / rw) ** 2 + ((y - ccy) / (rw * 0.45)) ** 2 < 1:
+                        c = np.array([246, 249, 252.])                              # chmurki
+                tree = H - 28 + np.sin(x * 0.55 + k * 2) * 3 + np.sin(x * 0.19) * 2  # korony drzew za oknem
+                if y > tree:
+                    c = np.array([70, 124, 62.]) if (x * 3 + y) % 7 else np.array([104, 160, 80.])
+                if (x - x0 + y) % 10 == 0 or (x - x0 - y) % 10 == 0:
+                    c = c * 0.55 + np.array([60, 66, 74.]) * 0.45                    # ołowiana kratka w romby
+                elif (x - x0) - (y - top) * 0.5 in (3, 4) and y < H - 30:
+                    c = c * 0.7 + 76                                                 # odblask na szybie
+                p.px(x, y, '#%02x%02x%02x' % tuple(int(min(255, v)) for v in c))
+    p.put(0, H - 10, W, H - 3, '#b8b0a0'); p.put(0, H - 10, W, H - 8, '#e8e0d0'); p.put(0, H - 3, W, H, '#6a6258')   # parapet
     return p.done(), (W // 2, H - 1)
+
+
+def counter_item(kind):
+    """przedmiot na ladzie (bryła, kotwica = środek w poziomie blatu): axe, sword, helmet, flowers"""
+    g = Iso(64, 64, 32, 40)
+    if kind == 'sword':                                                  # miecz leżący wzdłuż lady
+        g.box(-1, 1, -18, 13, 0, 0.9, '#f0f4f8', '#c8d0dc', '#8a94a4',
+              lambda f, a, b: '#ffffff' if f == 't' and a < 0.7 else None)
+        g.box(-4, 4, 13, 15, 0, 1.4, '#f0c850', '#d0a838', '#8a6a20')     # jelec
+        g.box(-0.9, 0.9, 15, 21, 0, 1.4, '#6a3a1a', '#5a3014', '#3a1e0c',
+              lambda f, a, b: '#8a5226' if int(a * 2) % 2 == 0 else None)
+        g.box(-1.5, 1.5, 21, 23, 0, 2, '#f0c850', '#d0a838', '#8a6a20')   # głowica
+    elif kind == 'axe':                                                  # topór: trzonek wzdłuż lady, ostrze ku sali
+        g.box(-1, 1, -10, 14, 0, 1.6, '#b07840', '#8a5626', '#5a3418',
+              lambda f, a, b: '#c89058' if f == 't' and a < 0.6 else None)
+        g.box(-2, 7, -12, -6, 0, 1.6, '#c8d0dc', '#a0a8b6', '#6a7282',
+              lambda f, a, b: '#ffffff' if f == 't' and a > 7.6 else None)
+        g.box(-3, -1, -11, -7, 0, 1.6, '#8a94a4', '#6a7282', '#4a505c')   # obuch
+        g.box(-1.2, 1.2, 14, 15.5, 0, 2, '#4a2c14', '#3a2010', '#2a160a')
+    elif kind == 'helmet':                                               # hełm z otokiem, nosalem i pióropuszem
+        steel = ('#d8dce6', '#a8aebc', '#6a7080')
+        g.box(-5, 5, -5, 5, 0, 7, *steel,
+              lambda f, a, b: '#f0c850' if f != 't' and 1 < b < 2.4 else ('#ffffff' if f != 't' and a < 1 and b > 4 else None))
+        g.box(-3.5, 3.5, -3.5, 3.5, 7, 10, *steel)
+        g.box(-2, 2, -2, 2, 10, 11, *steel)
+        g.box(4.5, 5.5, -0.8, 0.8, 0.5, 6, steel[1], steel[1], steel[2])     # nosal od strony sali
+        g.box(-0.8, 0.8, -4, 4, 11, 15, '#d83a3a', '#b02a2a', '#7a1a1a',
+              lambda f, a, b: '#f05a5a' if f == 't' else None)
+    else:                                                                # kwiatek w doniczce
+        g.box(-3.5, 3.5, -3.5, 3.5, 0, 6, '#c8643a', '#b05230', '#7a3418',
+              lambda f, a, b: '#e07a48' if f != 't' and b > 4.8 else None)
+        g.box(-3, 3, -3, 3, 6, 6.6, '#4a2c18', '#4a2c18', '#2a180a')
+        for (du, dv, hh) in ((0, 0, 14), (-1.5, 1, 11), (1.5, -1, 12), (1, 1.5, 10)):
+            g.box(du - 0.4, du + 0.4, dv - 0.4, dv + 0.4, 6, hh, '#4a9a3a', '#3a7a2a', '#2a5a1e')
+            g.dot(du - 0.8, dv, hh - 3, '#5ab84a'); g.dot(du + 0.8, dv, hh - 4, '#5ab84a')    # listki
+        for (du, dv, hh, c) in ((0, 0, 14, '#e83a6a'), (-1.5, 1, 11, '#f0d040'), (1.5, -1, 12, '#e83a6a'), (1, 1.5, 10, '#f4f0f8')):
+            for (a_, b_) in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                g.dot(du + a_, dv + b_, hh + 0.5, c)
+            g.dot(du, dv, hh + 1, '#f0c850')
+    return outline((g.p.done(), g.P(0, 0, 0)))
 
 
 def crate_stack(seed):
@@ -181,7 +221,9 @@ def all_sprites():
     # regały przy ścianie u (za ladą) – ta sama bryła obrócona, front ku sali
     spr['shopshelf_u0'] = shelf_big(5, W=44, rot=1, kinds=['potions', 'rings', 'scrolls', 'potions', 'books'])
     spr['shopshelf_u1'] = shelf_big(6, W=44, rot=1, kinds=['books', 'potions', 'crates', 'rings', 'potions'])
-    spr['weaponwall'] = iso_face(*big(weapon_wall)(), along='v', depth=3)
+    spr['shopwindows'] = iso_face(*window_wall(), along='v', depth=3)
+    for k in ('axe', 'sword', 'helmet', 'flowers'):
+        spr[f'counter_{k}'] = counter_item(k)
     for k in range(4):
         spr[f'crates{k}'] = crate_stack(k)
     return spr

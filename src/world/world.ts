@@ -14,7 +14,8 @@ import { rotCell, rotLocal, rotVec, VIEW } from './view';
 export const depthZ = (z: number, offset: number) => z * 10 + offset;
 
 /** obiekt warstwy głębi: pozycja bazowa (w komórce), z, prostokąt względem pozycji (do wykrywania zasłaniania) */
-export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number }
+/** noOcc – nie zasłania postaci w sensie konturu Xray (cienkie ozdoby wysoko, np. sznury z lampionami) */
+export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number; noOcc?: boolean }
 /** drzewo w świecie (do ścinania): id z pozycji globalnej (to samo we wszystkich widokach), kontener i obrys */
 /** donica z kwiatami (zrywanie – src/game/planters.ts); id z pozycji globalnej, `k` – wariant grafiki (planter{k} / planter_e{k}) */
 export interface PlanterRef { id: string; gu: number; gv: number; s: Sprite; k: string }
@@ -549,7 +550,9 @@ export class World {
         glows.push({ g, ph: (e.x * 0.37 + e.y * 0.11) % 6.28 });
       }
       if (e.k === 'flag') torches.push({ s: c.children[0] as Sprite, ph: e.ph ?? 0, flag: e.s[0].replace(/_\d+$/, '') });
-      items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.zd ?? e.z, 5), bx0, by0, bx1, by1 });
+      // sznur z lampionami: odcinki tego samego sznura kołyszą się razem (4 klatki, 6 kl./s)
+      if (e.k === 'lstring') torches.push({ s: c.children[0] as Sprite, ph: 0, flag: e.s[0].replace(/_\d+$/, ''), n: 4, fps: 6 });
+      items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.zd ?? e.z, 5), bx0, by0, bx1, by1, ...(e.k === 'lstring' ? { noOcc: true } : {}) });
       if (isTree && info.cx < INTERIOR_BASE) {
         // widok → lokalne (u, v) świata: odwrotny obrót; id z pozycji globalnej (stałe przy obrocie widoku)
         const [lu, lv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);
@@ -584,7 +587,7 @@ export class World {
         const list = this.hash.get(bx * 65536 + by);
         if (!list) continue;
         for (const it of list) {
-          if (it.obj.zIndex <= zMin || seen.has(it)) continue;
+          if (it.obj.zIndex <= zMin || it.noOcc || seen.has(it)) continue;
           const px = it.obj.x, py = it.obj.y;
           if (px + it.bx1 < x0 || px + it.bx0 > x1 || py + it.by1 < y0 || py + it.by0 > y1) continue;
           seen.add(it);

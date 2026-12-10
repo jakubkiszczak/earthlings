@@ -15,8 +15,8 @@ export type Gender = 'male' | 'female';
 /** wygląd postaci gracza (paper doll, items.json → appearance); hair i beard to nazwy fryzury i brody */
 export interface Look {
   gender: Gender; skin: Skin; hair: string; hairColor: HairColor; beard: string; beardColor: HairColor;
-  /** minotaur: kolor sierści (FURS) i rodzaj rogów (HORNS) */
-  fur?: string; horns?: string;
+  /** minotaur: kolor sierści (FURS), rodzaj rogów (HORNS), kolor oczu (MINO_EYES), przepaska na biodrach (LOINS), blizny (SCARS) */
+  fur?: string; horns?: string; eyes?: string; loin?: string; scar?: string;
 }
 
 export const RACES: Record<Race, { name: string; bonus: Partial<Attributes> }> = {
@@ -43,6 +43,25 @@ export const FURS: { id: string; name: string; swatch: string }[] = [
 export const HORNS: { id: string; name: string }[] = [
   { id: 'both', name: 'Both horns' }, { id: 'broken', name: 'One horn broken' }, { id: 'straight', name: 'Straight' }, { id: 'curved', name: 'Curved' },
   { id: 'up', name: 'Pointing up' }, { id: 'down', name: 'Pointing down' }, { id: 'filed', name: 'Filed down' },
+];
+/** minotaur: kolor oczu – tęczówka i jej cień (domyślnie samiec czerwone, samica różowe – jak w generatorze) */
+export const MINO_EYES: { id: string; name: string; swatch: string; iris: [number, number, number]; dark: [number, number, number] }[] = [
+  { id: 'red', name: 'Red', swatch: '#d62822', iris: [214, 40, 34], dark: [120, 18, 20] },
+  { id: 'pink', name: 'Pink', swatch: '#ee70b0', iris: [238, 112, 176], dark: [170, 60, 124] },
+  { id: 'amber', name: 'Amber', swatch: '#f0a020', iris: [240, 160, 32], dark: [150, 84, 16] },
+  { id: 'green', name: 'Green', swatch: '#4ac04a', iris: [74, 192, 74], dark: [26, 104, 40] },
+  { id: 'blue', name: 'Blue', swatch: '#3a9ae8', iris: [58, 154, 232], dark: [24, 72, 150] },
+  { id: 'violet', name: 'Violet', swatch: '#a05ae8', iris: [160, 90, 232], dark: [84, 40, 140] },
+];
+/** minotaur: przepaska na biodrach (u samicy też opaska na piersi) – kolor własny, póki nie ma lepszych spodni */
+export const LOINS: { id: string; name: string; swatch: string }[] = [
+  { id: 'red', name: 'Red', swatch: '#c8423a' }, { id: 'linen', name: 'Linen', swatch: '#c4b088' }, { id: 'blue', name: 'Blue', swatch: '#3a5ab0' },
+  { id: 'green', name: 'Green', swatch: '#3a7a3e' }, { id: 'black', name: 'Black', swatch: '#36302e' }, { id: 'purple', name: 'Purple', swatch: '#8a46b8' },
+];
+/** minotaur: blizny – 5 rodzajów (nakładki scars_<id>_*.png z tools/minotaur/build_game.py) */
+export const SCARS: { id: string; name: string }[] = [
+  { id: 'none', name: 'No scars' }, { id: 'chest', name: 'Claw marks' }, { id: 'eye', name: 'Across the eye' },
+  { id: 'cheek', name: 'Cheek slashes' }, { id: 'shoulder', name: 'Shoulder cuts' }, { id: 'cross', name: 'Cross on the chest' },
 ];
 export const classAllowed = (race: Race, cls: ClassId) => RACE_CLASSES[race].includes(cls);
 
@@ -184,6 +203,10 @@ export function normalizeLook(race: Race, look0: Partial<Look> | object): Look {
   if (race === 'minotaur') {
     out.fur = FURS.some((f) => f.id === look.fur) ? (look.fur as string) : 'brown';
     out.horns = HORNS.some((h) => h.id === look.horns) ? (look.horns as string) : 'both';
+    out.eyes = MINO_EYES.some((e) => e.id === look.eyes) ? (look.eyes as string) : gender === 'female' ? 'pink' : 'red';
+    out.loin = LOINS.some((l) => l.id === look.loin) ? (look.loin as string) : 'red';
+    // dawne postacie: samiec miał zawsze pazury na piersi
+    out.scar = SCARS.some((x) => x.id === look.scar) ? (look.scar as string) : gender === 'female' ? 'none' : 'chest';
   }
   return out;
 }

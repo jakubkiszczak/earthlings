@@ -502,20 +502,26 @@ def banner(kind):
 
 
 def flag(kind, frame):
-    """flaga na maszcie (na dach wieży / basztę), 3 klatki falowania"""
-    cols = [('#b8282c', '#e04a44', '#7a141a'), ('#2a4aa8', '#4a72d8', '#16286a'), ('#e8c040', '#fff0a0', '#a07a20')][kind]
-    p = Px(30, 40)
-    p.put(2, 2, 4, 40, '#3a3640'); p.put(2, 2, 3, 40, '#6a6672'); p.put(1, 0, 5, 2, '#f2d27a')
-    for x in range(4, 28):
-        ph = frame * 2.1
-        off = np.sin(x * 0.45 - ph) * 1.6 * (x - 4) / 24
-        top = int(round(4 + off)); bot = int(round(17 + off + (x - 4) * 0.06))
-        sh = np.cos(x * 0.45 - ph)
-        c = cols[1] if sh > 0.5 else cols[2] if sh < -0.5 else cols[0]
-        p.put(x, top, x + 1, bot, c)
-        if x > 24 and frame % 2:
-            p.px(x, bot, c)
-    return p.done(), (3, 39)
+    """sztandar na maszcie baszty / wieży muru – ten sam co dawne sztandary z placu (poprzeczka, płat z herbem –
+    tarcza z mieczem, jaskółczy ogon), bez kamiennej podstawy; 3 klatki: ogon płata lekko kołysze się na wietrze"""
+    a, _ = banner(kind)
+    a = a[:64].copy()                                                   # bez podstawy, krótszy słup
+    out = np.zeros_like(a)
+    sw = [0.0, 1.0, -1.0][frame % 3]
+    for y in range(a.shape[0]):
+        d = int(sw) if 45 <= y < 56 else 0                                # koniec płata (jaskółczy ogon)
+        row = a[y]
+        if d == 0:
+            out[y] = row
+        elif d > 0:
+            out[y, d:] = row[:-d]
+        else:
+            out[y, :d] = row[-d:]
+        if 10 <= y < 54 and d != 0:                                     # słup i poprzeczka zostają na miejscu
+            for x in (11, 12):
+                if row[x, 3] and (out[y, x, 3] == 0 or y < 11):
+                    out[y, x] = row[x]
+    return out, (12, out.shape[0] - 1)
 
 
 # ------------------------------------------------------------------ karczma „Pod Złotym Kuflem”

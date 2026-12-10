@@ -375,8 +375,8 @@ export class Hero {
     this.sy = y;
     this.a.c.position.set(this.sx, this.sy);
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
-    // w przejściu bramy i na pomoście nad nią – zawsze nad murem i basztami (nie znika za nimi)
-    this.a.c.zIndex = grid.inGateZone(this.u, this.v, this.upper, depthOf) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);
+    // na pomoście nad bramą – zawsze nad murem i basztami; w przejściu pod nim zwykła głębia (mur zasłania, kontur Xray)
+    this.a.c.zIndex = grid.inGateZone(this.u, this.v, this.upper) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);
     const swim = this.swimming && !this.dead;
     // klatki z paczki akcji (pływanie: unoszenie się 4 kl./s, kraul 7 kl./s; ścinanie: 7 klatek o różnym czasie)
     const has = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);

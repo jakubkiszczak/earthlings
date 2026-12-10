@@ -8,6 +8,9 @@ import { assetUrl, loadImage, readPixels } from '../assets';
 import type { Gear } from './chargen';
 import { trim, type Img } from './paperdoll';
 import { PlayerSheet } from './doll';
+import { MINO_EYES } from '../logic/character';
+
+const MINO_EYE_COLORS: Record<string, { iris: RGB; dark: RGB }> = Object.fromEntries(MINO_EYES.map((e) => [e.id, { iris: e.iris, dark: e.dark }]));
 
 type RGB = [number, number, number];
 type Pal = [RGB, RGB, RGB, RGB];
@@ -126,10 +129,27 @@ function furTarget(fur: string): (Record<string, Pal> | null) {
 const inner = (c: RGB): RGB => [0, 1, 2].map((i) => Math.floor(c[i] * 0.35 + OUT[i] * 0.65)) as RGB;
 
 /** mapa przebarwień (kolor z PNG → kolor docelowy) dla ekwipunku i sierści */
-export function minoRecolor(female: boolean, gear: Partial<Gear>, fur = 'brown'): Map<number, RGB> {
+/** przepaska wybrana w kreatorze (spodnie poziomu 0–1; lepsze spodnie mają własne barwy) */
+const LOIN_PAL: Record<string, Pal | null> = {
+  red: null, linen: SACK, blue: [[86, 120, 206], [58, 88, 170], [40, 62, 128], [28, 42, 92]],
+  green: [[86, 150, 84], [60, 118, 62], [42, 88, 46], [30, 62, 34]], black: [[84, 76, 74], [60, 54, 54], [44, 40, 40], [30, 28, 30]],
+  purple: ROYAL,
+};
+/** oczy w PNG (STAMPC w mino.py): tęczówka i cień – samiec czerwone, samica różowe */
+const EYE_SRC: Record<'m' | 'f', [RGB, RGB]> = { m: [[214, 40, 34], [120, 18, 20]], f: [[238, 112, 176], [170, 60, 124]] };
+
+export interface MinoColors { eyes?: { iris: RGB; dark: RGB }; loin?: string }
+
+export function minoRecolor(female: boolean, gear: Partial<Gear>, fur = 'brown', col: MinoColors = {}): Map<number, RGB> {
   const FB = FUR_BASE(female), FT = furTarget(fur), map = new Map<number, RGB>();
   const furNow = FT?.fur ?? FB.fur;
   const L = looks(furNow);
+  // przepaska z wyglądu postaci zamiast lnianej (bez spodni) i czerwonej z paczki (spodnie poziomu 1)
+  if (col.loin && col.loin in LOIN_PAL) { const lp = LOIN_PAL[col.loin]; L.loin = [lp ?? partPal('loin'), lp, L.loin[2], L.loin[3]]; }
+  if (col.eyes) {
+    const [si, sd] = EYE_SRC[female ? 'f' : 'm'];
+    map.set(key(si), col.eyes.iris); map.set(key(sd), col.eyes.dark);
+  }
   for (const part of Object.keys(PARTS)) {
     const tier = Math.max(0, Math.min(3, Number(gear[SLOT_OF[part]] ?? 0) || 0));
     const to = L[part][tier];
@@ -179,7 +199,7 @@ function stripWeapon(px: Uint8ClampedArray, w: number, h: number, keys: Set<numb
 /** zestaw: topór (wojownik) albo łuk (łowca) */
 /** zestaw arkuszy: topór (wojownik), łuk (łowca), npc – tylko podstawowe klatki (NPC, np. Mailo) */
 export type MinoKit = 'axe' | 'bow' | 'npc';
-export interface MinoLook { fur?: string; horns?: string; kit?: MinoKit }
+export interface MinoLook { fur?: string; horns?: string; kit?: MinoKit; eyes?: string; loin?: string; scar?: string }
 /** pliki arkuszy (8 kierunków w wierszach) i nazwy klatek bohatera; komórka, stopy */
 interface Kind { file: string; cell: [number, number]; feet: [number, number]; names: (n: number) => [string, number][] }
 const BASE_CELL: Pick<Kind, 'cell' | 'feet'> = { cell: [100, 112], feet: [50, 100] };
@@ -206,24 +226,27 @@ const KINDS: Record<MinoKit, Kind[]> = {
   ],
 };
 export const MINO_HORNS = ['both', 'broken', 'straight', 'curved', 'up', 'down', 'filed'];
+/** blizny: nakładki scars_<rodzaj>_<plik>.png (brak – bez nakładki) */
+export const MINO_SCARS = ['chest', 'eye', 'cheek', 'shoulder', 'cross'];
 type Cells = Map<string, { img: Img; feet: [number, number] }>;
 const cache = new Map<string, Promise<Cells>>();
 const loaded = new Map<string, Cells>();
 const lookKey = (female: boolean, look: MinoLook) =>
-  `${female ? 'f' : 'm'}/${MINO_HORNS.includes(look.horns ?? '') ? look.horns : 'both'}/${look.kit === 'bow' || look.kit === 'npc' ? look.kit : 'axe'}`;
+  `${female ? 'f' : 'm'}/${MINO_HORNS.includes(look.horns ?? '') ? look.horns : 'both'}/${look.kit === 'bow' || look.kit === 'npc' ? look.kit : 'axe'}/${MINO_SCARS.includes(look.scar ?? '') ? look.scar : 'none'}`;
 
-/** arkusz z nałożonymi rogami (nakładka: piksele z alfą > 0 zastępują postać) */
-async function loadKind(g: string, horns: string, k: Kind): Promise<{ px: Uint8ClampedArray; w: number; h: number }> {
-  const [im, ov] = await Promise.all([loadImage(assetUrl(`${DIR}${g}/${k.file}.png`)), loadImage(assetUrl(`${DIR}${g}/horns_${horns}_${k.file}.png`))]);
-  const px = new Uint8ClampedArray(readPixels(im)), o = readPixels(ov);
-  for (let i = 0; i < px.length; i += 4) if (o[i + 3]) px.set(o.subarray(i, i + 4), i);
+/** arkusz z nałożonymi bliznami i rogami (nakładki: piksele z alfą > 0 zastępują postać; rogi na wierzchu) */
+async function loadKind(g: string, horns: string, scar: string, k: Kind): Promise<{ px: Uint8ClampedArray; w: number; h: number }> {
+  const urls = [`${DIR}${g}/${k.file}.png`, ...(scar !== 'none' ? [`${DIR}${g}/scars_${scar}_${k.file}.png`] : []), `${DIR}${g}/horns_${horns}_${k.file}.png`];
+  const [im, ...ovs] = await Promise.all(urls.map((u) => loadImage(assetUrl(u))));
+  const px = new Uint8ClampedArray(readPixels(im));
+  for (const ov of ovs) { const o = readPixels(ov); for (let i = 0; i < px.length; i += 4) if (o[i + 3]) px.set(o.subarray(i, i + 4), i); }
   return { px, w: im.width, h: im.height };
 }
 
 async function loadCells(female: boolean, look: MinoLook): Promise<Cells> {
-  const [g, horns, kit] = lookKey(female, look).split('/'), cells: Cells = new Map();
+  const [g, horns, kit, scar] = lookKey(female, look).split('/'), cells: Cells = new Map();
   await Promise.all(KINDS[kit as MinoKit].map(async (k) => {
-    const { px, w, h } = await loadKind(g, horns, k);
+    const { px, w, h } = await loadKind(g, horns, scar, k);
     const [cw, ch] = k.cell, n = Math.floor(w / cw);
     DIRS.forEach((d, row) => {
       if ((row + 1) * ch > h) return;
@@ -268,7 +291,8 @@ export function minotaurSheet(female: boolean, gear: Partial<Gear>, look: MinoLo
   post?: (px: Uint8ClampedArray, w: number, h: number, feet: [number, number]) => void): MinoSheet {
   const cells = loaded.get(lookKey(female, look));
   if (!cells) throw new Error('Minotaur assets not loaded');
-  const map = minoRecolor(female, gear, look.fur), names: string[] = [], data = new Map<string, ReturnType<typeof trim>>();
+  const eye = MINO_EYE_COLORS[look.eyes ?? ''];
+  const map = minoRecolor(female, gear, look.fur, { eyes: eye, loin: look.loin }), names: string[] = [], data = new Map<string, ReturnType<typeof trim>>();
   // bez broni: piksele topora / łuku (kolory części broni) znikają – puste ręce (klatki ścinania zostają z toporem)
   const bare = !(Number(gear.weapon) > 0) ? weaponKeys() : null;
   for (const [n, c] of cells) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/data/balance';
-import { CLASSES, FURS, HORNS, RACES, RACE_CLASSES, UPCOMING_CLASSES, baseAttributes, canHaveBeard, normalizeLook, defaultLook } from '../src/logic/character';
+import { CLASSES, FURS, HORNS, LOINS, MINO_EYES, SCARS, RACES, RACE_CLASSES, UPCOMING_CLASSES, baseAttributes, canHaveBeard, normalizeLook, defaultLook } from '../src/logic/character';
 import { SKILLS, skillsOf, isMinoWarrior } from '../src/logic/combat';
 import { toolReach } from '../src/logic/crafting';
 import { ITEMS, classOk, equipError, startInventory, twoHanded } from '../src/logic/items';
@@ -93,5 +93,25 @@ describe('minotaur – przypisania', () => {
   it('domyślne klawisze wojownika z Rotatoro', () => {
     const b = defaultBinds('warrior', 'minotaur');
     expect(Object.values(b)).toContain('rotatoro');
+  });
+  it('wygląd: oczy, przepaska i blizny – domyślne wg płci, nieznane wartości poprawiane', () => {
+    expect(normalizeLook('minotaur', { gender: 'male' })).toMatchObject({ eyes: 'red', loin: 'red', scar: 'chest' });
+    expect(normalizeLook('minotaur', { gender: 'female' })).toMatchObject({ eyes: 'pink', loin: 'red', scar: 'none' });
+    expect(normalizeLook('minotaur', { gender: 'male', eyes: 'blue', loin: 'black', scar: 'eye' })).toMatchObject({ eyes: 'blue', loin: 'black', scar: 'eye' });
+    expect(normalizeLook('minotaur', { gender: 'male', eyes: 'x', loin: 'x', scar: 'x' })).toMatchObject({ eyes: 'red', loin: 'red', scar: 'chest' });
+    expect(normalizeLook('human', { gender: 'male' }).scar).toBeUndefined();
+    expect(SCARS.filter((x) => x.id !== 'none')).toHaveLength(5);
+    expect(MINO_EYES.length).toBeGreaterThanOrEqual(5);
+    expect(LOINS.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('przebarwienie: kolor oczu zamienia tęczówkę i cień z PNG', () => {
+    const blue = MINO_EYES.find((e) => e.id === 'blue')!;
+    const k = (c: number[]) => (c[0] << 16) | (c[1] << 8) | c[2];
+    const m = minoRecolor(false, {}, 'brown', { eyes: { iris: blue.iris, dark: blue.dark } });
+    expect(m.get(k([214, 40, 34]))).toEqual(blue.iris);
+    expect(m.get(k([120, 18, 20]))).toEqual(blue.dark);
+    const f = minoRecolor(true, {}, 'brown', { eyes: { iris: blue.iris, dark: blue.dark } });
+    expect(f.get(k([238, 112, 176]))).toEqual(blue.iris);
   });
 });

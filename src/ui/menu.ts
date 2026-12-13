@@ -134,7 +134,8 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
   };
   const clearPreviews = () => { for (const p of previews.splice(0)) p.destroy(); };
 
-  const scale = () => Math.max(2, Math.min(4, Math.floor(Math.min(innerWidth / 380, innerHeight / 250))));
+  // skala całkowita: kreator (400 × 288 pikseli natywnych) mieści się bez przewijania także na niższych ekranach (MacBook)
+  const scale = () => Math.max(2, Math.min(4, Math.floor(Math.min(innerWidth / 380, innerHeight / 300))));
   function layout() {
     root.style.setProperty('--s', String(scale()));
     // logo: powiększenie całkowite, ok. 40% wysokości ekranu

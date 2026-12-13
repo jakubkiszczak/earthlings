@@ -12,6 +12,7 @@ import { TavernSiegeWindow } from './ui/tavernsiege';
 import type { TavernStats } from './logic/tavernsiege';
 import { loadNpcPack, loadWolfPack, npcSheet } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
+import { FogBank } from './render/fog';
 import { faceOf } from './chars/face';
 import { TreeManager } from './game/trees';
 import { PlanterManager } from './game/planters';
@@ -23,10 +24,10 @@ import { Minigame } from './game/minigame';
 import { CraftingWindow } from './ui/crafting';
 import { bobberOffset } from './chars/fishing';
 import { fishChance, rollFish } from './logic/fishing';
-import { CRAFT_NAMES, TREE_LEVEL, WOOD, canTrain, craftActionExp, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
+import { CRAFT_NAMES, CRAFT_TRAINER, FISH, TREE_LEVEL, WOOD, canTrain, craftActionExp, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
-import { Hero, Npc, HERO_SPEED } from './entities/actors';
+import { Hero, Npc, HERO_SPEED, BOAT_HULL } from './entities/actors';
 import { Controls } from './input';
 import { BIND_KEYS, classActions, jumpDistance, sanitizeBinds, type ActionId, type BindKey, type Binds } from './logic/actions';
 import { cellStep } from './logic/cells';
@@ -50,6 +51,9 @@ import { LootManager } from './game/loot';
 import { rollLoot } from './logic/items';
 import { ICON_BOOK, ICONS, ICONS2 } from './ui/icons';
 import { QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
+import { StoneFaceUi } from './game/stoneface';
+import { ForageManager, type ForageRef } from './game/forage';
+import { SF_TITLE, sfDialog, stoneFaceFromSave, type Effect, type SfWho } from './logic/stoneface';
 import { ShopWindow, type ShopRow, type ShopState } from './ui/shop';
 import { StashWindow, type StashState } from './ui/stash';
 import { RespawnWindow } from './ui/respawn';
@@ -63,12 +67,22 @@ import { sfx } from './audio/sfx';
 import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
-import { CART_MAX, CART_SLOTS, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
+import { CART_MAX, CART_SLOTS, ELLIE, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { skillsOf, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
 import { World, type Item, type PlanterRef } from './world/world';
 import { depthOf, unrotVec } from './world/view';
+import { StructureManager } from './game/structures';
+import { OreManager, type OreRef } from './game/ores';
+import { Boat, isBoatItem } from './game/boat';
+import { SmithingWindow } from './ui/smithing';
+import { ShipyardWindow } from './ui/shipyard';
+import { CAPTAIN_ROUTE, GOLIN_ROUTE, STRUCT_FOLK } from './data/structures';
+import { rollOre, smeltable } from './logic/mining';
+import { QtyDialog } from './ui/qtydialog';
+import { BOAT_CLASSES, buildExp, payFor } from './logic/shipyard';
+import { PORT as PORT_OFFERS } from './logic/shop';
 import './style.css';
 
 declare global {
@@ -89,7 +103,9 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number; h: number; upper: boolean }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number };
+      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
+      /** quest „The Stone Face” (testy): state, liwiaDone, talkStaff (imię), forage, pickForage (indeks), coachBed, room, shop */
+      sf(cmd: string, a?: unknown): unknown;
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void; levelingUp(): boolean; cursorRing(): string;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -237,6 +253,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   // kontury zasłoniętych postaci (nad światem, pod chmurami nie – widoczne zawsze)
   const xray = new Xray(app.renderer, world);
+  // bariera mgły na krańcu świata i portale przez nią (src/render/fog.ts); portal 3× większy niż przy drzwiach
+  const fog = new FogBank(world);
+  const fogPortals = (info.fogPortals ?? []).map((at) => {
+    const p = new Portal(at.u, at.v, 26);
+    p.view.scale.set(3);
+    return { at, p };
+  });
   stage.addChild(xray.overlay);
   const heroXray = { view: hero.view, body: hero.body, frame: () => hero.frameName, kind: 'hero' as const, source: sheet as FrameSource };
   xray.add(heroXray);
@@ -255,7 +278,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (!cell || !door) return [];
     // poświata wejścia głębiej – w otwartych drzwiach (sklep: drzwi od +u, karczma: od +v); punkt wejścia bez zmian
     const enter = new Portal(door.u, door.v);
-    if (key === 'tavern') enter.dv = -13; else enter.du = -13;
+    if (key === 'tavern') enter.dv = -13; else if (key !== 'ghostship') enter.du = -13;   // wrak: portal na brzegu wysepki, bez przesunięcia
     return [{ key, it, cell, door, back: it.back ?? [22, 6], enter, exit: new Portal(it.exit[0], it.exit[1]) }];
   });
   const curDoor = () => doors.find((d) => d.cell.cx === world.cx && d.cell.cy === world.cy) ?? null;
@@ -292,6 +315,10 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     invClick(kind, key) {
       // przy otwartym sklepie klik w plecaku odkłada przedmiot do okna handlu
       if (shop.open && kind === 'bag') { tradeAdd(`bag:${key}`); return; }
+      const bid = kind === 'bag' ? invc.inv.bag[Number(key)] : null;
+      if (bid && isBoatItem(bid)) { boatClick(bid); return; }                 // zwój łodzi: rozłóż / zwiń
+      if (bid === 'sea_map') { hud.say(ghostState.map ? 'The map shows a sea route beyond the edge of the known world… The story continues soon.' : 'Strange signs and a coastline you do not know. Perhaps Mitrandus can read it.'); return; }
+      if (bid === 'spyglass') { hud.float('You look out over the sea…', '#c8e0ff'); return; }
       invc.click(kind, key);
     },
     openCrafting() { craftWin.toggle(); },
@@ -343,6 +370,50 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     gold: invc.gold, portrait,
   });
   showChar();
+
+  // quest „The Stone Face” (po zadaniu Liwii): rozmowy w Stilden, stan w zapisie postaci (quests.stoneface)
+  const sfState = stoneFaceFromSave(char.quests);
+  const fishIds = ['fish', ...FISH.map((f) => f.id)];
+  const sfCtx = () => ({ count: (id: string) => invc.inv.mats[id] ?? 0, liwiaDone: quest.stage === 'done' });
+  /** bardka Ellie handluje (tytoń, lutnia) – po kwiatach */
+  let ellieShop = false;
+  const sfUi = new StoneFaceUi({
+    host: document.querySelector<HTMLElement>('#hud')!,
+    state: sfState, ctx: sfCtx, fishIds: () => fishIds,
+    apply: (fx) => applySf(fx),
+    onChange: () => savePos(),
+  });
+  /** efekty wyboru w rozmowie questu: najpierw sprawdzenie towaru, potem wykonanie wszystkich naraz */
+  function applySf(fx: Effect[]): string | null {
+    for (const f of fx) if ('take' in f && (invc.inv.mats[f.take] ?? 0) < (f.n ?? 1)) return `You don't have ${ITEMS[f.take]?.name ?? f.take}.`;
+    for (const f of fx) {
+      if ('take' in f) invc.inv.mats[f.take] -= f.n ?? 1;
+      else if ('give' in f) { invc.inv.mats[f.give] = (invc.inv.mats[f.give] ?? 0) + (f.n ?? 1); floaters.add(hero.sx, hero.sy - 44, `+${f.n ?? 1} ${ITEMS[f.give]?.name ?? f.give}`, '#c89aff'); }
+      else if ('gold' in f) { invc.gold += f.gold; hud.setGold(invc.gold); floaters.add(hero.sx, hero.sy - 56, `+${f.gold} gold`, '#ffd84a'); sfx.play('coin'); }
+      else if ('exp' in f) { combat!.addExp(f.exp); floaters.add(hero.sx, hero.sy - 68, `+${f.exp} exp`, '#9af07a'); }
+      else if ('set' in f) {
+        const was = sfState.stage;
+        Object.assign(sfState, f.set);
+        if (was === 'none' && sfState.stage === 'active') { sfx.play('click'); hud.say(`New quest: <span style="color:#ffde78">${SF_TITLE}</span>. Ask around in Stilden about the stone face.`); }
+        if (was === 'active' && sfState.stage === 'town') { sfx.play('levelup'); hud.say(`<span style="color:#ffde78">${SF_TITLE}</span>: the coachman remembers the Shadow Pass in the north. Tell Liwia.`); }
+      } else if ('open' in f) {
+        ellieShop = f.open === 'ellie';
+        market = f.open === 'market' ? folk.folk.find((x) => x.def.shop === 'market') ?? null : null;
+        openShop();
+      } else if ('enter' in f) enterCoachRoom(true);
+    }
+    invc.onChange(false);
+    return null;
+  }
+  /** rozmowa w ramach questu; false – postać nie ma nic do powiedzenia o zadaniu */
+  function sfTalk(who: SfWho): boolean {
+    const dl = sfDialog(sfState, who, sfCtx(), fishIds);
+    if (!dl) return false;
+    combat?.stand();
+    hero.path = [];
+    sfUi.show(dl);
+    return true;
+  }
 
   // walka: potwory, liczby obrażeń, gracz
   const mobs = new MobManager(world, atlas);
@@ -442,7 +513,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let tradeKeys: string[] = [];
   /** koszyk: id ofert odłożonych do kupna (1 sztuka na wpis) */
   let cartKeys: string[] = [];
-  const offersNow = () => (market ? MARKET : OFFERS);
+  craftWin.onTrade = () => { if (!trainerNear) return; market = trainerNear; craftWin.hide(); openShop(); };
+  const offersNow = () => (ellieShop ? ELLIE : market?.def.shop === 'port' ? PORT_OFFERS : market ? MARKET : OFFERS);
   /** dołożenie n sztuk towaru do koszyka (przeciągnięcie, klik; ilość z okienka) */
   const cartAdd = (id: string, n = 1) => {
     if (!shop.open) return;
@@ -470,7 +542,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   };
   const closeShop = () => {
     if (!shop.open) return;
-    shop.hide(); market = null; tradeKeys = []; cartKeys = [];
+    shop.hide(); market = null; ellieShop = false; tradeKeys = []; cartKeys = [];
   };
   const shopState = (): ShopState => {
     const c = combat!;
@@ -502,7 +574,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (invc.inv.mpPot) own.push(ownRow('pot:mp', invc.inv.mpPot));
     for (const [m, n] of Object.entries(invc.inv.mats)) if (n > 0) own.push(ownRow(`mat:${m}`, n));
     const trade: ShopRow[] = groupKeys(tradeKeys).map(([key, n]) => ({ ...ownRow(key), count: n }));
-    return { gold: invc.gold, buy, own: own.filter((r) => r.count == null || r.count > 0), cart, cartSlots: CART_SLOTS, cartTotal: cartTotal(cartKeys, offers), trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread and flowers – the best on the square!' } : {}) };
+    return { gold: invc.gold, buy, own: own.filter((r) => r.count == null || r.count > 0), cart, cartSlots: CART_SLOTS, cartTotal: cartTotal(cartKeys, offers), trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(ellieShop ? { title: 'Ellie the Bard', greet: 'Tobacco for the pipe, or a lute for a true bard? Do not tell Hanka.' } : market?.def.shop === 'port' ? { title: `${market.def.name} – Ship Supplies`, greet: 'Tar for the seams, rope for the rigging. Nails you get from Golin.' } : market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread, flowers and empty bottles – the best on the square!' } : {}) };
   };
   const trade = (fn: (w: { gold: number; arrows: number; inv: typeof invc.inv; cls: typeof char.cls }) => string | null) => {
     const w = { gold: invc.gold, arrows: combat!.arrows, inv: invc.inv, cls: char.cls };
@@ -620,7 +692,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const s = crafting[id], before = canTrain(s);
     const n = gainCraftExp(crafting, id, craftActionExp(lvl, green));
     floaters.add(hero.sx + 18, hero.sy - 60, `+${n} ${CRAFT_NAMES[id]} exp`, green ? '#9af07a' : '#c8e0a0');
-    if (!before && canTrain(s)) hud.say(`You can now learn ${CRAFT_NAMES[id]} level ${s.lvl + 1} from the ${id === 'fishing' ? 'fishing' : 'woodcutting'} trainer (${trainFee(s.lvl + 1)} gold).`);
+    if (!before && canTrain(s)) hud.say(`You can now learn ${CRAFT_NAMES[id]} level ${s.lvl + 1} from ${CRAFT_TRAINER[id]} (${trainFee(s.lvl + 1)} gold).`);
     craftWin.refresh();
   }
   // łowienie ryb: łowiska z world.json, wędka w plecaku, 6 s, szansa ze Szczęścia
@@ -702,6 +774,370 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     wantChop = tree;
     goToWorld(tu + (du / l) * 20, tv + (dv / l) * 20, true);
   }
+
+  // ---------------------------------------------------------------- kuźnia, port, wrak, górnictwo, łódź
+  const structs = new StructureManager(world, world.layer);
+  void structs.load();
+  const ores = new OreManager(world, world.layer, seeded(4242));
+  // quest „The Stone Face”: fioletowe muchomory na cmentarzysku i krzaki z czerwonymi jagodami w lesie
+  const forage = new ForageManager(world, atlas, world.layer, seeded(5151));
+  function pickForage(r: ForageRef) {
+    if (!forage.pick(r)) return;
+    const C = world.size, id = r.kind === 'toad' ? 'toadstool' : 'berries';
+    combat!.stand();
+    hero.path = [];
+    hero.faceTo(r.gu - world.cx * C, r.gv - world.cy * C);
+    invc.addMaterial(id);
+    floaters.add(hero.sx, hero.sy - 44, `+1 ${ITEMS[id].name}`, r.kind === 'toad' ? '#c89aff' : '#ff8a8a');
+    sfx.play('pickup');
+  }
+  void ores.load();
+  const boat = new Boat(hero);
+  boat.heroName = char.name;
+  void boat.load();
+  const pickReach = () => toolReach(invc.inv.bag, 'pick');
+  let wantMine: OreRef | null = null;
+  let mineGreen = false;
+  let mineSwing = 0;
+  /** wytapianie w palenisku: pozostały czas (s) */
+  let smeltT = 0;
+  /** rozkładanie łodzi: HP na starcie (cios przerywa) */
+  let unpackHp = 0;
+  let boatHp = 0;
+  let boatPrev: Boat['state'] = 'none';
+  const addMats = (id: MaterialId, n: number) => { for (let i = 0; i < n; i++) invc.inv.mats[id] = (invc.inv.mats[id] ?? 0) + 1; invc.onChange(false); };
+  const matName = (id: string) => ITEMS[id]?.name ?? id;
+
+  function stopMine(msg = true) {
+    wantMine = null;
+    if (!ores.mining) return;
+    ores.cancel();
+    if (msg) hud.float('You stop mining', '#c8bca4');
+  }
+  function goMine(o: OreRef) {
+    stopMine(false);
+    if (pickReach() <= 0) { hud.float('You need a pickaxe – buy one at the shop', '#ffb08a'); return; }
+    combat!.stand();
+    combat!.setTarget(null);
+    trees.cancel(); wantChop = null;
+    const C = world.size, tu = o.gu - world.cx * C, tv = o.gv - world.cy * C;
+    const du = hero.u - tu, dv = hero.v - tv, l = Math.hypot(du, dv) || 1;
+    wantMine = o;
+    goToWorld(tu + (du / l) * 22, tv + (dv / l) * 22, true);
+  }
+  /** palenisko: 4 rudy → 1 sztaba; gracz wybiera, ile sztab wytopić (okienko ilości), wytop trwa BALANCE.mining.smeltTime s */
+  let smeltN = 0;
+  function smelt(want?: number) {
+    const ore = invc.inv.mats.iron_ore ?? 0;
+    const [bars] = smeltable(ore);
+    if (bars <= 0) { hud.float(`You need ${BALANCE.mining.orePerBar} Iron Ore to smelt a bar`, '#ffb08a'); return; }
+    if (smeltT > 0) return;
+    if (want == null) {
+      const per = BALANCE.mining.orePerBar;
+      qtyDlg.show({
+        title: 'Smelt how many Iron Bars?', info: `${per} ${matName('iron_ore')} → 1 ${matName('iron_bar')} · you have ${ore} ore`,
+        max: bars, n: bars, sum: (n) => `uses ${n * per} ${matName('iron_ore')}`, ok: (n) => smelt(n),
+      });
+      return;
+    }
+    smeltN = Math.max(1, Math.min(bars, want));
+    combat!.stand(); hero.path = [];
+    smeltT = BALANCE.mining.smeltTime;
+    hud.float('Smelting iron ore…', '#ffc890');
+    sfx.play('swing');
+  }
+  function finishSmelt() {
+    const ore = invc.inv.mats.iron_ore ?? 0;
+    const [bars, used] = smeltable(ore, smeltN || Infinity);
+    if (bars <= 0) return;
+    invc.inv.mats.iron_ore = ore - used;
+    addMats('iron_bar', bars);
+    floaters.add(hero.sx, hero.sy - 80, `+${bars} ${matName('iron_bar')}`, '#e0e4f0');
+    craftExp('smithing', 1, false);
+    sfx.play('coin');
+    hud.say(`You smelt ${used} Iron Ore into ${bars} Iron Bar${bars > 1 ? 's' : ''}. Forge them at the anvil.`);
+  }
+  // kowadło (kowalstwo) i stocznia (szkutnictwo) – okna minigier
+  const hudHost = document.querySelector<HTMLElement>('#hud')!;
+  const qtyDlg = new QtyDialog(hudHost);
+  const smithWin = new SmithingWindow(document.body, {
+    bars: () => invc.inv.mats.iron_bar ?? 0,
+    level: () => crafting.smithing.lvl,
+    finish: (r, grade, score) => {
+      invc.inv.mats.iron_bar = Math.max(0, (invc.inv.mats.iron_bar ?? 0) - r.bars);
+      const n = r.qty(grade);
+      addMats(r.out as MaterialId, n);
+      craftExp('smithing', r.lvl, grade === 'masterwork' || grade === 'fine');
+      savePos();
+      return `+${n} ${matName(r.out)} (accuracy ${score}%)`;
+    },
+    sound: (k) => sfx.play(k === 'perfect' ? 'coin' : k === 'miss' ? 'click' : k === 'done' ? 'levelup' : 'hit'),
+  });
+  const shipWin = new ShipyardWindow(document.body, {
+    have: () => ({ gold: invc.gold, mats: invc.inv.mats as Record<string, number>, lvl: crafting.shipbuilding.lvl }),
+    nameOf: matName,
+    pay: (r) => { const w = { gold: invc.gold, mats: invc.inv.mats as Record<string, number> }; payFor(r, w); invc.gold = w.gold; invc.onChange(false); savePos(); },
+    finish: (r, cls, score) => {
+      const id = r.out(cls);
+      if (!invc.addItem(id)) loot.spawn(heroG(), { gold: 0, hpPot: false, mpPot: false, item: id });
+      const n = buildExp(r, cls);
+      const before = canTrain(crafting.shipbuilding);
+      gainCraftExp(crafting, 'shipbuilding', n);
+      if (!before && canTrain(crafting.shipbuilding)) hud.say(`You can now learn Shipbuilding level ${crafting.shipbuilding.lvl + 1} from ${CRAFT_TRAINER.shipbuilding}.`);
+      craftWin.refresh();
+      savePos();
+      hud.say(`You built a ${BOAT_CLASSES[cls].name} ${r.name} (score ${score}%). Click it in your backpack next to water to launch it.`);
+      return `${ITEMS[id]?.name ?? id} added to your backpack · +${n} Shipbuilding exp`;
+    },
+    sound: (k) => sfx.play(k === 'miss' ? 'click' : k === 'done' ? 'levelup' : k === 'stage' ? 'pickup' : 'hit'),
+  });
+  void hudHost;
+
+  /** najbliższy punkt wody (globalnie) w promieniu r od bohatera – albo null */
+  function waterNear(r: number): [number, number] | null {
+    const h = heroG();
+    if (world.swimGlobal(h[0], h[1])) return h;
+    let best: [number, number] | null = null, bd = Infinity;
+    for (let du = -r; du <= r; du += 4) for (let dv = -r; dv <= r; dv += 4) {
+      const d = Math.hypot(du, dv);
+      if (d < bd && d <= r && world.swimGlobal(h[0] + du, h[1] + dv) && world.swimGlobal(h[0] + du * 1.4, h[1] + dv * 1.4)) { bd = d; best = [h[0] + du, h[1] + dv]; }
+    }
+    return best;
+  }
+  function landNear(r: number): [number, number] | null {
+    const h = heroG();
+    let best: [number, number] | null = null, bd = Infinity;
+    for (let du = -r; du <= r; du += 4) for (let dv = -r; dv <= r; dv += 4) {
+      const d = Math.hypot(du, dv);
+      if (d < bd && d <= r && world.landGlobal(h[0] + du, h[1] + dv)) { bd = d; best = [h[0] + du, h[1] + dv]; }
+    }
+    return best;
+  }
+  /** klik w zwój łodzi w plecaku: rozwinięcie zwoju przy wodzie albo zwinięcie łodzi */
+  function boatClick(id: string) {
+    if (boat.state === 'on') {
+      const land = landNear(60), C = world.size;
+      boat.pack();
+      if (land) { hero.u = land[0] - world.cx * C; hero.v = land[1] - world.cy * C; hero.path = []; }
+      hud.float(land ? 'You pack the boat and step ashore' : 'You pack the boat – into the water!', '#c8e0ff');
+      sfx.play('pickup');
+      return;
+    }
+    if (boat.state === 'moored') {
+      const h = heroG();
+      if (Math.hypot(boat.g[0] - h[0], boat.g[1] - h[1]) > 120) { hud.float('Your boat is too far away to pack it', '#ffb08a'); return; }
+      boat.pack();
+      hud.float('You pack the boat back into the scroll', '#c8e0ff');
+      sfx.play('pickup');
+      return;
+    }
+    if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unrolling the scroll', '#c8bca4'); return; }
+    if (boat.busy) return;
+    if (!boat.ready) { hud.float('The boat is not available', '#ffb08a'); return; }
+    if (world.inInterior) { hud.float('You need open water to launch a boat', '#ffb08a'); return; }
+    const w = waterNear(70);
+    if (!w) { hud.float('Go to the shore or into the water to launch the boat', '#ffb08a'); return; }
+    // łódź trochę dalej od brzegu niż pierwsza komórka wody (żeby nie stała na piasku)
+    const h = heroG(), l = Math.hypot(w[0] - h[0], w[1] - h[1]);
+    let at: [number, number] = w;
+    // bohater w wodzie – łódź obok niego, nie pod nim
+    if (l === 0) for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2, p: [number, number] = [h[0] + Math.cos(a) * 32, h[1] + Math.sin(a) * 32];
+      if (world.swimGlobal(p[0], p[1])) { at = p; break; }
+    }
+    // najpierw miejsce z wolną wodą wokół kadłuba (BOAT_HULL), potem byle woda
+    const clear = (p: [number, number]) => {
+      for (let k = 0; k < 8; k++) if (!world.swimGlobal(p[0] + Math.cos(k * Math.PI / 4) * BOAT_HULL, p[1] + Math.sin(k * Math.PI / 4) * BOAT_HULL)) return false;
+      return world.swimGlobal(p[0], p[1]);
+    };
+    if (l > 0) {
+      let best: [number, number] | null = null;
+      for (const ext of [28, 36, 44, 20, 12]) {
+        const p: [number, number] = [w[0] + ((w[0] - h[0]) / l) * ext, w[1] + ((w[1] - h[1]) / l) * ext];
+        if (clear(p)) { best = p; break; }
+        if (!best && world.swimGlobal(p[0], p[1])) best = p;
+      }
+      if (best) at = best;
+    }
+    stopFishing(); stopChop(); stopMine(false);
+    combat!.stand(); hero.path = [];
+    hud.showInventory(false);                                         // ekwipunek się zamyka – widać rozwijanie zwoju
+    hero.faceTo(at[0] - world.cx * world.size, at[1] - world.cy * world.size);
+    boat.startUnpack(id, at);
+    unpackHp = combat!.hp;
+      }
+  /** rozwijany zwój w rękach bohatera (pixel art kodem) i fioletowe kółko postępu wsiadania / wysiadania (F) */
+  const scrollFx = new Graphics();
+  // nad głową w czasie rozwijania: ikona zwoju, odliczanie 10 → 0 i napis „Unpacking the boat”
+  const unpackUi = new Container();
+  const unpackIcon = new Graphics();
+  const unpackNum = nameLabel('10', 0xffe8a0), unpackTxt = nameLabel('Unpacking the boat', 0xc8e0ff);
+  unpackNum.visible = unpackTxt.visible = true;
+  unpackNum.style.fontSize = 12; unpackNum.style.fontWeight = '600';
+  unpackNum.anchor.set(0, 0.5); unpackTxt.anchor.set(0.5, 1);
+  unpackUi.addChild(unpackIcon, unpackNum, unpackTxt);
+  unpackUi.zIndex = 1e7;
+  {
+    // ikona 12×10: zwinięty pergamin z wałkiem i czerwoną pieczęcią
+    const g = unpackIcon;
+    g.rect(-9, -5, 12, 9).fill(0x1a1210);
+    g.rect(-8, -4, 10, 7).fill(0xe8d6a4).rect(-8, -4, 10, 1).fill(0xf6ead0).rect(-8, 2, 10, 1).fill(0xb89a62);
+    g.rect(-6, -2, 6, 1).fill(0x6a4a8a).rect(-6, 0, 4, 1).fill(0x7a5a3a);
+    g.rect(1, -6, 3, 11).fill(0x1a1210).rect(2, -5, 1, 9).fill(0x8a5a34);
+    g.rect(-3, 2, 3, 3).fill(0x1a1210).rect(-2, 3, 1, 1).fill(0xc03a2a);
+  }
+  unpackIcon.x = -5; unpackNum.position.set(2, -1);
+  unpackTxt.position.set(0, -8);
+  const holdRing = new Graphics();
+  holdRing.zIndex = 1e7;
+  /** przytrzymanie F przy łodzi: tryb i czas */
+  let boardHold: { mode: 'board' | 'leave'; t: number } | null = null;
+  let fHeld = false;
+  addEventListener('keydown', (e) => { if (e.code === 'KeyF') fHeld = true; });
+  addEventListener('keyup', (e) => { if (e.code === 'KeyF') fHeld = false; });
+  addEventListener('blur', () => { fHeld = false; });
+  function startBoardHold(mode: 'board' | 'leave') {
+    if (boardHold?.mode === mode) return;
+    if (mode === 'board') {
+      const c = boat.boardCheck();                                   // właściciel, drużyna, miejsca (src/logic/boarding.ts)
+      if (!c.ok) { hud.float(c.reason, '#ffb08a'); return; }
+    }
+    stopFishing(); stopChop(); stopMine(false);
+    combat!.stand(); hero.path = [];
+    boardHold = { mode, t: 0 };
+  }
+  function drawScroll(p: number, t: number) {
+    // dwa drewniane wałki, między nimi pergamin rozwijany na boki; runy pojawiają się z rozwijaniem, iskry na końcu
+    const w = Math.round(4 + 26 * p), x0 = -Math.floor(w / 2), y0 = -40;
+    const g = scrollFx.clear();
+    g.rect(x0, y0, w, 11).fill(0xe8d6a4).rect(x0, y0, w, 1).fill(0xf6ead0).rect(x0, y0 + 10, w, 1).fill(0xb89a62);
+    for (let i = 0; i < Math.floor((w - 4) / 4); i++) g.rect(x0 + 2 + i * 4, y0 + 3 + (i % 2), 2, 1).fill(0x6a4a8a).rect(x0 + 2 + i * 4, y0 + 7 - (i % 2), 3, 1).fill(0x7a5a3a);
+    for (const x of [x0 - 2, x0 + w]) g.rect(x, y0 - 2, 2, 15).fill(0x5a3624).rect(x, y0 - 2, 1, 15).fill(0x8a5a34).rect(x, y0 - 3, 2, 1).fill(0xc8a050).rect(x, y0 + 13, 2, 1).fill(0xc8a050);
+    if (p > 0.5) for (let i = 0; i < 4; i++) {
+      const a = t * 3 + i * 1.6, rr = 6 + 10 * p;
+      g.rect(Math.round(Math.cos(a) * rr), Math.round(y0 + 5 + Math.sin(a) * rr * 0.5), 1, 1).fill(i % 2 ? 0xb88aff : 0x9ad0ff);
+    }
+  }
+  function drawRing(p: number) {
+    // pierścień pixel art: 16 segmentów, wypełnianych zgodnie z zegarem od góry
+    const g = holdRing.clear(), N = 16, R = 7;
+    for (let i = 0; i < N; i++) {
+      const a = -Math.PI / 2 + (i / N) * Math.PI * 2, x = Math.round(Math.cos(a) * R), y = Math.round(Math.sin(a) * R);
+      g.rect(x - 1, y - 1, 3, 3).fill(0x1a1210).rect(x, y, 1, 1).fill(i < Math.floor(p * N) ? 0xa86af0 : 0x3a2a4a);
+    }
+    if (p > 0) g.rect(-1, -1, 3, 3).fill(0xc8a0ff);
+  }
+  /** wrak: skrzynia w ładowni (raz na postać) */
+  const ghostState = { chest: !!(char.quests as { ghost?: { chest?: boolean } } | undefined)?.ghost?.chest, map: !!(char.quests as { ghost?: { map?: boolean } } | undefined)?.ghost?.map };
+  const GHOST_WEAPON: Record<string, string> = { warrior: 'sword3', hunter: 'bow3', wizard: 'staff3', healer: 'mace3' };
+  function openGhostChest() {
+    if (ghostState.chest) { hud.float('The chest is empty', '#c8bca4'); return; }
+    const weapon = char.race === 'minotaur' && char.cls === 'warrior' ? 'maxe3' : GHOST_WEAPON[char.cls] ?? 'sword3';
+    const items = ['spyglass', weapon, 'sea_map'];
+    const free = invc.inv.bag.filter((x) => !x).length;
+    if (free < items.length) { hud.float(`You need ${items.length} free backpack slots`, '#ffb08a'); return; }
+    ghostState.chest = true;
+    for (const id of items) invc.addItem(id);
+    invc.gold += 1000;
+    invc.onChange(false);
+    sfx.play('coin');
+    floaters.add(hero.sx, hero.sy - 90, '+1000 gold', '#ffd048', true);
+    hud.say(`In the captain's chest: a Spyglass, 1000 gold, ${ITEMS[weapon]?.name ?? weapon} and an old map you cannot read. Maybe Mitrandus can make sense of it.`);
+    savePos();
+  }
+  function readSeaMap(person: NonNullable<ReturnType<typeof folk.at>>) {
+    const line = 'Hmm… this is no ordinary map. The rest of this story is still being written – support us on Patreon to speed it up :)';
+    ghostState.map = true;
+    floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, line);
+    hud.say(`${line} <a href="https://www.patreon.com/cw/glastemia" target="_blank" rel="noopener" style="color:#ffde78">patreon.com/cw/glastemia</a>`, person.def.name);
+    savePos();
+  }
+  /** łódź: rozwijanie zwoju (przerwanie ciosem), wsiadanie / wysiadanie (F 3 s), cios w łodzi niszczy łódź, klatki */
+  function boatTick(dt: number, t: number) {
+    const c = combat!;
+    if (boat.state === 'unpack') {
+      if (c.dead || world.inInterior || c.hp < unpackHp) { boat.cancelUnpack(); hud.float('You stop unrolling the scroll', '#ffb08a'); }
+      else {
+        boat.unpackT += dt;
+        const p = Math.min(1, boat.unpackT / BALANCE.boat.unpack);
+        if (scrollFx.parent !== hero.view) hero.view.addChild(scrollFx);
+        drawScroll(p, t);
+        if (unpackUi.parent !== world.layer) world.layer.addChild(unpackUi);
+        unpackUi.position.set(Math.round(hero.sx), Math.round(hero.sy - 104));
+        const left = String(Math.max(0, Math.ceil(BALANCE.boat.unpack - boat.unpackT)));
+        if (unpackNum.text !== left) unpackNum.text = left;
+        if (p >= 1) {
+          boat.launch(hero.dir);
+          sfx.play('splash_big');
+          hud.float(`Your ${ITEMS[boat.item]?.name ?? 'boat'} is on the water! Hold F next to it to get in`, '#c8e0ff');
+        }
+      }
+    }
+    if (boat.state !== 'unpack' && scrollFx.parent) { scrollFx.clear(); scrollFx.removeFromParent(); }
+    if (boat.state !== 'unpack' && unpackUi.parent) unpackUi.removeFromParent();
+    // przytrzymanie F: 3 s fioletowego kółka nad głową; puszczenie, ruch albo cios – przerwanie
+    if (boardHold) {
+      const h = heroG(), near = boat.state === 'moored' && Math.hypot(boat.g[0] - h[0], boat.g[1] - h[1]) <= 56;
+      const ok = fHeld && !c.dead && !hero.moving && (boardHold.mode === 'board' ? near : boat.state === 'on');
+      if (!ok) boardHold = null;
+      else {
+        boardHold.t += dt;
+        const p = Math.min(1, boardHold.t / BALANCE.boat.hold);
+        if (holdRing.parent !== world.layer) world.layer.addChild(holdRing);
+        holdRing.position.set(Math.round(hero.sx), Math.round(hero.sy - 84 + (hero.boating ? hero.boatSeat[1] : 0)));
+        drawRing(p);
+        if (p >= 1) {
+          const C = world.size;
+          if (boardHold.mode === 'board') {
+            const g = boat.board();
+            hero.u = g[0] - world.cx * C; hero.v = g[1] - world.cy * C; hero.path = [];
+            boatHp = c.hp;
+            sfx.play('splash');
+            hud.float('You get into the boat (WSAD to row, hold F to get out)', '#c8e0ff');
+          } else {
+            boat.leave(h);
+            const land = landNear(44);
+            if (land) { hero.u = land[0] - world.cx * C; hero.v = land[1] - world.cy * C; hero.path = []; }
+            sfx.play('splash');
+            hud.float(land ? 'You step ashore' : 'You slip out of the boat into the water', '#c8e0ff');
+          }
+          boardHold = null;
+        }
+      }
+    }
+    if (!boardHold && holdRing.parent) { holdRing.clear(); holdRing.removeFromParent(); }
+    if (boat.state === 'moored') {
+      if (boat.moored.parent !== world.layer) world.layer.addChild(boat.moored);
+      const C = world.size;
+      boat.updateMoored(t, world.inInterior ? null : (gu, gv) => {
+        const u = gu - world.cx * C, v = gv - world.cy * C;
+        if (u < -C * 0.5 || v < -C * 0.5 || u > C * 1.5 || v > C * 1.5) return null;
+        if (!world.isLoaded(Math.floor(gu / C), Math.floor(gv / C))) return null;     // np. łódź w Riverbank, bohater w Fog Bank
+        const [x, y] = world.toScreenGlobal(gu, gv);
+        return [x, y, Math.round(depthOf(u, v)) * 10 + 6];
+      });
+    } else boat.updateMoored(t, null);
+    if (boat.state === 'on') {
+      if (c.dead || world.inInterior) boat.pack();
+      else if (c.hp < boatHp) {
+        // cios w łodzi trafia w łódź (wytrzymałość wg klasy)
+        if (!boat.damage((boatHp - c.hp) * 2)) floaters.add(hero.sx, hero.sy - 96, `Boat ${Math.round((boat.hp / boat.hpMax) * 100)}%`, '#c8e0ff');
+      }
+      boatHp = c.hp;
+      // łódź tylko na wodzie – gdy pod nią ląd (np. wyspa po obrocie), bohater wychodzi, łódź zostaje przy nim
+      if (boat.state === 'on' && !world.swimGlobal(...heroG())) boat.pack();
+    }
+    // rozpad łodzi: zwój przepada, bohater w wodzie
+    if (boat.state === 'sink' && boatPrev === 'on') {
+      const bi = invc.inv.bag.indexOf(boat.item);
+      if (bi >= 0) { invc.inv.bag[bi] = null; invc.onChange(false); }
+      sfx.play('die_skeleton');
+      hud.say('Your boat breaks apart and sinks. You will have to swim!');
+      savePos();
+    }
+    boatPrev = boat.state;
+    boat.update(dt);
+  }
   // podpowiedź interakcji nad najbliższym obiektem: „[F] Talk”, „[F] Chop the tree”…
   const promptLabel = nameLabel('', 0xffe6a0);
   let promptT = 0;
@@ -713,7 +1149,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     return (d.it.seats ?? []).map((s) => ({ g: [world.cx * C + s.u, world.cy * C + s.v] as [number, number], face: s.face, h: s.h, front: !!s.front }));
   };
   const prevChange = invc.onChange;
-  invc.onChange = (g) => { prevChange(g); if (shop.open) shop.render(shopState()); };
+  invc.onChange = (g) => { prevChange(g); if (shop.open) shop.render(shopState()); sfUi.renderTracker(); };
   bridge.speed = invc.stats.speed;
   hud.setInventory(invc.view());
   hud.setHeroSheet(hero.sheet as CharSheet);
@@ -722,7 +1158,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   guards.onKill = (m) => combat!.assistKill(m);
   for (const g of guards.guards) xray.add({ view: g.c, body: g.s, frame: () => g.frame || 'hero_S_idle0', kind: 'npc', source: guards.sheet });
   const fountain = new Fountain(world, 1.5 * world.size, 1.5 * world.size);
-  const folk = new Townfolk(world, atlas, world.layer, info.folk ?? []);
+  // Old Tomas zastąpiony w porcie przez Stephena (łowienie) i kapitana Borro (szkutnictwo, smoła i liny) – STRUCT_FOLK; Golin w kuźni
+  const folk = new Townfolk(world, atlas, world.layer, [...(info.folk ?? []).filter((f) => f.name !== 'Old Tomas'), ...STRUCT_FOLK]);
   // arkusze strażników i mieszkańców na GPU zawczasu (po jednym na klatkę) – bez zacięcia, gdy miasto pierwszy raz jest widoczne
   for (const sh of new Set([guards.sheet, ...folk.folk.map((f) => f.sheet)])) if ('source' in sh) world.preUpload((sh as { source: TextureSource }).source);
   // spacery: Liwia bardzo powoli wokół fontanny, Mitrandus między fontanną a drzwiami katedry (15% szybkości bohatera)
@@ -731,6 +1168,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const ring: [number, number][] = Array.from({ length: 8 }, (_, k) => [H + Math.cos(-Math.PI / 2 - k * Math.PI / 4) * 96, H + Math.sin(-Math.PI / 2 - k * Math.PI / 4) * 96]);
     folk.stroll('Liwia', { route: ring, speed: slow, pause: 2.5 });
     folk.stroll('Mitrandus', { route: [[H + 98, H + 30], [H - 150, H + 262]], speed: slow, pause: 8 });
+    // kapitan Borro bardzo powoli przechadza się po molo (od nabrzeża do głowicy i z powrotem)
+    folk.stroll('Captain Borro', { route: CAPTAIN_ROUTE, speed: HERO_SPEED * 0.12, pause: 6 });
+    folk.stroll('Golin', { route: GOLIN_ROUTE, speed: HERO_SPEED * 0.1, pause: 9 });
   }
   for (const f of folk.folk) xray.add({ view: f.c, body: f.s, frame: () => f.frame || 'hero_S_idle0', kind: 'npc', source: f.sheet });
   // znacznik zadania nad NPC: żółty „!” – zadanie do wzięcia, „?” – można oddać (pixel art, rysowany kodem)
@@ -760,7 +1200,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cd = curDoor();
     const p = combat?.dead ? respawnAt : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest }, crafting, tavern: tavernStats });
+    store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState }, crafting, tavern: tavernStats });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -920,13 +1360,23 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       hud.float(`Come closer to talk to ${person.def.name}`, '#c8bca4');
       return;
     }
-    if (person.def.name === 'Liwia') { questUi.talk(); return; }     // Liwia: okno dialogu z zadaniem
+    if (person.def.name === 'Liwia') {                                // Liwia: okno dialogu z zadaniem (po księdze – kamienna twarz)
+      if (quest.stage !== 'done' || !sfTalk('liwia')) questUi.talk();
+      return;
+    }
+    // quest „The Stone Face”: Amara, Walle, Mitrandus (Mitrandus przy tym leczy)
+    const sfWho = ({ Amara: 'amara', Walle: 'walle', Mitrandus: 'mitrandus' } as Record<string, SfWho>)[person.def.name];
+    if (sfWho && sfTalk(sfWho)) {
+      if (person.def.heal && !combat!.dead) { combat!.restore(); sfx.play('heal'); floaters.add(hero.sx, hero.sy - 40, 'full health and mana', '#8ae07a'); }
+      return;
+    }
     if (person.def.train) {                                             // trener rzemiosła: okno nauki
-      craftWin.show({ id: person.def.train, name: person.def.name });
+      craftWin.show({ ids: Array.isArray(person.def.train) ? person.def.train : [person.def.train], name: person.def.name, trade: person.def.shop === 'port' });
       trainerNear = person;
       floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, folk.speak(person));
       return;
     }
+    if (person.def.name === 'Mitrandus' && invc.inv.bag.includes('sea_map') && dist(person.pos, heroG()) <= HEALER_TALK) { readSeaMap(person); return; }
     if (person.def.shop === 'market') {                                // straganiarka: handel jedzeniem i kwiatami
       market = person;
       openShop();
@@ -966,7 +1416,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hero.path = [];
     hero.faceTo(n.u, n.v);
     if (n.role === 'inn') { sayNpc(n); return; }
+    if (n.role === 'shop' && sfTalk('mailo')) return;                  // quest: Mailo warzy miksturę uspokajającą
     market = null;
+    ellieShop = false;
     openShop();
     floaters.say(npcAnchor(n), n.name, 'Welcome, traveller! What do you need?');
     hud.say('Welcome, traveller! What do you need?', n.name);
@@ -985,8 +1437,41 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hud.say(line, st.n.name);
   }
 
-  /** NPC wnętrza mówi kolejną kwestię (dymek nad głową i czat) */
+  /** pokój woźnicy na piętrze karczmy (gdy postać jest we wnętrzu piętra) */
+  const coachRoom = () => (world.inInterior && curDoor()?.key === 'tavern_up' ? curDoor()!.it.room ?? null : null);
+  const inCoachRoom = () => { const r = coachRoom(); return !!r && hero.v < r.v1 && hero.u > r.u0 && hero.u < r.u1; };
+  /** Tyson wpuszcza do pokoju (inside) / wyjście z pokoju na korytarz: krótkie wygaszenie i przeniesienie za drzwi */
+  function enterCoachRoom(inside: boolean) {
+    const r = coachRoom();
+    if (!r || busy) return;
+    busy = true;
+    combat?.stand();
+    hero.path = [];
+    void (async () => {
+      await fader.out();
+      hero.teleport(inside ? r.inside : r.out);
+      if (inside) hero.faceTo(r.bed[0], r.bed[1]);
+      snapCamera();
+      await fader.in();
+      busy = false;
+      if (inside && sfState.coach === 0) sfTalk('coachman');          // woźnica od razu krzyczy
+    })();
+  }
+  /** woźnica w łóżku: rozmowa (quest) albo jedno zdanie */
+  function talkCoach() {
+    const r = coachRoom();
+    if (r) hero.faceTo(r.bed[0], r.bed[1]);
+    if (!sfTalk('coachman')) {
+      const line = sfState.coach === 2 ? 'Thank you, friend. I just need some rest.' : 'The eyes… in the leaves…';
+      hud.say(line, 'The Coachman');
+      floaters.add(hero.sx, hero.sy - 70, line, '#e8e2d4');
+    }
+  }
+
+  /** NPC wnętrza mówi kolejną kwestię (dymek nad głową i czat); quest „The Stone Face” – okno rozmowy */
   function sayNpc(n: Npc) {
+    const sfWho = ({ Tyson: 'tyson', Ellie: 'ellie', Hanka: 'hanka', Coachman: 'coachman' } as Record<string, SfWho>)[n.name.replace(/^The /, '').split(' ')[0]];
+    if (sfWho && sfTalk(sfWho)) { hero.faceTo(n.u, n.v); return; }
     const line = n.speak();
     floaters.say(npcAnchor(n), n.name, line);
     hud.say(line, n.name);
@@ -1126,9 +1611,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   }
 
   function dash() {
-    if (busy || combat!.dead) return;
-    // wojownik nie ma uniku – broni się mieczem (obrona pasywna)
-    if (char.cls === 'warrior' && char.race !== 'minotaur') { combat!.perform('parry', aimPoint()); return; }
+    if (busy || combat!.dead || hero.boating) return;
+    // wojownik (nie minotaur): przewrót; obrona mieczem zostaje pasywna
     // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
     let d = moveDir();
     if (!d) { const a = aimPoint(), h = heroG(); d = [a[0] - h[0], a[1] - h[1]]; }
@@ -1176,13 +1660,33 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => useNpc(n));
     }
     if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, n.role === 'game' ? `Play with ${n.name}` : `Talk to ${n.name.split(' ')[0]}`, () => (n.role === 'game' ? useGame(n) : sayNpc(n)));
-    for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, f.def.shop ? `Trade with ${f.def.name}` : f.def.train ? `Train with ${f.def.name.replace(/ the .*/, '')}` : `Talk to ${f.def.name}`, () => talk(f));
+    for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, f.def.train ? `Train with ${f.def.name.replace(/ the .*/, '')}` : f.def.shop ? `Trade with ${f.def.name}` : `Talk to ${f.def.name}`, () => talk(f));
     if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => openStash());
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
     for (const c of interiorSeats()) add(c.g[0], c.g[1], 30, c.front ? 'Sit on the stool' : 'Sit on the chair', () => goChair(c));
     for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, !hasAxe() ? 'Chop (needs an axe)' : crafting.woodcutting.lvl < treeLevel(t) ? `Chop (needs Woodcutting ${treeLevel(t)})` : t.kind === 'oak' ? 'Chop the oak' : 'Chop the tree', () => goChop(t));
     for (const p of world.planterRefs()) if (!planters.isEmpty(p)) add(p.gu, p.gv, 44, 'Pick flowers', () => pickFlowers(p));
-    if (!world.inInterior && !hero.swimming && !fishing.active) {
+    for (const r of forage.refs()) add(r.gu, r.gv, r.kind === 'toad' ? 34 : 44, r.kind === 'toad' ? 'Pick the purple toadstool' : 'Pick red berries', () => pickForage(r));
+    if (!world.inInterior && !hero.boating) {
+      for (const o of ores.active()) add(o.gu, o.gv, 48, pickReach() > 0 ? 'Mine the iron ore' : 'Mine (needs a pickaxe)', () => goMine(o));
+      const hs = structs.spot('forge', 'hearth'), an = structs.spot('forge', 'anvil'), sy = structs.spot('port', 'shipyard');
+      add(hs[0], hs[1], 44, smeltT > 0 ? 'Smelting…' : 'Smelt iron ore', () => smelt());
+      add(an[0], an[1], 40, 'Use the anvil', () => { combat!.stand(); hero.path = []; smithWin.openAnvil(); });
+      add(sy[0], sy[1], 56, 'Build a boat', () => { combat!.stand(); hero.path = []; shipWin.openYard(); });
+    }
+    // łódź: wsiadanie przy pustej łodzi (z brzegu albo z wody), wysiadanie w łodzi – przytrzymanie F
+    if (!world.inInterior && boat.state === 'moored') add(boat.g[0], boat.g[1], 56, 'Get into the boat (hold F)', () => startBoardHold('board'));
+    if (hero.boating && boat.state === 'on') cands.push({ d: 0, label: 'Get out of the boat (hold F)', at: h, run: () => startBoardHold('leave') });
+    if (inCoachRoom()) {
+      const r = coachRoom()!, C = world.size;
+      add(world.cx * C + r.bed[0] + 10, world.cy * C + r.bed[1] + 10, 70, 'Talk to the coachman', () => talkCoach());
+      add(world.cx * C + r.inside[0], world.cy * C + r.inside[1], 40, 'Leave the room', () => enterCoachRoom(false));
+    }
+    if (world.inInterior && curDoor()?.key === 'ghostship' && curDoor()!.it.chest) {
+      const ch = curDoor()!.it.chest!;
+      add(world.cx * C + ch[0], world.cy * C + ch[1], 50, ghostState.chest ? 'The chest is empty' : "Open the captain's chest", () => openGhostChest());
+    }
+    if (!world.inInterior && !hero.swimming && !fishing.active && !ores.mining) {
       const sp = fishing.near(h[0], h[1]);
       // łowisko ma pierwszeństwo przed drzewami nad brzegiem (liczy się jak bardzo bliski obiekt)
       if (sp) cands.push({ d: 12, label: !hasRod() ? 'Fish (needs a fishing rod)' : crafting.fishing.lvl < sp.lvl ? `Fish (needs Fishing ${sp.lvl})` : `Fish (level ${sp.lvl} spot)`, at: [sp.u, sp.v], run: () => startFishing(sp) });
@@ -1197,7 +1701,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       // spacja w minigierce (łowienie, ścinanie) zamiast skoku
       const hit = minigame.press();
       if (hit === null) { jumpNow(); return; }
-      if (hit) { fishing.hurry(); trees.speed = 2; fishGreen = true; if (trees.chopping) chopGreen = true; floaters.add(hero.sx, hero.sy - 96, fishing.active ? 'Perfect – faster, +10% catch chance!' : 'Perfect – twice as fast!', '#9af07a'); sfx.play('coin'); }
+      if (hit) { fishing.hurry(); trees.speed = 2; ores.speed = 2; fishGreen = true; if (trees.chopping) chopGreen = true; if (ores.mining) mineGreen = true; floaters.add(hero.sx, hero.sy - 96, fishing.active ? 'Perfect – faster, +10% catch chance!' : 'Perfect – twice as fast!', '#9af07a'); sfx.play('coin'); }
       else floaters.add(hero.sx, hero.sy - 96, 'Missed', '#ff8a7a');
       fishing.resolve();
     },
@@ -1316,10 +1820,54 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       return true;
     },
     talkTo: (name: string) => { const p = folk.folk.find((f) => f.def.name === name); if (p) talk(p); },
+    sf: (cmd, a) => {
+      if (cmd === 'state') return { ...sfState, dialog: sfUi.open, tracker: document.querySelectorAll('.qtracker')[1]?.textContent ?? '' };
+      if (cmd === 'liwiaDone') { quest.stage = 'done'; questUi.renderTracker(); sfUi.renderTracker(); return true; }
+      if (cmd === 'talkStaff') { const n = [npc, ...staff.map((x) => x.n)].find((x) => x?.name.startsWith(String(a))); if (!n) return false; if (n === npc) useNpc(n); else sayNpc(n); return true; }
+      if (cmd === 'forage') { const C = world.size; return forage.refs().map((r) => ({ kind: r.kind, cx: Math.floor(r.gu / C), cy: Math.floor(r.gv / C), u: r.gu % C, v: r.gv % C })); }
+      if (cmd === 'pickForage') { const r = forage.refs()[Number(a)]; if (r) pickForage(r); return !!r; }
+      if (cmd === 'coachBed') return world.coachBed && !world.coachBed.destroyed ? world.coachBed.label : null;
+      if (cmd === 'room') return { room: coachRoom(), inside: inCoachRoom() };
+      if (cmd === 'shop') return { open: shop.open, ellie: ellieShop, market: market?.def.name ?? null };
+      if (cmd === 'closeShop') { closeShop(); return true; }
+      return null;
+    },
     onBench: () => !!hero.seat && combat!.sitting,
     heroDir: () => hero.dir,
     heroFrame: () => hero.frameName,
     binds: () => ({ ...binds }) as Record<string, string>,
+    craft: (cmd: string, a?: unknown) => {
+      const C = world.size, h = heroG();
+      switch (cmd) {
+        case 'ores': return ores.active();
+        case 'mineNearest': {
+          const o = ores.active().sort((x, y) => Math.hypot(x.gu - h[0], x.gv - h[1]) - Math.hypot(y.gu - h[0], y.gv - h[1]))[0];
+          if (!o) return false;
+          goMine(o); return true;
+        }
+        case 'mineState': return ores.mining ? ores.mining.p : null;
+        case 'spot': { const [s1, s2] = String(a).split(':'); const g = structs.spot(s1 as 'forge' | 'port', s2); return { cx: Math.floor(g[0] / C), cy: Math.floor(g[1] / C), u: g[0] % C, v: g[1] % C }; }
+        case 'smelt': smelt(typeof a === 'number' ? a : Infinity); return smeltT;
+        case 'anvil': smithWin.openAnvil(); return true;
+        case 'smithAct': smithWin.act(String(a)); return smithWin.state();
+        case 'smithHit': smithWin.hit(); return smithWin.state();
+        case 'smith': return { ...smithWin.state(), open: smithWin.open };
+        case 'smithClose': smithWin.close(); return true;
+        case 'yard': shipWin.openYard(); return true;
+        case 'yardAct': shipWin.act(String(a)); return shipWin.state();
+        case 'yardCheat': shipWin.cheatStage(Number(a)); return shipWin.state();
+        case 'yard?': return { ...shipWin.state(), open: shipWin.open };
+        case 'boat': return { state: boat.state, hp: boat.hp, hpMax: boat.hpMax, boating: hero.boating, swimming: hero.swimming, item: boat.item, frame: hero.frameName };
+        case 'boatClick': { const id = invc.inv.bag.find((x) => isBoatItem(x)); if (!id) return false; boatClick(id); return true; }
+        case 'boatTime': boat.unpackT = Number(a); return true;
+        case 'boatHold': fHeld = true; boardHold = { mode: a === 'leave' ? 'leave' : 'board', t: BALANCE.boat.hold - 0.05 }; return true;
+        case 'boatDamage': return boat.damage(Number(a));
+        case 'ghostChest': openGhostChest(); return { ...ghostState };
+        case 'ghost': return { ...ghostState };
+        case 'bag': return [...invc.inv.bag];
+        default: return null;
+      }
+    },
     vitals: () => ({ hp: combat!.hp, hpMax: combat!.hpMax, mana: combat!.mana, manaMax: combat!.manaMax }),
     drops: () => loot.drops.map((d) => ({ id: d.id, kind: d.kind, item: d.item, u: d.pos[0] - world.cx * world.size, v: d.pos[1] - world.cy * world.size })),
     give: (id) => invc.addItem(id),
@@ -1343,7 +1891,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (!busy && !combat.dead) {
       const md = combat.dashing ? null : moveDir();
       if (md && combat.sitting) combat.stand();
-      if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
+      if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); stopMine(); if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unpacking the boat', '#c8bca4'); } if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
       hero.move = md;
       for (const k of ['LMB', 'RMB'] as const) if (controls.held(k)) doAction(k, false);
     } else hero.move = null;
@@ -1364,11 +1912,12 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         markOffer.y = markTurnIn.y = bob;
       }
       hero.swimming = !world.inInterior && !hero.upper && world.swimGlobal(gx + hero.u, world.cy * gC + hero.v);
-      combat.swimming = hero.swimming;
-      if (hero.swimming && !wasSwimming) sfx.play('splash_big');
-      if (hero.swimming && hero.moving) { splashT -= dt; if (splashT <= 0) { splashT = 0.57; sfx.play('splash'); } } else splashT = 0.2;
+      combat.swimming = hero.swimming && !hero.boating;
+      combat.boating = hero.boating;
+      if (hero.swimming && !wasSwimming && !hero.boating) sfx.play('splash_big');
+      if (hero.swimming && hero.moving && !hero.boating) { splashT -= dt; if (splashT <= 0) { splashT = 0.57; sfx.play('splash'); } } else splashT = 0.2;
       wasSwimming = hero.swimming;
-      hero.update(grid, t, at, dt, bridge.speed * (hero.swimming ? 0.6 : 1));
+      hero.update(grid, t, at, dt, bridge.speed * (hero.boating ? BALANCE.boat.speed : hero.swimming ? 0.6 : 1));
       if (hero.landed) { landDust(); sfx.play('dodge'); }
       for (let i = dusts.length - 1; i >= 0; i--) {
         const d = dusts[i], f = Math.floor((d.t += dt) * 15);
@@ -1390,8 +1939,23 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         else if (d.item) { if (!invc.addItem(d.item)) { loot.skip.add(d.id); continue; } hud.say(`You got: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
         loot.take(d);
       }
-      const step = world.inInterior ? null : cellStep(world.cx, world.cy, hero.u, hero.v, world.size, world.gridSize);
+      // Fog Bank (za barierą mgły) – bez przejść przez krawędź; tylko portal
+      const step = world.inInterior || world.isolated ? null : cellStep(world.cx, world.cy, hero.u, hero.v, world.size, world.gridSize);
       if (step) void cross(step.dx, step.dy);
+    }
+    fog.update(t);
+    // portal przez barierę mgły: tylko w łodzi (łódź przepływa razem z bohaterem)
+    for (const fp of fogPortals) {
+      const here = !world.inInterior && world.cx === fp.at.cx && world.cy === fp.at.cy;
+      fp.p.view.visible = here;
+      if (!here) continue;
+      if (fp.p.view.parent !== world.layer) world.layer.addChild(fp.p.view);
+      fp.p.update(t, ...world.toScreenGlobalH(fp.at.cx * world.size + fp.at.u, fp.at.cy * world.size + fp.at.v, info.seaH ?? 44), depthOf(fp.at.u, fp.at.v));
+      if (busy || !fp.p.check(hero.u, hero.v)) continue;
+      if (!hero.boating) { hud.float('Only a boat can pass through the fog bank', '#c8e0ff'); continue; }
+      const to = fp.at.to;
+      sfx.play('splash_big');
+      void jump(to.cx, to.cy, [to.u, to.v]).then(() => { for (const q of fogPortals) q.p.armed = false; });
     }
     // portale (zasłonięte – mocny błękitny kontur nad światem)
     const portalOccluded = (p: Portal) => {
@@ -1421,6 +1985,12 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         if (!busy && d.exit.check(hero.u, hero.v)) { const e = exitPos(d); void jump(e.cx, e.cy, [e.u, e.v]); }
       }
     }
+    // łóżko woźnicy: leży, a po miksturze siedzi
+    const cb = world.coachBed;
+    if (cb && !cb.destroyed && coachRoom()) {
+      const want = sfState.coach === 2 ? 'bed_coach_sit' : 'bed_coach_lie';
+      if (cb.label !== want) { world.setFrame(cb, want); cb.label = want; }
+    }
     if (world.inInterior) for (const st of staff) {
       st.n.update(world.grid, at, dt, [hero.u, hero.v]);
       shoutTick(st, dt);
@@ -1433,8 +2003,13 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         hero.path = [];
         useNpc(npc);
       }
-      if (shop.open && dn > 140) closeShop();
-    } else if (shop.open && (!market || dist(market.pos, heroG()) > 140)) closeShop();
+      if (shop.open && !ellieShop && dn > 140) closeShop();
+    } else if (shop.open && !ellieShop && (!market || dist(market.pos, heroG()) > 140)) closeShop();
+    // handel z Ellie: zamknięcie po odejściu od sceny albo wyjściu z karczmy
+    if (shop.open && ellieShop) {
+      const el = staff.find((x) => x.n.name.startsWith('Ellie'))?.n;
+      if (!el || Math.hypot(hero.u - el.u, hero.v - el.v) > 300) closeShop();
+    }
     if (craftWin.open && trainerNear && dist(trainerNear.pos, heroG()) > 160) { craftWin.hide(); }
     // skrzynia: otwórz po podejściu, zamknij po odejściu
     if (stashPos && !world.inInterior) {
@@ -1444,10 +2019,45 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     } else if (stashWin.open) closeStash();
     trees.update(dt);
     planters.update(dt);
+    // budowle, złoża, łódź
+    structs.update();
+    ores.update(dt, heroG());
+    forage.update(dt, heroG());
+    boatTick(dt, t);
+    if (smeltT > 0) { smeltT -= dt; if (smeltT <= 0) { smeltT = 0; finishSmelt(); } }
+    if ((smithWin.open || shipWin.open) && (combat.dead || world.inInterior)) { smithWin.close(); shipWin.close(); }
+    if (wantMine && !hero.path.length && !combat.dead) {
+      const C = world.size, tu = wantMine.gu - world.cx * C, tv = wantMine.gv - world.cy * C;
+      if (Math.hypot(hero.u - tu, hero.v - tv) < 40 && ores.isActive(wantMine)) {
+        hero.faceTo(tu, tv); ores.start(wantMine); mineSwing = 0; mineGreen = false;
+        minigame.start(crafting.mining.lvl);
+        hud.float('Press SPACE when the marker is on green!', '#c8e0a0');
+      }
+      wantMine = null;
+    }
+    if (ores.mining) {
+      if (combat.dead || world.inInterior) ores.cancel();
+      else if (hero.path.length || combat.target != null || combat.sitting) stopMine();
+      else {
+        // kopanie: animacja siekiery z paczki (kilof w prototypie bez osobnych klatek)
+        if (hero.chopHit) sfx.play('hit');
+        mineSwing -= dt;
+        if (mineSwing <= 0 && !heroActionsReady()) { mineSwing = 0.75; hero.attack(); sfx.play('hit'); }
+        const dug = ores.mine(dt);
+        if (dug) {
+          const n = rollOre(Math.random);
+          addMats('iron_ore', n);
+          floaters.add(hero.sx, hero.sy - 80, `+${n} ${matName('iron_ore')}`, '#d8a070');
+          craftExp('mining', 1, mineGreen);
+          minigame.stop();
+          sfx.play('die_skeleton');
+        }
+      }
+    }
     promptT -= dt;
     if (promptT <= 0) {
       promptT = 0.15;
-      const it = busy || combat.dead || combat.sitting || trees.chopping ? null : nearestInteract();
+      const it = busy || combat.dead || combat.sitting || trees.chopping || ores.mining ? null : nearestInteract();
       promptLabel.visible = !!it;
       if (it) {
         const t = `[F] ${it.label}`;
@@ -1459,7 +2069,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         if (promptLabel.parent !== world.layer) world.layer.addChild(promptLabel);
       }
     }
-    hero.chopping = !!trees.chopping && !hero.path.length;
+    hero.chopping = (!!trees.chopping || !!ores.mining) && !hero.path.length;
     // łowienie: przerywa je ruch, cios potwora, śmierć, siad i wejście do budynku (atak, czar, unik i skok – stopFishing)
     if (fishing.active && (combat.dead || combat.sitting || world.inInterior || hero.path.length || combat.hp < fishHp)) {
       fishing.cancel();
@@ -1474,7 +2084,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     const fished = fishing.update(dt);
     seaLife.update(dt, [world.cx * world.size + hero.u, world.cy * world.size + hero.v]);
     hero.fishFrame = fishing.frame();
-    if (!fishing.active && !trees.chopping && minigame.active) minigame.stop();
+    if (!fishing.active && !trees.chopping && !ores.mining && minigame.active) minigame.stop();
     if (minigame.update(dt, hero.sx + 36, hero.sy - 44 - seatLift())) fishing.resolve();      // minigierka minęła bez spacji – wynik bez premii          // koło obok postaci (nad nią są paski i podpowiedzi)
     if (fished != null) { craftExp('fishing', lastSpot?.lvl ?? 1, fishGreen); minigame.stop(); }
     if (fished === true) {

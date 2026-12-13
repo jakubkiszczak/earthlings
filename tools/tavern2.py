@@ -799,12 +799,45 @@ BLANKETS = [('#a83a3a', '#7a2626', '#4e1818'), ('#3a6aa8', '#28487a', '#18304e')
             ('#a8823a', '#7a5e26', '#4e3c18')]
 
 
-def bed(k):
+SKIN_PALE = ('#efdccb', '#d8c2ae', '#b29a86')                 # woźnica: blada skóra (wierzch, lewa, prawa)
+MUSTACHE = '#4a2e1c'
+
+
+def bed(k, man=None):
     """łóżko wzdłuż v (wezgłowie przy v = 0): rama z desek, nogi, siennik, poduszka, koc w kolorze pokoju;
-    kotwica = środek łóżka na ziemi"""
+    man – woźnica w łóżku (quest „Kamienna twarz”): 'lie' leży pod kocem, 'sit' siedzi oparty o wezgłowie;
+    blady, łysy, z wąsami; kotwica = środek łóżka na ziemi"""
     L, W = 46, 26
     g = Iso(90, 90, 52, 50)
     bl = BLANKETS[k % len(BLANKETS)]
+    if man == 'lie':
+        # głowa na poduszce twarzą do sufitu: zamknięte oczy, wąsy; ciało pod kocem (wybrzuszenie koca)
+        def face_up(f, a, b):
+            if f != 't':
+                return None
+            if 1.5 <= b <= 2.5 and (1 <= a <= 2.5 or 5 <= a <= 6.5):
+                return '#6a4a3a'                                      # zamknięte powieki
+            if 4 <= b <= 5 and 0.5 <= a <= 7:
+                return MUSTACHE
+            return None
+        g.box(9, 17, 5, 12.5, 18, 25, *SKIN_PALE, face_up)
+        g.box(4, W - 4, 14, L - 4, 16, 21.5, *bl)                     # koc na ciele
+        g.box(5, W - 5, 13, 15.5, 19, 22, '#f0e6d0', '#d8ccb4', '#b0a488')   # wywinięty brzeg pod brodą
+    elif man == 'sit':
+        # siedzi: tułów w lnianej koszuli, głowa twarzą w stronę nóg łóżka (+v), nogi pod kocem
+        def face_v(f, a, b):
+            if f != 'v':
+                return None
+            if 4.5 <= b <= 5.5 and (1.5 <= a <= 2.5 or 5.5 <= a <= 6.5):
+                return '#2a1a14'                                      # oczy
+            if 2 <= b <= 3 and 0.5 <= a <= 7.5:
+                return MUSTACHE
+            return None
+        g.box(7, 19, 6, 13, 15, 33, '#7a8cae', '#62749a', '#4a5876')  # koszula (wyblakły niebieski len)
+        g.box(4.5, 7, 7, 12, 20, 31, '#7a8cae', '#62749a', '#4a5876') # ramię lewe
+        g.box(19, 21.5, 7, 12, 20, 31, '#7a8cae', '#62749a', '#4a5876')
+        g.box(9, 17, 6.5, 13.5, 33, 41, *SKIN_PALE, face_v)
+        g.box(4, W - 4, 13, L - 4, 15, 21.5, *bl)                     # nogi pod kocem
     for (u, v) in ((0, 0), (W - 3, 0), (0, L - 3), (W - 3, L - 3)):
         g.box(u, u + 3, v, v + 3, 0, 8, *WOOD_D)
     g.box(0, W, 0, L, 6, 11, '#a06a34', '#7a4a20', '#4a2c14')                               # rama
@@ -871,6 +904,8 @@ def _crop(sa):
 def room_sprites():
     """meble pokoi na piętrze karczmy"""
     spr = {f'bed_{k}': _crop(bed(k)) for k in range(len(BLANKETS))}
+    spr['bed_coach_lie'] = _crop(bed(3, 'lie'))                  # woźnica w zamkniętym pokoju (UP_LOCKED = 3)
+    spr['bed_coach_sit'] = _crop(bed(3, 'sit'))
     spr['wardrobe'] = _crop(wardrobe())
     spr['nstand_0'] = _crop(nightstand(0))
     spr['nstand_1'] = _crop(nightstand(1))

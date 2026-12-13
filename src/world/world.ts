@@ -15,7 +15,7 @@ export const depthZ = (z: number, offset: number) => z * 10 + offset;
 
 /** obiekt warstwy głębi: pozycja bazowa (w komórce), z, prostokąt względem pozycji (do wykrywania zasłaniania) */
 /** noOcc – nie zasłania postaci w sensie konturu Xray (cienkie ozdoby wysoko, np. sznury z lampionami) */
-export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number; noOcc?: boolean }
+export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number; noOcc?: boolean; /** położenie globalne (ukrywanie pod budowlami) */ g?: [number, number] }
 /** drzewo w świecie (do ścinania): id z pozycji globalnej (to samo we wszystkich widokach), kontener i obrys */
 /** donica z kwiatami (zrywanie – src/game/planters.ts); id z pozycji globalnej, `k` – wariant grafiki (planter{k} / planter_e{k}) */
 export interface PlanterRef { id: string; gu: number; gv: number; s: Sprite; k: string }
@@ -65,6 +65,8 @@ export class World {
   readonly layer = new Container();
   private readonly waterLayer = new Container();
   private readonly groundLayer = new Container();
+  /** mgła za barierą (nad terenem i wodą, pod obiektami – za barierą nic nie stoi) */
+  readonly fogLayer = new Container();
   private readonly cells = new Map<string, LoadedCell>();
   private readonly loading = new Map<string, Promise<LoadedCell>>();
   cx = 0;
@@ -83,11 +85,20 @@ export class World {
         name: it.name, biome: 'interior', dir: it.dir });
     });
     this.layer.sortableChildren = true;
-    this.view.addChild(this.waterLayer, this.groundLayer, this.layer);
+    this.view.addChild(this.waterLayer, this.groundLayer, this.fogLayer, this.layer);
   }
 
   get size() { return this.info.cellSize; }
   get gridSize() { return this.info.grid; }
+
+  /** bieżąca komórka leży za barierą mgły (Fog Bank) – bez sąsiadów i przejść przez krawędź */
+  get isolated() { return !!this.cellAt(this.cx, this.cy)?.isolated; }
+  /** czy dwie komórki należą do tej samej grupy (kwadrat 3×3 albo ta sama odosobniona) */
+  private sameGroup(a: CellInfo, cx: number, cy: number) {
+    const b = this.cellAt(cx, cy);
+    if (a.cx >= INTERIOR_BASE || cx >= INTERIOR_BASE) return true;
+    return a.isolated || b?.isolated ? a.cx === cx && a.cy === cy : true;
+  }
 
   cellAt(cx: number, cy: number): CellInfo | undefined {
     return this.all.find((c) => c.cx === cx && c.cy === cy);
@@ -129,6 +140,8 @@ export class World {
     for (const c of this.cells.values()) if (c.ground.visible && c.info.cx < INTERIOR_BASE) out.push(...c.planters);
     return out;
   }
+  /** łóżko z woźnicą w ostatnio zbudowanym wnętrzu piętra karczmy (null – poza nim) */
+  coachBed: Sprite | null = null;
   /** podmiana klatki sprite'a z atlasu (np. pusta donica) */
   setFrame(s: Sprite, name: string): void { this.atlas.setFrame(s, name); }
   treeRefs(): TreeRef[] {
@@ -153,7 +166,31 @@ export class World {
   /** siatka chodzenia bieżącej komórki (tworzona przy pierwszym użyciu) */
   get grid(): WorldGrid {
     const c = this.current;
-    return (c.grid ??= new WorldGrid(c.meta, c.assets.px.walk, c.assets.px.pick));
+    return this.mkGrid(c);
+  }
+
+  /** budowle stawiane przez kod: poprawki siatki chodzenia wczytanej komórki (cx, cy, siatka) */
+  gridPatch?: (cx: number, cy: number, g: WorldGrid) => void;
+  /** prostokąty globalne [u0, u1, v0, v1], w których nie stawiamy obiektów z generatora (drzewa, krzewy pod budowlami) */
+  hideRects: [number, number, number, number][] = [];
+
+  private hidden(gu: number, gv: number) {
+    return this.hideRects.some(([a, b, c0, d]) => gu >= a && gu <= b && gv >= c0 && gv <= d);
+  }
+
+  /** ukrywa obiekty generatora pod budowlami w komórkach zbudowanych przed dopisaniem hideRects */
+  applyHide() {
+    for (const cell of this.cells.values()) {
+      for (const it of cell.items) if (it.g && this.hidden(it.g[0], it.g[1])) it.obj.visible = false;
+      cell.trees = cell.trees.filter((t) => { if (this.hidden(t.gu, t.gv)) { t.obj.visible = false; return false; } return true; });
+    }
+  }
+  private mkGrid(c: LoadedCell): WorldGrid {
+    if (!c.grid) {
+      c.grid = new WorldGrid(c.meta, c.assets.px.walk, c.assets.px.pick);
+      if (c.info.cx < INTERIOR_BASE) this.gridPatch?.(c.info.cx, c.info.cy, c.grid);
+    }
+    return c.grid;
   }
 
   isLoaded(cx: number, cy: number) { return this.cells.has(key(cx, cy)); }
@@ -170,7 +207,7 @@ export class World {
   gridAt(cx: number, cy: number): WorldGrid | null {
     const c = this.cells.get(key(cx, cy));
     if (!c) return null;
-    return (c.grid ??= new WorldGrid(c.meta, c.assets.px.walk, c.assets.px.pick));
+    return this.mkGrid(c);
   }
 
   /** współrzędne globalne (teksele świata) → komórka i lokalne */
@@ -259,11 +296,12 @@ export class World {
     this.cy = cy;
     // zwolnij komórki dalsze niż 1 od środka
     for (const [k, c] of this.cells) {
-      if (Math.abs(c.info.cx - cx) > 1 || Math.abs(c.info.cy - cy) > 1) { this.unload(c); this.cells.delete(k); }
+      if (Math.abs(c.info.cx - cx) > 1 || Math.abs(c.info.cy - cy) > 1 || !this.sameGroup(c.info, cx, cy)) { this.unload(c); this.cells.delete(k); }
     }
     for (const c of this.cells.values()) this.place(c);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      if ((dx || dy) && this.cellAt(cx + dx, cy + dy)) {
+      const nb = this.cellAt(cx + dx, cy + dy);
+      if ((dx || dy) && nb && !toInterior && !nb.isolated && !this.cellAt(cx, cy)?.isolated) {
         void this.ensure(cx + dx, cy + dy).catch((e) => { if (!(e instanceof StaleCell)) console.error(e); });
       }
     }
@@ -501,6 +539,12 @@ export class World {
     for (const e of meta.ents) {
       const a = e.x - meta.X0, u = (e.z + a) / 2, v = (e.z - a) / 2;
       if (u < 0 || v < 0 || u >= C || v >= C) continue;
+      let eg: [number, number] | undefined;
+      if (info.cx < INTERIOR_BASE) {
+        const [hu, hv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);
+        eg = [info.cx * C + hu, info.cy * C + hv];
+        if (this.hidden(eg[0], eg[1])) continue;
+      }
       const isTree = e.k === 'tree' || e.s[0]?.startsWith('ptree_');
       const c = new Container();
       let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
@@ -552,13 +596,15 @@ export class World {
       if (e.k === 'flag') torches.push({ s: c.children[0] as Sprite, ph: e.ph ?? 0, flag: e.s[0].replace(/_\d+$/, '') });
       // sznur z lampionami: odcinki tego samego sznura kołyszą się razem (4 klatki, 6 kl./s)
       if (e.k === 'lstring') torches.push({ s: c.children[0] as Sprite, ph: 0, flag: e.s[0].replace(/_\d+$/, ''), n: 4, fps: 6 });
-      items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.zd ?? e.z, 5), bx0, by0, bx1, by1, ...(e.k === 'lstring' ? { noOcc: true } : {}) });
+      items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.zd ?? e.z, 5), bx0, by0, bx1, by1, g: eg, ...(e.k === 'lstring' ? { noOcc: true } : {}) });
       if (isTree && info.cx < INTERIOR_BASE) {
         // widok → lokalne (u, v) świata: odwrotny obrót; id z pozycji globalnej (stałe przy obrocie widoku)
         const [lu, lv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);
         const gu = info.cx * C + lu, gv = info.cy * C + lv;
         trees.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, obj: c, bx0, by0, bx1, by1, kind: treeKindOf(e.s[0] ?? '') });
       }
+      // łóżko z woźnicą (piętro karczmy, quest „The Stone Face”): gra podmienia klatkę leży / siedzi
+      if (e.s[0] === 'bed_coach_lie') this.coachBed = c.children[0] as Sprite;
       const pm = /^planter(\d)$/.exec(e.s[0] ?? '');
       if (pm && info.cx < INTERIOR_BASE) {
         const [lu, lv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);
@@ -576,6 +622,8 @@ export class World {
   // ------------------------------------------------------------------ wykrywanie zasłaniania (siatka kubełków)
   private hash = new Map<number, Item[]>();
   private hashDirty = true;
+  /** zasłony spoza komórek (budowle kodem: kuźnia, port, statek-widmo) – sprawdzane wprost, tylko widoczne */
+  readonly extraOcc: Item[] = [];
 
   /** obiekty warstwy głębi z z > zMin, których prostokąt przecina (x0, y0)–(x1, y1) w pikselach widoku */
   occluders(x0: number, y0: number, x1: number, y1: number, zMin: number, out: Item[]): Item[] {
@@ -594,6 +642,12 @@ export class World {
           out.push(it);
         }
       }
+    }
+    for (const it of this.extraOcc) {
+      if (!it.obj.visible || it.obj.zIndex <= zMin) continue;
+      const px = it.obj.x, py = it.obj.y;
+      if (px + it.bx1 < x0 || px + it.bx0 > x1 || py + it.by1 < y0 || py + it.by0 > y1) continue;
+      out.push(it);
     }
     return out;
   }

@@ -157,14 +157,18 @@ def window_wall(W=154, H=96):
 
 def counter_item(kind):
     """przedmiot na ladzie (bryła, kotwica = środek w poziomie blatu): axe, sword, helmet, flowers"""
-    g = Iso(64, 64, 32, 40)
-    if kind == 'sword':                                                  # miecz leżący wzdłuż lady
-        g.box(-1, 1, -18, 13, 0, 0.9, '#f0f4f8', '#c8d0dc', '#8a94a4',
-              lambda f, a, b: '#ffffff' if f == 't' and a < 0.7 else None)
-        g.box(-4, 4, 13, 15, 0, 1.4, '#f0c850', '#d0a838', '#8a6a20')     # jelec
-        g.box(-0.9, 0.9, 15, 21, 0, 1.4, '#6a3a1a', '#5a3014', '#3a1e0c',
-              lambda f, a, b: '#8a5226' if int(a * 2) % 2 == 0 else None)
-        g.box(-1.5, 1.5, 21, 23, 0, 2, '#f0c850', '#d0a838', '#8a6a20')   # głowica
+    g = Iso(64, 64, 32, 40) if kind != 'sword' else Iso(64, 96, 32, 72)
+    if kind == 'sword':                                                  # miecz pionowo na stojaku (odcina się od lady)
+        g.box(-6, 6, -6, 6, 0, 3, '#3a2418', '#2a1a10', '#180e08',
+              lambda f, a, b: '#f0c850' if (f == 't' and (a < 0.8 or a > 11.2 or b < 0.8 or b > 11.2)) or (f != 't' and b > 2.2) else None)
+        g.box(-2, 2, -2, 2, 3, 4.5, '#9a2a3a', '#7a1e2c', '#4a1018')    # bordowa poduszka w gnieździe
+        g.box(-1.4, 1.4, -1.4, 1.4, 4.5, 6.5, '#f0c850', '#d0a838', '#8a6a20')          # głowica
+        g.box(-0.9, 0.9, -0.9, 0.9, 6.5, 12, '#2a1a14', '#20140e', '#140c08',
+              lambda f, a, b: '#c8a040' if int(b * 1.5) % 2 == 0 else None)              # owijka ze złotym oplotem
+        g.box(-1.2, 1.2, -6, 6, 12, 14, '#f0c850', '#d0a838', '#8a6a20')                # jelec
+        g.box(-0.6, 0.6, -1.8, 1.8, 14, 38, '#f4f8fc', '#c8d0dc', '#8a94a4',
+              lambda f, a, b: '#ffffff' if f != 't' and a < 0.5 else ('#6a7484' if f != 't' and abs(a - 1.8) < 0.35 else None))  # głownia ze zbroczem
+        g.box(-0.4, 0.4, -1.0, 1.0, 38, 40, '#f4f8fc', '#c8d0dc', '#8a94a4')            # sztych
     elif kind == 'axe':                                                  # topór: trzonek wzdłuż lady, ostrze ku sali
         g.box(-1, 1, -10, 14, 0, 1.6, '#b07840', '#8a5626', '#5a3418',
               lambda f, a, b: '#c89058' if f == 't' and a < 0.6 else None)

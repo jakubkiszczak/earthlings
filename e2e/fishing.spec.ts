@@ -45,7 +45,8 @@ test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na tar
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/lowienie.png' });
   await page.waitForFunction(() => !window.__game!.fishState().active, null, { timeout: 40_000 });
-  expect((await page.evaluate(() => window.__game!.crafting())).fishing.exp).toBe(10);
+  // 10 PD za połów; trafiona minigierka (losowe położenie znacznika przy spacji) – ×3
+  expect([10, 30]).toContain((await page.evaluate(() => window.__game!.crafting())).fishing.exp);
   // atak (LPM) przerywa łowienie
   expect(await page.evaluate(() => window.__game!.fishNear())).toBe('Fish (level 1 spot)');
   await page.waitForFunction(() => window.__game!.fishState().active, null, { timeout: 30_000 });
@@ -61,10 +62,14 @@ test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na tar
   await page.keyboard.press('k');
   // trener: przy 300 PD i 5000 złota uczy poziomu 2 za 2000
   await page.evaluate(() => { window.__game!.setCraftExp('fishing', 300); window.__game!.setGold(5000); });
-  await page.evaluate(() => window.__game!.warp(1, 1, 700, 240));
-  await page.waitForFunction(() => window.__game!.cell().name === 'Stilden' && !window.__game!.busy(), null, { timeout: 60_000 });
-  await page.evaluate(() => window.__game!.talkTo('Old Tomas'));
-  await page.locator('.craft .ctrain').click();
+  // Stephen łowi na molo portu Riverbank
+  await page.evaluate(() => window.__game!.warp(1, 2, 760, 400));
+  await page.waitForFunction(() => window.__game!.cell().name === 'Riverbank' && !window.__game!.busy(), null, { timeout: 60_000 });
+  const st = await page.evaluate(() => window.__game!.folk().find((f) => f.name === 'Stephen')!);
+  await page.evaluate(([u, v]) => window.__game!.place(u, v - 24), [st.u, st.v]);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.__game!.talkTo('Stephen'));
+  await page.locator('.craft .ctrain[data-train="fishing"]').click();
   expect((await page.evaluate(() => window.__game!.crafting())).fishing.lvl).toBe(2);
   expect((await page.evaluate(() => window.__game!.player())).gold).toBe(3000);
   await page.screenshot({ path: 'test-results/trener.png' });

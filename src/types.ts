@@ -9,7 +9,7 @@ export interface Band { z: number; x: number; y: number; ax: number; ay: number;
 /** big – mocniejsza, ciepła poświata (pochodnie i świece w karczmie) */
 export interface WorldEnt { k: string; s: string[]; x: number; y: number; z: number; ph?: number; big?: number; /** głębokość rysowania inna niż z (np. bar karczmy i to, co za nim) */ zd?: number }
 
-export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string }
+export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string; /** za barierą mgły – tylko portalem, bez sąsiadów */ isolated?: boolean }
 export interface CellPos { cx: number; cy: number; u: number; v: number }
 
 /** world.json: wspólne dane świata 3×3 */
@@ -54,6 +54,10 @@ export interface WorldInfo {
   streamH?: number;
   /** wysepki na morzu: [u, v, promień] globalnie – bez potworów */
   seaIslands?: [number, number, number][];
+  /** portale przez barierę mgły (tylko łodzią): lokalnie w komórce → cel */
+  fogPortals?: (CellPos & { to: CellPos })[];
+  /** v (globalnie), od którego na zachodniej (w) i wschodniej (e) krawędzi świata zaczyna się morze – bariera mgły */
+  fogEdge?: { w: number; e: number };
   /** ławki (axis – oś długości ławki w układzie świata) */
   benches?: (CellPos & { axis: 'u' | 'v' })[];
 }
@@ -75,6 +79,8 @@ export interface InteriorInfo {
   /** portal przed drzwiami w świecie i przesunięcie miejsca wyjścia względem niego */
   door?: CellPos;
   back?: [number, number];
+  /** skrzynia do otwarcia (wrak – skrzynia kapitana) */
+  chest?: [number, number];
   /** miejsca do siedzenia (krzesła, hokery): face – kierunek twarzy, h – wysokość siedziska, front – postać przed sprite'em */
   seats?: { u: number; v: number; face: [number, number]; h: number; front?: boolean }[];
   /** rola NPC: kupiec (handel) albo karczmarz (rozmowa) */
@@ -90,6 +96,9 @@ export interface InteriorInfo {
   lines?: string[];
   /** pozostali NPC we wnętrzu (karczmarka, bard) */
   staff?: NpcDef[];
+  /** zamknięty pokój woźnicy (piętro karczmy, quest „The Stone Face”): miejsce w pokoju i przed drzwiami, łóżko z woźnicą,
+   *  granice pokoju (u0–u1, v < v1) */
+  room?: { inside: [number, number]; out: [number, number]; bed: [number, number]; u0: number; u1: number; v1: number };
 }
 
 /** meta.json komórki: obraz terenu, pasma głębi, obiekty. Współrzędne (u, v) lokalne dla komórki. */

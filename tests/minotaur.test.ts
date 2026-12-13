@@ -45,7 +45,7 @@ describe('minotaur', () => {
     expect(classActions('warrior', 'minotaur')).toContain('rotatoro');
     expect(classActions('warrior', 'minotaur')).toContain('dash');      // szarża zamiast obrony
     expect(classActions('warrior', 'minotaur')).not.toContain('parry');
-    expect(classActions('warrior', 'human')).toContain('parry');
+    expect(classActions('warrior', 'human')).toContain('dash');
     expect(skillsOf('hunter', 'minotaur')).toEqual(SKILLS.hunter);
   });
 

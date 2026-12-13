@@ -130,6 +130,11 @@ export function playerSheet(look: DollLook & { cls: string; gear?: Gear }, gear?
     const hand: [number, number] = [hr.x - FEET[0], dwarf ? dwarfY(hr.y - FEET[1]) : hr.y - FEET[1]];
     fishingFrames(body, hand, d, skin).forEach((f, i) => { const n = `hero_${d}_fish${i}`; fr.data.set(n, trim({ w: f.w, h: f.h, px: f.px }, f.ax, f.ay)); fr.names.push(n); });
   }
+  // wiosłowanie w łodzi: 4 klatki z klatki siadu – tułów pochyla się w przód (zaciąg), prostuje (napęd), odchyla (koniec)
+  for (const d of DIRS8) {
+    const sit = fr.data.get(`hero_${d}_sit0`);
+    if (sit) rowFrames(sit, d).forEach((f, i) => { const n = `hero_${d}_row${i}`; fr.data.set(n, f); fr.names.push(n); });
+  }
   const sh = new PlayerSheet(fr);
   if (tool && (look.cls === 'wizard')) {
     sh.tips = staffTips(assets, ap, tool);
@@ -158,4 +163,39 @@ function dwarfify(f: FrameData): FrameData {
   const above = keep.filter((y) => y < f.ay).length;
   void DWARF_H;
   return { ...f, h: keep.length, ay: above, px };
+}
+
+// ------------------------------------------------------------------ wiosłowanie: pochylenie tułowia z klatki siadu
+/** pochylenie (piksele na wysokości głowy) i opuszczenie tułowia w 4 fazach: zaciąg, napęd, koniec, powrót */
+const ROW_LEAN = [4, 1, -3, 0], ROW_DROP = [2, 1, 0, 1];
+/** przesunięcie poziome „do przodu” na ekranie dla kierunku postaci */
+const ROW_FWD: Record<string, number> = { E: 1, NE: 1, SE: 1, W: -1, NW: -1, SW: -1, N: 0, S: 0 };
+function rowFrames(f: FrameData, d: string): FrameData[] {
+  const P = 4, W = f.w + 2 * P;
+  let top = -1, bot = -1;
+  for (let y = 0; y < f.h; y++) {
+    let any = false;
+    for (let x = 0; x < f.w && !any; x++) any = f.px[(y * f.w + x) * 4 + 3] > 0;
+    if (any) { if (top < 0) top = y; bot = y; }
+  }
+  if (top < 0) return [];
+  const hip = top + Math.round(0.6 * (bot - top)), fwd = ROW_FWD[d] ?? 0;
+  return ROW_LEAN.map((lean, k) => {
+    const px = new Uint8ClampedArray(W * f.h * 4);
+    const drop = fwd === 0 ? ROW_DROP[k] + Math.max(0, lean - 1) : ROW_DROP[k];
+    const copyRow = (y: number, ty: number, dx: number) => {
+      if (ty < 0 || ty >= f.h) return;
+      for (let x = 0; x < f.w; x++) {
+        const o = (y * f.w + x) * 4;
+        if (!f.px[o + 3]) continue;
+        px.set(f.px.subarray(o, o + 4), (ty * W + x + P + dx) * 4);
+      }
+    };
+    for (let y = hip; y < f.h; y++) copyRow(y, y, 0);                         // nogi i biodra bez zmian
+    for (let y = hip - 1; y >= 0; y--) {                                     // tułów i głowa: pochylenie rośnie ku górze
+      const t = (hip - y) / Math.max(1, hip - top);
+      copyRow(y, y + drop, Math.round(lean * fwd * t));
+    }
+    return { w: W, h: f.h, ax: f.ax + P, ay: f.ay, px };
+  });
 }

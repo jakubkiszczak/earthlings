@@ -114,6 +114,7 @@ export class Xray {
           const s = this.pool.pop() ?? new Sprite();
           s.texture = k.texture;
           s.pivot.copyFrom(k.pivot);
+          s.anchor.copyFrom(k.anchor);
           s.scale.copyFrom(k.scale);
           const ox = k === it.obj ? 0 : k.x, oy = k === it.obj ? 0 : k.y;
           s.position.set(it.obj.x + ox - x0, it.obj.y + oy - y0);

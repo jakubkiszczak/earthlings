@@ -154,7 +154,7 @@ export interface PlayerSense {
 
 /** jeden krok AI potwora */
 export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: number, gv: number) => boolean, rng: Rng, out: MobEvent[],
-  heightAt?: (gu: number, gv: number) => number) {
+  heightAt?: (gu: number, gv: number) => number, avoid?: (gu: number, gv: number) => boolean) {
   const def = MOBS[m.kind];
   m.moving = false;
   if (m.atkT >= 0) { m.atkT += dt; if (m.atkT > ATTACK_ANIM) m.atkT = -1; }
@@ -220,6 +220,7 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     const a = rng() * Math.PI * 2, r = 16 + rng() * 48;
     const c = m.rest ?? m.home;
     m.wander = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
+    if (avoid?.(m.wander[0], m.wander[1])) m.wander = null;   // strefa spokoju (port) – krążąc, nie wchodzi
   }
 }
 

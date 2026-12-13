@@ -645,6 +645,22 @@ def barrel():
     return p.done(), (9, 21)
 
 
+def cannon(rot=0):
+    """stara armata na lawecie (wnętrze statku-widma): lufa wzdłuż u, drewniana laweta, koła; rot – obrót (strona)"""
+    g = Iso(56, 44, 28, 30, rot, 0, 0)
+    W = ['#2a1a10', '#4a3020', '#6a4630']                                     # zbutwiałe drewno (wierzch, lewa, prawa)
+    g.box(-12, 10, -7, 7, 0, 6, W[2], W[1], W[0])                             # laweta
+    for (u_, v_) in ((-9, -8), (7, -8), (-9, 7), (7, 7)):                     # koła
+        g.box(u_ - 2, u_ + 2, v_ - 1, v_ + 1, 0, 5, '#3a2618', '#2a1a10', '#1a100a')
+    I = ['#6a7078', '#4a4e56', '#30343a']
+    g.box(-14, 20, -3, 3, 6, 11, I[0], I[1], I[2])                            # lufa (żeliwo)
+    g.box(18, 21, -4, 4, 5, 12, '#7a8088', '#545860', '#3a3e44')              # wylot
+    g.box(-16, -14, -2, 2, 7, 10, I[0], I[1], I[2])                           # zaczep
+    for u_ in (-6, 6):                                                        # rdza na obręczach
+        g.box(u_, u_ + 1, -3.5, 3.5, 6, 11.5, '#8a4a2a', '#6a3a22', '#4a2a18')
+    return g.p.done(), (28, 30)
+
+
 def scale2x(a):
     """powiększenie ×2 algorytmem Scale2x (EPX) – gładsze skosy niż zwykłe podwojenie pikseli"""
     h, w = a.shape[:2]

@@ -1,5 +1,6 @@
 // Potwory w świecie: rozmieszczenie (30 na komórkę poza miastem), AI, widok (sprite, cień, pasek HP), trafianie myszą.
 import { BALANCE } from '../data/balance';
+import { calmZone } from '../data/structures';
 import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
@@ -66,7 +67,8 @@ export class MobManager {
       if (!g) continue;
       this.seededCells.add(k);
       const rng = seeded(c.cx * 7919 + c.cy * 104729 + 17);
-      const walk = (u: number, v: number) => this.world.landAt(g, u, v) && !this.world.onIsland(c.cx * C + u, c.cy * C + v);
+      const walk = (u: number, v: number) => this.world.landAt(g, u, v) && !this.world.onIsland(c.cx * C + u, c.cy * C + v) &&
+        !calmZone(c.cx * C + u, c.cy * C + v);
       // cmentarzysko: 2/3 potworów komórki w ogrodzeniu
       const cem = this.cemIn(c.cx, c.cy);
       const pts = cem
@@ -105,7 +107,7 @@ export class MobManager {
       const u = 48 + this.rng() * (C - 96), v = 48 + this.rng() * (C - 96);
       if (cem && i < 100 && !cem(u, v)) continue;
       const p: Vec = [cx * C + u, cy * C + v];
-      if (this.world.landAt(g, u, v) && !this.world.onIsland(p[0], p[1]) && Math.hypot(p[0] - player[0], p[1] - player[1]) > 256) return p;
+      if (this.world.landAt(g, u, v) && !this.world.onIsland(p[0], p[1]) && !calmZone(p[0], p[1]) && Math.hypot(p[0] - player[0], p[1] - player[1]) > 256) return p;
     }
     return null;
   }
@@ -118,7 +120,7 @@ export class MobManager {
     this.player = player.pos;
     for (const m of this.mobs.values()) {
       if (!this.active(m)) continue;
-      updateMob(m, dt, player, this.world.landGlobal, this.rng, out, this.world.heightGlobal);
+      updateMob(m, dt, player, this.world.landGlobal, this.rng, out, this.world.heightGlobal, calmZone);
       this.sounds(m, dt);
     }
     // odrodzenie po 30 s w losowym miejscu swojej komórki

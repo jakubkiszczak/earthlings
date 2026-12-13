@@ -1,0 +1,73 @@
+{
+ "npc": "kapitan",
+ "cell": [
+  100,
+  112
+ ],
+ "feet_anchor": [
+  50,
+  98
+ ],
+ "frames": 12,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "frame_names": [
+  "idle",
+  "idle",
+  "idle",
+  "idle",
+  "idle",
+  "idle",
+  "idle",
+  "idle",
+  "walk",
+  "walk",
+  "walk",
+  "walk"
+ ],
+ "frame_ms": [
+  180,
+  180,
+  180,
+  180,
+  180,
+  180,
+  180,
+  180,
+  200,
+  200,
+  200,
+  200
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "walk": [
+   8,
+   9,
+   10,
+   11
+  ],
+  "death": [
+   0
+  ]
+ },
+ "scale": 1.2,
+ "note": "Captain Borro (paczka npc_kapitan_wedkarz) w skali 1,2: idle 0–7, walk 8–11 – tools/npc_harbor_pack.py"
+}

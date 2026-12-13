@@ -4,7 +4,7 @@ import type { Atlas } from '../render/atlas';
 import { CharSheet, type FrameSource } from '../chars/sheet';
 import { nameLabel } from '../ui/worldlabel';
 import { npcSheet, type NpcName } from '../chars/npcpack';
-import { depthOf, screenDir } from '../world/view';
+import { depthOf, screenDir, unrotVec } from '../world/view';
 import { createJump, isJumping, jumpFrame, jumpStats, requestJump, shadowFor, stepJump, type JumpState } from '../logic/jump';
 import { WorldGrid } from '../world/grid';
 import { CROUCH, GLOW, levelUpFrame, type LevelUpFx } from '../render/levelup';
@@ -82,6 +82,11 @@ const SHOT_HOLD = 0.35;
 /** zIndex bohatera w bramie (nad wszystkim w warstwie głębi) */
 const GATE_TOP = 1e9;
 
+/** promień kadłuba łodzi (teksele) – tyle wody wokół środka łodzi musi być wolne */
+export const BOAT_HULL = 28;
+/** punkty nad łodzią na ekranie: [w górę, w bok] w tekselach osi widoku (ekran: y = −t, x = ±2w) */
+const BOAT_UP: [number, number][] = [[20, 0], [32, 0], [26, 14], [26, -14], [14, 22], [14, -22]];
+
 export class Hero {
   u: number;
   v: number;
@@ -111,6 +116,12 @@ export class Hero {
   private readonly lvlBack = new Sprite();
   private readonly lvlFront = new Sprite();
   private readonly lvlGlow = new Sprite();
+  /** przewrót wojownika: postęp 0–1 albo -1; kierunek obrotu (1 – zgodnie z zegarem, w prawo na ekranie) */
+  rollK = -1;
+  rollDir = 1;
+  /** łódź wokół bohatera (src/game/boat.ts): tył pod postacią, przód (burta) nad nią */
+  readonly boatBack = new Sprite();
+  readonly boatFront = new Sprite();
 
   /** atlas – cień (wspólny atlas świata), sheet – klatki tej postaci */
   constructor(atlas: Atlas, layer: Container, start: [number, number], public sheet: FrameSource) {
@@ -125,6 +136,9 @@ export class Hero {
     this.a.c.addChildAt(this.lvlGlow, this.a.c.getChildIndex(this.a.s) + 1);
     this.a.c.addChildAt(this.lvlFront, this.a.c.getChildIndex(this.lvlGlow) + 1);
     for (const sp of [this.lvlBack, this.lvlFront, this.lvlGlow]) sp.visible = false;
+    this.a.c.addChildAt(this.boatBack, 1);
+    this.a.c.addChildAt(this.boatFront, this.a.c.getChildIndex(this.a.s) + 1);
+    this.boatBack.visible = this.boatFront.visible = false;
   }
 
   /** start animacji zdobycia poziomu (ok. 1,9 s); bez paczki – nic */
@@ -241,7 +255,24 @@ export class Hero {
   private stepMove(grid: WorldGrid, du: number, dv: number): boolean {
     const h0 = grid.heroCellH(this.u, this.v, this.upper);
     // pomost nad bramą: wejście z tej samej wysokości (z dachu baszty), pod pomostem zwykła siatka
+    // łódź: cały obrys kadłuba (środek + 8 punktów w promieniu BOAT_HULL i 8 w połowie) na wodzie, bez pomostów (molo, mosty)
+    const hullOk = (u: number, v: number) => {
+      for (let k = -1; k < 16; k++) {
+        const a = k * Math.PI / 4, r = k < 0 ? 0 : k < 8 ? BOAT_HULL : BOAT_HULL / 2;
+        const pu = u + Math.cos(a) * r, pv = v + Math.sin(a) * r;
+        if (grid.deckAt(pu, pv) || !WorldGrid.isSwim(grid.cellH(...grid.cellOf(pu, pv)))) return false;
+      }
+      // sprite łodzi (dziób, wiosła) sięga na ekranie wyżej niż obrys w świecie – w górę ekranu (−p, −q widoku) do 32 px
+      for (const [t, w] of BOAT_UP) {
+        const [a, b] = unrotVec(-t + w, -t - w), pu = u + a, pv = v + b;
+        if (grid.deckAt(pu, pv) || !WorldGrid.isSwim(grid.cellH(...grid.cellOf(pu, pv)))) return false;
+      }
+      return true;
+    };
+    const hull0 = this.boating && hullOk(this.u, this.v);
     const ok = (u: number, v: number): boolean | null => {
+      // łódź tylko po wodzie, z dala od przeszkód; gdy już stoi za blisko (wodowanie przy brzegu) – może odpłynąć po samej wodzie
+      if (this.boating) return hullOk(u, v) || (!hull0 && !grid.deckAt(u, v) && WorldGrid.isSwim(grid.cellH(...grid.cellOf(u, v)))) ? false : null;
       const d = grid.deckAt(u, v);
       if (d && (this.upper || Math.abs(d[4] + 1 - h0) <= 8)) return true;
       const h = grid.cellH(...grid.cellOf(u, v));
@@ -259,6 +290,11 @@ export class Hero {
   }
   /** bohater na pomoście nad bramą (druga warstwa chodzenia) */
   upper = false;
+  /** w łodzi (src/game/boat.ts): siedzi, pływa tylko po wodzie; boatSeat – przesunięcie miejsca od kotwicy łodzi (px) */
+  boating = false;
+  boatSeat: [number, number] = [0, 0];
+  /** faza wiosłowania 0–3 (klatki hero_<DIR>_row<k>), -1 – wiosła w wodzie, bez ruchu */
+  rowK = -1;
   /**
    * głębia w wodzie przy niskim pomoście (most nad strumieniem to jeden długi sprite z głębią środka − 60): pod mostem
    * i po jego dalszej stronie – za mostem, po bliższej – przed nim (inaczej głowa prześwituje przez pomost); null – zwykła
@@ -272,6 +308,10 @@ export class Hero {
       const along = alongV ? this.v : this.u, across = alongV ? this.u : this.v;
       if (along < a0 - 8 || along >= a1 + 8 || across < c0 - M || across >= c1 + M) continue;
       const uc = (d[0] + d[1]) / 2, vc = (d[2] + d[3]) / 2, dc = depthOf(uc, vc), az = actorZ(this.u, this.v);
+      // przy końcach mostu (u stóp rampy i obok niej, na lądzie poza korytem) postać zawsze nad mostem – niska balustrada
+      // rampy ucinała jej nogi; pod pomostem (pływanie korytem) – pod mostem
+      const mid = (a0 + a1) / 2, half = (a1 - a0) / 2;
+      if (Math.abs(along - mid) > half - 52) return Math.max(az, Math.round(dc - 58) * 10);
       if (across >= c0 && across < c1) return Math.min(az, Math.round(dc - 61) * 10);
       // strona mostu: przesunięcie w poprzek mostu zmniejsza głębię → dalsza strona
       const behind = (alongV ? depthOf(this.u, vc) : depthOf(uc, this.v)) < dc;
@@ -363,7 +403,8 @@ export class Hero {
     const spellF = crouch && this.attackT < 0 && this.tpFrame < 0 && !this.castFrame ? 'jump0'
       : !this.dead && this.tpFrame >= 0 && has0(`hero_${this.dir}_tp${this.tpFrame}`) ? `tp${this.tpFrame}`
       : !this.dead && this.castFrame && has0(`hero_${this.dir}_${this.castFrame}`) ? this.castFrame : null;
-    this.frameName = this.dead ? (e8 ? `hero_${this.dir}_dead` : 'hero_dead') : this.sitting ? `hero_${this.dir}_sit${Math.floor(at * 1.2) % 2}`
+    this.frameName = this.dead ? (e8 ? `hero_${this.dir}_dead` : 'hero_dead') : this.boating ? (has0(`hero_${this.dir}_row0`) ? `hero_${this.dir}_row${this.rowK < 0 ? 1 : this.rowK}` : `hero_${this.dir}_sit0`)
+      : this.sitting ? `hero_${this.dir}_sit${Math.floor(at * 1.2) % 2}`
       : spellF ? `hero_${this.dir}_${spellF}` : hasJ ? `hero_${this.dir}_jump${jf}` : `hero_${this.dir}_${fi}`;
     this.sheet.setFrame(this.a.s, this.frameName);
     this.a.s.scale.x = this.flip && !this.dead ? -1 : 1;
@@ -377,7 +418,7 @@ export class Hero {
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
     // na pomoście nad bramą – zawsze nad murem i basztami; w przejściu pod nim zwykła głębia (mur zasłania, kontur Xray)
     this.a.c.zIndex = grid.inGateZone(this.u, this.v, this.upper) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);
-    const swim = this.swimming && !this.dead;
+    const swim = this.swimming && !this.dead && !this.boating;
     // klatki z paczki akcji (pływanie: unoszenie się 4 kl./s, kraul 7 kl./s; ścinanie: 7 klatek o różnym czasie)
     const has = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);
     const swimPack = swim && this.eightDir && has(`hero_${this.dir}_swim0`);
@@ -400,15 +441,32 @@ export class Hero {
     } else this.chopT = 0;
     this.swim.set(swim && !swimPack, t);
     const shadow = this.a.c.children[0] as Sprite;
-    shadow.visible = !swim && !(this.tpFrame >= 2 && this.tpFrame <= 5);   // cień – nie na wodzie ani w słupie światła teleportu; w skoku maleje
+    shadow.visible = !swim && !this.boating && !(this.tpFrame >= 2 && this.tpFrame <= 5);   // cień – nie na wodzie ani w słupie światła teleportu; w skoku maleje
     const sh = shadowFor(this.jumpZ);
     shadow.alpha = this.jumpZ > 0 ? sh.alpha / 0.45 : 1;
     shadow.scale.set(this.jumpZ > 0 ? sh.scale : 1);
-    this.a.s.y = (swim && !swimPack ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.seat && this.sitting ? -this.seat.lift : 0) - this.jumpZ;
+    this.a.s.y = (swim && !swimPack ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.boating ? this.boatSeat[1] : this.seat && this.sitting ? -this.seat.lift : 0) - this.jumpZ;
+    this.a.s.x = this.boating ? this.boatSeat[0] : 0;
     // znacznik nad głową: na siedzisku razem z uniesieniem postaci, nad niższą (siedzącą) głową
     const seatUp = this.seat && this.sitting ? this.seat.lift - 16 : 0;
     this.headMark.position.set(0, ((this.sheet as { markY?: number }).markY ?? -74) - seatUp + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
+    this.updateRoll(has);
     this.updateLevelUp(dt);
+  }
+
+  /** przewrót: przykucnięcie (jump0), cztery ćwierćobroty klatki wokół środka ciała (bez rozmycia pikseli), przykucnięcie */
+  private updateRoll(has: (n: string) => boolean) {
+    const s = this.a.s, k = this.rollK;
+    if (k < 0 || this.dead || this.swimming || this.boating) {
+      if (s.rotation !== 0) s.rotation = 0;
+      return;
+    }
+    if (has(`hero_${this.dir}_jump0`)) { this.frameName = `hero_${this.dir}_jump0`; this.sheet.setFrame(s, this.frameName); }
+    const q = k < 0.12 || k > 0.88 ? 0 : Math.min(4, 1 + Math.floor(((k - 0.12) / 0.76) * 4)) % 4;
+    const th = this.rollDir * q * Math.PI / 2, hc = 20;                  // obrót wokół środka ciała (hc nad stopami)
+    s.rotation = th;
+    s.x += -hc * Math.sin(th);
+    s.y += -hc + hc * Math.cos(th);
   }
 
   private updateLevelUp(dt: number) {

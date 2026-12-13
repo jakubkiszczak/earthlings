@@ -28,6 +28,12 @@ export class WorldGrid {
     return ci < 0 || cj < 0 || ci >= NC || cj >= NC ? 0 : this.walk[(cj * NC + ci) * 4];
   };
 
+  /** zmiana pola siatki (budowle stawiane przez kod: kolizja, pomost molo) – wartość = wysokość + 1, 0 = nieprzechodnie */
+  setCell(ci: number, cj: number, h: number) {
+    const NC = this.M.NC;
+    if (ci >= 0 && cj >= 0 && ci < NC && cj < NC) this.walk[(cj * NC + ci) * 4] = h;
+  }
+
   cellOf(u: number, v: number): [number, number] {
     const { OFF, CELL } = this.M;
     return [Math.floor((u + OFF) / CELL), Math.floor((v + OFF) / CELL)];

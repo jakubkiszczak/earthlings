@@ -7,8 +7,8 @@ import type { CharFrames, FrameData } from './chargen';
 import { PlayerSheet } from './doll';
 
 export type NpcName = 'mailo' | 'strider' | 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie' | 'karczmarz' | 'karczmarka' | 'sklepikarz' | 'bard'
-  | 'straznik_bez_helmu' | 'straganiarka' | 'rybak' | 'drwal' | 'tyson';
-const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu', 'strider', 'mailo'];
+  | 'straznik_bez_helmu' | 'straganiarka' | 'rybak' | 'drwal' | 'tyson' | 'golin' | 'kapitan' | 'wedkarz';
+const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu', 'strider', 'mailo', 'golin', 'kapitan', 'wedkarz'];
 /** postacie bez własnych plików: arkusze innej postaci + zmiana wyglądu przy wczytaniu (straganiarka = karczmarka) */
 const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka', rybak: 'sklepikarz', drwal: 'karczmarz', tyson: 'straznik_bez_helmu' };
 type Swap = [number[], number[]][];
@@ -42,7 +42,7 @@ function trainerLook(px: Uint8ClampedArray, w: number, h: number, L: { all: Swap
 }
 const src = (n: NpcName) => ALIAS[n] ?? n;
 /** postacie z własnym opisem animacji (npc/npc_<nazwa>.json); pozostałe – npc/npc.json */
-const OWN_META: NpcName[] = ['zombie', 'strider', 'mailo'];
+const OWN_META: NpcName[] = ['zombie', 'strider', 'mailo', 'golin', 'kapitan', 'wedkarz'];
 const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] as const;
 
 interface PackMeta {
@@ -50,6 +50,8 @@ interface PackMeta {
   feet_anchor: [number, number];
   animations: Record<string, number[]>;
   szkielet_extra?: { head_spin: number[]; death_collapse: number[] };
+  /** jednorazowe gesty między pętlami idle (Golin: beard, scratch) – klatki `<nazwa>0..` */
+  fidgets?: Record<string, number[]>;
 }
 
 /** bard (paczka glastemia_npc_karczma_v2): klatki 15–30 w arkuszach barda – gra i śpiew na lutni, stojąc i siedząc */
@@ -108,6 +110,7 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
     anims.push(['spin', M.szkielet_extra.head_spin], ['fall', M.szkielet_extra.death_collapse]);
   }
   if (n === 'bard') anims.push(...BARD_EXTRA);
+  if (M.fidgets) anims.push(...Object.entries(M.fidgets));
   for (const d of DIRS) {
     const img = images.get(`${src(n)}_${d}`)!;
     for (const [p, frames] of anims) {

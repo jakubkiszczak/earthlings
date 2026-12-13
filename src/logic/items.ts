@@ -3,6 +3,7 @@ import { BALANCE } from '../data/balance';
 import { derived, type Attributes, type ClassId, type Race } from './character';
 import type { MobKind, Rng, Weapon } from './combat';
 import { FISH, FISH_BY_ID, WOOD, fishEffect } from './crafting';
+import { BOAT_CLASSES } from './shipyard';
 
 export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'legs' | 'gloves' | 'boots' | 'ring' | 'ring2' | 'amulet';
 export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'legs', 'gloves', 'boots', 'ring', 'ring2', 'amulet'];
@@ -16,7 +17,10 @@ export const BAG_SIZE = 60;
 export type ItemKind = Slot | 'tool' | 'material';
 export const KIND_NAMES: Record<'tool' | 'material', string> = { tool: 'Tool', material: 'Material' };
 /** materiały i jedzenie – liczniki (drewno wszystkich rodzajów, soczewica, ryby z łowienia, jedzenie z targu) */
-export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 'apple', 'potato', 'bread', 'flowers', ...FISH.map((f) => f.id)];
+export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 'apple', 'potato', 'bread', 'flowers', ...FISH.map((f) => f.id),
+  'iron_ore', 'iron_bar', 'nails', 'tar', 'rope',
+  // quest „The Stone Face”: tytoń fajkowy (Ellie), butelka (Amara), składniki i mikstura uspokajająca
+  'tobacco', 'bottle', 'berries', 'toadstool', 'calm_draught'];
 /** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
 export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID;
 export type MaterialId = string;
@@ -99,11 +103,33 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'rod3', name: 'Master Fishing Rod', slot: 'tool', tier: 3, level: 1, value: 5000, desc: 'Fishing spots up to level 10. Keep it in your backpack.', quest: true }),
   I({ id: 'axe2', name: 'Steel Axe', slot: 'tool', tier: 2, level: 1, value: 800, desc: 'Fells trees up to level 6. Keep it in your backpack.', quest: true }),
   I({ id: 'axe3', name: 'Master Axe', slot: 'tool', tier: 3, level: 1, value: 5000, desc: 'Fells trees up to level 10. Keep it in your backpack.', quest: true }),
+  // górnictwo, kowalstwo, szkutnictwo: kilofy (narzędzia z plecaka), ruda, sztaby, gwoździe, smoła i liny z portu
+  I({ id: 'pick', name: 'Miner\'s Pickaxe', slot: 'tool', tier: 1, level: 1, value: 150, desc: 'Lets you mine ore deposits up to level 3. Keep it in your backpack.', quest: true }),
+  I({ id: 'pick2', name: 'Steel Pickaxe', slot: 'tool', tier: 2, level: 1, value: 800, desc: 'Ore deposits up to level 6. Keep it in your backpack.', quest: true }),
+  I({ id: 'pick3', name: 'Master Pickaxe', slot: 'tool', tier: 3, level: 1, value: 5000, desc: 'Ore deposits up to level 10. Keep it in your backpack.', quest: true }),
+  I({ id: 'iron_ore', name: 'Iron Ore', slot: 'material', tier: 1, level: 1, value: 8, desc: 'Rusty lumps of iron ore. Smelt 4 at the forge hearth into an iron bar.', quest: true }),
+  I({ id: 'iron_bar', name: 'Iron Bar', slot: 'material', tier: 1, level: 1, value: 40, desc: 'Smelted iron, ready for the anvil.', quest: true }),
+  I({ id: 'nails', name: 'Iron Nails', slot: 'material', tier: 1, level: 1, value: 1, desc: 'Forged at the anvil. Boatbuilders need plenty of them.', quest: true }),
+  I({ id: 'tar', name: 'Tar', slot: 'material', tier: 1, level: 1, value: 15, desc: 'Seals the seams of a boat. Sold at the port.', quest: true }),
+  I({ id: 'rope', name: 'Rope', slot: 'material', tier: 1, level: 1, value: 8, desc: 'Strong hemp rope. Sold at the port.', quest: true }),
+  // łódź wiosłowa jako zwój (4 klasy jakości ze stoczni): rozwinięcie nad wodą 10 s, tym samym zwojem się ją zwija
+  ...BOAT_CLASSES.map((b, i) => I({ id: `rowboat${i + 1}`, name: `${b.name} Rowboat`, slot: 'tool', tier: i < 2 ? 1 : i < 3 ? 2 : 3, level: 1, value: 300 + i * 150,
+    desc: `A rowboat rolled up as a scroll (durability ${Math.round(b.durability * 100)}%). Use it at the water's edge to launch it (10 s).`, quest: true })),
+  // skrzynia na wraku statku-widma
+  I({ id: 'spyglass', name: 'Spyglass', slot: 'tool', tier: 2, level: 1, value: 300, desc: 'A brass spyglass from a ghost ship. The lenses are still clear.', quest: true }),
+  I({ id: 'sea_map', name: 'Unreadable Map', slot: 'tool', tier: 3, level: 1, value: 1, desc: 'A sea-stained map with strange symbols. Maybe Mitrandus can read it.', quest: true, special: true }),
   I({ id: 'fish', name: 'Fish', slot: 'material', tier: 1, level: 1, value: 10, desc: 'Eat it: +20 health and +3 Strength, +3 Vitality for 1 minute.', quest: true }),
   I({ id: 'apple', name: 'Apple', slot: 'material', tier: 1, level: 1, value: 3, desc: 'Eat it: +10 health.', quest: true }),
   I({ id: 'potato', name: 'Potato', slot: 'material', tier: 1, level: 1, value: 2, desc: 'Eat it: +8 health.', quest: true }),
   I({ id: 'bread', name: 'Bread', slot: 'material', tier: 1, level: 1, value: 4, desc: 'Eat it: +15 health.', quest: true }),
   I({ id: 'flowers', name: 'Flowers', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A small bouquet from the market.', quest: true }),
+  // quest „The Stone Face”; lutnia to instrument (nie broń) – bard gra, mając ją w plecaku
+  I({ id: 'tobacco', name: 'Pipe Tobacco', slot: 'material', tier: 1, level: 1, value: BALANCE.stoneface.tobacco, desc: 'A pouch of fragrant pipe tobacco from Ellie.', quest: true }),
+  I({ id: 'bottle', name: 'Empty Bottle', slot: 'material', tier: 1, level: 1, value: 5, desc: 'A small glass bottle for potions.', quest: true }),
+  I({ id: 'berries', name: 'Red Berries', slot: 'material', tier: 1, level: 1, value: 3, desc: 'Sour red berries from the forest west of Stilden.', quest: true }),
+  I({ id: 'toadstool', name: 'Purple Toadstool', slot: 'material', tier: 1, level: 1, value: 4, desc: 'A purple toadstool from the graveyard. Do not eat it!', quest: true }),
+  I({ id: 'calm_draught', name: 'Calming Draught', slot: 'material', tier: 2, level: 1, value: 1, desc: 'Brewed by Mailo. It will calm the coachman\'s mind.', quest: true, special: true }),
+  I({ id: 'lute', name: 'Lute', slot: 'tool', tier: 2, level: 1, value: BALANCE.stoneface.lute, desc: 'An instrument, not a weapon: bards play their songs with it from the backpack.', quest: true }),
   // przedmioty minotaura (tylko dla minotaura; minotaur nie nosi zwykłych hełmów, zbroi, spodni, rękawic ani butów).
   // Zmieniają jego wygląd (przebarwienie części stroju wg poziomu – src/chars/minotaur.ts); topór ścina też drzewa.
   I({ id: 'maxe1', name: 'Battle Axe', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', race: 'minotaur', reach: BALANCE.reach.axe, min: 10, max: 10, value: 40, desc: 'Also fells trees up to level 3.' }),

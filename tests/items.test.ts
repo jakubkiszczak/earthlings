@@ -8,7 +8,7 @@ const base = { str: 22, dex: 10, vit: 22, ene: 10, luc: 0 };
 
 describe('przedmioty', () => {
   it('jest 26 przedmiotów (w tym 3 laski i 3 maczugi) + pierścień Liwii, 3 siekiery, 3 wędki, 10 rodzajów drewna, soczewica, 5 rodzajów jedzenia/kwiatów i 30 gatunków ryb; każdy z wartością', () => {
-    expect(Object.keys(ITEMS)).toHaveLength(100);      // + 18 przedmiotów minotaura
+    expect(Object.keys(ITEMS)).toHaveLength(120);      // + quest kamiennej twarzy: tytoń, butelka, jagody, muchomor, mikstura, lutnia      // + kilofy (3), ruda, sztaba, gwoździe, smoła, lina, łodzie (4), luneta, mapa;      // + 18 przedmiotów minotaura
     expect(ITEMS.ring2).toMatchObject({ luck: 3, quest: true });
     for (const d of Object.values(ITEMS)) expect(d.value).toBeGreaterThan(0);
   });
@@ -110,7 +110,7 @@ describe('narzędzia i materiały', () => {
     addToBag(inv, 'axe');
     expect(equipFromBag(inv, 0, 1, 'warrior')).toMatch(/Tools/);
     expect(inv.mats).toMatchObject({ wood: 0, oak_wood: 0, lentil: 0, fish: 0, apple: 0, f_bleak: 0, f_shark: 0 });
-    expect(Object.keys(inv.mats)).toHaveLength(10 + 6 + 30);
+    expect(Object.keys(inv.mats)).toHaveLength(10 + 6 + 30 + 5 + 5);   // + ruda, sztaba, gwoździe, smoła, lina; tytoń, butelka, jagody, muchomor, mikstura
     const s = sanitizeInventory({ ...inv, bag: ['wood', 'axe'], mats: { wood: 3, lentil: -1 } }, 'warrior');
     expect(s.bag[0]).toBeNull();
     expect(s.bag[1]).toBe('axe');

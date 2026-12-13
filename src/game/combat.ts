@@ -99,7 +99,7 @@ export class PlayerCombat {
   /** obrona wojownika: odnowienie (s) */
   private parryCd = 0;
   private invuln = 0;
-  private dash: { from: Vec; to: Vec; t: number } | null = null;
+  private dash: { from: Vec; to: Vec; t: number; time: number; roll: boolean } | null = null;
   /** szarża minotaura (zamiast uniku): rozbieg, bieg po prostej from → to, taranowanie pierwszego potwora na drodze */
   private charge: { from: Vec; to: Vec; t: number; run: number; hit: number } | null = null;
   /** Rotatoro minotaura: czas od początku obrotu; hits – trafienia już zadane (jedno na obrót) */
@@ -160,6 +160,7 @@ export class PlayerCombat {
     if (a === 'dash' && this.cls === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: `Middle mouse button: blink ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles in a flash of light (+2% per 10 Intelligence from 20). Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
     if (a === 'dash' && this.mino) return { key: '', icon: ICON_CHARGE, name: 'Charge', cd: BALANCE.charge.cooldown,
       desc: `Middle mouse button: lower your horns and charge up to ${BALANCE.charge.dist / 32} tiles. The first monster in your way takes full damage and is knocked down for ${BALANCE.charge.stun} s. You take no damage while running.` };
+    if (a === 'dash' && this.cls === 'warrior') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Roll', desc: `Middle mouse button: roll ${(BALANCE.roll.dist / 32).toFixed(1)} tiles. You take no damage while rolling. Parry stays passive.`, cd: BALANCE.roll.cooldown };
     if (a === 'dash') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dash', desc: 'Middle mouse button: dash 2 tiles. You take no damage for a moment.', cd: DASH_CD };
     if (a === 'sit') return { key: '', icon: ICON_SIT, name: 'Sit', desc: 'Rest: +100 health per minute. You stand up when you move, attack or get hit.' };
     if (a === 'pot:hp') return { key: '', icon: ic.icon_hp, hud: 'potion_hp', name: 'Health Potion', desc: 'Restores 15% health. Dropped by monsters.', count: this.inv.inv.hpPot };
@@ -252,8 +253,12 @@ export class PlayerCombat {
     return true;
   }
 
-  /** komunikat przy próbie walki w wodzie */
+  /** w łodzi 1–2-osobowej (wiosłowej) – bez ataków i umiejętności */
+  boating = false;
+
+  /** komunikat przy próbie walki w wodzie albo w łodzi */
   private swimBlock(): boolean {
+    if (this.boating) { this.d.hud.float("You can't fight from a rowboat", '#9ad0ff'); return true; }
     if (!this.swimming) return false;
     this.d.hud.float("You can't fight while swimming", '#9ad0ff');
     return true;
@@ -297,7 +302,7 @@ export class PlayerCombat {
   /** odnowienie akcji (s) i pełny czas – do tacy */
   cooldownOf(a: ActionId): [number, number] {
     if (a === 'attack') return [this.atkCd, this.attackEvery];
-    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : this.mino ? BALANCE.charge.cooldown : DASH_CD];
+    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : this.mino ? BALANCE.charge.cooldown : this.cls === 'warrior' ? BALANCE.roll.cooldown : DASH_CD];
     if (a === 'parry') return [this.parryCd, PARRY_CD];
     if (a === 'pot:hp' || a === 'pot:mp') return [this.potCd, 1];
     const i = this.skills.findIndex((s) => s.id === a);
@@ -996,10 +1001,13 @@ export class PlayerCombat {
     this.hp = Math.min(this.hpMax, this.hp + (hpRegen(this.inv.stats.attrs.vit) + (this.sitting ? sitRegen(this.hpMax) : 0)) * dt);
     // odskok: szybki ruch po prostej, bez obrażeń
     if (this.dash) {
-      const k = Math.min(1, (this.dash.t += dt) / DASH_TIME), e = 1 - (1 - k) * (1 - k);
+      const k = Math.min(1, (this.dash.t += dt) / this.dash.time);
+      // przewrót: stała prędkość toczenia; odskok: szybki start, wyhamowanie
+      const e = this.dash.roll ? Math.min(1, Math.max(0, (k - 0.1) / 0.8)) : 1 - (1 - k) * (1 - k);
       this.d.hero.u = this.dash.from[0] + (this.dash.to[0] - this.dash.from[0]) * e;
       this.d.hero.v = this.dash.from[1] + (this.dash.to[1] - this.dash.from[1]) * e;
-      if (k >= 1) this.dash = null;
+      this.d.hero.rollK = this.dash.roll ? k : -1;
+      if (k >= 1) { this.dash = null; this.d.hero.rollK = -1; }
       return;
     }
 
@@ -1129,7 +1137,8 @@ export class PlayerCombat {
     const h = this.d.hero, from: Vec = [h.u, h.v];
     if (this.charge || this.spin) return false;
     const wiz = this.cls === 'wizard', mino = this.mino;
-    const D = wiz ? teleportDist(this.inv.stats.attrs.ene) : mino ? BALANCE.charge.dist : DASH_DIST;
+    const roll = this.cls === 'warrior' && !mino;                      // wojownik (nie minotaur): przewrót
+    const D = wiz ? teleportDist(this.inv.stats.attrs.ene) : mino ? BALANCE.charge.dist : roll ? BALANCE.roll.dist : DASH_DIST;
     let to: Vec = from;
     for (let s = 8; s <= D; s += 8) {
       const p: Vec = [from[0] + (du / l) * s, from[1] + (dv / l) * s];
@@ -1140,12 +1149,13 @@ export class PlayerCombat {
     if (wiz && this.d.world.inInterior) { this.d.hud.float("You can't cast spells indoors", '#c8bca4'); return false; }
     if (wiz) return this.teleport(to);
     if (mino) return this.startCharge(from, to);
-    this.dash = { from, to, t: 0 };
-    this.dashCd = DASH_CD;
-    this.invuln = DASH_IFRAMES;
+    this.dash = { from, to, t: 0, time: roll ? BALANCE.roll.time : DASH_TIME, roll };
+    this.dashCd = roll ? BALANCE.roll.cooldown : DASH_CD;
+    this.invuln = roll ? BALANCE.roll.iframes : DASH_IFRAMES;
     h.path = [];
     h.faceTo(to[0], to[1]);
-    this.d.floaters.add(h.sx, h.sy - 70, 'dash', '#c8f0ff');
+    if (roll) h.rollDir = Math.sign((to[0] - from[0]) - (to[1] - from[1])) || 1;   // w prawo na ekranie – zgodnie z zegarem
+    else this.d.floaters.add(h.sx, h.sy - 70, 'dash', '#c8f0ff');
     sfx.play('dash');
     return true;
   }

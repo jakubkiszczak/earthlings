@@ -26,7 +26,7 @@ test('siekiera ze sklepu, ścinanie drzewa (pasek, przewrócenie, pieniek), drew
   await page.screenshot({ path: 'test-results/pieniek.png' });
 
   // morze na południu: bohater wchodzi do wody i pływa
-  await page.evaluate(() => window.__game!.warp(1, 2, 640, 1100));
+  await page.evaluate(() => window.__game!.warp(1, 2, 300, 1100));   // (640, 1100) – statek-widmo
   await page.waitForFunction(() => window.__game!.cell().cy === 2 && !window.__game!.busy(), null, { timeout: 60_000 });
   await page.waitForFunction(() => window.__game!.swimming(), null, { timeout: 20_000 });
   // w wodzie: bez ataków i umiejętności

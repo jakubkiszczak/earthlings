@@ -5,6 +5,7 @@ import { depthOf, screenDir } from '../world/view';
 import { CharSheet } from '../chars/sheet';
 import { npcSheet, OCT8 } from '../chars/npcpack';
 import type { Vec } from '../logic/combat';
+import type { CraftId } from '../logic/crafting';
 import type { Atlas } from '../render/atlas';
 import type { World } from '../world/world';
 
@@ -12,14 +13,27 @@ const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 const FLOOR = 48;
 
 export interface FolkDef {
-  cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder' | 'vendor' | 'guard' | 'fisher' | 'woodcutter'; lines: string[]; face: [number, number]; heal?: boolean;
-  /** handel (straganiarka: 'market') */
+  cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder' | 'vendor' | 'guard' | 'fisher' | 'woodcutter' | 'smith' | 'captain' | 'angler'; lines: string[]; face: [number, number]; heal?: boolean;
+  /** handel (straganiarka: 'market', kapitan Borro w porcie: 'port') */
   shop?: string;
-  /** trener rzemiosła (łowienie / ścinanie) */
-  train?: 'fishing' | 'woodcutting';
+  /** trener rzemiosła (jednego albo kilku: Golin – górnictwo i kowalstwo, Stephen – łowienie, kapitan Borro – szkutnictwo) */
+  train?: CraftId | CraftId[];
 }
 interface Walk { route: Vec[]; ri: number; path: Vec[]; wait: number; pause: number; speed: number; dist: number; moving: boolean }
-interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk; off: Vec }
+interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk; off: Vec
+  /** Golin: gest (gładzenie brody, drapanie) – nazwa, czas od początku; do następnego gestu (s) */
+  fidget?: { name: string; t: number } | null; fidgetIn?: number }
+/** postacie z paczek z własną pętlą idle i jednorazowymi gestami (czasy klatek z npc_<nazwa>.json): idle – n klatek po s
+ *  sekund, gesty co every[0]–every[1] s. Golin: gładzenie brody, drapanie; Stephen (wędkarz): pętla czekania na branie,
+ *  co kilka pętli branie, wyciągnięcie ryby i ponowny rzut; kapitan Borro: oddech i łopoczące żagielki modelu */
+interface PackAnim { n: number; s: number; every?: [number, number]; fidgets?: Record<string, number[]> }
+const PACK_ANIM: Partial<Record<FolkDef['kind'], PackAnim>> = {
+  smith: { n: 8, s: 0.16, every: [8, 15], fidgets: { beard: [140, 180, 160, 180, 140, 160, 220, 300, 140, 140], scratch: [140, 120, 90, 90, 90, 90, 90, 400, 140, 140] } },
+  angler: { n: 6, s: 0.22, every: [4, 8], fidgets: { catch: [120, 140, 120, 140, 140, 160, 160, 220, 220, 400, 140, 100, 100, 160] } },
+  captain: { n: 8, s: 0.18 },
+};
+/** nie odwracają się do gracza (wędkarz trzyma wędkę nad wodą) */
+const FIXED_FACE: FolkDef['kind'][] = ['angler'];
 /** spacer: punkty trasy (lokalnie w komórce mieszkańca), szybkość (jednostki świata / s), postój w punktach (s) */
 export interface FolkStroll { route: [number, number][]; speed: number; pause: number }
 
@@ -32,7 +46,8 @@ export class Townfolk {
     for (const def of defs) {
       // z paczki NPC: starzec → czarodziej, kobieta → czarodziejka, straganiarka (z karczmarki), strażnik bez hełmu na murze
       const pack = npcSheet(def.kind === 'elder' ? 'czarodziej' : def.kind === 'vendor' ? 'straganiarka' : def.kind === 'guard' ? 'straznik_bez_helmu'
-        : def.kind === 'fisher' ? 'rybak' : def.kind === 'woodcutter' ? 'drwal' : 'czarodziejka');
+        : def.kind === 'fisher' ? 'rybak' : def.kind === 'woodcutter' ? 'drwal' : def.kind === 'smith' ? 'golin'
+          : def.kind === 'captain' ? 'kapitan' : def.kind === 'angler' ? 'wedkarz' : 'czarodziejka');
       const sheet = pack ?? new CharSheet({
         race: 'human', cls: 'warrior', hair: def.kind === 'elder' ? 'white' : 'brown', build: 'thin',
         beard: def.kind === 'elder' ? 'long' : 'none', kind: def.kind === 'elder' ? 'elder' : 'woman',
@@ -89,7 +104,7 @@ export class Townfolk {
       f.c.visible = on;
       if (!on) continue;
       const dx = p[0] - f.pos[0], dy = p[1] - f.pos[1];
-      const near = Math.hypot(dx, dy) < 90;
+      const near = Math.hypot(dx, dy) < 90 && !FIXED_FACE.includes(f.def.kind);
       if (f.walk && !near) this.walkStep(f, f.walk, dt);
       else if (f.walk) f.walk.moving = false;
       if (near) f.face = [dx, dy];
@@ -102,10 +117,32 @@ export class Townfolk {
       const [sdx, sdy] = screenDir(f.face[0], f.face[1]);
       const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
       const dir = f.e8 ? OCT8[oct] : OCT_DIR[oct];
-      const name = f.walk?.moving ? `hero_${dir}_walk${Math.floor(f.walk.dist / 6) % 4}` : `hero_${dir}_idle${Math.floor(this.t * 1.3 + f.def.u * 0.01) % 2}`;
+      const name = f.walk?.moving ? `hero_${dir}_walk${Math.floor(f.walk.dist / 6) % 4}`
+        : PACK_ANIM[f.def.kind] && f.e8 ? this.packFrame(f, PACK_ANIM[f.def.kind]!, dir, dt) : `hero_${dir}_idle${Math.floor(this.t * 1.3 + f.def.u * 0.01) % 2}`;
       if (name !== f.frame) { f.sheet.setFrame(f.s, name); f.frame = name; }
       f.s.scale.x = !f.e8 && oct >= 3 && oct <= 5 ? -1 : 1;
     }
+  }
+
+  /** pętla idle z paczki, co pewien czas jednorazowy gest (zaczyna się i kończy w pozie idle) */
+  private packFrame(f: Folk, A: PackAnim, dir: string, dt: number): string {
+    const names = Object.keys(A.fidgets ?? {});
+    if (names.length && A.every) {
+      const [a, b] = A.every;
+      if (f.fidgetIn === undefined) f.fidgetIn = a + Math.random() * (b - a);
+      if (!f.fidget) {
+        f.fidgetIn -= dt;
+        if (f.fidgetIn <= 0) { f.fidget = { name: names[Math.floor(Math.random() * names.length)], t: 0 }; f.fidgetIn = a + Math.random() * (b - a); }
+      }
+    }
+    if (f.fidget) {
+      const ms = A.fidgets![f.fidget.name];
+      f.fidget.t += dt * 1000;
+      let acc = 0;
+      for (let k = 0; k < ms.length; k++) { acc += ms[k]; if (f.fidget.t < acc) return `hero_${dir}_${f.fidget.name}${k}`; }
+      f.fidget = null;
+    }
+    return `hero_${dir}_idle${Math.floor(this.t / A.s + f.def.u * 0.01) % A.n}`;
   }
 
   /** mieszkaniec pod punktem widoku (do kliknięcia) */

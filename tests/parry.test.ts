@@ -21,11 +21,12 @@ describe('obrona wojownika (parowanie)', () => {
     expect(canParry('magic')).toBe(false);
     expect(canParry('fire')).toBe(false);
   });
-  it('wojownik ma obronę zamiast uniku; łowca i czarodziej dalej mają unik', () => {
-    expect(classActions('warrior')).toContain('parry');
-    expect(classActions('warrior')).not.toContain('dash');
+  it('wojownik ma przewrót (na miejscu uniku), obrona jest pasywna; stare przypisanie obrony → przewrót', () => {
+    expect(classActions('warrior')).not.toContain('parry');
+    expect(classActions('warrior')).toContain('dash');
     expect(classActions('hunter')).toContain('dash');
-    expect(sanitizeBinds({ RMB: 'dash', '3': 'parry' }, 'warrior')).toEqual({ '3': 'parry' });
+    expect(sanitizeBinds({ RMB: 'dash', '3': 'parry' }, 'warrior')).toEqual({ RMB: 'dash' });
+    expect(sanitizeBinds({ '3': 'parry' }, 'warrior')).toEqual({ '3': 'dash' });
   });
 });
 

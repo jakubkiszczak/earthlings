@@ -1,0 +1,21 @@
+/* minigry rzemiosła (kowadło, stocznia): piksele natywne 400×225, powiększenie całkowite (zoom), font UI */
+.mgwin { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(8, 6, 4, .82); pointer-events: auto; }
+.mgbox { position: relative; width: 400px; height: 225px; overflow: hidden; font-family: UI, sans-serif; font-weight: 500; font-size: 7px; line-height: 8px;
+  color: #402a1a; image-rendering: pixelated; user-select: none; }
+.mgcv { position: absolute; left: 0; top: 0; width: 400px; height: 225px; image-rendering: pixelated; }
+.mgui { position: absolute; inset: 0; pointer-events: none; }
+.mgui > * { position: absolute; }
+.mgui button, .mgui .mgclick { pointer-events: auto; }
+.mgp { background: #ecd6a6; box-shadow: 0 0 0 1px #402a1a, inset 0 0 0 1px #ceb27e, inset 0 -2px 0 #ceb27e; padding: 2px 4px; }
+.mgp.dark { background: #3a2618; color: #faf6e8; box-shadow: 0 0 0 1px #140c08, inset 0 0 0 1px #6a4a30; }
+.mgt { font-weight: 600; letter-spacing: .03em; white-space: nowrap; }
+.mgbig { font-size: 14px; line-height: 15px; font-weight: 600; text-align: center; text-shadow: 1px 1px 0 #140c08; white-space: nowrap; }
+.mggold { color: #ffd048; } .mgred { color: #ce4034; } .mggreen { color: #286e28; } .mgwhite { color: #faf6e8; } .mgdim { color: #7a6450; }
+.mgbtn { background: #4a8a3a; color: #faf6e8; font: inherit; font-weight: 600; padding: 2px 6px; border: 0; box-shadow: 0 0 0 1px #140c08, inset 0 1px 0 #7ac060, inset 0 -1px 0 #2a5a24; cursor: pointer; }
+.mgbtn:hover:not(:disabled) { background: #5aa04a; }
+.mgbtn:disabled { background: #6a5a4a; box-shadow: 0 0 0 1px #140c08; cursor: default; color: #c8b8a0; }
+.mgbtn.alt { background: #6a4a30; box-shadow: 0 0 0 1px #140c08, inset 0 1px 0 #8a6a48; }
+.mgrow { display: grid; grid-template-columns: 1fr auto auto; gap: 4px; height: 9px; align-items: center; white-space: nowrap; }
+.mgrow b { font-weight: 600; text-align: right; }
+.mgcard { box-shadow: 0 0 0 1px #402a1a, inset 0 0 0 1px #ceb27e; background: #f4e4bc; padding: 2px; text-align: center; }
+.mgcard.on { box-shadow: 0 0 0 1px #402a1a, inset 0 0 0 1px #ffd048, 0 0 0 2px #ffd048; }

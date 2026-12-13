@@ -19,12 +19,26 @@ export const OFFERS: Offer[] = [
   { id: 'rod3', name: ITEMS.rod3.name, price: BALANCE.prices.rod3, desc: 'Fishing spots up to level 10.', item: 'rod3' },
   { id: 'axe2', name: ITEMS.axe2.name, price: BALANCE.prices.axe2, desc: 'Fells trees up to level 6.', item: 'axe2' },
   { id: 'axe3', name: ITEMS.axe3.name, price: BALANCE.prices.axe3, desc: 'Fells trees up to level 10.', item: 'axe3' },
+  { id: 'pick', name: ITEMS.pick.name, price: BALANCE.prices.pick, desc: 'Lets you mine iron ore around Stilden (keep it in your backpack).', item: 'pick' },
+  { id: 'pick2', name: ITEMS.pick2.name, price: BALANCE.prices.pick2, desc: 'Ore deposits up to level 6.', item: 'pick2' },
+  { id: 'pick3', name: ITEMS.pick3.name, price: BALANCE.prices.pick3, desc: 'Ore deposits up to level 10.', item: 'pick3' },
 ];
+
+/** port (kapitan Borro): smoła i liny (liczniki) */
+export const PORT: Offer[] = (Object.keys(BALANCE.port) as (keyof typeof BALANCE.port)[]).map((m) => ({
+  id: m, name: ITEMS[m].name, price: BALANCE.port[m], desc: ITEMS[m].desc ?? '', mat: m as MaterialId,
+}));
 
 /** stragan na targu: jedzenie i kwiaty (liczniki) */
 export const MARKET: Offer[] = (Object.keys(BALANCE.market) as (keyof typeof BALANCE.market)[]).map((m) => ({
   id: m, name: ITEMS[m].name, price: BALANCE.market[m], desc: ITEMS[m].desc ?? '', mat: m as MaterialId,
 }));
+
+/** bardka Ellie (po kwiatach – quest „The Stone Face”): tytoń fajkowy (licznik) i lutnia */
+export const ELLIE: Offer[] = [
+  { id: 'tobacco', name: ITEMS.tobacco.name, price: BALANCE.stoneface.tobacco, desc: ITEMS.tobacco.desc ?? '', mat: 'tobacco' },
+  { id: 'lute', name: ITEMS.lute.name, price: BALANCE.stoneface.lute, desc: ITEMS.lute.desc ?? '', item: 'lute' },
+];
 
 export interface Wallet { gold: number; arrows: number; inv: Inventory; cls: ClassId }
 

@@ -26,8 +26,8 @@ export const keyLabel = (k: BindKey) => (k === 'Shift' ? 'Shft' : k);
 
 /** akcje do wyboru dla klasy (bez broni z plecaka – te dochodzą z ekwipunku) */
 export function classActions(cls: ClassId, race: Race = 'human'): ActionId[] {
-  // wojownik zamiast uniku ma obronę mieczem (pasywną); minotaur-wojownik – szarżę (na miejscu uniku)
-  return ['attack', ...skillsOf(cls, race).map((s) => s.id), cls === 'warrior' && race !== 'minotaur' ? 'parry' : 'dash', 'sit', 'pot:hp', 'pot:mp'];
+  // na miejscu uniku: wojownik – przewrót (obrona mieczem pasywna), minotaur-wojownik – szarża, czarodziej – teleport
+  return ['attack', ...skillsOf(cls, race).map((s) => s.id), 'dash', 'sit', 'pot:hp', 'pot:mp'];
 }
 
 /** domyślne przypisania: LPM – zwykły atak, PPM – pierwsza umiejętność, 1–2 umiejętności, Q/E mikstury */
@@ -48,7 +48,8 @@ export function sanitizeBinds(raw: unknown, cls: ClassId, race: Race = 'human'):
   if (!raw || typeof raw !== 'object') return defaultBinds(cls, race);
   const out: Binds = {};
   for (const k of BIND_KEYS) {
-    const v = (raw as Record<string, unknown>)[k];
+    let v = (raw as Record<string, unknown>)[k];
+    if (v === 'parry') v = Object.values(raw as Record<string, unknown>).includes('dash') ? null : 'dash';   // obrona jest pasywna – na jej miejscu przewrót
     if (validAction(v, cls, race)) out[k] = v;
   }
   // nowa umiejętność klasy (np. Trzęsienie ziemi czarodzieja) – na wolny klawisz 3, jeśli nigdzie jej nie ma

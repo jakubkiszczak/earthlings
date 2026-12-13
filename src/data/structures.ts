@@ -1,0 +1,86 @@
+// Budowle stawiane przez kod na terenie gry (bez przeliczania budowli w tools/worldgen.py): kuźnia w Stilden naprzeciw
+// katedry (w miejscu dawnego domu), port z molo na plaży Riverbank, statek-widmo rozbity na mieliźnie przy wysepce. Położenia
+// globalne (teksele), wielokrotność 4 (siatka chodzenia). Grafiki i obrysy: tools/forge_pack/structures.py
+// (assets/art/props/forge|port – własne modele, tools/forge_pack/buildings2.py), statek – tools/ghostship_anim.py (assets/art/props/ghostship).
+// Postacie przy budowlach: Golin (kuźnia), Stephen i kapitan Borro (port).
+import type { FolkDef } from '../game/townfolk';
+
+export interface StructDef {
+  id: 'forge' | 'port';
+  /** środek modelu (kotwica sprite'a) */
+  g: [number, number];
+  /** obrót modelu o side × 90° (np.rot90 w generatorze): przy r = 0 widok paczki side + 1, punkt modelu (x, y) → świat (−y, x) */
+  side: number;
+  /** punkty interakcji F (woksele modelu względem środka, układ widoku 1 paczki) */
+  spots: Record<string, [number, number]>;
+  /** pomost na palach: podłoga i postacie na nim wyżej o lift tekseli (pomost przed pasmami wyższego brzegu) */
+  lift?: number;
+}
+
+export const TEXELS_PER_VOXEL = 4;
+
+/** punkt modelu (woksele względem środka, widok 1) → obrót side → teksele świata względem środka budowli */
+export function rotModel(x: number, y: number, side: number): [number, number] {
+  for (let k = 0; k < ((side % 4) + 4) % 4; k++) [x, y] = [-y, x];
+  return [x * TEXELS_PER_VOXEL, y * TEXELS_PER_VOXEL];
+}
+
+/** punkt modelu budowli → globalnie (teksele, wielokrotność 4) */
+export function structAt(d: StructDef, x: number, y: number): [number, number] {
+  const [du, dv] = rotModel(x, y, d.side);
+  return [Math.round((d.g[0] + du) / 4) * 4, Math.round((d.g[1] + dv) / 4) * 4];
+}
+
+// kuźnia (model 2×): na rogu placu i południowej ulicy; side 2 – drzwi i piec (+y modelu) na −v w stronę fontanny,
+// otwarta wiata z kowadłem (+x modelu) na −u przy bruku ulicy
+export const FORGE: StructDef = { id: 'forge', g: [2232, 2212], side: 2, spots: { hearth: [7.5, 17.5], anvil: [15, 17.5] } };
+// port: nabrzeże na linii brzegu, molo w morze (+v)
+export const PORT: StructDef = { id: 'port', g: [1890, 3100], side: 0, lift: 6, spots: { shipyard: [0, -8.4] } };
+export const STRUCTS: StructDef[] = [FORGE, PORT];
+
+/** strefa spokoju wokół portu (teksele świata): potwory się w niej nie pojawiają i krążąc do niej nie wchodzą –
+ *  tylko goniąc gracza */
+export function calmZone(gu: number, gv: number): boolean {
+  const du = gu - PORT.g[0], dv = gv - PORT.g[1];
+  return du > -400 && du < 400 && dv > -400 && dv < 360;
+}
+
+/** statek-widmo (1,2× paczki) w Fog Bank (komórka 1,3, za barierą mgły): środek kadłuba na linii wody, dziób w stronę −u,
+ * rufa osadzona na zachodnim brzegu wyspy na środku komórki (tools/worldgen.py FOG_ISLAND, GHOST_G); kolizja – elipsa */
+export const GHOST = { g: [1806, 4468] as [number, number], heading: [-1, 0] as [number, number], half: [154, 54] as [number, number] };
+/** portal do wnętrza (na brzegu wyspy przy rufie) – to samo co interiors.ghostship.door w world.json (GHOST_DOOR_G) */
+export const GHOST_DOOR: [number, number] = [1964, 4432];
+
+/** trasa kapitana Borro po molo (lokalnie w komórce 1,2): od wejścia z nabrzeża do głowicy */
+export const CAPTAIN_ROUTE: [number, number][] = [[-10.15, -7], [-10.15, 33.6], [-5.6, 42], [-10.15, 33.6]].map(([x, y]) => {
+  const [u, v] = structAt(PORT, x, y);
+  return [u - 1280, v - 2560] as [number, number];
+});
+
+/** trasa Golina (lokalnie w komórce 1,1): od kowadła przed piec i z powrotem – powoli, z postojami */
+export const GOLIN_ROUTE: [number, number][] = [[22.5, 16.5], [9, 16.5]].map(([x, y]) => {
+  const [u, v] = structAt(FORGE, x, y);
+  return [u - 1280, v - 1280] as [number, number];
+});
+
+/** postacie przy budowlach (globalne → lokalne w komórce 1,2) */
+export const STRUCT_FOLK: FolkDef[] = [
+  {
+    cx: 1, cy: 1, u: structAt(FORGE, 22.5, 16.5)[0] - 1280, v: structAt(FORGE, 22.5, 16.5)[1] - 1280, name: 'Golin', kind: 'smith', face: [1, 2], train: ['mining', 'smithing'],
+    lines: ['Ore is the bones of the earth. Dig it, smelt it, beat it into shape.', 'Four lumps of ore make one good bar. Bring them to my hearth.',
+      'Strike while the iron is hot – and mind the heat!', 'A pickaxe you can buy from Mailo. The rest you learn from me.'],
+  },
+  {
+    // wędkarz na głowicy molo, przodem do morza – łowi (pętla z paczki npc_kapitan_wedkarz), uczy łowienia
+    cx: 1, cy: 2, u: structAt(PORT, -1.4, 46.2)[0] - 1280, v: structAt(PORT, -1.4, 46.2)[1] - 2560, name: 'Stephen', kind: 'angler', face: [0, 1], train: 'fishing',
+    lines: ['Shh… you will scare the fish. Patience, a steady hand and a quick strike – that is fishing.', 'The big ones live in deep water. You need a better rod for them.',
+      'Bring me proof of your catches and I will teach you more.', 'Out by the far island there is a wreck. Nobody who went aboard talks about it.'],
+  },
+  {
+    // kapitan Borro przechadza się po molo (CAPTAIN_ROUTE), uczy szkutnictwa, sprzedaje smołę i linę
+    cx: 1, cy: 2, u: CAPTAIN_ROUTE[0][0], v: CAPTAIN_ROUTE[0][1], name: 'Captain Borro', kind: 'captain', face: [0, 1], train: 'shipbuilding', shop: 'port',
+    lines: ['Forty years at sea, lad. Now I teach others to build what keeps them afloat.', 'Want a boat? Bring wood, nails and tar – the shipyard is right here.',
+      'Tar and rope I sell. Nails you get from Golin at the forge in town.', 'A boat is only as good as its seams. Tar them well.'],
+  },
+
+];

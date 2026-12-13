@@ -26,6 +26,7 @@ import lanterns               # noqa: E402
 import stage2                 # noqa: E402
 import props2                 # noqa: E402
 import tavern2                # noqa: E402
+import quest_props            # noqa: E402
 import terrain as TR          # noqa: E402
 from pixelkit import hsh, vnoise, fbm, stretch   # noqa: E402
 
@@ -65,7 +66,33 @@ CELLS = {
     (0, 0): ('Ruins', 'ruins'), (1, 0): ('Meadows', 'meadow'), (2, 0): ('Dark Forest', 'darkforest'),
     (0, 1): ('Forest', 'forest'), (1, 1): ('Stilden', 'town'), (2, 1): ('Hills', 'hills'),
     (0, 2): ('Graveyard', 'cemetery'), (1, 2): ('Riverbank', 'river'), (2, 2): ('Crags', 'crags'),
+    (1, 3): ('Fog Bank', 'river'),
 }
+# komórki odosobnione: poza kwadratem świata 3×3, za barierą mgły – wchodzi się tylko portalem (łodzią); siatka chodzenia
+# i sąsiedzi tylko w obrębie własnej komórki
+ISOLATED = {(1, 3)}
+
+
+def in_world(gu, gv):
+    """punkt w którejś komórce świata (kwadrat 3×3 albo komórka odosobniona)"""
+    ci, cj = np.floor(np.asarray(gu) / C), np.floor(np.asarray(gv) / C)
+    m = (ci >= 0) & (cj >= 0) & (ci < GRID) & (cj < GRID)
+    for (i, j) in ISOLATED:
+        m = m | ((ci == i) & (cj == j))
+    return m
+
+
+def in_group(gu, gv, ci, cj):
+    """punkt osiągalny z komórki (ci, cj): kwadrat 3×3 albo – dla odosobnionej – tylko ona sama"""
+    a, b = np.floor(np.asarray(gu) / C), np.floor(np.asarray(gv) / C)
+    if (ci, cj) in ISOLATED:
+        return (a == ci) & (b == cj)
+    return (a >= 0) & (b >= 0) & (a < GRID) & (b < GRID)
+
+
+def sea_beyond(gu, gv):
+    """poza światem, ale w pasie morza (rząd 2 i dalej na południe) – morze ciągnie się pod mgłą zamiast urwiska"""
+    return ~in_world(gu, gv) & (np.asarray(gv) >= 2 * C)
 
 
 def biome_at(ci, cj):
@@ -113,6 +140,31 @@ SB_HALF = {k: L // 2 for k, L in SB_LEN.items()}
 # (u, wymagany poziom łowienia); w strumieniu łąki i ruiny – w gęstym lesie korony drzew zasłaniają wodę
 FISH_STREAM_U = [(1000, 1), (1600, 1), (2230, 2), (2850, 3)]
 FISH_SEA_U = [(1350, 1), (1900, 2), (2500, 4), (3200, 5)]
+# łowisko przy porcie przeniesione na koniec molo obok Stephena (globalnie u, v); FISH_SEA_U zostaje dla wysepek
+FISH_SEA = [(1350, 1, None), (1884, 2, 3336.0), (2500, 4, None), (3200, 5, None)]
+# port z molo (globalnie: środek portu → koniec molo) – skały i kamienie co najmniej PORT_CLEAR od tego odcinka
+PORT_SEG = ((1890.0, 3100.0), (1884.0, 3290.0))
+PORT_CLEAR = 330
+GHOST_C = (1888.0, 3648.0)          # dawne miejsce statku-widma (wolne od skał – rozmieszczenie skał bez zmian)
+# Fog Bank (komórka 1,3): wyspa na środku, statek-widmo rufą na jej zachodnim brzegu (src/data/structures.ts GHOST)
+FOG_ISLAND = (2050.0, 4480.0, 130.0)
+GHOST_G = (1806.0, 4468.0)
+GHOST_DOOR_G = (GHOST_G[0] + 158.0, GHOST_G[1] - 36.0)
+# portal przez barierę mgły: Riverbank ↔ Fog Bank (globalnie; bariera na v = 3C)
+FOG_PORTAL_U = 1920.0
+FOG_PORTAL_D = 34.0
+
+
+def _seg_dist(u, v, a, b):
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy)))
+    return float(np.hypot(u - ax - t * dx, v - ay - t * dy))
+
+
+def fish_sea_spots():
+    """[(u, v, poziom)] łowisk morskich: domyślnie kawałek od brzegu, przy porcie – na końcu molo"""
+    return [(float(u_), float(v_) if v_ is not None else float(river_v(np.array([u_]))[0]) - 10, l_) for (u_, l_, v_) in FISH_SEA]
 
 
 def lengthen_bridge(a, anc, along_u, D):
@@ -187,13 +239,19 @@ def sea_features():
     rng = np.random.default_rng(4242)
     W_ = GRID * C
     out = []
-    fish = [(float(u_), float(river_v(np.array([u_]))[0])) for (u_, _) in FISH_SEA_U]
+    # wysepki liczone jak dawniej (dawne łowiska) – wrak stoi przy wysepce; skały – nowe łowiska i strefa portu
+    fish_old = [(float(u_), float(river_v(np.array([u_]))[0])) for (u_, _) in FISH_SEA_U]
+    fish_new = [(u_, v_) for (u_, v_, _) in fish_sea_spots()]
 
-    def ok(u, v, R, gap):
+    def ok(u, v, R, gap, kind):
         shore = float(river_v(np.array([u]))[0])
         if v - R < shore + 70 or v + R > W_ - 70 or u - R < 70 or u + R > W_ - 70:
             return False
-        if any(np.hypot(u - fu, v - fv) < R + 130 for (fu, fv) in fish):
+        if any(np.hypot(u - fu, v - fv) < R + 130 for (fu, fv) in (fish_old if kind == 'island' else fish_new)):
+            return False
+        if kind != 'island' and _seg_dist(u, v, *PORT_SEG) < R + PORT_CLEAR:
+            return False
+        if kind != 'island' and np.hypot(u - GHOST_C[0], v - GHOST_C[1]) < R + 190:     # statek-widmo (src/data/structures.ts GHOST)
             return False
         return all(np.hypot(u - a, v - b) > R + r_ + gap for (a, b, r_, _, _, _) in out)
 
@@ -213,7 +271,7 @@ def sea_features():
                 u, v = a + np.cos(ang) * dd, b + np.sin(ang) * dd
             else:
                 v = float(rng.uniform(shore + 70 + R, W_ - 70 - R))
-            if not ok(u, v, R, gap):
+            if not ok(u, v, R, gap, kind):
                 continue
             # wysokość szczytu nad taflą: kamienie tuż nad wodą, duże skały kopulaste
             hgt = BASE if kind == 'island' else SEA_H + int(rng.uniform(16, 22 + R * 1.1)) if kind == 'rock' else SEA_H + int(rng.uniform(9, 14))
@@ -222,7 +280,31 @@ def sea_features():
     return out
 
 
-SEA_FEATURES = sea_features() if SEA else []
+def fog_features():
+    """wyspa na środku Fog Bank i skały wokół (deterministycznie; z dala od statku, portalu i krawędzi)"""
+    rng = np.random.default_rng(1313)
+    u0, v0 = 1 * C, 3 * C
+    iu, iv, iR = FOG_ISLAND
+    out = [(iu, iv, iR, 'island', BASE, 131313)]
+    for kind, n, (r0, r1), gap in (('rock', 9, (14, 30), 80), ('pebble', 18, (4, 9), 30)):
+        placed_, tries = 0, 0
+        while placed_ < n and tries < 3000:
+            tries += 1
+            R = float(rng.uniform(r0, r1))
+            u, v = float(rng.uniform(u0 + 90, u0 + C - 90)), float(rng.uniform(v0 + 150, v0 + C - 90))
+            if np.hypot(u - iu, v - iv) < iR + R + 120:
+                continue
+            if abs(v - GHOST_G[1]) < 54 + R + 60 and GHOST_G[0] - 154 - R - 60 < u < GHOST_G[0] + 154:
+                continue
+            if any(np.hypot(u - a, v - b) < R + r_ + gap for (a, b, r_, _, _, _) in out):
+                continue
+            hgt = SEA_H + int(rng.uniform(16, 22 + R * 1.1)) if kind == 'rock' else SEA_H + int(rng.uniform(9, 14))
+            out.append((u, v, R, kind, hgt, int(rng.integers(1 << 30))))
+            placed_ += 1
+    return out
+
+
+SEA_FEATURES = (sea_features() + fog_features()) if SEA else []
 
 
 # ------------------------------------------------------------------ obrót widoku (4 widoki co 90°)
@@ -674,9 +756,7 @@ TOWN_WALL = (C + 120, 2 * C - 120)       # mur miejski: kwadrat (oś muru)
 GATE = 44                                # połowa szerokości bramy
 # strażnik bez hełmu na murze (północny odcinek v = a0, na chodniku muru), patrzy na zewnątrz
 # trenerzy rzemiosła: rybak przy bramie północnej (droga nad strumień), drwal przy bramie zachodniej (las)
-TOWNFOLK.append(dict(name='Old Tomas', kind='fisher', u=CTR + 60, v=TOWN_WALL[0] + 80, face=(0, 1), train='fishing',
-                     lines=['Patience, a steady hand and a quick strike – that is fishing.', 'Bring me proof of your catches and I will teach you more.',
-                            'The big ones live in deep water. You need a better rod for them.']))
+# Old Tomas przeniósł się do portu w Riverbank (trener łowienia i szkutnictwa) – postać w src/data/structures.ts
 TOWNFOLK.append(dict(name='Gorm the Woodcutter', kind='woodcutter', u=TOWN_WALL[0] + 80, v=CTR + 60, face=(1, 0), train='woodcutting',
                      lines=['Pine is soft, oak is hard. Learn the trees before they learn you.', 'Every log you cut teaches your arms something.',
                             'Oaks need a practised woodcutter – come back when you are ready.']))
@@ -698,7 +778,7 @@ HOUSES = [
     (-250, -390, 38, 34, 78, 'gable_v', 'blue', 'merchant', 'u', 1, 1, None),
     (-440, 418, 36, 46, 56, 'gable_v', 'teal', 'planks', 'v', 2, 1, None),
     (-410, 110, 40, 32, 80, 'gable_u', 'purple', 'timber_stone', 'u', 1, 1, None),
-    (250, 300, 44, 36, 80, 'gable_u', 'purple', 'timber_stone', 'v', 2, 1, None),
+    # dom naprzeciw katedry (250, 300) usunięty – stoi tu kuźnia (src/data/structures.ts, FORGE)
     (420, 230, 34, 46, 54, 'gable_v', 'orange', 'logs', 'u', 1, 2, None),
     (300, 440, 46, 30, 56, 'gable_u', 'teal', 'planks', 'v', 2, 1, None),
     (230, -405, 40, 38, 78, 'gable_v', 'blue', 'merchant', 'v', 2, 1, None),
@@ -1049,9 +1129,12 @@ def layout(gu, gv):
     MAT[cliff] = np.where(MAT[cliff] == TR.WATER, TR.GRASS, MAT[cliff])
     MAT[cliff & (MAT == TR.PATH)] = TR.GRASS
     # granica świata: teren urywa się w pustkę (wyspa) – poza światem nisko i przezroczyście
-    out = (gu < 0) | (gv < 0) | (gu >= GRID * C) | (gv >= GRID * C)
-    H[out] = -96
-    MAT[out] = TR.GRASS
+    out = ~in_world(gu, gv)
+    sb = sea_beyond(gu, gv)
+    H[out & ~sb] = -96
+    MAT[out & ~sb] = TR.GRASS
+    H[sb] = SEA_H                                        # morze ciągnie się pod mgłą (bez wodospadu na krawędzi)
+    MAT[sb] = TR.WATER
     return H, MAT, buildings
 
 
@@ -1101,6 +1184,7 @@ def build_sprites():
     spr['weaponrack'] = props2.iso_face(*props2.weapon_rack(), along='u')        # przy tylnej ścianie v
     spr.update(shop2.all_sprites())                                              # regały, okna sklepu, lada, skrzynie
     spr.update(lanterns.build(rot_pt, BASE)[0])                                  # sznury z lampionami nad placem
+    spr.update(quest_props.sprites())                                         # muchomory, krzaki z jagodami (quest)
     spr.update(stage2.all_sprites())                                             # karczma: świece, kandelabry, scena
     spr['shelfitems'] = props2.iso_face(*props2.accessory_shelf(), along='v')    # przy tylnej ścianie u
     spr['shelfitems_u'] = props2.iso_face(*props2.accessory_shelf(), along='u')
@@ -1168,6 +1252,8 @@ def build_sprites():
         spr[f'shieldsw{k}_v'] = props2.iso_face(*props2.big(props2.shield_swords)(k), along='v', depth=3)
     spr['barshelf'] = props2.iso_face(*props2.bar_shelf(), along='v', depth=6)
     spr['barrel'] = props2.barrel()
+    for k in range(4):
+        spr[f'cannon{k}'] = props2.cannon(k)                         # wnętrze statku-widma (gen_ghostship)
     spr.update(tavern2.all_sprites())                                # wyposażenie karczmy (wersja 2)
     spr['barcounter'] = props2.bar_counter(180)
     for k in range(3):
@@ -1333,6 +1419,11 @@ def gen_cell(ci, cj, sizes):
     gu = (ou - M + iu).astype(np.float32)
     gv = (ov - M + iv).astype(np.float32)
     H, MAT, buildings = layout(gu, gv)
+    # poza grupą komórek (za barierą mgły, np. Riverbank widziany z Fog Bank i odwrotnie) – gładkie morze: skały i wysepki
+    # sąsiada wystawałyby ponad mgłę (pasma głębi są nad warstwą mgły)
+    og = ~in_group(gu, gv, ci, cj) & (in_world(gu, gv) | sea_beyond(gu, gv))
+    H[og] = SEA_H
+    MAT[og] = TR.WATER
     gui, gvi = gu.astype(np.int64), gv.astype(np.int64)
     # paleta trawy: komórka z poszarpaną granicą (szum), żeby nie było prostej linii
     jit = (vnoise(gu, gv, 30, 13) - 0.5) * 90
@@ -1533,7 +1624,7 @@ def gen_cell(ci, cj, sizes):
         R = TR.render(Pg, Qg, Hr, MATr, [rot_building(b, r) for b in buildings], PALS, W, HS, X0, Y0, seed=ci * 3 + cj, gpid=gpr)
         img, dep, kind = R['img'], R['dep'], R['kind']
         # poza światem: przezroczyście (w grze widać tam niebo)
-        beyond = (R['pu'] < 0) | (R['pv'] < 0) | (R['pu'] >= GRID * C) | (R['pv'] >= GRID * C)
+        beyond = ~in_world(R['pu'], R['pv']) & ~sea_beyond(R['pu'], R['pv'])
         kind[beyond] = -1
 
         def ground_shadow(x, y, rx, ry, k=0.6, dx=0.0):
@@ -1611,7 +1702,7 @@ def gen_cell(ci, cj, sizes):
     Gc = gu[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC], gv[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     walk = np.isin(Mc, TR.WALKABLE) & (Hc < BASE + 60)
     walk |= town_wall(*Gc)[1]                                                     # chodnik na murze i schody
-    walk &= (Gc[0] >= 0) & (Gc[1] >= 0) & (Gc[0] < GRID * C) & (Gc[1] < GRID * C)
+    walk &= in_group(Gc[0], Gc[1], ci, cj)                 # bariera mgły: poza swoją grupą komórek nie da się wejść
     walk &= Gc[1] > north_cliff_v(Gc[0]) + 4                             # płaskowyż nad klifem – niedostępny
     walk &= ~((np.abs(Gc[0] - HEAD_U) < 62) & (Gc[1] < north_cliff_v(Gc[0]) + 24))   # mur z głową wystaje z klifu
     for (kd_, idx, u, v, lu, lv) in placed:
@@ -1659,7 +1750,7 @@ def gen_cell(ci, cj, sizes):
     # most: przechodni pomost nad wodą (wysokość pomostu)
     on_bridge = (np.abs(Gc[0] - CTR) < BR_HALF_W - 4) & (Gc[1] > BRIDGE['v0'] + 2) & (Gc[1] < BRIDGE['v1'] - 2) & (not SEA)
     # morze (i rzeka, która do niego uchodzi): można wejść i pływać – w siatce chodzenia wysokość 0 (wartość 1)
-    swim = (Mc == TR.WATER) & (Hc == SEA_H) & (Gc[0] >= 0) & (Gc[1] < GRID * C) & (Gc[0] < GRID * C)
+    swim = (Mc == TR.WATER) & (Hc == SEA_H) & in_group(Gc[0], Gc[1], ci, cj)
     walk |= swim
     walk |= on_bridge
     Hc = np.where(on_bridge, BR_H, Hc)
@@ -1780,7 +1871,8 @@ def gen_interior():
     for (nm, cv_) in (('counter_axe', 78), ('counter_sword', 112), ('counter_helmet', 152), ('counter_flowers', 186)):
         x, y = scrh(64, cv_, BASE + 20)
         ents.append(dict(k='prop', s=[nm], x=x, y=y, z=COUNTER[1] + cv_ + 2))
-    for (cu, cv_, hh) in [(2, 56, 96), (2, 206, 96), (128, 2, 120), (208, 2, 120)]:
+    # pochodnie: na tylnej ścianie poza regałami (u 52–284); nad regałami przy oknach – bez pochodni
+    for (cu, cv_, hh) in [(2, 28, 146), (2, 234, 146)]:
         x, y = scrh(cu, cv_, BASE + hh)
         ents.append(dict(k='torch', s=['torch0'], x=x, y=y, z=int(cu + cv_)))
     meta = dict(cx=-1, cy=-1, name='Shop', biome='interior', W=W_, H=HS_, X0=NI, Y0=HI_MAX + MI, OFF=MI, N=NI, CELL=CELLW, NC=NC,
@@ -2074,7 +2166,8 @@ def gen_tavern_up():
     seats = []
     for (k, u0, back) in up_rooms():
         vb = 2 if back else UP_CV1 + 8                          # ściana za wezgłowiem: tylna albo ścianka korytarza
-        put(f'bed_{k % 4}', u0 + 19, vb + 23, block=(17, 27))
+        # zamknięty pokój: woźnica w łóżku (quest „Kamienna twarz”; po miksturze gra podmienia na bed_coach_sit)
+        put('bed_coach_lie' if k == UP_LOCKED else f'bed_{k % 4}', u0 + 19, vb + 23, block=(17, 27))
         put(f'nstand_{k % 2}', u0 + 44, vb + 9, block=(10, 10))
         put('wardrobe', u0 + 18, vb + 84 if back else vb + 76, block=(11, 19))   # odsunięta od ścianki działowej (u0 − 3…u0 + 2)
         tv = vb + 60 if back else vb + 66
@@ -2096,7 +2189,10 @@ def gen_tavern_up():
                         'Bring me something to eat and maybe we can talk.'])
     return dict(dir='tavern_up', name='The Golden Tankard Inn – Rooms', spawn=[40.0, cmid], exit=[14.0, cmid],
                 floor=BASE, seats=seats, staff=[tyson],
-                locked=[float(lk0 + UP_DOOR[0]), float(lk0 + UP_DOOR[1]), float(UP_CV0 - 6), float(UP_CV0)])
+                locked=[float(lk0 + UP_DOOR[0]), float(lk0 + UP_DOOR[1]), float(UP_CV0 - 6), float(UP_CV0)],
+                # pokój woźnicy (quest „The Stone Face”): Tyson wpuszcza – gra przenosi postać za drzwi i z powrotem
+                room=dict(inside=[float(lk0 + sum(UP_DOOR) / 2), float(UP_CV0 - 24)], out=[float(lk0 + sum(UP_DOOR) / 2), float(UP_CV0 + 26)],
+                          bed=[float(lk0 + 19), 25.0], u0=float(lk0), u1=float(lk0 + UP_ROOM), v1=float(UP_CV0 - 6)))
 
 
 def up_torches():
@@ -2109,6 +2205,102 @@ def up_torches():
     return out
 
 
+# ------------------------------------------------------------------ statek-widmo: wnętrze pod pokładem (3 pomieszczenia)
+GH_ROOM, GH_V = 176, 192          # pomieszczenie (u) i szerokość kadłuba (v); 3 × 176 × 192 ≈ 99 kafli
+GH_U = 3 * GH_ROOM
+GH_DOOR = (72, 120)               # przejścia w grodziach (v)
+GH_WALL = 140                     # burty
+GH_PART = 70                      # grodzie między pomieszczeniami
+GH_CHEST = (GH_U - 44, 40.0)      # skrzynia na końcu ostatniego pomieszczenia
+GH_ENTRY = (36.0, 150.0)          # wejście z rufy (pierwsze pomieszczenie)
+
+
+def gen_ghostship():
+    d = OUT / 'ghostship'
+    d.mkdir(parents=True, exist_ok=True)
+    NG = max(GH_U, GH_V) + 2 * MI
+    iv, iu = np.mgrid[0:NG, 0:NG]
+    u = (iu - MI).astype(np.int64); v = (iv - MI).astype(np.int64)
+    H = np.full((NG, NG), BASE, np.int32)
+    MAT = np.full((NG, NG), TR.WOOD, np.int8)
+    def wall(u0, u1, v0, v1, top, wu=0, wv=0):
+        return dict(u0=u0, u1=u1, v0=v0, v1=v1, base=BASE, eave=BASE + top, top=BASE + top, roof='flat', walls='planks',
+                    door=None, wins_u=wu, wins_v=wv, winz=70)
+    walls = [wall(-10, -1, -10, GH_V + 5, GH_WALL), wall(-10, GH_U + 5, -10, -1, GH_WALL, wu=6, wv=6)]
+    for k in (1, 2):                                                   # grodzie z przejściem
+        x = k * GH_ROOM
+        walls.append(wall(x - 3, x + 2, 0, GH_DOOR[0] - 1, GH_PART))
+        walls.append(wall(x - 3, x + 2, GH_DOOR[1], GH_V - 1, GH_PART))
+    for b in walls:
+        m = (u >= b['u0']) & (u <= b['u1']) & (v >= b['v0']) & (v <= b['v1'])
+        H[m] = b['top']; MAT[m] = TR.WALL
+    front = ((u >= GH_U) & (u < GH_U + 6) & (v >= -10) & (v < GH_V + 6)) | ((v >= GH_V) & (v < GH_V + 6) & (u >= -10) & (u < GH_U + 6))
+    H[front] = BASE + 8; MAT[front] = TR.WALL
+    W_, HS_ = 2 * NG, NG + HU + 8
+    R = TR.render(u, v, H, MAT, walls, PALS, W_, HS_, NG, HU, seed=131)
+    img, dep, kind = R['img'], R['dep'], R['kind']
+    pu_l = np.clip(R['pu'] + MI, 0, NG - 1); pv_l = np.clip(R['pv'] + MI, 0, NG - 1)
+    inside = (R['pu'] >= -10) & (R['pu'] < GH_U + 6) & (R['pv'] >= -10) & (R['pv'] < GH_V + 6)
+    kind[~inside] = -1
+    pu_, pv_ = R['pu'].astype(np.float32), R['pv'].astype(np.float32)
+    # ciemne, zbutwiałe drewno: przyciemnienie i chłodny, zielonkawo-szary odcień
+    g_ = img.mean(-1, keepdims=True)
+    img[:] = img * 0.55 + g_ * 0.45
+    img *= np.array([0.62, 0.70, 0.72])
+    # zimne światło przez okna w burcie (plamy na podłodze pod oknami) i słaba poświata wody przy wejściu
+    floor_px = (kind >= 0) & (H[pv_l, pu_l] == BASE)
+    light = np.zeros(pu_.shape, np.float32)
+    for k in range(3):
+        for du_ in (50, 126):
+            su = k * GH_ROOM + du_
+            light += 0.55 * np.exp(-(((pu_ - su) / 26) ** 2 + ((pv_ - 46) / 40) ** 2))
+    light += 0.25 * np.exp(-(((pu_ - GH_CHEST[0]) ** 2 + (pv_ - GH_CHEST[1]) ** 2) / 50 ** 2))
+    light = np.where(floor_px | (kind == TR.WALL), light, light * 0.6)
+    by = K.BAYER[np.arange(img.shape[0])[:, None] % 4, np.arange(img.shape[1])[None, :] % 4]
+    lq = np.floor(light * 6 + by) / 6                                  # światło w stopniach z ditheringiem (pixel art)
+    img += lq[..., None] * np.array([70, 110, 130.])
+    # deski podłogi: szpary i przegniłe miejsca
+    gap = floor_px & ((np.floor(pv_) % 16) == 0)
+    img[gap] *= 0.6
+    rot_ = floor_px & (fbm(pu_ * 3, pv_ * 3, 77) > 0.72)
+    img[rot_] *= np.array([0.7, 0.85, 0.75])
+    save_water(d, R, kind, pu_l, pv_l)
+    back_wall = (u < 0) | (v < 0)
+    bands, AW, AH = save_layers(d, R, img, kind, dep, H, pu_l, pv_l, MI, no_occ=back_wall)
+    NC = NG // CELLW
+    Hc = H[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
+    uc = u[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]; vc = v[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
+    walk = (Hc == BASE) & (uc >= 4) & (uc < GH_U - 4) & (vc >= 4) & (vc < GH_V - 4)
+    ents = []
+    def scrh(lu, lv, h):
+        return int(lu - lv + NG), int((lu + lv + 2 * MI) // 2 - h + HU)
+    def put(nm, cu, cv_, h=BASE, k='prop', block=None):
+        nonlocal walk
+        x, y = scrh(cu, cv_, h)
+        ents.append(dict(k=k, s=[nm], x=x, y=y, z=int(cu + cv_)))
+        if block:
+            walk &= ~((np.abs(uc - cu) < block[0]) & (np.abs(vc - cv_) < block[1]))
+    # armaty przy burcie (lufy w furtach), beczki, skrzynie, skrzynia ze skarbem na końcu
+    for k in range(3):
+        for du_ in (50, 126):
+            if k == 2 and du_ == 126:
+                continue
+            put('cannon1', k * GH_ROOM + du_, 22, block=(18, 14))
+    for (cu, cv_, nm) in [(20, 24, 'barrel'), (30, 176, 'barrel'), (196, 176, 'crates1'), (330, 172, 'barrel'), (210, 24, 'crates2'),
+                          (380, 176, 'crates0'), (510, 176, 'barrel')]:
+        put(nm, cu, cv_, block=(12, 12))
+    put('chest', *GH_CHEST, block=(16, 12))
+    Image.fromarray(np.where(walk, BASE + 1, 0).astype(np.uint8)).save(d / 'walk.png')
+    meta = dict(cx=-1, cy=-1, name='Ghost ship – below deck', biome='interior', W=W_, H=HS_, X0=NG, Y0=HU + MI, OFF=MI, N=NG, CELL=CELLW, NC=NC,
+                size=max(GH_U, GH_V), bands=bands, ents=ents)
+    json.dump(meta, open(d / 'meta.json', 'w'), separators=(',', ':'))
+    (ROOT / 'build_tmp').mkdir(exist_ok=True)
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(ROOT / 'build_tmp' / 'preview_ghostship.png')
+    print('wnętrze statku-widma zapisane', flush=True)
+    return dict(dir='ghostship', name='The Ghost Ship', spawn=[GH_ENTRY[0] + 20, GH_ENTRY[1]], exit=list(GH_ENTRY), floor=BASE,
+                chest=[float(GH_CHEST[0]), float(GH_CHEST[1])])
+
+
 def _job(args):
     return gen_cell(*args)
 
@@ -2118,8 +2310,9 @@ def main():
     frames, sizes = build_sprites()
     args = sys.argv[1:]
     do_shop = not args or 'shop' in args
+    do_ship = not args or 'ship' in args
     # 'atlas' – tylko atlas obiektów i world.json, bez komórek i wnętrz
-    want = [tuple(int(x) for x in a.split(',')) for a in args if a not in ('shop', 'atlas')] or ([] if args else sorted(CELLS))
+    want = [tuple(int(x) for x in a.split(',')) for a in args if a not in ('shop', 'atlas', 'ship')] or ([] if args else sorted(CELLS))
     results = []
     if want:
         with Pool(min(3, len(want))) as pool:
@@ -2127,12 +2320,14 @@ def main():
     shop_int = gen_interior() if do_shop else None
     tav_int = gen_tavern() if do_shop else None
     up_int = gen_tavern_up() if do_shop else None
+    ship_int = gen_ghostship() if do_ship else None
     town = dict(results).get((1, 1))
     wpath = OUT / 'world.json'
     world = json.load(open(wpath)) if wpath.exists() else {}
     world.update(dict(
         grid=GRID, tiles=TILES, cellSize=C,
-        cells=[dict(cx=i, cy=j, name=CELLS[(i, j)][0], biome=CELLS[(i, j)][1], dir=f'c{i}{j}') for (i, j) in sorted(CELLS)],
+        cells=[dict(cx=i, cy=j, name=CELLS[(i, j)][0], biome=CELLS[(i, j)][1], dir=f'c{i}{j}', **({'isolated': True} if (i, j) in ISOLATED else {}))
+               for (i, j) in sorted(CELLS)],
         frames=frames, WA=K.WA.astype(int).tolist(), BAYER=(K.BAYER + 0.47).tolist(),
     ))
     if town:
@@ -2148,12 +2343,16 @@ def main():
     hv_ = float(north_cliff_v(np.array([HEAD_U]))[0])
     world['cemetery'] = dict(u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'], v1=CEM['v1'])         # globalne
     world['seaH'] = SEA_H
+    # bariera mgły i portal przez nią (tylko łodzią): Riverbank (1,2) ↔ Fog Bank (1,3), lokalnie w każdej komórce
+    world['fogEdge'] = dict(w=round(float(river_v(np.array([0.0]))[0]) - 44, 1), e=round(float(river_v(np.array([GRID * C - 1.0]))[0]) - 44, 1))
+    world['fogPortals'] = [dict(cx=1, cy=2, u=FOG_PORTAL_U - C, v=C - FOG_PORTAL_D, to=dict(cx=1, cy=3, u=FOG_PORTAL_U - C, v=FOG_PORTAL_D + 60)),
+                           dict(cx=1, cy=3, u=FOG_PORTAL_U - C, v=FOG_PORTAL_D, to=dict(cx=1, cy=2, u=FOG_PORTAL_U - C, v=C - FOG_PORTAL_D - 60))]
     world['streamH'] = STREAM_H                                    # lustro strumienia (pływanie)
     # wysepki na morzu (globalnie u, v, promień) – bez potworów
     world['seaIslands'] = [[round(f[0], 1), round(f[1], 1), round(f[2] * 1.3, 1)] for f in SEA_FEATURES if f[3] == 'island']
     # łowiska ryb: w strumieniu (środek koryta, z dala od mostów) i w morzu (kawałek od brzegu); h – poziom tafli
     fish = [dict(u=float(u_), v=round(float(stream_v(np.array([u_]))[0]), 1), h=STREAM_H, lvl=l_) for (u_, l_) in FISH_STREAM_U]
-    fish += [dict(u=float(u_), v=round(float(river_v(np.array([u_]))[0]) - 10, 1), h=SEA_H, lvl=l_) for (u_, l_) in FISH_SEA_U]
+    fish += [dict(u=u_, v=round(v_, 1), h=SEA_H, lvl=l_) for (u_, v_, l_) in fish_sea_spots()]
     world['fishing'] = fish
     P_, Q_, th_ = CRY.tower()                                  # płomień wieży (układ widoku 1 paczki → świat: (Q, −P))
     world['crypt'] = dict(u=float(CRYPT_DOOR[0]), v=float(CRYPT_DOOR[1]),
@@ -2170,6 +2369,9 @@ def main():
     if up_int:
         # piętro: wejście portalem u stóp schodów w karczmie (drzwi we wnętrzu „tavern”), wyjście – z powrotem przed schody
         ints['tavern_up'] = dict(up_int, parent='tavern', door=dict(cx=-1, cy=-1, u=TAV_UP[0], v=TAV_UP[1]), back=[0.0, 22.0])
+    if ship_int:
+        # statek-widmo rozbity przy wysepce na morzu (src/data/structures.ts – GHOST_DOOR): portal na brzegu przy rufie
+        ints['ghostship'] = dict(ship_int, door=dict(cx=1, cy=3, u=GHOST_DOOR_G[0] - C, v=GHOST_DOOR_G[1] - 3 * C), back=[18.0, 10.0])
     if town:
         ints.setdefault('shop', {})['door'] = dict(cx=1, cy=1, u=town['shop'][0], v=town['shop'][1])
         ints['shop']['back'] = [22.0, 6.0]

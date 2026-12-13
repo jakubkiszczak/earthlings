@@ -237,7 +237,63 @@ const ICON_FLOWERS = icon((px) => {
   const fl = (cx: number, cy: number, c: string) => { px(cx, cy - 1, c); px(cx - 1, cy, c); px(cx + 1, cy, c); px(cx, cy + 1, c); px(cx, cy, '#f8d848'); };
   fl(3, 4, '#e84a8a'); fl(7, 2, '#f0f0f8'); fl(10, 5, '#8a6ae8'); fl(6, 6, '#e8604a');
 });
-const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS };
+/** tytoń fajkowy: skórzany woreczek ściągnięty rzemieniem, wystający tytoń */
+const ICON_TOBACCO = icon((px) => {
+  for (let y = 5; y <= 12; y++) for (let x = 2; x <= 11; x++) {
+    const d = ((x - 6.5) / 4.8) ** 2 + ((y - 8.8) / 3.8) ** 2;
+    if (d <= 1) px(x, y, x + y < 12 ? '#c8945a' : d > 0.6 ? '#6a4220' : '#9a6a36');
+  }
+  for (let x = 4; x <= 9; x++) px(x, 5, '#5a3418');
+  px(5, 3, '#7a5a2a'); px(6, 2, '#5a4220'); px(7, 3, '#8a6a32'); px(8, 2, '#6a4a22'); px(6, 4, '#7a5a2a'); px(7, 4, '#5a4220');
+  px(10, 6, '#e8c860'); px(11, 7, '#e8c860');
+});
+/** pusta butelka: szkło z refleksem i korek */
+const ICON_BOTTLE = icon((px) => {
+  for (let y = 6; y <= 12; y++) for (let x = 4; x <= 9; x++) px(x, y, x === 4 ? '#a8d0d8' : x === 9 ? '#4a7a86' : '#78aab6');
+  px(5, 7, '#e8f6f8'); px(5, 8, '#e8f6f8'); px(5, 9, '#c8e6ec');
+  for (let y = 3; y <= 5; y++) { px(6, y, '#78aab6'); px(7, y, '#5a8e9a'); }
+  px(6, 1, '#a0703a'); px(7, 1, '#7a4a20'); px(6, 2, '#a0703a'); px(7, 2, '#7a4a20');
+  for (let x = 4; x <= 9; x++) px(x, 13, '#3a5a64');
+});
+/** czerwone jagody na gałązce z listkiem */
+const ICON_BERRIES = icon((px) => {
+  px(9, 1, '#5a3a22'); px(8, 2, '#5a3a22'); px(7, 3, '#5a3a22'); px(10, 2, '#4a8a3a'); px(11, 1, '#4a8a3a'); px(11, 2, '#3a6a2e');
+  const b = (cx: number, cy: number) => { for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [-1, 1], [0, -1], [0, 2]]) px(cx + dx, cy + dy, '#b0202a'); px(cx - 1, cy, '#ff9a8a'); px(cx + 1, cy + 1, '#6a0e16'); };
+  b(5, 6); b(9, 7); b(6, 10); b(10, 11);
+});
+/** fioletowy muchomor z białymi kropkami */
+const ICON_TOADSTOOL = icon((px) => {
+  for (let y = 2; y <= 7; y++) for (let x = 1; x <= 12; x++) {
+    const d = ((x - 6.5) / 5.8) ** 2 + ((y - 7) / 5.2) ** 2;
+    if (d <= 1 && y <= 7) px(x, y, y === 7 ? '#4a1c5c' : x + y < 9 ? '#d696e0' : x + y < 14 ? '#9440aa' : '#6e2a86');
+  }
+  for (const [x, y] of [[4, 4], [8, 3], [10, 5], [6, 6]]) px(x, y, '#f4eee0');
+  for (let y = 8; y <= 12; y++) { px(5, y, '#ede4cc'); px(6, y, '#cfc2a6'); px(7, y, '#cfc2a6'); px(8, y, '#a8987e'); }
+  for (let x = 4; x <= 9; x++) px(x, 13, '#a8987e');
+});
+/** mikstura uspokajająca: brzuchata butelka z fioletowym płynem i lakiem */
+const ICON_DRAUGHT = icon((px) => {
+  for (let y = 5; y <= 12; y++) for (let x = 2; x <= 11; x++) {
+    const d = ((x - 6.5) / 4.8) ** 2 + ((y - 8.8) / 4) ** 2;
+    if (d <= 1) px(x, y, y < 7 ? '#a8d0d8' : x + y < 13 ? '#c890f0' : d > 0.6 ? '#4a1c7a' : '#7a3ab8');
+  }
+  px(4, 8, '#f0e0ff'); px(4, 9, '#e0c8ff');
+  for (let y = 2; y <= 4; y++) { px(6, y, '#a8d0d8'); px(7, y, '#78aab6'); }
+  px(6, 1, '#c82828'); px(7, 1, '#8a1a1a'); px(5, 2, '#c82828'); px(8, 2, '#8a1a1a');
+});
+/** lutnia: gruszkowate pudło, otwór, gryf i główka z kołkami */
+const ICON_LUTE = icon((px) => {
+  for (let y = 6; y <= 13; y++) for (let x = 0; x <= 8; x++) {
+    const d = ((x - 4) / 4.2) ** 2 + ((y - 9.8) / 3.6) ** 2;
+    if (d <= 1) px(x, y, x + y < 10 ? '#e8a858' : d > 0.6 ? '#7a4418' : '#c0782e');
+  }
+  px(4, 9, '#2a1a0c'); px(5, 9, '#2a1a0c'); px(4, 10, '#2a1a0c'); px(5, 10, '#3a2210');
+  for (let k = 0; k < 6; k++) { px(6 + k, 6 - k, '#5a3418'); px(7 + k, 6 - k, '#8a5626'); }
+  px(12, 0, '#3a2414'); px(13, 1, '#3a2414'); px(11, 0, '#e8c860'); px(13, 2, '#e8c860');
+  for (let k = 0; k < 4; k++) px(3 + k, 12 - k, '#f0e6d0');
+});
+const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS,
+  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, lute: ICON_LUTE };
 
 // drewno: ten sam rysunek w kolorach rodzaju; ryby – osobna ikona dla każdego gatunku (fishIcon)
 const craftCache = new Map<string, string>();

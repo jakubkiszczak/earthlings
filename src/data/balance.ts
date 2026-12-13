@@ -52,6 +52,8 @@ export const BALANCE = {
   /** obrona wojownika: szansa % = base + perTen za każde 10 Zręczności (max), raz na cooldown s */
   parry: { base: 30, perTen: 3, max: 95, cooldown: 5 },
   dash: { dist: 64, time: 0.18, cooldown: 10, iframes: 0.35 },
+  /** przewrót wojownika (człowiek, elf, krasnolud – kółko myszy): toczy się o dist tekseli w time s, bez obrażeń przez iframes */
+  roll: { dist: 80, time: 0.5, cooldown: 8, iframes: 0.45 },
   /** szarża minotaura (zamiast uniku): rozbieg (s), bieg do dist tekseli z prędkością speed, trafiony potwór – 100% obrażeń i powalenie na stun s */
   charge: { windup: 0.2, dist: 128, speed: 300, stun: 2, cooldown: 10, hitDist: 20 },
   /** Rotatoro minotaura: obrót z toporem – mult obrażeń wszystkim potworom w promieniu radius tekseli (2 kafle) */
@@ -81,12 +83,14 @@ export const BALANCE = {
   sellRate: 0.25,
   potionValue: 20,
   arrowPack: 100,
-  prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60, rod: 40, rod2: 800, rod3: 5000, axe2: 800, axe3: 5000 },
+  prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60, rod: 40, rod2: 800, rod3: 5000, axe2: 800, axe3: 5000, pick: 150, pick2: 800, pick3: 5000 },
+  /** port (kapitan Borro): smoła i liny */
+  port: { tar: 15, rope: 8 },
   /** rzemiosło (łowienie, ścinanie): PD do nauki poziomów 2–10 (indeks = poziom − 1), opłata u trenera = poziom × feePerLevel,
    *  PD za czynność; minigierka: zielone pole od arcMin° (poziom 1) do arcMax° (poziom 10), obrót znacznika (s), maks. obrotów */
   crafting: { exp: [0, 300, 800, 1800, 3300, 5000, 7500, 10000, 15000, 30000], feePerLevel: 1000, expPerAction: 10, greenExpMul: 3, arcMin: 24, arcMax: 100, spin: 1.1, spins: 3 },
   /** straganiarka na targu: ceny jedzenia i kwiatów */
-  market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6 },
+  market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6, bottle: 5 },
   /** łowienie ryb wędką: czas (s), szansa % = base + perLuck × (Szczęście − fromLuck), min / max; łowisko w zasięgu range tekseli */
   fishing: { time: 6, base: 20, perLuck: 1, fromLuck: 5, min: 5, max: 95, range: 130,
     /** trafiona minigierka: +10 pkt % do szansy złowienia */
@@ -100,6 +104,20 @@ export const BALANCE = {
   food: { fish: { hp: 20, str: 3, vit: 3, time: 60 }, apple: { hp: 10 }, bread: { hp: 15 }, potato: { hp: 8 } } as Record<string, { hp: number; str?: number; vit?: number; time?: number }>,
   /** ścinanie drzew: czas (s), odrost (s), szansa na soczewicę */
   chopTime: 10, treeRespawn: 60, lentilChance: 0.25,
+  /** górnictwo: czas wydobycia (s), złóż naraz wokół Stilden, co ile sekund pojawia się nowe, ile rud (1/2/3) z jakim
+   *  prawdopodobieństwem; wytop: rudy na sztabę, czas (s) */
+  /** łódź: wytrzymałość klasy Solid (×durability klasy), rozkładanie, obniżenie siedzącej postaci na ławce (px) */
+  /** łódź: unpack – rozwijanie zwoju (s), hold – przytrzymanie F przy wsiadaniu / wysiadaniu (s) */
+  boat: { hp: 200, unpack: 10, hold: 3, seatDrop: 14, speed: 1 },
+  mining: { time: 8, deposits: 20, respawn: 120, yield: [0.5, 0.4, 0.1], orePerBar: 4, smeltTime: 3 },
+  /** kowalstwo (minigierka uderzeń): punkty za strefę, szerokości stref (stopnie) przy pełnym żarze, obrót suwaka (s),
+   *  przyspieszenie po PERFECT, chłodzenie żaru na uderzenie, rozgrzanie (R, s), progi jakości (% punktów),
+   *  gwoździe: 1 sztaba → 50 (MASTERWORK 60) */
+  smithing: { pts: { perfect: 12, good: 8, weak: 3, miss: 0 }, zones: { perfect: 14, good: 46, weak: 90 }, spin: 1.6, speedUp: 0.08, maxSpeed: 2,
+    cool: 0.09, minHeat: 0.35, reheat: 2, grades: { masterwork: 90, fine: 75, common: 50 }, nails: 50, nailsMaster: 60 },
   /** kwiaty w donicach odrastają po tylu sekundach */
   flowerRegrow: 20,
+  /** quest „The Stone Face” (src/logic/stoneface.ts): handel u Ellie (tytoń fajkowy, lutnia), nagrody (paczka tytoniu dla Amary,
+   *  uleczenie woźnicy), zbieractwo: muchomorów naraz na cmentarzysku i co ile s nowy, odrost jagód na krzaku (s) */
+  stoneface: { tobacco: 30, lute: 500, parcelGold: 40, parcelExp: 100, cureGold: 150, cureExp: 300, toadMax: 3, toadRespawn: 60, berryRegrow: 60 },
 } as const;

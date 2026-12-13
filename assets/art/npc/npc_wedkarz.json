@@ -1,0 +1,99 @@
+{
+ "npc": "wedkarz",
+ "cell": [
+  164,
+  154
+ ],
+ "feet_anchor": [
+  82,
+  98
+ ],
+ "frames": 20,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "frame_names": [
+  "wait",
+  "wait",
+  "wait",
+  "wait",
+  "wait",
+  "wait",
+  "bite_1",
+  "bite_2",
+  "strike",
+  "pull_1",
+  "pull_2",
+  "fish_up",
+  "fish_up2",
+  "show_0",
+  "show_1",
+  "show_2",
+  "cast_back",
+  "cast_fwd",
+  "cast_fly",
+  "land"
+ ],
+ "frame_ms": [
+  220,
+  220,
+  220,
+  220,
+  220,
+  220,
+  120,
+  140,
+  120,
+  140,
+  140,
+  160,
+  160,
+  220,
+  220,
+  400,
+  140,
+  100,
+  100,
+  160
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "death": [
+   0
+  ]
+ },
+ "scale": 1.2,
+ "note": "Stephen (paczka npc_kapitan_wedkarz) w skali 1,2: idle = fish_wait (pętla), gest catch = fish_catch + fish_cast",
+ "fidgets": {
+  "catch": [
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ]
+ }
+}

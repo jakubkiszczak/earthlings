@@ -1,12 +1,14 @@
-// Umiejętności rzemieślnicze (łowienie ryb, ścinanie drzew): poziomy 1–10, doświadczenie z wykonywania czynności,
+// Umiejętności rzemieślnicze (łowienie ryb, ścinanie drzew, górnictwo, kowalstwo, szkutnictwo): poziomy 1–10, doświadczenie z wykonywania czynności,
 // nauka u trenera (wymagane PD + opłata), gatunki ryb i rodzaje drewna wg poziomu, minigierka (szerokość zielonego pola).
 // Czysta logika – stan w zapisie postaci (`crafting`).
 import { BALANCE } from '../data/balance';
 import type { AttrId } from './character';
 
-export type CraftId = 'fishing' | 'woodcutting';
-export const CRAFTS: CraftId[] = ['fishing', 'woodcutting'];
-export const CRAFT_NAMES: Record<CraftId, string> = { fishing: 'Fishing', woodcutting: 'Woodcutting' };
+export type CraftId = 'fishing' | 'woodcutting' | 'mining' | 'smithing' | 'shipbuilding';
+export const CRAFTS: CraftId[] = ['fishing', 'woodcutting', 'mining', 'smithing', 'shipbuilding'];
+export const CRAFT_NAMES: Record<CraftId, string> = { fishing: 'Fishing', woodcutting: 'Woodcutting', mining: 'Mining', smithing: 'Smithing', shipbuilding: 'Shipbuilding' };
+/** kto uczy rzemiosła (komunikaty, okno K) */
+export const CRAFT_TRAINER: Record<CraftId, string> = { fishing: 'Stephen on the pier', woodcutting: 'Gorm the Woodcutter', mining: 'Golin at the forge', smithing: 'Golin at the forge', shipbuilding: 'Captain Borro in the port' };
 export const CRAFT_MAX = 10;
 
 export interface CraftState { lvl: number; exp: number }
@@ -17,7 +19,7 @@ export const CRAFT_EXP = BALANCE.crafting.exp;
 /** opłata u trenera za naukę poziomu L: tyle tysięcy złota, ile wynosi poziom */
 export const trainFee = (lvl: number) => lvl * BALANCE.crafting.feePerLevel;
 
-export const newCrafting = (): Crafting => ({ fishing: { lvl: 1, exp: 0 }, woodcutting: { lvl: 1, exp: 0 } });
+export const newCrafting = (): Crafting => Object.fromEntries(CRAFTS.map((id) => [id, { lvl: 1, exp: 0 }])) as Crafting;
 
 /** walidacja zapisu (brak / uszkodzony → poziom 1, 0 PD) */
 export function sanitizeCrafting(raw: unknown): Crafting {
@@ -136,11 +138,25 @@ export const TREE_LEVEL: Record<string, number> = { tree: 1, pine: 1, apple: 1, 
 export const treeKindOf = (sprite: string) => (sprite.startsWith('ptree_dab') ? 'oak' : sprite.startsWith('ptree_sosna') ? 'pine' : sprite.startsWith('ptree_jablon') ? 'apple' : 'tree');
 
 // ------------------------------------------------------------------ narzędzia: wędki i siekiery (do jakiego poziomu łowiska / drzewa)
-export const TOOL_REACH: Record<string, number> = { rod: 3, rod2: 6, rod3: 10, axe: 3, axe2: 6, axe3: 10, maxe1: 3, maxe2: 6, maxe3: 10 };
+export const TOOL_REACH: Record<string, number> = { rod: 3, rod2: 6, rod3: 10, axe: 3, axe2: 6, axe3: 10, maxe1: 3, maxe2: 6, maxe3: 10, pick: 3, pick2: 6, pick3: 10 };
 /** najwyższy poziom łowiska / drzewa, na który pozwalają narzędzia z plecaka (0 – brak narzędzia);
  *  topór minotaura (maxe*) ścina drzewa także założony – gra dokłada broń do listy */
-export function toolReach(bag: (string | null)[], kind: 'rod' | 'axe'): number {
+export function toolReach(bag: (string | null)[], kind: 'rod' | 'axe' | 'pick'): number {
   let r = 0;
   for (const id of bag) if (id && (id.startsWith(kind) || id.startsWith('m' + kind))) r = Math.max(r, TOOL_REACH[id] ?? 0);
   return r;
+}
+
+// ------------------------------------------------------------------ co odblokowuje poziom (drzewko w oknie K)
+/** rudy wg poziomu górnictwa (w prototypie tylko żelazo – poziom 1) */
+export const ORES = [{ id: 'iron_ore', name: 'Iron Ore', lvl: 1 }];
+/** opis poziomu L rzemiosła w drzewku */
+export function tierText(id: CraftId, L: number): string {
+  switch (id) {
+    case 'fishing': return fishOfLevel(L).map((f) => f.name).join(', ');
+    case 'woodcutting': return WOOD[L - 1].name;
+    case 'mining': return ORES.find((o) => o.lvl === L)?.name ?? 'New ores – coming soon';
+    case 'smithing': return L === 1 ? 'Iron Nails (1 bar → 50 nails)' : 'New recipes – coming soon';
+    case 'shipbuilding': return L === 1 ? 'Rowboat' : 'Bigger boats – coming soon';
+  }
 }

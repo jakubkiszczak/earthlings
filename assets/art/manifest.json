@@ -15964,6 +15964,1390 @@
    },
    "status": "approved",
    "sha256": "786b818eeb99d2f7"
+  },
+  {
+   "path": "assets/art/props/ore/ore.json",
+   "role": "prop",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0906742c91017fcc"
+  },
+  {
+   "path": "assets/art/props/ore/ore_0_full_1.png",
+   "role": "prop",
+   "size": [
+    60,
+    46
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "38021300b40cae78"
+  },
+  {
+   "path": "assets/art/props/ore/ore_0_full_2.png",
+   "role": "prop",
+   "size": [
+    60,
+    46
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8696558fb2b7a188"
+  },
+  {
+   "path": "assets/art/props/ore/ore_0_full_3.png",
+   "role": "prop",
+   "size": [
+    60,
+    46
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a4ea7d277ef52d69"
+  },
+  {
+   "path": "assets/art/props/ore/ore_0_full_4.png",
+   "role": "prop",
+   "size": [
+    60,
+    46
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2bd8eab87f16ab2e"
+  },
+  {
+   "path": "assets/art/props/ore/ore_0_mined_1.png",
+   "role": "prop",
+   "size": [
+    60,
+    46
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b97034d80463de2a"
+  },
+  {
+   "path": "assets/art/props/ore/ore_0_mined_2.png",
+   "role": "prop",
+   "size": [
+    60,
+    46
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ff69e03880b3896e"
+  },
+  {
+   "path": "assets/art/props/ore/ore_0_mined_3.png",
+   "role": "prop",
+   "size": [
+    60,
+    46
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6541805775ae3eee"
+  },
+  {
+   "path": "assets/art/props/ore/ore_0_mined_4.png",
+   "role": "prop",
+   "size": [
+    60,
+    46
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2882e458f218c0bc"
+  },
+  {
+   "path": "assets/art/props/ore/ore_1_full_1.png",
+   "role": "prop",
+   "size": [
+    56,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3f2515e1b7ddd351"
+  },
+  {
+   "path": "assets/art/props/ore/ore_1_full_2.png",
+   "role": "prop",
+   "size": [
+    56,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "56331a2c8b564452"
+  },
+  {
+   "path": "assets/art/props/ore/ore_1_full_3.png",
+   "role": "prop",
+   "size": [
+    56,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "850dfd2c890baea9"
+  },
+  {
+   "path": "assets/art/props/ore/ore_1_full_4.png",
+   "role": "prop",
+   "size": [
+    56,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "75f8a84791b045fd"
+  },
+  {
+   "path": "assets/art/props/ore/ore_1_mined_1.png",
+   "role": "prop",
+   "size": [
+    56,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "856374a361ac04e5"
+  },
+  {
+   "path": "assets/art/props/ore/ore_1_mined_2.png",
+   "role": "prop",
+   "size": [
+    56,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e58e1487f747139e"
+  },
+  {
+   "path": "assets/art/props/ore/ore_1_mined_3.png",
+   "role": "prop",
+   "size": [
+    56,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8920e9cd53a15008"
+  },
+  {
+   "path": "assets/art/props/ore/ore_1_mined_4.png",
+   "role": "prop",
+   "size": [
+    56,
+    43
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3cff4cd7c521dcbd"
+  },
+  {
+   "path": "assets/art/props/ore/ore_2_full_1.png",
+   "role": "prop",
+   "size": [
+    56,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a5f251bc7e307c60"
+  },
+  {
+   "path": "assets/art/props/ore/ore_2_full_2.png",
+   "role": "prop",
+   "size": [
+    56,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "27be5dd398fe6f96"
+  },
+  {
+   "path": "assets/art/props/ore/ore_2_full_3.png",
+   "role": "prop",
+   "size": [
+    56,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "652d827c7b014726"
+  },
+  {
+   "path": "assets/art/props/ore/ore_2_full_4.png",
+   "role": "prop",
+   "size": [
+    56,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "48f0d8d505ee7d21"
+  },
+  {
+   "path": "assets/art/props/ore/ore_2_mined_1.png",
+   "role": "prop",
+   "size": [
+    56,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d41a946b638ade18"
+  },
+  {
+   "path": "assets/art/props/ore/ore_2_mined_2.png",
+   "role": "prop",
+   "size": [
+    56,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f979fca5f432c3a2"
+  },
+  {
+   "path": "assets/art/props/ore/ore_2_mined_3.png",
+   "role": "prop",
+   "size": [
+    56,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4402143f9a4d2910"
+  },
+  {
+   "path": "assets/art/props/ore/ore_2_mined_4.png",
+   "role": "prop",
+   "size": [
+    56,
+    49
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka kuznia_v2 (silnik woksli) – tools/forge_pack/ore.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a34552a07a1bd026"
+  },
+  {
+   "path": "assets/art/props/forge/forge.json",
+   "role": "prop",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8772c5559eb076ac"
+  },
+  {
+   "path": "assets/art/props/forge/forge_1.png",
+   "role": "prop",
+   "size": [
+    1024,
+    462
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1560dc327f2ffa73"
+  },
+  {
+   "path": "assets/art/props/forge/forge_2.png",
+   "role": "prop",
+   "size": [
+    1024,
+    451
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f212158b7d79eb45"
+  },
+  {
+   "path": "assets/art/props/forge/forge_3.png",
+   "role": "prop",
+   "size": [
+    1024,
+    438
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "588db4a56879bced"
+  },
+  {
+   "path": "assets/art/props/forge/forge_4.png",
+   "role": "prop",
+   "size": [
+    1024,
+    421
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c8958d146eda8d49"
+  },
+  {
+   "path": "assets/art/props/port/port.json",
+   "role": "prop",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b26ddff8bf5c0ab7"
+  },
+  {
+   "path": "assets/art/props/port/port_1.png",
+   "role": "prop",
+   "size": [
+    1024,
+    377
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cfe0d4736d5c1eaa"
+  },
+  {
+   "path": "assets/art/props/port/port_2.png",
+   "role": "prop",
+   "size": [
+    1024,
+    389
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ed6e9613e58af354"
+  },
+  {
+   "path": "assets/art/props/port/port_3.png",
+   "role": "prop",
+   "size": [
+    1024,
+    373
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b0aeb98c029a592e"
+  },
+  {
+   "path": "assets/art/props/port/port_4.png",
+   "role": "prop",
+   "size": [
+    1024,
+    417
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f56c9015d02f3680"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship.json",
+   "role": "prop",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d716a71759616424"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship_E.png",
+   "role": "prop",
+   "size": [
+    2240,
+    710
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "96f41a3b522e239d"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship_N.png",
+   "role": "prop",
+   "size": [
+    2240,
+    710
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b7822b20a13d4e1a"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship_NE.png",
+   "role": "prop",
+   "size": [
+    2240,
+    710
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8a68a57b9826b6df"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship_NW.png",
+   "role": "prop",
+   "size": [
+    2240,
+    710
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b38a20b6a52f36a2"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship_S.png",
+   "role": "prop",
+   "size": [
+    2240,
+    710
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "31f70a25aa46a436"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship_SE.png",
+   "role": "prop",
+   "size": [
+    2240,
+    710
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b57647290bb77927"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship_SW.png",
+   "role": "prop",
+   "size": [
+    2240,
+    710
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bbf39e2e11fc93f8"
+  },
+  {
+   "path": "assets/art/props/ghostship/ghostship_W.png",
+   "role": "prop",
+   "size": [
+    2240,
+    710
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka statki_piracki_widmo – tools/ghostship_anim.py (1,5×, animacja)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "664245d116ff3d6d"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_E.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f7e3ff85d380e0ff"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_E_przod.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "61ebe93e6143d9bf"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_N.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c399f72469eb915f"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_NE.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3bfd86a411b440a2"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_NE_przod.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8e99c796d6b109de"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_NW.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "803111999b35d1f9"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_NW_przod.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2bc1c43eba0370e9"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_N_przod.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cb665ee8896e77c0"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_S.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "40883779248e8f1c"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_SE.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "fda01f8874a2fd46"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_SE_przod.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1f8135850b18991e"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_SW.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3c736049751509e5"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_SW_przod.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cd06050aa62048ea"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_S_przod.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "530baca2559abefe"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_W.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2420c9b99a2501fb"
+  },
+  {
+   "path": "assets/art/boats/lodz_1_W_przod.png",
+   "role": "boat",
+   "size": [
+    2160,
+    184
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6107136354f55e47"
+  },
+  {
+   "path": "assets/art/boats/lodzie.json",
+   "role": "boat",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/05_lodzie (lodz 1)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "be5609858ab8bbc1"
+  },
+  {
+   "path": "assets/art/npc/npc_golin.json",
+   "role": "npc",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "299f920aab704e15"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_E.png",
+   "role": "npc",
+   "size": [
+    2800,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5e8d39d42fcf40f5"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_N.png",
+   "role": "npc",
+   "size": [
+    2800,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e52039b08ce8a670"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_NE.png",
+   "role": "npc",
+   "size": [
+    2800,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dfaf84a56d778c4f"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_NW.png",
+   "role": "npc",
+   "size": [
+    2800,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "19bc5a585441abd2"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_S.png",
+   "role": "npc",
+   "size": [
+    2800,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "fb40f84a4c491e76"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_SE.png",
+   "role": "npc",
+   "size": [
+    2800,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9659f1659eb6e1d8"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_SW.png",
+   "role": "npc",
+   "size": [
+    2800,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8057d621bdd52dbf"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_W.png",
+   "role": "npc",
+   "size": [
+    2800,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6652f80fca79bbc3"
+  },
+  {
+   "path": "assets/art/npc/npc_golin_portret_128.png",
+   "role": "npc",
+   "size": [
+    128,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_golin (kowal-krasnolud Golin)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ffb2ee5f8f0e6c45"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan.json",
+   "role": "npc",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "05395d6a14b7f580"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan_S.png",
+   "role": "npc",
+   "size": [
+    1200,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "7090749b64bcafd5"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan_SE.png",
+   "role": "npc",
+   "size": [
+    1200,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "32ee0af994c20ea7"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan_E.png",
+   "role": "npc",
+   "size": [
+    1200,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "75993138ec89cb1e"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan_NE.png",
+   "role": "npc",
+   "size": [
+    1200,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "a05cf209f6042285"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan_N.png",
+   "role": "npc",
+   "size": [
+    1200,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "7d2af89a05999667"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan_NW.png",
+   "role": "npc",
+   "size": [
+    1200,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "f6ccb21d444c916d"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan_W.png",
+   "role": "npc",
+   "size": [
+    1200,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "b5a760cfee984773"
+  },
+  {
+   "path": "assets/art/npc/npc_kapitan_SW.png",
+   "role": "npc",
+   "size": [
+    1200,
+    112
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (Captain Borro; chód 8–11 dorenderowany: tools/npc_harbor_pack.py)",
+    "post": "processed"
+   },
+   "status": "approved",
+   "sha256": "675fe562e185caf3"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz.json",
+   "role": "npc",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "40e6861f9d3ff732"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz_S.png",
+   "role": "npc",
+   "size": [
+    3280,
+    154
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c09ad9edea6eea79"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz_SE.png",
+   "role": "npc",
+   "size": [
+    3280,
+    154
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "faa50acdb485adca"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz_E.png",
+   "role": "npc",
+   "size": [
+    3280,
+    154
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "751b18d0c30582f2"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz_NE.png",
+   "role": "npc",
+   "size": [
+    3280,
+    154
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "44cd1efc80261cdb"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz_N.png",
+   "role": "npc",
+   "size": [
+    3280,
+    154
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9a76613ca6e7f1ae"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz_NW.png",
+   "role": "npc",
+   "size": [
+    3280,
+    154
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e2f7deacb5be3789"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz_W.png",
+   "role": "npc",
+   "size": [
+    3280,
+    154
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3b7eeb5c3ccae030"
+  },
+  {
+   "path": "assets/art/npc/npc_wedkarz_SW.png",
+   "role": "npc",
+   "size": [
+    3280,
+    154
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka npc_kapitan_wedkarz (wędkarz Stephen)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4039a6bcaad48f3b"
   }
  ]
 }

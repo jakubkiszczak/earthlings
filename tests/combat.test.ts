@@ -3,6 +3,7 @@ import {
   MOBS, RESPAWN, afterArmor, bowRange, hpRegen, damageMob, damageRange, deathPenalty, gainExp, makeMob, pickKind, playerDamage,
   seeded, spawnPoints, stepToward, updateMob, type MobEvent, type Vec,
 } from '../src/logic/combat';
+import { EXP_TO_NEXT, MAX_LEVEL } from '../src/logic/character';
 
 const open = () => true;
 const fixed = (x: number) => () => x;
@@ -107,17 +108,18 @@ describe('AI potwora', () => {
 });
 
 describe('gracz', () => {
-  it('obrażenia: broń + Siła/2 dla wojownika, Zręczność/2 dla łowcy', () => {
+  it('obrażenia: broń + Siła wręcz (wojownik), broń + Zręczność na odległość (łowca)', () => {
     const a = { str: 22, dex: 10, vit: 22, ene: 10, luc: 0 };
-    expect(damageRange('warrior', a, { name: '', min: 8, max: 12 })).toEqual([19, 23]);
-    expect(damageRange('hunter', a, { name: '', min: 8, max: 12 })).toEqual([13, 17]);
-    expect(playerDamage('warrior', a, { name: '', min: 8, max: 12 }, fixed(0))).toBe(19);
-    expect(playerDamage('warrior', a, { name: '', min: 8, max: 12 }, fixed(0.999))).toBe(23);
+    expect(damageRange('warrior', a, { name: '', min: 8, max: 12 })).toEqual([30, 34]);
+    expect(damageRange('hunter', a, { name: '', min: 8, max: 12 })).toEqual([18, 22]);
+    expect(damageRange('healer', a, { name: '', min: 8, max: 12 })).toEqual([30, 34]);
+    expect(playerDamage('warrior', a, { name: '', min: 8, max: 12 }, fixed(0))).toBe(30);
+    expect(playerDamage('warrior', a, { name: '', min: 8, max: 12 }, fixed(0.999))).toBe(34);
   });
 
   it('bez broni (pięści): obrażenia tylko z Siły, dla każdej klasy', () => {
     const a = { str: 22, dex: 40, vit: 22, ene: 40, luc: 0 }, fists = { name: 'Fists', min: 0, max: 0, fists: true };
-    for (const c of ['warrior', 'hunter', 'wizard', 'healer'] as const) expect(damageRange(c, a, fists)).toEqual([11, 11]);
+    for (const c of ['warrior', 'hunter', 'wizard', 'healer'] as const) expect(damageRange(c, a, fists)).toEqual([22, 22]);
   });
 
   it('pancerz zmniejsza obrażenia', () => {
@@ -125,19 +127,22 @@ describe('gracz', () => {
     expect(afterArmor(100, 100)).toBe(50);
   });
 
-  it('exp i awans wg tabeli, maks. poziom 10', () => {
+  it('exp i awans wg tabeli, maks. poziom 100', () => {
     const p = { level: 1, exp: 0, points: 0 };
-    expect(gainExp(p, 999)).toBe(0);
+    expect(gainExp(p, 399)).toBe(0);
     expect(gainExp(p, 1)).toBe(1);
     expect(p).toEqual({ level: 2, exp: 0, points: 5 });
-    expect(gainExp(p, 1300 + 1800 + 2500)).toBe(3);
+    expect(gainExp(p, 1000 + 1600 + 2500)).toBe(3);
     expect(p.level).toBe(5);
-    expect(gainExp(p, 3400 + 4500 + 5900 + 7600 + 9600 + 50000)).toBe(5);
-    expect(p.level).toBe(10);
+    expect(EXP_TO_NEXT.length).toBe(MAX_LEVEL);                         // indeksy 1–99, poziom 100 bez progu
+    for (let l = 2; l < MAX_LEVEL; l++) expect(EXP_TO_NEXT[l]).toBeGreaterThan(EXP_TO_NEXT[l - 1]);
+    for (let l = 3; l < MAX_LEVEL; l++) expect(EXP_TO_NEXT[l] - EXP_TO_NEXT[l - 1]).toBeGreaterThanOrEqual(EXP_TO_NEXT[l - 1] - EXP_TO_NEXT[l - 2]);
+    const rest = EXP_TO_NEXT.slice(5).reduce((a, b) => a + b, 0);
+    expect(gainExp(p, rest + 50000)).toBe(95);
+    expect(p.level).toBe(100);
     expect(p.exp).toBe(0);
     expect(gainExp(p, 100)).toBe(0);
   });
-
 
   it('zasięg łuku: 180 tekseli (8 kafli − 30%), +1 kafel za każde 10 Zręczności powyżej 20', () => {
     expect(bowRange(20)).toBe(180);

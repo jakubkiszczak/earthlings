@@ -292,7 +292,7 @@ export interface Stats {
   speed: number;
 }
 
-/** pięści: bez obrażeń broni – cios to tylko Siła / 2 (damageRange, playerDamage) */
+/** pięści: bez obrażeń broni – cios to tylko Siła (damageRange, playerDamage) */
 const FISTS: Weapon = { name: 'Fists', min: 0, max: 0, blunt: true, reach: BALANCE.reach.fists, fists: true };
 
 /** szybkość ruchu ze Zręczności: do 30 bez zmian, potem +3% za każde pełne 10 punktów */

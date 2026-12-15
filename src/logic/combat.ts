@@ -356,18 +356,22 @@ export const START_WEAPON: Record<ClassId, Weapon> = {
   healer: { name: 'Iron Mace', min: 10, max: 10, blunt: true },
 };
 
-/** atrybut obrażeń klasy: Siła (wręcz), Zręczność (łuk), Energia (magia) */
-/** atrybut obrażeń: bez broni (pięści) każda klasa bije Siłą; z bronią – Siła (wojownik, uzdrowiciel), Zręczność (łowca), Inteligencja (czarodziej) */
-const dmgAttr = (cls: ClassId, a: Attributes, w?: Weapon) => (w?.fists || cls === 'warrior' || cls === 'healer' ? a.str : cls === 'hunter' ? a.dex : a.ene);
+/** atrybut obrażeń: bez broni (pięści) każda klasa bije Siłą; z bronią – Siła (wojownik, uzdrowiciel – wręcz), Zręczność (łowca – łuk),
+ *  Energia (czarodziej – magia); mnożnik atrybutu z BALANCE.attrDamage */
+const dmgBonus = (cls: ClassId, a: Attributes, w?: Weapon) => {
+  const k = BALANCE.attrDamage;
+  const v = w?.fists || cls === 'warrior' || cls === 'healer' ? a.str * k.melee : cls === 'hunter' ? a.dex * k.ranged : a.ene * k.magic;
+  return Math.floor(v);
+};
 
-/** obrażenia jednego ciosu/strzału/pocisku: broń + Siła/2 (wręcz), Zręczność/2 (łuk) albo Energia/2 (magia) */
+/** obrażenia jednego ciosu/strzału/pocisku: broń + Siła (wręcz), + Zręczność (łuk), + Energia/2 (magia) */
 export function playerDamage(cls: ClassId, a: Attributes, w: Weapon, rng: Rng): number {
   const base = w.min + Math.floor(rng() * (w.max - w.min + 1));
-  return base + Math.floor(dmgAttr(cls, a, w) / 2);
+  return base + dmgBonus(cls, a, w);
 }
 
 export const damageRange = (cls: ClassId, a: Attributes, w: Weapon): [number, number] => {
-  const b = Math.floor(dmgAttr(cls, a, w) / 2);
+  const b = dmgBonus(cls, a, w);
   return [w.min + b, w.max + b];
 };
 

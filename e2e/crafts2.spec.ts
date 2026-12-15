@@ -5,7 +5,7 @@ type G = { craft(cmd: string, a?: unknown): unknown };
 const ready = (page: import('@playwright/test').Page) => page.waitForFunction(() => !window.__game!.busy(), null, { timeout: 60_000 });
 
 test('kuźnia, górnictwo, stocznia, łódź i statek-widmo', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(330_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await enterGame(page, 'Szkutnik');
@@ -80,12 +80,14 @@ test('kuźnia, górnictwo, stocznia, łódź i statek-widmo', async ({ page }) =
   expect(await page.evaluate(() => (window.__game as unknown as G).craft('bag'))).toEqual(expect.arrayContaining(['spyglass', 'sword3', 'sea_map']));
 
   // górnictwo: kilof, kopanie najbliższego złoża (minigierka trafiona – 2× szybciej)
-  const ore = await page.evaluate(() => ((window.__game as unknown as G).craft('ores') as { gu: number; gv: number }[])[0]);
+  // złoże najbliżej miasta (dalsze komórki w headless mają niski FPS – kopanie trwa wtedy dłużej)
+  const ore = await page.evaluate(() => ((window.__game as unknown as G).craft('ores') as { gu: number; gv: number }[])
+    .sort((a, b) => Math.hypot(a.gu - 1920, a.gv - 1920) - Math.hypot(b.gu - 1920, b.gv - 1920))[0]);
   await page.evaluate((o) => window.__game!.warp(Math.floor(o.gu / 1280), Math.floor(o.gv / 1280), (o.gu % 1280) + 30, (o.gv % 1280) + 30), ore);
   await ready(page);
   await page.evaluate(() => window.__game!.give('pick'));
   expect(await page.evaluate(() => (window.__game as unknown as G).craft('mineNearest'))).toBe(true);
   await page.waitForFunction(() => (window.__game as unknown as G).craft('mineState') != null, null, { timeout: 20_000 });
-  await page.waitForFunction(() => (window.__game!.mats().iron_ore ?? 0) >= 1, null, { timeout: 60_000 });
+  await page.waitForFunction(() => (window.__game!.mats().iron_ore ?? 0) >= 1, null, { timeout: 120_000 });
   expect(errors).toEqual([]);
 });

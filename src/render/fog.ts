@@ -11,7 +11,7 @@ type Seg = [number, number, number, number];
 const FAR = 2400;
 
 /** tekstura chmur: wartości szumu → 4 odcienie bieli i błękitu z przezroczystością, dithering Bayera (pixel art) */
-function cloudTexture(): Texture {
+export function cloudTexture(): Texture {
   const W = 256, H = 128;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;

@@ -169,7 +169,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   // aktywne buffy wg klucza (odpoczynek, Tarcza magii); okno ekwipunku odświeżane tylko przy zmianie listy
   const active = new Map<string, { icon: string; name: string; time?: string }>();
   let activeKeys = '';
-  function setBuff(key: string, b: { icon: string; name: string; time?: string } | null) {
+  function setBuff(key: string, b: { icon: string; name: string; time?: string; debuff?: boolean } | null) {
     if (b) active.set(key, b); else active.delete(key);
     const list = [...active.values()];
     setBuffs(list.map((x) => ({ ...x, time: x.time ?? '' })));

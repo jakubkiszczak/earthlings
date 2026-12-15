@@ -1,0 +1,104 @@
+{
+ "cell": [
+  136,
+  176
+ ],
+ "feet_anchor": [
+  68,
+  148
+ ],
+ "frames": 27,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "animations": {
+  "dormant": [
+   0
+  ],
+  "awaken": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "idle": [
+   7,
+   8
+  ],
+  "walk": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14
+  ],
+  "attack": [
+   15,
+   16,
+   17,
+   18,
+   19,
+   20
+  ],
+  "death": [
+   21,
+   22,
+   23,
+   24,
+   25,
+   26
+  ]
+ },
+ "frame_times": {
+  "dormant": 1.0,
+  "awaken_1": 0.18,
+  "awaken_2": 0.16,
+  "awaken_3": 0.16,
+  "awaken_4": 0.16,
+  "awaken_5": 0.2,
+  "awaken_6": 0.24,
+  "idle_1": 0.5,
+  "idle_2": 0.5,
+  "walk_1": 0.2,
+  "walk_2": 0.2,
+  "walk_3": 0.2,
+  "walk_4": 0.2,
+  "walk_5": 0.2,
+  "walk_6": 0.2,
+  "attack_raise": 0.18,
+  "attack_overhead": 0.28,
+  "attack_swing": 0.08,
+  "attack_slam": 0.16,
+  "attack_debris": 0.14,
+  "attack_recover": 0.24,
+  "death_hit": 0.16,
+  "death_dim": 0.18,
+  "death_kneel": 0.18,
+  "death_break": 0.14,
+  "death_fall": 0.14,
+  "death_rubble": 1.0
+ },
+ "events": {
+  "attack_hit": 18
+ },
+ "loop": {
+  "dormant": true,
+  "awaken": false,
+  "idle": true,
+  "walk": true,
+  "attack": false,
+  "death": false
+ },
+ "files": "mob_golem_{dir}.png (27 frames side by side, cell 136x176)",
+ "note": "stone golem of the Shadow Pass. frame 0 = lifeless grey statue (no glow) - use while dormant. awaken 1-6: eyes ignite green, grey crust flakes off, dust and leaves fall, straightens and makes a half step, feet stay on the anchor. idle 7-8 heavy breathing, runes pulse. walk 9-14 very slow heavy step in place (~5 fps). attack 15-20: two-handed overhead swing, fists slam the ground on frame 18 (apply damage, spawn fx_golem_slam), recover. death 21-26: runes fade, stone turns grey, kneels and collapses into a rubble pile; hold frame 26. respawn after 3 min = play death backwards 26->21, then frame 0. green of eyes/runes = eyes of the stone face; draw as emissive above the night filter."
+}

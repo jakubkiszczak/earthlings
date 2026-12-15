@@ -9,7 +9,8 @@ export interface Band { z: number; x: number; y: number; ax: number; ay: number;
 /** big – mocniejsza, ciepła poświata (pochodnie i świece w karczmie) */
 export interface WorldEnt { k: string; s: string[]; x: number; y: number; z: number; ph?: number; big?: number; /** głębokość rysowania inna niż z (np. bar karczmy i to, co za nim) */ zd?: number }
 
-export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string; /** za barierą mgły – tylko portalem, bez sąsiadów */ isolated?: boolean }
+export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string; /** za barierą mgły – tylko portalem, bez sąsiadów */ isolated?: boolean;
+  /** komórka-rama: sam teren gór za krańcem lądu (widać ją jako sąsiada, wejść się nie da) */ frame?: boolean }
 export interface CellPos { cx: number; cy: number; u: number; v: number }
 
 /** world.json: wspólne dane świata 3×3 */
@@ -39,6 +40,12 @@ export interface WorldInfo {
   patrols?: { cx: number; cy: number; route: [number, number][] }[];
   /** kamienna głowa w murze u stóp północnego klifu (h – poziom gruntu) */
   stoneHead?: CellPos & { h: number };
+  /** północ (tools/north.py): legowiska pająków (rodzaj wyglądu), posągi golemów (kolejność budzenia), noc w Przesmyku od v bramy */
+  north?: {
+    lairs: (CellPos & { kind: string; lair: string })[];
+    statues: (CellPos & { order: number })[];
+    night: { cx: number; cy: number; v: number; fade: number };
+  };
   /** cmentarzysko: ogrodzony prostokąt (u, v globalne) – tu zombie i zadanie Liwii */
   cemetery?: { u0: number; u1: number; v0: number; v1: number };
   /** wejście do krypty (globalne) */
@@ -58,6 +65,7 @@ export interface WorldInfo {
   fogPortals?: (CellPos & { to: CellPos })[];
   /** v (globalnie), od którego na zachodniej (w) i wschodniej (e) krawędzi świata zaczyna się morze – bariera mgły */
   fogEdge?: { w: number; e: number };
+  /** krawędzie lądu na krańcu świata (odcinki po 64 teksele, globalnie): normalna na zewnątrz, teren przy krawędzi lo..hi */
   /** ławki (axis – oś długości ławki w układzie świata) */
   benches?: (CellPos & { axis: 'u' | 'v' })[];
 }
@@ -226,7 +234,7 @@ export interface HudApi {
   /** mignięcie miejsca przy użyciu */
   flash(key: import('./logic/actions').BindKey): void;
   /** buff pod ramką postaci (klucz, ikona z assets/art/ui/hud/buffs, czas); null – usuń */
-  setBuff(key: string, b: { icon: string; name: string; time?: string } | null): void;
+  setBuff(key: string, b: { icon: string; name: string; time?: string; debuff?: boolean } | null): void;
   setExp(exp: number, expMax: number): void;
   setGold(gold: number): void;
   /** krótki napis nad postacią */

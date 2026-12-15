@@ -3,7 +3,7 @@
 import { BALANCE } from '../data/balance';
 import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
-export type MobKind = 'wolf' | 'skeleton' | 'zombie';
+export type MobKind = 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem';
 export type Vec = [number, number];
 
 export interface MobDef {
@@ -18,6 +18,17 @@ export interface MobDef {
   atkEvery: number;
   /** zasięg ataku */
   range: number;
+  /** pancerz: obrażenia od gracza × 100 / (100 + def) */
+  def?: number;
+  /** długość animacji ataku (s; domyślnie ATTACK_ANIM) i chwila trafienia od jej początku (bez – od razu) */
+  atkAnim?: number;
+  hitAt?: number;
+  /** po ilu sekundach od śmierci wraca (domyślnie RESPAWN) */
+  respawn?: number;
+  /** ugryzienie zatruwa (BALANCE.poison) */
+  poison?: boolean;
+  /** posąg (golem): budzi się, gdy gracz podejdzie na tyle tekseli */
+  wake?: number;
 }
 
 export const MOBS: Record<MobKind, MobDef> = BALANCE.mobs;
@@ -27,7 +38,9 @@ export type DmgType = 'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth';
 /** obrażenia po odporności potwora na dany rodzaj (co najmniej 1) */
 export function resisted(kind: MobKind, dmg: number, type: DmgType): number {
   const r = BALANCE.mobResist[kind]?.[type] ?? 0;
-  return r ? Math.max(1, Math.round(dmg * (1 - r))) : dmg;
+  if (r) dmg = Math.max(1, Math.round(dmg * (1 - r)));
+  const d = MOBS[kind].def ?? 0;
+  return d ? afterArmor(dmg, d) : dmg;
 }
 
 export const CLEAVE_TARGETS = BALANCE.cleaveTargets;
@@ -115,6 +128,16 @@ export interface Mob {
   moving: boolean;
   /** jak długo gracz jest poza zasięgiem (np. na murze) – po MOB_GIVE_UP potwór wraca */
   unreachT: number;
+  /** wygląd (pająki: venom / cave / crystal) */
+  variant?: string;
+  /** stałe miejsce (legowisko, posąg): po odrodzeniu wraca do domu, bez losowania miejsca */
+  fixed?: boolean;
+  /** golem: posąg (nietykalny, nie atakuje); kolejność budzenia; czas od początku przebudzenia (−1 – nie budzi się) */
+  dormant?: boolean;
+  order?: number;
+  wakeT?: number;
+  /** atak z opóźnionym trafieniem (hitAt): czeka na zadanie obrażeń */
+  hitDue?: boolean;
 }
 
 /** największa różnica wysokości, przy której potwór może zaatakować (mur ma 120, poziom terenu 24) */
@@ -127,7 +150,27 @@ export function makeMob(id: number, kind: MobKind, cell: [number, number], home:
   return {
     id, kind, cell, home: [home[0], home[1]], pos: [home[0], home[1]], hp: MOBS[kind].hp, state: 'idle',
     stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, burn: 0, burnAcc: 0, heroDmg: 0, knock: null, face: [1, 0], moving: false, unreachT: 0,
+    ...(MOBS[kind].wake ? { dormant: true, wakeT: -1, fixed: true, face: [0, 1] as Vec } : {}),
   };
+}
+
+/** czas przebudzenia golema (s) – animacja awaken paczki */
+export const GOLEM_WAKE_TIME = 1.1;
+/** golem rozpada się w gruz (s) – po tym czasie leży gruz; składanie przed odrodzeniem trwa tyle samo */
+export const GOLEM_BREAK_TIME = 0.94;
+
+/**
+ * Golemy Przesmyku budzą się po kolei, jeden naraz: gdy żaden nie walczy (nie budzi się, nie goni, nie wraca),
+ * budzi się pierwszy posąg wg kolejności, do którego gracz podszedł na `wake` tekseli. Zwraca obudzonego.
+ */
+export function wakeNextGolem(golems: Mob[], player: Vec, alive = true): Mob | null {
+  if (!alive) return null;
+  if (golems.some((g) => !g.dormant && g.state !== 'dead')) return null;
+  const next = golems.filter((g) => g.dormant && g.state !== 'dead').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  for (const g of next) {
+    if (dist(g.pos, player) <= (MOBS[g.kind].wake ?? 0)) { g.dormant = false; g.wakeT = 0; g.face = [player[0] - g.pos[0], player[1] - g.pos[1]]; return g; }
+  }
+  return null;
 }
 
 /** krok ruchu z omijaniem przeszkód (ślizg wzdłuż osi); zwraca czy się ruszył */
@@ -143,7 +186,7 @@ export function stepToward(pos: Vec, target: Vec, maxStep: number, walk: (gu: nu
 }
 
 export type MobEvent =
-  | { type: 'attack'; mob: Mob; dmg: number; dmgType?: DmgType }
+  | { type: 'attack'; mob: Mob; dmg: number; dmgType?: DmgType; poison?: boolean }
   | { type: 'respawn'; mob: Mob };
 
 export interface PlayerSense {
@@ -157,13 +200,29 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   heightAt?: (gu: number, gv: number) => number, avoid?: (gu: number, gv: number) => boolean) {
   const def = MOBS[m.kind];
   m.moving = false;
-  if (m.atkT >= 0) { m.atkT += dt; if (m.atkT > ATTACK_ANIM) m.atkT = -1; }
+  if (m.atkT >= 0) {
+    m.atkT += dt;
+    // trafienie w chwili hitAt animacji (zamach golema, ugryzienie pająka) – gracz zdążył odskoczyć: pudło
+    if (m.hitDue && def.hitAt != null && m.atkT >= def.hitAt) {
+      m.hitDue = false;
+      if (player.alive && dist(m.pos, player.pos) <= def.range + 14) out.push({ type: 'attack', mob: m, dmg: def.dmg, ...(def.poison ? { poison: true } : {}) });
+    }
+    if (m.atkT > (def.atkAnim ?? ATTACK_ANIM)) { m.atkT = -1; m.hitDue = false; }
+  }
   if (m.state === 'dead') {
     m.deadT += dt;
-    if (m.deadT >= RESPAWN) {
-      Object.assign(m, makeMob(m.id, m.kind, m.cell, m.home));
+    if (m.deadT >= (def.respawn ?? RESPAWN)) {
+      const keep = { variant: m.variant, order: m.order, fixed: m.fixed };
+      Object.assign(m, makeMob(m.id, m.kind, m.cell, m.home), keep);
       out.push({ type: 'respawn', mob: m });
     }
+    return;
+  }
+  // golem: posąg stoi; przebudzenie (animacja), potem od razu pościg
+  if (m.dormant) return;
+  if (m.wakeT != null && m.wakeT >= 0) {
+    m.wakeT += dt;
+    if (m.wakeT >= GOLEM_WAKE_TIME) { m.wakeT = -1; m.state = 'chase'; }
     return;
   }
   // odrzut
@@ -182,7 +241,8 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
 
   if (m.state === 'return') {
     m.hp = Math.min(def.hp, m.hp + def.hp * 0.5 * dt);
-    if (dh < 8) { m.state = 'idle'; m.hp = def.hp; return; }
+    // golem wrócił na cokół – znów posąg (następny może się obudzić)
+    if (dh < 8) { m.state = 'idle'; m.hp = def.hp; if (def.wake) { m.dormant = true; m.face = [0, 1]; m.pos = [m.home[0], m.home[1]]; } return; }
     m.moving = stepToward(m.pos, m.home, def.speed * 1.3 * dt, walk);
     faceTo(m, m.home);
     if (!m.moving) { m.pos[0] = m.home[0]; m.pos[1] = m.home[1]; }
@@ -204,10 +264,14 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     } else if (m.atkCd <= 0) {
       m.atkCd = def.atkEvery;
       m.atkT = 0;
-      out.push({ type: 'attack', mob: m, dmg: def.dmg });
+      if (def.hitAt != null) m.hitDue = true;
+      else out.push({ type: 'attack', mob: m, dmg: def.dmg, ...(def.poison ? { poison: true } : {}) });
     }
     return;
   }
+  // golem po walce (wraca) – nie krąży; zauważa gracza tylko jako posąg (wakeNextGolem)
+  if (def.wake) { m.state = 'return'; return; }
+  // pająk: krąży w swoim legowisku (mniejszy promień)
   // idle: zauważa gracza albo krąży przy domu
   if (player.alive && dp < def.aggro && reachable) { m.state = 'chase'; return; }
   m.wanderT -= dt;
@@ -231,6 +295,7 @@ function faceTo(m: Mob, t: Vec) {
 
 /** uspokojenie po śmierci gracza: koniec pościgu, pełne zdrowie, potwór zostaje tam, gdzie stoi (bez powrotu i teleportu) */
 export function calmMob(m: Mob) {
+  if (MOBS[m.kind].wake && m.state !== 'dead') { m.state = 'return'; m.atkT = -1; m.hitDue = false; m.wakeT = -1; return; }   // golem wraca na cokół
   if (m.state !== 'chase' && m.state !== 'return') return;
   m.state = 'idle'; m.hp = MOBS[m.kind].hp; m.atkT = -1; m.unreachT = 0; m.heroDmg = 0;
   m.rest = [m.pos[0], m.pos[1]]; m.wander = null; m.wanderT = 4;
@@ -268,15 +333,15 @@ export const parryChance = (dex: number) => Math.min(BALANCE.parry.max, BALANCE.
 export const canParry = (t: DmgType = 'slash') => t !== 'magic' && t !== 'fire';
 
 /** zaczepienie potwora (np. trafiony z dystansu) */
-export function provoke(m: Mob) { if (m.state === 'idle') m.state = 'chase'; }
+export function provoke(m: Mob) { if (m.state === 'idle' && !m.dormant) m.state = 'chase'; }
 
 /** zadanie obrażeń potworowi; zwraca czy zginął */
 export function damageMob(m: Mob, dmg: number): boolean {
-  if (m.state === 'dead') return false;
+  if (m.state === 'dead' || m.dormant) return false;           // posąg golema – nietykalny
   m.hp -= dmg;
   provoke(m);
   if (m.hp <= 0) {
-    m.hp = 0; m.state = 'dead'; m.deadT = 0; m.knock = null; m.stun = 0; m.atkT = -1; m.burn = 0;
+    m.hp = 0; m.state = 'dead'; m.deadT = 0; m.knock = null; m.stun = 0; m.atkT = -1; m.burn = 0; m.hitDue = false; m.wakeT = -1;
     return true;
   }
   return false;

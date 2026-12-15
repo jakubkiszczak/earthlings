@@ -325,7 +325,7 @@ export const HP_POT_CHANCE = BALANCE.hpPotChance;
 export const MP_POT_CHANCE = BALANCE.mpPotChance;
 export const ITEM_CHANCE: Record<MobKind, number> = BALANCE.itemChance;
 /** wagi poziomów przedmiotów (1, 2, 3) wg potwora */
-const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2] };
+const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4] };
 
 export interface LootRoll { gold: number; hpPot: boolean; mpPot: boolean; item: string | null }
 

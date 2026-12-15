@@ -1,0 +1,72 @@
+{
+ "cell": [
+  216,
+  156
+ ],
+ "feet_anchor": [
+  108,
+  104
+ ],
+ "frames": 16,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1
+  ],
+  "walk": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "attack": [
+   8,
+   9,
+   10,
+   11
+  ],
+  "death": [
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "frame_times": {
+  "idle_1": 0.4,
+  "idle_2": 0.4,
+  "walk_1": 0.09,
+  "walk_2": 0.09,
+  "walk_3": 0.09,
+  "walk_4": 0.09,
+  "walk_5": 0.09,
+  "walk_6": 0.09,
+  "attack_rear": 0.22,
+  "attack_lunge": 0.12,
+  "attack_bite": 0.18,
+  "attack_recover": 0.2,
+  "death_hit": 0.15,
+  "death_fall": 0.15,
+  "death_flip": 0.15,
+  "death_dead": 0.6
+ },
+ "files": "mob_pajak_{name}_{dir}.png (16 frames side by side)",
+ "mobs": {
+  "jaskiniowy": "giant cave spider: dark brown hairy body, orange hourglass and joint bands, 8 red eyes, bone fangs",
+  "jadowity": "venomous spider: dark green body with glowing toxic-green stripes, dripping venom, spits venom on the lunge frame",
+  "krysztalowy": "crystal spider: pale violet-grey chitin, cluster of blue crystals on the abdomen, crystal-tipped legs"
+ },
+ "note": "leg span ~2x the skeleton height (106 px in the S view). walk = alternating tetrapod gait (6 frames, sheet walks in place). attack: rear up, lunge (apply damage here; the venom spider spits), bite, recover. death: recoil, rolls over, ends on its back with curled legs - hold the last frame."
+}

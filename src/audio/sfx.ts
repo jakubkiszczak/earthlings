@@ -3,7 +3,7 @@
 
 export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry' | 'quake'
-  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
+  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
 
 import { assetUrl } from '../assets';
 
@@ -25,7 +25,7 @@ const SAMPLES: SampleName[] = ['miecz_zamach', 'miecz_cios', 'luk_strzal', 'wilk
   'magic_bolt', 'firebolt', 'magic_shield', 'teleport_blink', ...TS_SAMPLES];
 /** efekt syntetyczny → nagranie (gdy wczytane) */
 const SYNTH_TO_SAMPLE: Partial<Record<SfxName, SampleName>> = {
-  swing: 'miecz_zamach', hit: 'miecz_cios', bow: 'luk_strzal', die_wolf: 'wilk_smierc', die_skeleton: 'szkielet_smierc', die_zombie: 'zombie_smierc',
+  swing: 'miecz_zamach', hit: 'miecz_cios', bow: 'luk_strzal', die_wolf: 'wilk_smierc', die_skeleton: 'szkielet_smierc', die_zombie: 'zombie_smierc', die_spider: 'wilk_smierc', die_golem: 'ts_wynik_trafienie_wiezy',
 };
 /** zasięg słyszalności dźwięków potworów (jednostki świata) */
 const HEAR = 420;
@@ -208,6 +208,8 @@ class Sfx {
       case 'die_skeleton':
         for (let i = 0; i < 7; i++) this.noise(2500 + Math.random() * 2500, 1500, 0.04, 0.22, i * 0.045 + Math.random() * 0.02, 4);
         break;
+      case 'die_spider': this.noise(1400, 500, 0.35, 0.1); break;
+      case 'die_golem': this.noise(300, 80, 0.9, 0.18); this.tone('sine', 80, 40, 0.8, 0.14); break;
       case 'die_zombie': this.tone('sawtooth', 110, 60, 0.6, 0.16); this.noise(400, 150, 0.5, 0.12, 0.05); break;
     }
   }

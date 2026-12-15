@@ -17348,6 +17348,540 @@
    },
    "status": "approved",
    "sha256": "4039a6bcaad48f3b"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem.json",
+   "role": "mob",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "522a4839c5b3945b"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem_E.png",
+   "role": "mob",
+   "size": [
+    3672,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "06df01acc4738e50"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem_N.png",
+   "role": "mob",
+   "size": [
+    3672,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "208fa1639789318f"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem_NE.png",
+   "role": "mob",
+   "size": [
+    3672,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "77908957eb4b1195"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem_NW.png",
+   "role": "mob",
+   "size": [
+    3672,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "30a27111fc39990c"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem_S.png",
+   "role": "mob",
+   "size": [
+    3672,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9476438a43cf8dc9"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem_SE.png",
+   "role": "mob",
+   "size": [
+    3672,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "df580bc71fd18120"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem_SW.png",
+   "role": "mob",
+   "size": [
+    3672,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bb75a642c2319aa2"
+  },
+  {
+   "path": "assets/art/mobs/golem/mob_golem_W.png",
+   "role": "mob",
+   "size": [
+    3672,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka glastemia_przesmyk_cieni_faza1.zip (Claude Cowork, generator src/golem_anim.py)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "56e1c22ff618dad3"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider.json",
+   "role": "mob",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a42988aec25bbd79"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_cave_E.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e564a3031a713d9d"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_cave_N.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3f85d447fe52d82d"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_cave_NE.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "53aa92c96ea91234"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_cave_NW.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "112073f30891f669"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_cave_S.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ca7eb70e0749dd56"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_cave_SE.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "91e66d729e899b86"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_cave_SW.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e55cbb1adc73b07d"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_cave_W.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4bbb74e3dc36554c"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_crystal_E.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c7ef2fc8c214ace0"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_crystal_N.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3ddee3e2e972c05e"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_crystal_NE.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "76cfead445da4cee"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_crystal_NW.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "778af388ec60502a"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_crystal_S.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1b62265a4c2efcb5"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_crystal_SE.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0efe8789b1c1c7a3"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_crystal_SW.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6459554e3f20009c"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_crystal_W.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c4d49bcdf2af57e0"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_venom_E.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bc80c1a39c87452f"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_venom_N.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "74727f1e16c44a18"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_venom_NE.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1509222d41d0d62e"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_venom_NW.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "32a07cc347d190ea"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_venom_S.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "58d1089b548d7b5a"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_venom_SE.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d7e86ea86230d017"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_venom_SW.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5701085d4a066001"
+  },
+  {
+   "path": "assets/art/mobs/spider/spider_venom_W.png",
+   "role": "mob",
+   "size": [
+    3456,
+    156
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "art_source/Glastemia_assety_komplet/03_moby/pajaki (generator w paczce)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ce0d6d0386c1dbcd"
   }
  ]
 }

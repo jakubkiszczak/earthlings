@@ -1,5 +1,8 @@
-// Tło za krawędzią świata: ciemne niebo z migoczącymi gwiazdami (w układzie ekranu, lekka paralaksa).
-import { Container, Graphics } from 'pixi.js';
+// Tło: w menu ciemne niebo z migoczącymi gwiazdami; w grze (za krawędzią świata) – morze mgły zamiast pustki
+// (chmury z `cloudTexture` jak bariera mgły, dwie warstwy z paralaksą; urwiska na krańcu świata giną w mgle).
+// W układzie ekranu; noc Przesmyku przyciemnia i sinieje także mgłę (`night`).
+import { Container, Graphics, TilingSprite } from 'pixi.js';
+import { cloudTexture } from './fog';
 
 interface Star { x: number; y: number; s: number; ph: number; sp: number; c: number }
 
@@ -12,9 +15,15 @@ export class Sky {
   private readonly stars: Star[] = [];
   private w = 0;
   private h = 0;
+  private fogOn = false;
+  private readonly fogBg = new Graphics();
+  private fogA: TilingSprite | null = null;
+  private fogB: TilingSprite | null = null;
+  private readonly fogView = new Container();
 
   constructor() {
-    this.view.addChild(this.bg, this.g);
+    this.view.addChild(this.bg, this.g, this.fogView);
+    this.fogView.visible = false;
     // gwiazdy w kafelku 1024×1024 powtarzanym na ekranie (deterministycznie)
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -26,9 +35,42 @@ export class Sky {
     }
   }
 
+  /** tryb gry: mgła zamiast gwiazd */
+  set fog(on: boolean) {
+    if (on === this.fogOn) return;
+    this.fogOn = on;
+    if (on && !this.fogA) {
+      const tex = cloudTexture();
+      this.fogA = new TilingSprite({ texture: tex, width: 64, height: 64 });
+      this.fogB = new TilingSprite({ texture: tex, width: 64, height: 64 });
+      this.fogB.alpha = 0.7;
+      this.fogView.addChild(this.fogBg, this.fogB, this.fogA);
+      this.w = -1;
+    }
+    this.fogView.visible = on;
+    this.bg.visible = this.g.visible = !on;
+    if (!on) this.g.clear();
+  }
+
+  /** noc 0..1: mgła ciemnieje i sinieje jak świat pod filtrem nocy */
+  set night(k: number) {
+    const r = Math.round(255 * (1 - 0.55 * k)), g = Math.round(255 * (1 - 0.5 * k)), b = Math.round(255 * (1 - 0.3 * k));
+    this.fogView.tint = (r << 16) | (g << 8) | b;
+  }
+
   resize(w: number, h: number) {
     if (w === this.w && h === this.h) return;
     this.w = w; this.h = h;
+    if (this.fogA && this.fogB) {
+      this.fogA.width = this.fogB.width = w; this.fogA.height = this.fogB.height = h;
+      // mgła w dole jaśniejsza (pasy bez rozmycia) – jak opar nad doliną
+      const fb = this.fogBg.clear(), bands = 10;
+      for (let i = 0; i < bands; i++) {
+        const k = i / (bands - 1);
+        const r = Math.round(104 + 52 * k), gg = Math.round(124 + 50 * k), b = Math.round(140 + 44 * k);
+        fb.rect(0, Math.floor((h * i) / bands), w, Math.ceil(h / bands) + 1).fill((r << 16) | (gg << 8) | b);
+      }
+    }
     this.bg.clear();
     // pasy gradientu (pikselowo, bez rozmycia)
     const bands = 12;
@@ -41,6 +83,14 @@ export class Sky {
 
   /** t – czas, (px, py) – przesunięcie kamery w pikselach ekranu (paralaksa 10%) */
   update(t: number, px: number, py: number, scale: number) {
+    if (this.fogOn && this.fogA && this.fogB) {
+      // skala całkowita (jak świat), paralaksa: bliższa warstwa 50%, dalsza 25%, powolny dryf
+      const s = Math.max(1, Math.round(scale));
+      this.fogA.tileScale.set(s); this.fogB.tileScale.set(s * 2);
+      this.fogA.tilePosition.set(Math.round(px * 0.5 + t * 6 * s), Math.round(py * 0.5 + t * 2 * s));
+      this.fogB.tilePosition.set(Math.round(px * 0.25 - t * 3 * s), Math.round(py * 0.25 + t * 1.5 * s));
+      return;
+    }
     const g = this.g.clear();
     const s = Math.max(1, Math.round(scale / 2));
     const ox = (((px * 0.1) % 1024) + 1024) % 1024, oy = (((py * 0.1) % 1024) + 1024) % 1024;

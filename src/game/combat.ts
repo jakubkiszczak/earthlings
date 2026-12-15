@@ -702,7 +702,8 @@ export class PlayerCombat {
 
   onMobEvent(e: MobEvent) {
     if (e.type !== 'attack' || this.dead) return;
-    if (e.mob.kind === 'wolf') sfx.sample('wilk_atak', 0.9);
+    if (e.mob.kind === 'wolf' || e.mob.kind === 'spider') sfx.sample('wilk_atak', e.mob.kind === 'spider' ? 0.7 : 0.9);
+    else if (e.mob.kind === 'golem') sfx.sample('ts_atak_taran', 1);                 // pięści golema w ziemi
     else sfx.sample('miecz_zamach', e.mob.kind === 'zombie' ? 0.8 : 0.7);     // szkielet (miecz) i zombie (tasak)
     if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'you stand up!', '#ffd84a'); }
     if (this.tryParry(e.dmgType)) return;
@@ -714,6 +715,11 @@ export class PlayerCombat {
     // trafienie przerywa rzucanie czaru (przed wystrzałem / aktywacją)
     if (this.cast && !this.cast.released && !this.cast.activated) this.cancelCast();
     this.takeDamage(afterArmor(e.dmg, this.inv.stats.armor));
+    // ugryzienie pająka: trucizna (odnawia czas)
+    if (e.poison && !this.dead) {
+      if (this.poisonT <= 0) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 60, 'poisoned!', '#9be04a');
+      this.poisonT = BALANCE.poison.time;
+    }
     if (this.target == null) this.setTarget(e.mob);
   }
 
@@ -754,6 +760,7 @@ export class PlayerCombat {
     this.stand();
     this.dead = true;
     this.shieldT = 0;
+    this.poisonT = 0; this.poisonAcc = 0;
     sfx.play('death');
     this.deadT = 0;
     this.d.hero.dead = true;
@@ -830,6 +837,9 @@ export class PlayerCombat {
   blessT = 0;
   /** posiłek z premią do atrybutów (ryba): pozostałe sekundy */
   foodT = 0;
+  /** trucizna (pająki): pozostałe sekundy i licznik do następnego „tyknięcia” */
+  poisonT = 0;
+  private poisonAcc = 0;
 
   /** posiłek z premią: nazwa (do buffa w HUD) */
   private foodName = '';
@@ -956,6 +966,18 @@ export class PlayerCombat {
     this.potCd = Math.max(0, this.potCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
     this.parryCd = Math.max(0, this.parryCd - dt);
+    if (this.poisonT > 0 && !this.dead) {
+      // co sekundę BALANCE.poison.dps obrażeń (bez pancerza), zielona liczba
+      this.poisonT = Math.max(0, this.poisonT - dt);
+      this.poisonAcc += dt;
+      while (this.poisonAcc >= 1 && !this.dead) {
+        this.poisonAcc -= 1;
+        this.hp -= BALANCE.poison.dps;
+        this.d.floaters.add(this.d.hero.sx + 8, this.d.hero.sy - 46, `-${BALANCE.poison.dps}`, '#9be04a');
+        if (this.hp <= 0) this.die();
+      }
+      if (this.poisonT <= 0) this.poisonAcc = 0;
+    }
     if (this.foodT > 0) {
       this.foodT = Math.max(0, this.foodT - dt);
       if (!this.foodT) { this.inv.bonus = {}; this.inv.recompute(); this.clampVitals(); this.inv.onChange(false); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'the meal wears off', '#c8bca4'); }
@@ -1321,6 +1343,7 @@ export class PlayerCombat {
     const bon = Object.entries(this.inv.bonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${NAMES[k]}`).join(', ');
     h.setBuff('food', this.foodT > 0 ? { icon: 'regen', name: `${this.foodName}: ${bon}`, time: String(Math.ceil(this.foodT)) } : null);
     h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${BALANCE.bless.pct * 100}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
+    h.setBuff('poison', this.poisonT > 0 ? { icon: 'curse', name: `Poisoned: ${BALANCE.poison.dps} damage per second`, time: String(Math.ceil(this.poisonT)), debuff: true } : null);
     h.setBuff('mshield', this.shieldT > 0 ? { icon: 'mana', name: 'Magic Shield: absorbs 50% of damage', time: String(Math.ceil(this.shieldT)) } : null);
   }
 }

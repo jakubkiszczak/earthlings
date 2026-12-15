@@ -1,0 +1,124 @@
+// Moby z paczek „pasek klatek na kierunek” (golem z paczki Przesmyku Cieni, pająki): plik PNG na kierunek, klatki obok
+// siebie (komórka cell, kotwica stóp feet_anchor), opis animacji i czasów klatek w JSON-ie paczki.
+// Klatki przycinane do zawartości (mniejsze tekstury); osobny arkusz poświaty – tylko piksele świecące (oczy i runy
+// golema, jad pająka), rysowany nad nocnym filtrem Przesmyku.
+import { artUrl } from '../ui/art';
+import type { CharFrames, FrameData } from './chargen';
+import { PlayerSheet } from './doll';
+import { trim } from './paperdoll';
+
+export interface StripMeta {
+  cell: [number, number];
+  feet_anchor: [number, number];
+  frames: number;
+  directions: string[];
+  animations: Record<string, number[]>;
+  frame_times: Record<string, number>;
+  events?: Record<string, number>;
+  loop?: Record<string, boolean>;
+}
+
+/** paczki: klucz → katalog, wzór pliku kierunku, plik JSON */
+const PACKS = {
+  golem: { dir: 'mobs/golem', file: (d: string) => `mob_golem_${d}.png`, json: 'mob_golem.json' },
+  spider_venom: { dir: 'mobs/spider', file: (d: string) => `spider_venom_${d}.png`, json: 'spider.json' },
+  spider_cave: { dir: 'mobs/spider', file: (d: string) => `spider_cave_${d}.png`, json: 'spider.json' },
+  spider_crystal: { dir: 'mobs/spider', file: (d: string) => `spider_crystal_${d}.png`, json: 'spider.json' },
+} as const;
+export type StripPack = keyof typeof PACKS;
+
+/** kolory świecące (rampa oczu kamiennej twarzy; jad pająka jadowitego) – jak `nightfx.py` paczki */
+const EMISSIVE = new Set([
+  [200, 255, 220], [120, 220, 150], [60, 150, 100], [50, 130, 90],
+  [196, 255, 110], [240, 255, 170], [150, 236, 74], [210, 246, 90],
+].map(([r, g, b]) => (r << 16) | (g << 8) | b));
+
+const metas = new Map<StripPack, StripMeta>();
+const imgs = new Map<string, HTMLImageElement>();
+const sheets = new Map<StripPack, { sheet: PlayerSheet; glow: PlayerSheet | null }>();
+
+function loadImage(url: string) {
+  return new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+}
+
+/** wczytanie obrazów i opisów wszystkich paczek (arkusze budowane leniwie – stripSheet) */
+export async function loadStripPacks(): Promise<void> {
+  await Promise.all((Object.keys(PACKS) as StripPack[]).map(async (k) => {
+    const P = PACKS[k], mu = artUrl(`${P.dir}/${P.json}`);
+    if (!mu) return;
+    try {
+      const m = (await (await fetch(mu)).json()) as StripMeta;
+      await Promise.all(m.directions.map(async (d) => {
+        const u = artUrl(`${P.dir}/${P.file(d)}`);
+        if (u) imgs.set(`${k}_${d}`, await loadImage(u));
+      }));
+      metas.set(k, m);
+    } catch (e) {
+      console.warn(`Paczka ${k}: brak`, e);
+    }
+  }));
+}
+
+export const stripMeta = (k: StripPack): StripMeta | null => metas.get(k) ?? null;
+
+/** arkusz klatek paczki: nazwy `<pack>_<DIR>_<klatka>`; glow – same piksele świecące (null, gdy ich nie ma) */
+export function stripSheet(k: StripPack): { sheet: PlayerSheet; glow: PlayerSheet | null } | null {
+  const have = sheets.get(k);
+  if (have) return have;
+  const M = metas.get(k);
+  if (!M || M.directions.some((d) => !imgs.has(`${k}_${d}`))) return null;
+  const [cw, ch] = M.cell, [ax, ay] = M.feet_anchor;
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  const names: string[] = [], data = new Map<string, FrameData>();
+  const gNames: string[] = [], gData = new Map<string, FrameData>();
+  for (const d of M.directions) {
+    const img = imgs.get(`${k}_${d}`)!;
+    for (let f = 0; f < M.frames; f++) {
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.drawImage(img, f * cw, 0, cw, ch, 0, 0, cw, ch);
+      const px = new Uint8ClampedArray(ctx.getImageData(0, 0, cw, ch).data);
+      const name = `${k}_${d}_${f}`;
+      names.push(name);
+      data.set(name, trim({ w: cw, h: ch, px }, ax, ay));
+      // poświata: tylko piksele w kolorach świecących
+      const gp = new Uint8ClampedArray(px.length);
+      let any = false;
+      for (let i = 0; i < px.length; i += 4) {
+        if (px[i + 3] && EMISSIVE.has((px[i] << 16) | (px[i + 1] << 8) | px[i + 2])) { gp.set(px.subarray(i, i + 4), i); any = true; }
+      }
+      gNames.push(name);
+      gData.set(name, any ? trim({ w: cw, h: ch, px: gp }, ax, ay) : { w: 1, h: 1, ax: 0, ay: 0, px: new Uint8ClampedArray(4) });
+    }
+  }
+  const glowAny = [...gData.values()].some((f) => f.w > 1);
+  const out = { sheet: new PlayerSheet({ names, data } as CharFrames), glow: glowAny ? new PlayerSheet({ names: gNames, data: gData } as CharFrames) : null };
+  sheets.set(k, out);
+  return out;
+}
+
+/**
+ * klatka animacji po czasie t (s) od jej początku: czasy klatek z JSON-u paczki (klucze `<anim>_<n>` albo nazwane,
+ * w kolejności klatek); loop – zapętlona, inaczej zostaje na ostatniej
+ */
+export function stripFrame(M: StripMeta, anim: string, t: number, loop: boolean): number {
+  const fr = M.animations[anim];
+  if (!fr?.length) return 0;
+  const times = frameTimes(M, anim);
+  const total = times.reduce((a, b) => a + b, 0);
+  let x = loop ? ((t % total) + total) % total : Math.min(t, total - 1e-6);
+  for (let i = 0; i < fr.length; i++) { if (x < times[i]) return fr[i]; x -= times[i]; }
+  return fr[fr.length - 1];
+}
+
+/** czasy kolejnych klatek animacji (s) */
+export function frameTimes(M: StripMeta, anim: string): number[] {
+  const fr = M.animations[anim] ?? [];
+  const keys = Object.keys(M.frame_times);
+  const own = keys.filter((x) => x === anim || x.startsWith(`${anim}_`));
+  return fr.map((_, i) => M.frame_times[own[i]] ?? 0.15);
+}
+
+/** czas trwania animacji (s) */
+export const animLength = (M: StripMeta, anim: string) => frameTimes(M, anim).reduce((a, b) => a + b, 0);

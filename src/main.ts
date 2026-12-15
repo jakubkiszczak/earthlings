@@ -13,6 +13,7 @@ import type { TavernStats } from './logic/tavernsiege';
 import { loadNpcPack, loadWolfPack, npcSheet } from './chars/npcpack';
 import { nameLabel } from './ui/worldlabel';
 import { FogBank } from './render/fog';
+import { Ravens } from './render/ravens';
 import { faceOf } from './chars/face';
 import { TreeManager } from './game/trees';
 import { PlanterManager } from './game/planters';
@@ -70,7 +71,7 @@ import { LoadingScreen } from './ui/loading';
 import { CART_MAX, CART_SLOTS, ELLIE, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
-import { skillsOf, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
+import { skillsOf, damageMob, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
 import { World, type Item, type PlanterRef } from './world/world';
 import { depthOf, unrotVec } from './world/view';
 import { StructureManager } from './game/structures';
@@ -83,6 +84,8 @@ import { rollOre, smeltable } from './logic/mining';
 import { QtyDialog } from './ui/qtydialog';
 import { BOAT_CLASSES, buildExp, payFor } from './logic/shipyard';
 import { PORT as PORT_OFFERS } from './logic/shop';
+import { loadStripPacks } from './chars/strippack';
+import { Night, nightAmount } from './render/night';
 import './style.css';
 
 declare global {
@@ -106,6 +109,8 @@ declare global {
       mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
       /** quest „The Stone Face” (testy): state, liwiaDone, talkStaff (imię), forage, pickForage (indeks), coachBed, room, shop */
       sf(cmd: string, a?: unknown): unknown;
+      /** północ: 'golems' – stan posągów/golemów, 'spiders' – pająki komórki, 'night' – siła nocy, 'poison' – trucizna (s) */
+      north(cmd: string, a?: number): unknown;
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void; levelingUp(): boolean; cursorRing(): string;
       inv(): { eq: Record<string, string | null>; bag: (string | null)[]; hpPot: number; mpPot: number; points: number; armor: number; str: number; gold: number };
       player(): { hp: number; hpMax: number; mana: number; level: number; exp: number; kills: number; dead: boolean; arrows: number; gold: number };
@@ -167,7 +172,7 @@ async function main() {
   let started = false;
   await Promise.all([loadArtManifest(), loadDoll(), loadHeroActions()]);
   // czcionka gry (Fira Sans Condensed) przed pierwszymi napisami Pixi
-  await Promise.all([loadNpcPack(), loadWolfPack(), document.fonts.load("500 16px UI").catch(() => [])]);
+  await Promise.all([loadNpcPack(), loadWolfPack(), loadStripPacks(), document.fonts.load("500 16px UI").catch(() => [])]);
   const menu = createMenu(store, (c) => {
     if (started) return;
     started = true;
@@ -210,7 +215,14 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const spin = new Container();      // obrót widoku: krótki „skręt kamery” wokół środka ekranu
   spin.addChild(stage);
   app.stage.addChild(spin);
-  stage.addChild(world.view);
+  // świat w kontenerze nocy (filtr Przesmyku Cieni); poświata potworów (oczy i runy golemów, jad pająków) nad nim –
+  // nocny filtr jej nie przyciemnia
+  const nightBox = new Container();
+  nightBox.addChild(world.view);
+  stage.addChild(nightBox);
+  const glowLayer = new Container();
+  stage.addChild(glowLayer);
+  const night = new Night(nightBox);
 
   const start = info.start;
   /** odrodzenie po śmierci – przy drzwiach katedry (starsze world.json: punkt startu) */
@@ -255,6 +267,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const xray = new Xray(app.renderer, world);
   // bariera mgły na krańcu świata i portale przez nią (src/render/fog.ts); portal 3× większy niż przy drzwiach
   const fog = new FogBank(world);
+  // kruki nad klifem Meadows i górami północy (src/render/ravens.ts)
+  const ravens = new Ravens(world);
   const fogPortals = (info.fogPortals ?? []).map((at) => {
     const p = new Portal(at.u, at.v, 26);
     p.view.scale.set(3);
@@ -417,6 +431,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   // walka: potwory, liczby obrażeń, gracz
   const mobs = new MobManager(world, atlas);
+  mobs.glowLayer = glowLayer;
   const floaters = new Floaters(document.querySelector<HTMLElement>('#hud')!);
   combat = new PlayerCombat(char, {
     world, hero, mobs, hud, floaters, effects, layer: world.layer, icons: assets.icons, spells: spellFx,
@@ -1820,6 +1835,17 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       return true;
     },
     talkTo: (name: string) => { const p = folk.folk.find((f) => f.def.name === name); if (p) talk(p); },
+    north: (cmd, a) => {
+      const C = world.size, loc = (m: { pos: [number, number] }) => ({ u: m.pos[0] - world.cx * C, v: m.pos[1] - world.cy * C });
+      if (cmd === 'golems') return [...mobs.mobs.values()].filter((m) => m.kind === 'golem')
+        .map((m) => ({ id: m.id, order: m.order, dormant: !!m.dormant, waking: (m.wakeT ?? -1) >= 0, state: m.state, hp: m.hp, ...loc(m) }));
+      if (cmd === 'spiders') return [...mobs.mobs.values()].filter((m) => m.kind === 'spider' && m.cell[0] === world.cx && m.cell[1] === world.cy)
+        .map((m) => ({ id: m.id, variant: m.variant, state: m.state, ...loc(m) }));
+      if (cmd === 'night') return nightAmount(world.info, world.cx * C + hero.u, world.cy * C + hero.v);
+      if (cmd === 'poison') return combat!.poisonT;
+      if (cmd === 'kill' && a != null) { const m = mobs.mobs.get(a); if (m) { m.dormant = false; m.wakeT = -1; damageMob(m, 1e6); } return m?.state ?? null; }
+      return null;
+    },
     sf: (cmd, a) => {
       if (cmd === 'state') return { ...sfState, dialog: sfUi.open, tracker: document.querySelectorAll('.qtracker')[1]?.textContent ?? '' };
       if (cmd === 'liwiaDone') { quest.stage = 'done'; questUi.renderTracker(); sfUi.renderTracker(); return true; }
@@ -1940,10 +1966,12 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         loot.take(d);
       }
       // Fog Bank (za barierą mgły) – bez przejść przez krawędź; tylko portal
-      const step = world.inInterior || world.isolated ? null : cellStep(world.cx, world.cy, hero.u, hero.v, world.size, world.gridSize);
+      const step = world.inInterior || world.isolated ? null : cellStep(world.cx, world.cy, hero.u, hero.v, world.size, world.gridSize,
+        (x, y) => { const c = world.cellAt(x, y); return !!c && !c.isolated && !c.frame; });
       if (step) void cross(step.dx, step.dy);
     }
     fog.update(t);
+    ravens.update(t, dt);
     // portal przez barierę mgły: tylko w łodzi (łódź przepływa razem z bohaterem)
     for (const fp of fogPortals) {
       const here = !world.inInterior && world.cx === fp.at.cx && world.cy === fp.at.cy;
@@ -2156,6 +2184,11 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       music.update(dt);
     }
     mobs.render(world.layer);
+    // obszar filtra w układzie świata (piksele obrazu komórki) = ekran – filtr nie liczy całego świata
+    const nightK = world.inInterior ? 0 : nightAmount(world.info, world.cx * world.size + hero.u, world.cy * world.size + hero.v);
+    sky.night = nightK;
+    night.set(nightK,
+      -stage.x / camera.zoom, -stage.y / camera.zoom, app.screen.width / camera.zoom, app.screen.height / camera.zoom);
     loot.update(dt);
     // kontury potworów w pobliżu (czerwone)
     {
@@ -2166,7 +2199,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         if (mobXray.has(id)) continue;
         const v = mobs.view(id), m = mobs.mobs.get(id);
         if (!v || !m) continue;
-        const tg = { view: v.c, body: v.s, frame: () => v.frame, kind: 'mob' as const, source: mobs.sheet(m.kind) };
+        const tg = { view: v.c, body: v.s, frame: () => v.frame, kind: 'mob' as const, source: mobs.sheetOf(m) };
         mobXray.set(id, tg);
         xray.add(tg);
       }
@@ -2199,8 +2232,14 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       world.cull(-stage.x / z, -stage.y / z, (app.screen.width - stage.x) / z, (app.screen.height - stage.y) / z);
     }
     // niebo (widać je tylko za krawędzią świata): migotanie gwiazd 10× na sekundę – bez przebudowy grafiki co klatkę
+    // tło za krawędzią świata: mgła (co klatkę – paralaksa z kamerą); noc Przesmyku przyciemnia i ją
+    sky.fog = !world.inInterior;                                  // we wnętrzach jak dawniej – ciemne niebo
     skyT -= dt;
-    if (skyT <= 0) { skyT = 0.1; sky.resize(app.screen.width, app.screen.height); sky.update(t, stage.x, stage.y, camera.zoom); }
+    if (!world.inInterior || skyT <= 0) {                           // gwiazdy (wnętrza) – 10 razy na sekundę, mgła co klatkę
+      skyT = 0.1;
+      sky.resize(app.screen.width, app.screen.height);
+      sky.update(t, stage.x, stage.y, camera.zoom);
+    }
     minimap.update(dt, () => {
       const G = world.grid, [x0, y0] = G.toScreenAt(hero.u, hero.v, 0), [xn, yn] = G.toScreenAt(hero.u, hero.v - 256, 0), [xe, ye] = G.toScreenAt(hero.u + 256, hero.v, 0);
       const markers: MinimapFrame['markers'] = [];

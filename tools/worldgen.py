@@ -190,7 +190,7 @@ def stream_v(gu):
 
 # (u środka mostu, rodzaj); mosty biegną wzdłuż v (w poprzek strumienia), pół-długość pomostu, pół-szerokość
 # mosty z paczki mosty_komplet: kładka, kamienny zdobiony (3 łuki) na drodze z miasta, kamienny łukowy, drewniany zdobiony
-STREAM_BRIDGES = [(700, 'kladka_drewniana'), (CTR, 'most_kamienny_zdobiony'), (2520, 'most_kamienny_lukowy'), (3150, 'most_drewniany_zdobiony')]
+STREAM_BRIDGES = [(700, 'kladka_drewniana'), (CTR, 'most_kamienny_zdobiony'), (2520, 'most_kamienny_lukowy')]   # most w Dark Forest (u 3150) usunięty
 # przechodnia pół-szerokość pomostu (teksele) – mosty 3× szersze niż w paczce (`BR.WIDE` w tools/mosty_komplet/long_bridges.py)
 SB_HW = {'kladka_drewniana': 21, 'most_drewniany_zdobiony': 27, 'most_kamienny_lukowy': 24, 'most_kamienny_zdobiony': 30}
 SB_MIN_LEN = 176                         # krótsze pomosty wydłużamy do tej długości (koryto 112 + przyczółki na brzegach)
@@ -1028,6 +1028,15 @@ def sea_islands(gu, gv, H, MAT, sea):
 
 
 # ------------------------------------------------------------------ ukształtowanie
+ROAD_PAVE = (CTR - TOWN_WALL[0]) + 160    # drogi z miasta: bruk do 5 kratek (160 tekseli) za murem, dalej ziemia
+
+
+def road_dist(gu, gv):
+    """odległość od osi dróg (osie świata przez środek miasta, lekko falujące)"""
+    jit = (vnoise(gu, gv, 40, 91) - 0.5) * 14
+    return np.minimum(np.abs(gu - CTR + jit), np.abs(gv - CTR - jit))
+
+
 def layout(gu, gv, base_out=None):
     """H i MAT dla tablic globalnych współrzędnych; plus lista budynków. base_out (dict) – dostaje 'B': podstawa gór
     za krańcem lądu (teren świata przy krawędzi) i 'ob': maska tych punktów."""
@@ -1042,12 +1051,12 @@ def layout(gu, gv, base_out=None):
     dirt = (stretch(fbm(gu, gv, 7)) > 0.78)
     MAT[dirt] = TR.DIRT
     # drogi: osie świata przez środek miasta
-    jit = (vnoise(gu, gv, 40, 91) - 0.5) * 14
-    dU, dV = np.abs(gu - CTR + jit), np.abs(gv - CTR - jit)
-    near_road = (dU < 70) | (dV < 70)
-    H[near_road] = BASE
-    road = (dU < 15) | (dV < 15)
-    MAT[road] = TR.PATH
+    rdist = road_dist(gu, gv)
+    H[rdist < 70] = BASE
+    # bruk do ROAD_PAVE (5 kratek za murem), dalej ziemna ścieżka o nierównych brzegach
+    paved = np.maximum(np.abs(gu - CTR), np.abs(gv - CTR)) < ROAD_PAVE
+    MAT[(rdist < 15) & paved] = TR.PATH
+    MAT[(rdist < 13 + (vnoise(gu, gv, 9, 93) - 0.5) * 6) & ~paved] = TR.DIRT
     # rzeka: nieregularne brzegi (szum), niższy taras przy wodzie; most to osobny sprite nad wodą
     rn = (vnoise(gu, gv, 48, 61) - 0.5) * 30 + (vnoise(gu, gv, 17, 62) - 0.5) * 12 + (vnoise(gu, gv, 7, 63) - 0.5) * 5
     rd = np.abs(gv - river_v(gu)) + rn
@@ -1576,7 +1585,7 @@ def gen_cell(ci, cj, sizes):
         gpid[(pc == i) & (pr == j)] = BIOMES[bn]['pal']
 
     # obiekty
-    free_mat = (MAT == TR.GRASS) | (MAT == TR.DIRT)
+    free_mat = ((MAT == TR.GRASS) | (MAT == TR.DIRT)) & (road_dist(gu, gv) > 20)    # ziemna droga – bez krzaków i kamieni
     Hpad = ndi.minimum_filter(H, 9) == ndi.maximum_filter(H, 9)
     clear = ndi.distance_transform_edt(free_mat & Hpad)
     placed = []
@@ -2070,7 +2079,11 @@ CHAIR_FACE = {'up': (1, 0), 'um': (-1, 0), 'vp': (0, 1), 'vm': (0, -1)}
 
 STRIDER = (376 + 13, 210 - 25)  # Strider na krześle 'vp' przy środkowym prawym stole – przodem do wejścia (drzwi od +v)
 STRIDER_LIFT = 8                # klatki siedzenia paczki bez krzesła (tools/strider_nochair.py): siedzisko paczki ~8 px niżej niż krzesła karczmy
-TAV_UP = (300.0, 44.0)     # portal na piętro u stóp schodów (karczma)
+TAV_UP = (409.0, 12.0)     # portal na piętro na podeście u góry schodów, przy drzwiach (karczma)
+# schody na piętro (sprite `stairs` z tavern2.stairs2: 14 stopni po 6 tekseli i 8 px, podest 26 tekseli) – przechodnie:
+# wysokość w siatce chodzenia rośnie co stopień; pas między ścianą a balustradą
+STAIRS_U0, STAIRS_RUN, STAIRS_RISE, STAIRS_N, STAIRS_LAND = 309, 6, 8, 14, 26
+STAIRS_V = (4, 24)
 TAV_BARRELS = [('barrels3', 74), ('barrels3b', 234)]   # niskie stosy beczek za barem (u = 14, przy ścianie)
 TAV_STEP = (42, 152)       # podest karczmarza za barem (środek u, v) – krasnolud stoi wyżej i widać go zza lady
 TAV_STEP_H = 10
@@ -2164,11 +2177,18 @@ def gen_tavern():
     walk &= ~((np.abs(uc - HEARTH_U) < 66) & (vc < 34))                  # kominek
     walk &= ~((uc > 120) & (uc < 160) & (vc < 56))                       # stos polan
     walk &= ~((uc < 140) & (vc < 22))                                    # regały
-    walk &= ~((uc > 282) & (vc < 34))                                    # schody
+    walk &= ~((uc > 282) & (vc < 34))                                    # schody (poza pasem stopni – niżej)
     walk &= ~((uc < TAV_STAGE[1] + 16) & (vc > TAV_STAGE[2] - 6))       # scena ze stopniami
     for (cu, cv_) in TAV_CANDELABRA:
         walk &= ~((np.abs(uc - cu) < 9) & (np.abs(vc - cv_) < 9))         # kandelabry
-    Image.fromarray(np.where(walk, BASE + 1, 0).astype(np.uint8)).save(d / 'walk.png')
+    # schody: podejście od dołu (−u) i pas stopni do podestu z drzwiami na piętro
+    s_end = STAIRS_U0 + STAIRS_N * STAIRS_RUN
+    lane = (uc >= STAIRS_U0 - 22) & (uc < s_end + STAIRS_LAND - 2) & (vc >= STAIRS_V[0]) & (vc < STAIRS_V[1])
+    hst = np.where(uc < STAIRS_U0, BASE, np.where(uc < s_end, BASE + (np.floor((uc - STAIRS_U0) / STAIRS_RUN) + 1) * STAIRS_RISE,
+                                                  BASE + STAIRS_N * STAIRS_RISE))
+    walkH = np.where(walk, BASE + 1, 0)
+    walkH = np.where(lane, hst + 1, walkH)
+    Image.fromarray(walkH.astype(np.uint8)).save(d / 'walk.png')
     def scrh(lu, lv, h):
         return int(lu - lv + NT), int((lu + lv + 2 * MI) // 2 - h + HT)
     ents = []
@@ -2194,7 +2214,8 @@ def gen_tavern():
     put('fire2_0', HEARTH_U, 2, k='fire', ph=0.0)
     put('logpile', 140, 42)
     put('rack0', 50, 8); put('rack1', 104, 8)
-    put('stairs', 364, 13)                                           # koniec schodów przy narożniku sali (u ≤ 446)
+    # koniec schodów przy narożniku sali (u ≤ 446); rysowane pod postaciami (bohater wchodzi po stopniach)
+    put('stairs', STAIRS_U0 + (STAIRS_N * STAIRS_RUN + STAIRS_LAND) / 2, 13, zd=STAIRS_U0 - 20)
     # ściany: wyraźne głowy, obrazy w złotych ramach, tarcze z mieczami
     # ozdoby ścian w granicach ścian (szerokość obrazu ok. 100 wzdłuż ściany, wierzch poniżej krawędzi ściany)
     put('painting0_u', 70, 0, BASE + 132)
@@ -2332,9 +2353,15 @@ def gen_tavern_up():
     for (k, u0, back) in up_rooms():
         vb = 2 if back else UP_CV1 + 8                          # ściana za wezgłowiem: tylna albo ścianka korytarza
         # zamknięty pokój: woźnica w łóżku (quest „Kamienna twarz”; po miksturze gra podmienia na bed_coach_sit)
-        put('bed_coach_lie' if k == UP_LOCKED else f'bed_{k % 4}', u0 + 19, vb + 23, block=(17, 27))
-        put(f'nstand_{k % 2}', u0 + 44, vb + 9, block=(10, 10))
-        put('wardrobe', u0 + 18, vb + 84 if back else vb + 76, block=(11, 19))   # odsunięta od ścianki działowej (u0 − 3…u0 + 2)
+        if k == UP_LOCKED:
+            # łóżko z paczki npc_woznica (1×2 kafle, stołek ze świecą i buty po stronie −u) – szersze niż zwykłe, bez szafki
+            put('bed_coach_lie', u0 + 36, vb + 34, block=(19, 35))
+            walk &= ~((np.abs(uc - (u0 + 11)) < 7) & (np.abs(vc - (vb + 12)) < 7))   # stołek
+            put('wardrobe', u0 + 18, vb + 92, block=(11, 19))
+        else:
+            put(f'bed_{k % 4}', u0 + 19, vb + 23, block=(17, 27))
+            put(f'nstand_{k % 2}', u0 + 44, vb + 9, block=(10, 10))
+            put('wardrobe', u0 + 18, vb + 84 if back else vb + 76, block=(11, 19))   # odsunięta od ścianki działowej (u0 − 3…u0 + 2)
         tv = vb + 60 if back else vb + 66
         put(f'nstand_{(k + 1) % 2}', u0 + 86, tv, block=(10, 10))
         put('chair_vp', u0 + 86, tv - 17, block=(7, 7))
@@ -2539,7 +2566,7 @@ def main():
         ints['tavern'] = dict(tav_int, **keep('tavern'))
     if up_int:
         # piętro: wejście portalem u stóp schodów w karczmie (drzwi we wnętrzu „tavern”), wyjście – z powrotem przed schody
-        ints['tavern_up'] = dict(up_int, parent='tavern', door=dict(cx=-1, cy=-1, u=TAV_UP[0], v=TAV_UP[1]), back=[0.0, 22.0])
+        ints['tavern_up'] = dict(up_int, parent='tavern', door=dict(cx=-1, cy=-1, u=TAV_UP[0], v=TAV_UP[1]), back=[-16.0, 4.0])
     if ship_int:
         # statek-widmo rozbity przy wysepce na morzu (src/data/structures.ts – GHOST_DOOR): portal na brzegu przy rufie
         ints['ghostship'] = dict(ship_int, door=dict(cx=1, cy=3, u=GHOST_DOOR_G[0] - C, v=GHOST_DOOR_G[1] - 3 * C), back=[18.0, 10.0])

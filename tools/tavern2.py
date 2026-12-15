@@ -1,7 +1,11 @@
 """Wyposażenie karczmy (wersja 2): większe stoły i osobne krzesła (da się na nich usiąść), hokery przy barze, większy bar
 z kuflami, piramidy leżących beczek za barem, regały z butelkami i serami, drewniane schody na piętro, bogatszy kominek
 i wyraźniejsze ozdoby ścian. Bryły w izometrii 2:1 (Iso z props2), kontur jak reszta obiektów."""
+import json
+import os
+
 import numpy as np
+from PIL import Image
 from scipy import ndimage as ndi
 
 import pixelkit as K
@@ -901,11 +905,29 @@ def _crop(sa):
     return a[y0:y1, x0:x1].copy(), (ax - x0, ay - y0)
 
 
+COACH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'art', 'npc', 'woznica_w_lozku')
+COACH_FRAMES = 4
+
+
+def coach_sprites():
+    """woźnica w łóżku z paczki npc_woznica (widok 1 – wezgłowie przy tylnej ścianie): śpi (`bed_coach_lie`) i – po
+    miksturze – siedzi (`bed_coach_sit`, tools/woznica.py); po 4 klatki pętli (oddech, płomień świecy): nazwa, nazwa1..3"""
+    out = {}
+    for nm, f, anc in (('bed_coach_lie', 'npc_woznica_lozko_1.png', None), ('bed_coach_sit', 'npc_woznica_siedzi_1.png', (63, 67))):
+        if anc is None:
+            with open(os.path.join(COACH_DIR, 'npc_woznica_lozko.json')) as fh:
+                anc = tuple(json.load(fh)['anchors'][0])
+        sheet = np.array(Image.open(os.path.join(COACH_DIR, f)).convert('RGBA'))
+        cw = sheet.shape[1] // COACH_FRAMES
+        for k in range(COACH_FRAMES):
+            out[nm + ('' if k == 0 else str(k))] = _crop((sheet[:, k * cw:(k + 1) * cw].copy(), anc))
+    return out
+
+
 def room_sprites():
     """meble pokoi na piętrze karczmy"""
     spr = {f'bed_{k}': _crop(bed(k)) for k in range(len(BLANKETS))}
-    spr['bed_coach_lie'] = _crop(bed(3, 'lie'))                  # woźnica w zamkniętym pokoju (UP_LOCKED = 3)
-    spr['bed_coach_sit'] = _crop(bed(3, 'sit'))
+    spr.update(coach_sprites())                                      # woźnica w zamkniętym pokoju (UP_LOCKED = 3)
     spr['wardrobe'] = _crop(wardrobe())
     spr['nstand_0'] = _crop(nightstand(0))
     spr['nstand_1'] = _crop(nightstand(1))

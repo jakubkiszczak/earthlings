@@ -119,7 +119,7 @@ export const BALANCE = {
   /** łódź: wytrzymałość klasy Solid (×durability klasy), rozkładanie, obniżenie siedzącej postaci na ławce (px) */
   /** łódź: unpack – rozwijanie zwoju (s), hold – przytrzymanie F przy wsiadaniu / wysiadaniu (s) */
   boat: { hp: 200, unpack: 10, hold: 3, seatDrop: 14, speed: 1 },
-  mining: { time: 8, deposits: 20, respawn: 120, yield: [0.5, 0.4, 0.1], orePerBar: 4, smeltTime: 3 },
+  mining: { time: 8, deposits: 14, respawn: 120, yield: [0.5, 0.4, 0.1], orePerBar: 4, smeltTime: 3 },
   /** kowalstwo (minigierka uderzeń): punkty za strefę, szerokości stref (stopnie) przy pełnym żarze, obrót suwaka (s),
    *  przyspieszenie po PERFECT, chłodzenie żaru na uderzenie, rozgrzanie (R, s), progi jakości (% punktów),
    *  gwoździe: 1 sztaba → 50 (MASTERWORK 60) */

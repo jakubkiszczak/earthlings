@@ -10,7 +10,9 @@ const choose = async (page: Page, label: string) => {
 /** przejście przez drzwi wnętrza (portal) i czekanie na wczytanie */
 async function enter(page: Page, key: string, suffix: string) {
   const d = (await page.evaluate((k) => window.__game!.door(k), key))!;
-  await page.evaluate(([u, v]) => { window.__game!.place(u, v + 26); window.__game!.goTo(u, v); }, [d.u, d.v]);
+  // piętro karczmy: portal u góry schodów – start u ich stóp
+  const from = key === 'tavern_up' ? [292, 14] : [d.u, d.v + 26];
+  await page.evaluate(([u, v, fu, fv]) => { window.__game!.place(fu, fv); window.__game!.goTo(u, v); }, [d.u, d.v, from[0], from[1]]);
   await page.waitForFunction((s) => window.__game!.cell().name.endsWith(s) && !window.__game!.busy(), suffix, { timeout: 40_000 });
 }
 
@@ -99,9 +101,15 @@ test('quest „The Stone Face”: Liwia, Amara, Walle, Tyson, Ellie, Hanka, woź
   expect(await page.evaluate(() => window.__game!.interactLabel())).toBe('Pick the purple toadstool');
   await page.keyboard.press('f');
   const b = (await sf(page, 'forage') as typeof refs).find((r) => r.kind === 'berry')!;
-  await page.evaluate(([cx, cy, u, v]) => window.__game!.warp(cx, cy, u + 24, v + 24), [b.cx, b.cy, b.u, b.v]);
-  await page.waitForTimeout(600);
-  expect(await page.evaluate(() => window.__game!.interactLabel())).toBe('Pick red berries');
+  // podejście z kilku stron – od strony drzewa F wybiera ścinanie (najbliższy cel)
+  let lbl = '';
+  for (const [du, dv] of [[24, 24], [-24, 24], [24, -24], [-24, -24]]) {
+    await page.evaluate(([cx, cy, u, v]) => window.__game!.warp(cx, cy, u, v), [b.cx, b.cy, b.u + du, b.v + dv]);
+    await page.waitForTimeout(600);
+    lbl = await page.evaluate(() => window.__game!.interactLabel()) ?? '';
+    if (lbl === 'Pick red berries') break;
+  }
+  expect(lbl).toBe('Pick red berries');
   await page.keyboard.press('f');
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/sf_jagody.png' });

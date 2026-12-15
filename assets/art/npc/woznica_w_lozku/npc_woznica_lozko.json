@@ -1,0 +1,40 @@
+{
+ "cell": [
+  126,
+  105
+ ],
+ "frames": 4,
+ "anchors": [
+  [
+   63,
+   72
+  ],
+  [
+   63,
+   72
+  ],
+  [
+   63,
+   72
+  ],
+  [
+   63,
+   72
+  ]
+ ],
+ "footprint": [
+  1,
+  2
+ ],
+ "blocking": true,
+ "fps_note": "frame_times w sekundach",
+ "frame_times": [
+  0.6,
+  0.5,
+  0.6,
+  0.5
+ ],
+ "loop": true,
+ "files": "npc_woznica_lozko_{1..4}.png – 4 klatki obok siebie; _1 = widok frontowy, _2.._4 = obrót o 90/180/270°",
+ "note": "NPC: woźnica karawany, ranny (bandaż na głowie), śpi w łóżku pod patchworkową kołdrą. Wokół: kapelusz na słupku wezgłowia, płaszcz na zagłówku nóg, bat, buty, stołek ze świecą. Pętla idle: oddech (kołdra i ręce o 1 woksel) i drgający płomień świecy. Kotwica = punkt na ziemi pod środkiem siatki modelu; footprint 1×2 kafle to samo łóżko, rzeczy obok wystają."
+}

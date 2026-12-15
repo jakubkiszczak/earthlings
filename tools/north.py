@@ -60,6 +60,9 @@ GORGES = [
     [B(620, 680), B(640, 560), B(640, 450)],
 ]
 PASS_C, PASS_R = B(640, 250), (330, 200)  # kotlina Przesmyku (elipsa)
+# noc na północy: ok. 7 kratek w głąb wąwozu za klifem Meadows (kafel 59,−1 – v globalne ≈ −32) – dalej Spider Hollows
+# i Shadow Pass całe w nocy; przejście na odcinku NIGHT_FADE (granica komórki 1,−1: v = NIGHT_V)
+NIGHT_CY, NIGHT_V, NIGHT_FADE = -1, 1230, 36   # noc ok. 7 kratek w głąb wąwozu (59,−1 w Spider Hollows)
 GATE_V = 450                               # lokalne v bramy Przesmyku (od niej w głąb noc)
 FACE_U, FACE_V = 640, 72                   # lokalnie (Pass): czoło ściany z twarzą
 FACE_HALF = 150                            # pół-szerokość pionowej ściany
@@ -221,4 +224,4 @@ def world_info():
         for (du, dv) in ((-0.35, -0.15), (0.2, 0.25)):
             lairs.append(dict(cx=cx, cy=cy, u=round(lu + r * du, 1), v=round(lv + r * dv, 1), kind=kind, lair=k))
     statues = [dict(cx=PASS[0], cy=PASS[1], u=float(u), v=float(v), order=i) for i, (u, v) in enumerate(STATUES)]
-    return dict(lairs=lairs, statues=statues, night=dict(cx=PASS[0], cy=PASS[1], v=GATE_V, fade=140))
+    return dict(lairs=lairs, statues=statues, night=dict(cx=PASS[0], cy=NIGHT_CY, v=NIGHT_V, fade=NIGHT_FADE))

@@ -1,12 +1,19 @@
 """Miejsca złóż rudy żelaza wokół Stilden (górnictwo): z siatek chodzenia komórek sąsiadujących z miastem wybiera
-płaskie, przechodnie pola lądu (nie woda), z dala od obiektów (drzewa, kamienie) i od siebie. Wynik:
+płaskie, przechodnie pola lądu (nie woda), z dala od miasta, blisko gór (tarasy wzgórz, klif Meadows), poza drogami,
+z dala od obiektów (drzewa, kamienie) i od siebie. Wynik:
 src/data/orespots.ts (globalne u, v, kształt 0–2, strona 0–3). Uruchomić po zmianie terenu tych komórek:
 .venv/bin/python tools/ore_spots.py"""
 import json
 from pathlib import Path
 
+import sys
+
 import numpy as np
 from PIL import Image
+from scipy import ndimage as ndi
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from worldgen import BASE, road_dist  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 W = ROOT / 'assets' / 'generated' / 'world'
@@ -26,13 +33,21 @@ for cell in ('c21', 'c10', 'c01', 'c12'):
         a = e['x'] - m['X0']
         ents.append(((e['z'] + a) / 2, (e['z'] - a) / 2))
     ents = np.array(ents) if ents else np.zeros((0, 2))
-    for _ in range(4000):
+    # góry: tarasy wzgórz (1–2 poziomy nad ziemią) i klif na północy Meadows; odległość do nich w tekselach
+    jj = (np.arange(walk.shape[0]) * CE + CE / 2 - OFF)[:, None]
+    hills = ((walk > BASE + 1 + 12) & (walk < BASE + 1 + 72)) | ((walk == 0) & (cy * C + jj < 120))
+    to_hill = ndi.distance_transform_edt(~hills) * CE
+    for _ in range(6000):
         u, v = rng.uniform(60, C - 60, 2)
         gu, gv = cx * C + u, cy * C + v
         d = max(abs(gu - TOWN[0]), abs(gv - TOWN[1]))
-        if not (C / 2 + 120 < d < C / 2 + 620):                       # pas wokół miasta, poza murem
+        if d < C / 2 + 300:                                           # daleko od muru
+            continue
+        if float(road_dist(np.array([gu]), np.array([gv]))[0]) < 45:   # nie na drodze
             continue
         i, j = int((u + OFF) // CE), int((v + OFF) // CE)
+        if to_hill[j, i] > 220:                                       # blisko gór
+            continue
         blk = walk[j - 4:j + 5, i - 4:i + 5]
         if blk.size < 81 or blk.min() == 0 or blk.max() != blk.min() or blk[0, 0] in (SEA, STREAM):
             continue
@@ -40,10 +55,11 @@ for cell in ('c21', 'c10', 'c01', 'c12'):
             continue
         cands.append((gu, gv))
 picked = []
+cands = [cands[k] for k in rng.permutation(len(cands))]           # wymieszane – nie tylko z pierwszej komórki
 for (gu, gv) in cands:
     if all(np.hypot(gu - a, gv - b) > 110 for a, b, *_ in picked):
         picked.append((round(gu), round(gv), int(rng.integers(3)), int(rng.integers(4))))
-    if len(picked) >= 48:
+    if len(picked) >= 34:                                             # 30% mniej niż dawne 48
         break
 out = ROOT / 'src' / 'data' / 'orespots.ts'
 out.write_text('// Miejsca złóż rudy żelaza wokół Stilden – z tools/ore_spots.py (nie edytować ręcznie): [u, v, kształt, strona]\n'

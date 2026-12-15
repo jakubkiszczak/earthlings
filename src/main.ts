@@ -86,6 +86,7 @@ import { BOAT_CLASSES, buildExp, payFor } from './logic/shipyard';
 import { PORT as PORT_OFFERS } from './logic/shop';
 import { loadStripPacks } from './chars/strippack';
 import { Night, nightAmount } from './render/night';
+import { Mist } from './render/mist';
 import './style.css';
 
 declare global {
@@ -223,6 +224,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const glowLayer = new Container();
   stage.addChild(glowLayer);
   const night = new Night(nightBox);
+  // lekka mgła na północy (nad światem, pod filtrem nocy) – tam, gdzie noc
+  const mist = new Mist();
+  nightBox.addChild(mist.view);
 
   const start = info.start;
   /** odrodzenie po śmierci – przy drzwiach katedry (starsze world.json: punkt startu) */
@@ -1999,7 +2003,9 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (inTown) {
         if (d.enter.view.parent !== world.layer) world.layer.addChild(d.enter.view);
         const pu = d.enter.u + d.enter.du, pv = d.enter.v + d.enter.dv;
-        d.enter.update(t, ...world.grid.toScreenAt(pu, pv, TOWN_FLOOR), depthOf(d.enter.u, d.enter.v));
+        // piętro karczmy: portal na podeście u góry schodów – na wysokości z siatki chodzenia (w mieście poziom ulicy)
+        const ph = d.it.parent ? world.grid.heightAt(d.enter.u, d.enter.v) : TOWN_FLOOR;
+        d.enter.update(t, ...world.grid.toScreenAt(pu, pv, ph), depthOf(d.enter.u, d.enter.v));
         portalOccluded(d.enter);
         if (!busy && d.enter.check(hero.u, hero.v)) void jump(d.cell.cx, d.cell.cy, d.it.spawn);
       }
@@ -2013,11 +2019,16 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         if (!busy && d.exit.check(hero.u, hero.v)) { const e = exitPos(d); void jump(e.cx, e.cy, [e.u, e.v]); }
       }
     }
-    // łóżko woźnicy: leży, a po miksturze siedzi
+    // łóżko woźnicy: leży, a po miksturze siedzi; pętla 4 klatek z paczki (oddech, płomień świecy: 0,6 / 0,5 / 0,6 / 0,5 s)
     const cb = world.coachBed;
     if (cb && !cb.destroyed && coachRoom()) {
-      const want = sfState.coach === 2 ? 'bed_coach_sit' : 'bed_coach_lie';
-      if (cb.label !== want) { world.setFrame(cb, want); cb.label = want; }
+      const base = sfState.coach === 2 ? 'bed_coach_sit' : 'bed_coach_lie';
+      const ph = t % 2.2, k = ph < 0.6 ? 0 : ph < 1.1 ? 1 : ph < 1.7 ? 2 : 3;
+      if (cb.label !== base || (cb as Sprite & { coachK?: number }).coachK !== k) {
+        world.setFrame(cb, k ? base + k : base);
+        cb.label = base;
+        (cb as Sprite & { coachK?: number }).coachK = k;
+      }
     }
     if (world.inInterior) for (const st of staff) {
       st.n.update(world.grid, at, dt, [hero.u, hero.v]);
@@ -2189,6 +2200,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     sky.night = nightK;
     night.set(nightK,
       -stage.x / camera.zoom, -stage.y / camera.zoom, app.screen.width / camera.zoom, app.screen.height / camera.zoom);
+    mist.update(nightK, t, -stage.x / camera.zoom, -stage.y / camera.zoom, app.screen.width / camera.zoom, app.screen.height / camera.zoom);
     loot.update(dt);
     // kontury potworów w pobliżu (czerwone)
     {

@@ -43,10 +43,14 @@ test('karczma: schody na piętro, korytarz z 8 pokojami, Tyson przed zamkniętym
   const door = (await page.evaluate(() => window.__game!.door('tavern')))!;
   await page.evaluate(([u, v]) => { window.__game!.place(u, v + 30); window.__game!.goTo(u, v); }, [door.u, door.v]);
   await page.waitForFunction(() => window.__game!.cell().name.endsWith('Inn') && !window.__game!.busy(), null, { timeout: 40_000 });
-  // portal u stóp schodów → piętro
+  // portal na podeście u góry schodów: bohater wchodzi po stopniach (siatka z wysokością) → piętro
   const up = (await page.evaluate(() => window.__game!.door('tavern_up')))!;
   expect(up).not.toBeNull();
-  await page.evaluate(([u, v]) => { window.__game!.place(u, v + 24); window.__game!.goTo(u, v); }, [up.u, up.v]);
+  await page.evaluate(() => window.__game!.place(292, 14));
+  await page.evaluate(() => window.__game!.goTo(360, 14));
+  await page.waitForFunction(() => window.__game!.hero().u > 352, null, { timeout: 20_000 });
+  await page.screenshot({ path: 'test-results/karczma_schody.png' });
+  await page.evaluate(([u, v]) => { window.__game!.goTo(u, v); }, [up.u, up.v]);
   await page.waitForFunction(() => window.__game!.cell().name.endsWith('Rooms') && !window.__game!.busy(), null, { timeout: 40_000 });
   expect((await page.evaluate(() => window.__game!.staff())).map((s) => s.name)).toEqual(['Tyson']);
   expect(await page.evaluate(() => window.__game!.seats())).toBe(8);

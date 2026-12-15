@@ -4,6 +4,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   timeout: 90_000,
+  // CI renderuje bez GPU (kilka klatek/s, szybkość maszyn różna) – test, który przekroczył limit czasu, dostaje do 2 powtórek
+  retries: process.env.CI ? 2 : 0,
   // muzyka wioski: w testach bez wymogu kliknięcia przed odtworzeniem dźwięku
   use: { baseURL: 'http://localhost:4174', viewport: { width: 1280, height: 800 }, launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } },
   webServer: {

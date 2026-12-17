@@ -478,7 +478,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
     kind[Y[o], X[o]] = KD[o]
 
     # ---- detale ekranowe na trawie: kępki i kwiaty
-    R = np.random.default_rng(4 + seed)
+    R = np.random.default_rng((4 + seed) % 2**32)
     gm = kind == GRASS
     ys_, xs_ = np.nonzero(gm)
     # źdźbła: gęściej, 2–3 px wysokości, jaśniejsze czubki, ciemna szczelina u podstawy

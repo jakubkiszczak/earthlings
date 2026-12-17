@@ -8,7 +8,7 @@ import {
 const walk = () => true;
 const rng = () => 0.5;
 /** pięć posągów w rzędzie co 100 tekseli, kolejność 0..4 */
-const statues = (): Mob[] => [0, 1, 2, 3, 4].map((i) => { const m = makeMob(i + 1, 'golem', [1, -2], [i * 100, 0]); m.order = i; return m; });
+const statues = (): Mob[] => [0, 1, 2, 3, 4].map((i) => { const m = makeMob(i + 1, 'golem', [1, -3], [i * 100, 0]); m.order = i; return m; });
 const tick = (m: Mob, t: number, player: Vec, out: MobEvent[] = [], dt = 0.05) => {
   for (let s = 0; s < t; s += dt) updateMob(m, dt, { pos: player, alive: true }, walk, rng, out);
   return out;
@@ -90,7 +90,7 @@ describe('golemy Przesmyku Cieni', () => {
 describe('pająki Spider Hollows', () => {
   it('200 HP, 60 obrażeń, ugryzienie zatruwa', () => {
     expect([MOBS.spider.hp, MOBS.spider.dmg, MOBS.spider.poison]).toEqual([200, 60, true]);
-    const s = makeMob(1, 'spider', [1, -1], [0, 0]);
+    const s = makeMob(1, 'spider', [1, -2], [0, 0]);
     s.state = 'chase';
     const out = tick(s, 1, [10, 0]);
     expect(out.find((e) => e.type === 'attack')).toMatchObject({ dmg: 60, poison: true });
@@ -98,7 +98,7 @@ describe('pająki Spider Hollows', () => {
   });
 
   it('odradza się w swoim legowisku (stałe miejsce)', () => {
-    const s = makeMob(1, 'spider', [1, -1], [40, 40]);
+    const s = makeMob(1, 'spider', [1, -2], [40, 40]);
     s.fixed = true; s.variant = 'venom';
     damageMob(s, 1e6);
     const out = tick(s, BALANCE.respawn + 1, [5000, 0], [], 0.5);
@@ -107,13 +107,13 @@ describe('pająki Spider Hollows', () => {
   });
 });
 
-describe('przejścia do komórek spoza kwadratu 3×3', () => {
-  it('z Meadows (1,0) na północ do Spider Hollows (1,-1), gdy świat ją zna', () => {
-    const has = (x: number, y: number) => (x >= 0 && x < 3 && y >= 0 && y < 3) || (x === 1 && (y === -1 || y === -2));
-    expect(cellStep(1, 0, 600, -1, 1280, 3)).toBeNull();
-    expect(cellStep(1, 0, 600, -1, 1280, 3, has)).toEqual({ dx: 0, dy: -1 });
+describe('przejścia do komórek spoza kwadratu świata', () => {
+  it('z Meadows (1,-1) na północ do Spider Hollows (1,-2), gdy świat ją zna', () => {
+    const has = (x: number, y: number) => (x >= -1 && x < 4 && y >= -1 && y < 4) || (x === 1 && (y === -2 || y === -3));
+    expect(cellStep(1, -1, 600, -1, 1280, 3)).toBeNull();
     expect(cellStep(1, -1, 600, -1, 1280, 3, has)).toEqual({ dx: 0, dy: -1 });
-    expect(cellStep(1, -2, 600, -1, 1280, 3, has)).toBeNull();
-    expect(cellStep(1, -1, -1, 600, 1280, 3, has)).toBeNull();     // obok – poza światem
+    expect(cellStep(1, -2, 600, -1, 1280, 3, has)).toEqual({ dx: 0, dy: -1 });
+    expect(cellStep(1, -3, 600, -1, 1280, 3, has)).toBeNull();
+    expect(cellStep(1, -2, -1, 600, 1280, 3, has)).toBeNull();     // obok – poza światem
   });
 });

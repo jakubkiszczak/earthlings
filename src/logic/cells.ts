@@ -1,4 +1,4 @@
-// Siatka komórek świata (3×3): przejścia przez krawędzie. Czysta logika, bez grafiki.
+// Siatka komórek świata (5×5, komórki −1…3; Stilden 1,1): przejścia przez krawędzie. Czysta logika, bez grafiki.
 
 export interface CellStep { dx: number; dy: number }
 
@@ -13,7 +13,7 @@ export function cellStep(cx: number, cy: number, u: number, v: number, size: num
   const dy = v < 0 ? -1 : v >= size ? 1 : 0;
   if (!dx && !dy) return null;
   const nx = cx + dx, ny = cy + dy;
-  // komórki spoza kwadratu GRID×GRID (północ za klifem) – gdy świat je zna (exists)
+  // świat podaje, które komórki istnieją (exists); bez tego – kwadrat 0…grid−1
   if (exists ? !exists(nx, ny) : nx < 0 || ny < 0 || nx >= grid || ny >= grid) return null;
   return { dx, dy };
 }
@@ -26,4 +26,9 @@ export function toNeighbor(u: number, v: number, step: CellStep, size: number): 
 /** Pozycja na minimapie: globalne (0..grid) z komórki i lokalnych współrzędnych. */
 export function globalPos(cx: number, cy: number, u: number, v: number, size: number): [number, number] {
   return [cx + u / size, cy + v / size];
+}
+
+/** Powiększenie mapy (3×3 → 5×5): krainy odsunęły się od miasta o jedną komórkę. Numer komórki ze starego zapisu → nowy. */
+export function movedCell(c: number): number {
+  return c < 1 ? c - 1 : c > 1 ? c + 1 : c;
 }

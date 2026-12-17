@@ -1,8 +1,8 @@
-// Budowle stawiane przez kod (src/data/structures.ts): kuźnia, port z molo i statek-widmo. Kuźnia i port – 4 widoki pocięte
+// Budowle stawiane przez kod (src/data/structures.ts): kuźnia, port z molo, obozy bandytów i statek-widmo. Kuźnia i port – 4 widoki pocięte
 // na części z własną głębią (dom, piec, kowadło…; podłoga i pomost pod postaciami), obrót modelu `side`; statek – 8 kierunków,
 // animowane klatki (kołysanie, wiatr w żaglu). Kolizja i pomost molo dopisywane do siatki chodzenia wczytanej komórki
 // (World.gridPatch), drzewa i krzewy generatora pod budowlą ukryte (World.hideRects).
-import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
 import { assetUrl } from '../assets';
 import { dirFromVector } from '../chars/paperdoll';
 import { GHOST, rotModel, STRUCTS, structAt, type StructDef } from '../data/structures';
@@ -25,6 +25,8 @@ interface StructMeta {
   views: PartRect[][];
   /** komin: punkt modelu (jednostki 4 teksele) i wysokość wylotu nad gruntem w pikselach */
   smoke?: [number, number, number];
+  /** ognisko (obóz): punkt modelu, nad którym gra rysuje animowany płomień */
+  fire?: [number, number];
 }
 /** kłąb dymu: wiek (s), przesunięcie startu, prędkość boczna, rozmiar */
 interface Puff { s: Sprite; t: number; dx: number; drift: number; life: number }
@@ -32,6 +34,7 @@ interface Built {
   def: StructDef; meta: StructMeta; frames: (Texture | null)[][]; sprites: Sprite[]; depth: [number, number][]; puffs: Puff[]; next: number;
   /** paski podłogi na widok: tekstura i przesunięcie w pionie od górnej krawędzi części 0 */
   floor: [Texture, number][][]; floorSprites: Sprite[];
+  flame?: { s: Sprite; glow: Graphics; ph: number };
 }
 interface GhostMeta { anchor: [number, number]; size: [number, number]; cols: number; frames: number; fps: number }
 
@@ -64,6 +67,33 @@ function puffTextures(): Texture[] {
     return t;
   });
 }
+/** płomień ogniska (rysowany kodem, 4 klatki 14×20, kotwica na dole): czerwony brzeg, pomarańcz, żółte jądro, iskry */
+function flameTextures(): Texture[] {
+  const W = 20, H = 28;
+  return [0, 1, 2, 3].map((f) => {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d')!;
+    const px = (x: number, y: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    // trzy języki: [środek, szerokość przy ziemi, wysokość w klatkach]
+    for (const [cx, w, hs] of [[10, 6.4, [22, 25, 20, 24]], [5.5, 4.2, [13, 10, 15, 12]], [14.5, 4.2, [10, 15, 12, 16]]] as [number, number, number[]][]) {
+      const h = hs[f];
+      for (let y = 0; y < h; y++) {
+        const k = y / h, hw = w * (1 - k) * (0.75 + 0.5 * Math.sin(Math.PI * Math.min(1, k + 0.25)));
+        const sway = Math.sin(f * 1.57 + y * 0.45) * k * 1.6;
+        for (let x = 0; x < W; x++) {
+          const d = Math.abs(x + 0.5 - cx - sway) / Math.max(0.5, hw);
+          if (d > 1) continue;
+          px(x, H - 1 - y, d < 0.4 && k < 0.5 ? '#fff2b0' : d < 0.65 && k < 0.7 ? '#ffd25a' : d < 0.85 ? '#f88a2a' : '#c8401a');
+        }
+      }
+    }
+    px([4, 13, 7, 16][f], [5, 1, 3, 7][f], '#ffd25a'); px([14, 6, 17, 3][f], [10, 11, 8, 13][f], '#f88a2a');
+    const t = Texture.from(c);
+    t.source.scaleMode = 'nearest';
+    return t;
+  });
+}
 /** dym: nowy kłąb co SMOKE_EVERY s, wznosi się SMOKE_RISE px/s, znosi go wiatr, rośnie i blednie przez życie */
 const SMOKE_EVERY = 0.45, SMOKE_RISE = 13;
 
@@ -73,6 +103,7 @@ export class StructureManager {
   /** pola siatki zmienione przez budowle: komórka świata → [ci, cj, wartość] */
   private readonly cells = new Map<string, [number, number, number][]>();
   private puffTex: Texture[] = [];
+  private flameTex: Texture[] = [];
   private last = performance.now();
 
   constructor(private readonly world: World, private readonly layer: Container) {}
@@ -107,7 +138,18 @@ export class StructureManager {
         });
         const floorSprites = Array.from({ length: Math.max(0, ...floor.map((f) => f.length)) }, () => { const s = new Sprite(); s.visible = false; this.layer.addChild(s); return s; });
         const depth = meta.parts.map((c) => (c ? rotModel(c[0], c[1], def.side) : [0, 0]) as [number, number]);
-        this.built.push({ def, meta, frames, sprites, depth, puffs: [], next: 0, floor, floorSprites });
+        const b: Built = { def, meta, frames, sprites, depth, puffs: [], next: 0, floor, floorSprites };
+        if (meta.fire) {
+          if (!this.flameTex.length) this.flameTex = flameTextures();
+          const s = new Sprite(this.flameTex[0]), glow = new Graphics();
+          s.anchor.set(0.5, 1);
+          for (const [r, a] of [[64, 0.05], [46, 0.07], [28, 0.1]]) glow.ellipse(0, 0, r, r / 2).fill({ color: 0xffa040, alpha: a });
+          glow.blendMode = 'add';
+          s.visible = glow.visible = false;
+          this.layer.addChild(glow, s);
+          b.flame = { s, glow, ph: this.built.length * 1.7 };
+        }
+        this.built.push(b);
       } catch (e) { console.warn('Budowla niedostępna', def.id, e); }
     }
     try {
@@ -156,7 +198,12 @@ export class StructureManager {
         u0 = Math.min(u0, u - 2); u1 = Math.max(u1, u + 2); v0 = Math.min(v0, v - 2); v1 = Math.max(v1, v + 2);
       }
       for (const [x, y] of b.meta.deck) { const [u, v] = cell(x, y); put(u - 1, v - 1, LAND + (b.def.lift ?? 0)); }
-      this.world.hideRects.push([u0 - 12, u1 + 12, v0 - 12, v1 + 12]);
+      if (b.def.clear) {
+        const r = b.def.clear;
+        // okrągła polana z pasków po 20 tekseli
+        for (let a = -r; a < r; a += 20) { const w = Math.sqrt(Math.max(0, r * r - (a + 10) ** 2)); this.world.hideRects.push([gu + a, gu + a + 20, gv - w, gv + w]); }
+        this.clears.push([gu, gv, r]);
+      } else this.world.hideRects.push([u0 - 12, u1 + 12, v0 - 12, v1 + 12]);
     }
     // statek: elipsa kadłuba nie do przepłynięcia
     const [hu, hv] = GHOST.half;
@@ -169,7 +216,20 @@ export class StructureManager {
     for (const c of this.world.loadedCells()) { const g = this.world.gridAt(c.cx, c.cy); if (g) this.patch(c.cx, c.cy, g); }
   }
 
+  /** place obozów [gu, gv, r]: pola zajęte przez ukryte drzewa i kamienie znów przechodnie */
+  private readonly clears: [number, number, number][] = [];
+
   private patch(cx: number, cy: number, g: WorldGrid) {
+    const C = this.world.size;
+    for (const [gu, gv, r] of this.clears) {
+      const u = gu - cx * C, v = gv - cy * C;
+      if (u + r < 0 || v + r < 0 || u - r > C || v - r > C) continue;
+      for (let a = -r; a < r; a += 4) for (let b = -r; b < r; b += 4) {
+        if (a * a + b * b > r * r) continue;
+        const ci = Math.floor((u + a + 128) / 4), cj = Math.floor((v + b + 128) / 4);
+        if (g.cellH(ci, cj) === 0) g.setCell(ci, cj, LAND);
+      }
+    }
     for (const [ci, cj, h] of this.cells.get(`${cx},${cy}`) ?? []) g.setCell(ci, cj, h);
   }
 
@@ -205,6 +265,19 @@ export class StructureManager {
         s.position.set(Math.round(x) + rc[4], Math.round(y) + rc[5]);
         s.zIndex = Math.round(depthOf(lu + b.depth[j][0], lv + b.depth[j][1])) * 10;
       });
+      if (b.flame) {
+        const F = b.flame, [du, dv] = rotModel(b.meta.fire![0], b.meta.fire![1], b.def.side);
+        F.s.visible = F.glow.visible = on;
+        if (on) {
+          const [fx, fy] = this.world.toScreenGlobalH(gu + du, gv + dv, BASE), t = now / 1000 + F.ph, z = Math.round(depthOf(lu + du, lv + dv)) * 10;
+          F.s.texture = this.flameTex[Math.floor(t * 8) % 4];
+          F.s.position.set(Math.round(fx), Math.round(fy) - 3);
+          F.s.zIndex = z + 30;
+          F.glow.position.set(Math.round(fx), Math.round(fy));
+          F.glow.zIndex = z - 600;
+          F.glow.alpha = 0.85 + 0.15 * Math.sin(t * 9) * Math.sin(t * 5.3);
+        }
+      }
       if (b.meta.smoke) this.smoke(b, on, dt);
     }
     this.occBounds();

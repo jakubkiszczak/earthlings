@@ -1,6 +1,6 @@
 // Potwory w świecie: rozmieszczenie (30 na komórkę poza miastem), AI, widok (sprite, cień, pasek HP), trafianie myszą.
 import { BALANCE } from '../data/balance';
-import { calmZone } from '../data/structures';
+import { calmZone, CAMPS, CAMP_SEATS, campPoint } from '../data/structures';
 import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
@@ -13,7 +13,7 @@ import { animLength, stripFrame, stripMeta, stripSheet, type StripPack } from '.
 
 /** potwory o 20% większe od postaci */
 const MOB_SCALE = 1.2;
-import { calmMob, GOLEM_BREAK_TIME, GOLEM_WAKE_TIME, wakeNextGolem,
+import { alertCamp, calmMob, makeBandit, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, GOLEM_WAKE_TIME, wakeNextGolem,
   ATTACK_ANIM, CORPSE_TIME, MOBS, makeMob, pickKind, seeded, spawnPoints, updateMob, type Mob, type MobEvent, type Rng, type Vec,
 } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
@@ -27,7 +27,8 @@ interface MobView { label: Text; c: Container; s: Sprite; bar: Graphics; ring: G
   g?: Sprite; gFrame?: string }
 
 /** paczka grafik potwora z paczek „pasek klatek na kierunek” (pająki, golem) */
-const stripPack = (m: Mob): StripPack | null => m.kind === 'golem' ? 'golem' : m.kind === 'spider' ? `spider_${m.variant ?? 'cave'}` as StripPack : null;
+const stripPack = (m: Mob): StripPack | null => m.kind === 'golem' ? 'golem' : m.kind === 'spider' ? `spider_${m.variant ?? 'cave'}` as StripPack
+  : m.kind === 'bandit' ? `bandit_${m.variant ?? 'club'}` as StripPack : null;
 
 export class MobManager {
   /** potwór pod kursorem (pokazuje nazwę) */
@@ -111,6 +112,15 @@ export class MobManager {
         m.wanderT = rng() * 4;
         this.mobs.set(m.id, m);
       }
+      // obozy bandytów: trzech przy ognisku – łucznik i dwóch z maczugami
+      CAMPS.forEach((camp, k) => {
+        if (Math.floor(camp.g[0] / C) !== c.cx || Math.floor(camp.g[1] / C) !== c.cy) return;
+        const fire = campPoint(camp, 'fire');
+        CAMP_SEATS.forEach((seat, i) => {
+          const m = makeBandit(this.nextId++, [c.cx, c.cy], campPoint(camp, seat), fire, k, i === 0);
+          this.mobs.set(m.id, m);
+        });
+      });
     }
   }
 
@@ -153,6 +163,8 @@ export class MobManager {
       updateMob(m, dt, player, this.world.landGlobal, this.rng, out, this.world.heightGlobal, calmZone);
       this.sounds(m, dt);
     }
+    const bandits = [...this.mobs.values()].filter((m) => m.kind === 'bandit' && this.active(m));
+    if (bandits.length && player.alive) alertCamp(bandits, player.pos);
     // golemy Przesmyku: budzą się po kolei, jeden naraz, gdy bohater podejdzie do posągu
     const golems = [...this.mobs.values()].filter((m) => m.kind === 'golem' && this.active(m));
     if (golems.length) {
@@ -203,7 +215,7 @@ export class MobManager {
         if (m.kind === 'wolf') sh.scale.set(1.3, 1);
         const s = new Sprite();
         const bar = new Graphics();
-        const label = nameLabel(MOBS[m.kind].name, 0xff8a7a);
+        const label = nameLabel(mobDef(m).name, 0xff8a7a);
         c.addChild(ring, sh, s, bar, label);
         layer.addChild(c);
         v = { label, c, s, bar, ring, frame: '', dir: 'S' };
@@ -213,7 +225,7 @@ export class MobManager {
       const hover = this.hoverId === m.id && !dead && !m.dormant;
       v.label.visible = hover;
       // po najechaniu myszką: nazwa i punkty zdrowia
-      if (hover) { const t = `${MOBS[m.kind].name} ${Math.ceil(m.hp)}/${MOBS[m.kind].hp}`; if (v.label.text !== t) v.label.text = t; }
+      if (hover) { const t = `${mobDef(m).name} ${Math.ceil(m.hp)}/${MOBS[m.kind].hp}`; if (v.label.text !== t) v.label.text = t; }
       const strip = stripPack(m);
       // golem: gruz leży do odrodzenia (potem składa się w posąg); inne ciała znikają po CORPSE_TIME
       const keepBody = m.kind === 'golem';
@@ -279,7 +291,7 @@ export class MobManager {
       this.glow(m, v, strip, name);
       // pasek HP i znacznik celu
       const def = MOBS[m.kind];
-      const top = m.kind === 'golem' ? -104 : m.kind === 'spider' ? -70 : m.kind === 'wolf' && this.pack8.wolf ? -58 : Math.round((m.kind === 'wolf' ? -38 : -70) * MOB_SCALE);
+      const top = m.kind === 'golem' ? -104 : m.kind === 'bandit' ? (m.variant === 'archer' ? -76 : -68) : m.kind === 'spider' ? -70 : m.kind === 'wolf' && this.pack8.wolf ? -58 : Math.round((m.kind === 'wolf' ? -38 : -70) * MOB_SCALE);
       v.bar.clear();
       if (!dead && !m.dormant && (m.hp < def.hp || this.target === m.id || hover)) {
         v.bar.rect(-11, top, 22, 4).fill(0x0a0706);
@@ -309,9 +321,12 @@ export class MobManager {
     if (m.dormant) return M.animations.dormant?.[0] ?? 0;
     if (m.wakeT != null && m.wakeT >= 0) return stripFrame(M, 'awaken', (m.wakeT / GOLEM_WAKE_TIME) * animLength(M, 'awaken'), false);
     if (m.atkT >= 0) {
-      const len = MOBS[m.kind].atkAnim ?? ATTACK_ANIM;
+      const len = mobDef(m).atkAnim ?? ATTACK_ANIM;
       return stripFrame(M, 'attack', (m.atkT / len) * animLength(M, 'attack'), false);
     }
+    // bandyta: wstaje od ogniska, siada, siedzi (kiwa głową)
+    if (m.riseT != null && m.riseT >= 0) return stripFrame(M, 'stand_up', (m.riseT / RISE_TIME) * animLength(M, 'stand_up'), false);
+    if (m.seated) return (m.sitT ?? 0) < SIT_TIME ? stripFrame(M, 'sit_down', m.sitT ?? 0, false) : stripFrame(M, 'sit_idle', this.t + ph, true);
     if (m.moving) return stripFrame(M, 'walk', this.t + ph, true);
     return stripFrame(M, 'idle', this.t + ph, true);
   }

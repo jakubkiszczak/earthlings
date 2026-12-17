@@ -65,7 +65,7 @@ export class FogBank {
 
   /** prostokąty mgły i odcinki bariery dla bieżącej komórki */
   private shape(): { rects: Rect[]; segs: Seg[] } {
-    const w = this.world, C = w.size, G = w.gridSize;
+    const w = this.world, C = w.size, [g0, g1] = w.info.span ?? [0, w.gridSize];
     if (w.inInterior) return { rects: [], segs: [] };
     if (w.isolated) {
       const u0 = w.cx * C, v0 = w.cy * C, u1 = u0 + C, v1 = v0 + C;
@@ -74,10 +74,10 @@ export class FogBank {
         segs: [[u0, v0, u1, v0], [u0, v1, u1, v1], [u0, v0, u0, v1], [u1, v0, u1, v1]],
       };
     }
-    const S = G * C, e = w.info.fogEdge ?? { w: 2 * C, e: 2 * C };
+    const W0 = g0 * C, S = g1 * C, V = S - C, e = w.info.fogEdge ?? { w: V, e: V };
     return {
-      rects: [[-FAR, S, S + FAR, S + FAR], [-FAR, 2 * C, 0, S], [S, 2 * C, S + FAR, S]],
-      segs: [[0, S, S, S], [0, e.w, 0, S], [S, e.e, S, S]],
+      rects: [[W0 - FAR, S, S + FAR, S + FAR], [W0 - FAR, V, W0, S], [S, V, S + FAR, S]],
+      segs: [[W0, S, S, S], [W0, e.w, W0, S], [S, e.e, S, S]],
     };
   }
 

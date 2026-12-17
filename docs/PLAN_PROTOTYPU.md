@@ -9,7 +9,7 @@ Wartości liczbowe oznaczone *(do strojenia)* to propozycje startowe. Wszystkie 
 ## 1. Zakres prototypu (co jest, czego nie ma)
 
 **Jest:**
-- Świat 3×3 komórki, miasto w centrum (strefa bezpieczna), 8 komórek z mobami.
+- Świat 5×5 komórek (pierwotnie 3×3), miasto w centrum (strefa bezpieczna), 24 komórki z mobami.
 - Ekran startowy → Graj → wybór postaci → kreator postaci → gra.
 - 2 rasy (człowiek, elf), 2 klasy (wojownik, łowca), 4 atrybuty.
 - Wygląd: 5 opcji włosów, 3 budowy ciała, 3 opcje brody.

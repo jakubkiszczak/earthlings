@@ -91,7 +91,7 @@ test('quest „The Stone Face”: Liwia, Amara, Walle, Tyson, Ellie, Hanka, woź
   await page.evaluate(() => window.__game!.talkTo('Mitrandus'));
   await choose(page, 'I will bring them');
   expect((await state(page)).recipe).toBe(true);
-  await page.evaluate(() => window.__game!.warp(0, 2, 600, 200));
+  await page.evaluate(() => window.__game!.warp(-1, 3, 600, 200));
   await page.waitForFunction(() => (window.__game!.sf('forage') as { kind: string }[]).some((r) => r.kind === 'toad'), null, { timeout: 30_000 });
   const refs = await sf(page, 'forage') as { kind: string; u: number; v: number; cx: number; cy: number }[];
   const t = refs.find((r) => r.kind === 'toad')!;

@@ -700,9 +700,43 @@ export class PlayerCombat {
     this.shoot(m, dmg, push, delay, kind, [dx / l, dy / l]);
   }
 
+  /** strzały bandytów: lecą za bohaterem, trafienie jak cios potwora (unik, parowanie, pancerz) */
+  private readonly foeShots: { pos: Vec; from: Vec; h0: number; mob: Mob; dmg: number; g: Graphics }[] = [];
+
+  private foeShoot(m: Mob, dmg: number) {
+    const g = new Graphics();
+    g.zIndex = 1e9 - 2;
+    this.d.layer.addChild(g);
+    this.foeShots.push({ pos: [m.pos[0], m.pos[1]], from: [m.pos[0], m.pos[1]], h0: this.d.world.heightGlobal(m.pos[0], m.pos[1]), mob: m, dmg, g });
+    sfx.play('bow');
+  }
+
+  private updateFoeShots(dt: number) {
+    for (let i = this.foeShots.length - 1; i >= 0; i--) {
+      const s = this.foeShots[i], p = this.heroPos();
+      const dx = p[0] - s.pos[0], dy = p[1] - s.pos[1], l = Math.hypot(dx, dy), step = BALANCE.banditArrowSpeed * dt;
+      const gone = this.dead || this.d.world.inInterior || l > 900;
+      if (gone || l <= step + 4) {
+        s.g.destroy();
+        this.foeShots.splice(i, 1);
+        if (!gone) this.onMobEvent({ type: 'attack', mob: s.mob, dmg: s.dmg, dmgType: 'arrow' });
+        continue;
+      }
+      s.pos[0] += (dx / l) * step; s.pos[1] += (dy / l) * step;
+      const done = Math.hypot(s.pos[0] - s.from[0], s.pos[1] - s.from[1]), k = done / (done + l);
+      const [x, y] = this.d.world.toScreenGlobalH(s.pos[0], s.pos[1], s.h0 + (this.d.world.heightGlobal(p[0], p[1]) - s.h0) * k);
+      const [rx, ry] = screenDir(dx, dy), sl = Math.hypot(rx, ry) || 1, ux = (rx / sl) * 11, uy = (ry / sl) * 11;
+      s.g.clear()
+        .moveTo(Math.round(x - ux), Math.round(y - 31 - uy)).lineTo(Math.round(x), Math.round(y - 31)).stroke({ width: 1, color: 0xe8e0d0 })
+        .rect(Math.round(x - ux) - 1, Math.round(y - 31 - uy) - 1, 2, 2).fill(0xe04a3a);
+    }
+  }
+
   onMobEvent(e: MobEvent) {
+    if (e.type === 'shoot') { if (!this.dead) this.foeShoot(e.mob, e.dmg); return; }
     if (e.type !== 'attack' || this.dead) return;
-    if (e.mob.kind === 'wolf' || e.mob.kind === 'spider') sfx.sample('wilk_atak', e.mob.kind === 'spider' ? 0.7 : 0.9);
+    if (e.dmgType === 'arrow') sfx.sample('miecz_cios', 0.5);
+    else if (e.mob.kind === 'wolf' || e.mob.kind === 'spider') sfx.sample('wilk_atak', e.mob.kind === 'spider' ? 0.7 : 0.9);
     else if (e.mob.kind === 'golem') sfx.sample('ts_atak_taran', 1);                 // pięści golema w ziemi
     else sfx.sample('miecz_zamach', e.mob.kind === 'zombie' ? 0.8 : 0.7);     // szkielet (miecz) i zombie (tasak)
     if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'you stand up!', '#ffd84a'); }
@@ -720,7 +754,7 @@ export class PlayerCombat {
       if (this.poisonT <= 0) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 60, 'poisoned!', '#9be04a');
       this.poisonT = BALANCE.poison.time;
     }
-    if (this.target == null) this.setTarget(e.mob);
+    if (this.target == null && e.mob.state !== 'dead') this.setTarget(e.mob);
   }
 
   /** obrona wojownika mieczem: szansa z Zręczności, raz na PARRY_CD s; nie działa na magię; zwraca czy zablokował */
@@ -993,6 +1027,7 @@ export class PlayerCombat {
     }
     for (let i = 0; i < this.cds.length; i++) this.cds[i] = Math.max(0, this.cds[i] - dt);
     this.updateShots(dt);
+    this.updateFoeShots(dt);
     this.updateCast(dt);
     this.drawCastUi();
     this.drawQuake(dt);

@@ -22,7 +22,7 @@ test('sterowanie: WSAD, skok spacją (3 kafle), LPM – atak w stronę kursora, 
   // spacja: skok z klatkami z paczki, ok. 3 kafle (96 tekseli) w stronę ruchu (D – w prawo ekranu)
   // skok z otwartej łąki – miejsce po chodzeniu zależy od szybkości maszyny (w CI trafiało na przeszkodę)
   const home = await page.evaluate(() => ({ ...window.__game!.cell(), ...window.__game!.hero() }));
-  await page.evaluate(() => window.__game!.warp(1, 0, 400, 400));
+  await page.evaluate(() => window.__game!.warp(1, -1, 400, 400));
   await page.waitForFunction(() => !window.__game!.busy());
   await page.keyboard.down('d');
   await page.waitForTimeout(150);

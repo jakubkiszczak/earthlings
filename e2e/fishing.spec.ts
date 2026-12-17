@@ -63,7 +63,7 @@ test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na tar
   // trener: przy 300 PD i 5000 złota uczy poziomu 2 za 2000
   await page.evaluate(() => { window.__game!.setCraftExp('fishing', 300); window.__game!.setGold(5000); });
   // Stephen łowi na molo portu Riverbank
-  await page.evaluate(() => window.__game!.warp(1, 2, 760, 400));
+  await page.evaluate(() => window.__game!.warp(1, 3, 760, 400));
   await page.waitForFunction(() => window.__game!.cell().name === 'Riverbank' && !window.__game!.busy(), null, { timeout: 60_000 });
   const st = await page.evaluate(() => window.__game!.folk().find((f) => f.name === 'Stephen')!);
   await page.evaluate(([u, v]) => window.__game!.place(u, v - 24), [st.u, st.v]);

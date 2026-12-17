@@ -17973,6 +17973,359 @@
    },
    "status": "approved",
    "sha256": "ac868f3f7e173633"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer.json",
+   "role": "mob",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "89fcd8b5f53d0491"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer_E.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "3446f3f8498f0484"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer_N.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "4388052ecf5fdbcb"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer_NE.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "f286b7ff052f78a1"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer_NW.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "764817497cf61a14"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer_S.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "b43ba3efc1f0c04c"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer_SE.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "4d46e0f7f0ccb5f8"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer_SW.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "5e95becb280698e4"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_archer_W.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "a9553e8168835b95"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club.json",
+   "role": "mob",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "b04ac8b1d8b7bd5e"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club_E.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "0583aaffbe453829"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club_N.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "4f70b20adc24eb61"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club_NE.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "04680216942243b1"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club_NW.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "de0aa6085b810d2d"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club_S.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "b5718d76c8ee2db5"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club_SE.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "784b3d8766ebb669"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club_SW.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "e15437fe9eab0352"
+  },
+  {
+   "path": "assets/art/mobs/bandit/bandit_club_W.png",
+   "role": "mob",
+   "size": [
+    2728,
+    132
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/bandit_pack.py (bryły generatora paczki mob_bandyci)",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "b3293f70e65a20df"
+  },
+  {
+   "path": "assets/art/props/camp/camp.json",
+   "role": "prop",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/camp.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "3c22803162d14f55"
+  },
+  {
+   "path": "assets/art/props/camp/camp_1.png",
+   "role": "prop",
+   "size": [
+    512,
+    309
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/camp.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "4be94b9636ba5a86"
+  },
+  {
+   "path": "assets/art/props/camp/camp_2.png",
+   "role": "prop",
+   "size": [
+    512,
+    341
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/camp.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "b9cc106071c421a2"
+  },
+  {
+   "path": "assets/art/props/camp/camp_3.png",
+   "role": "prop",
+   "size": [
+    512,
+    349
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/camp.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "db0881d4f9ab471d"
+  },
+  {
+   "path": "assets/art/props/camp/camp_4.png",
+   "role": "prop",
+   "size": [
+    512,
+    345
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/camp.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "4e1bb936473b246c"
   }
  ]
 }

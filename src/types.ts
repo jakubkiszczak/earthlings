@@ -13,9 +13,14 @@ export interface CellInfo { cx: number; cy: number; name: string; biome: string;
   /** komórka-rama: sam teren gór za krańcem lądu (widać ją jako sąsiada, wejść się nie da) */ frame?: boolean }
 export interface CellPos { cx: number; cy: number; u: number; v: number }
 
-/** world.json: wspólne dane świata 3×3 */
+/** world.json: wspólne dane świata 5×5 */
 export interface WorldInfo {
+  /** środek obrotu widoku (kwadrat 0…grid ma ten sam środek co cały świat) */
   grid: number;
+  /** zakres komórek świata: span[0] ≤ cx, cy < span[1] */
+  span?: [number, number];
+  /** szczyty gór, na które da się wejść: [u, v, wysokość] globalnie */
+  peaks?: [number, number, number][];
   tiles: number;
   /** bok komórki w jednostkach świata (tekselach) */
   cellSize: number;

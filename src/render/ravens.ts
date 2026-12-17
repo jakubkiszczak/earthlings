@@ -62,11 +62,11 @@ export function ravenFrame(dir: number, flap: number): Texture {
 
 interface Raven { sp: Sprite; cu: number; cv: number; r: number; h: number; w: number; ph: number; flapT: number; glide: number; seed: number }
 
-/** miejsca krążenia (globalnie, cellSize = C): klif Meadows i kotliny północy */
+/** miejsca krążenia (globalnie, cellSize = C): klif na północnym krańcu i kotliny północy; szczyty gór – world.json (peaks) */
 const SPOTS = (C: number): [number, number, number][] => [
-  [C + 360, 60, 2], [C + 1020, 40, 2], [600, 40, 1], [2 * C + 700, 50, 1],
-  [C + 640, -C + 1100, 2], [C + 300, -C + 700, 2], [C + 1000, -C + 500, 2], [C + 420, -C + 240, 1],
-  [C + 640, -2 * C + 300, 3], [C + 300, -2 * C + 1000, 1], [C + 1000, -2 * C + 850, 1],
+  [C + 360, -C + 60, 2], [C + 1020, -C + 40, 2], [600, -C + 40, 1], [2 * C + 700, -C + 50, 1],
+  [C + 640, -2 * C + 1100, 2], [C + 300, -2 * C + 700, 2], [C + 1000, -2 * C + 500, 2], [C + 420, -2 * C + 240, 1],
+  [C + 640, -3 * C + 300, 3], [C + 300, -3 * C + 1000, 1], [C + 1000, -3 * C + 850, 1],
 ];
 
 export class Ravens {
@@ -79,13 +79,15 @@ export class Ravens {
     const C = world.size;
     let seed = 11;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (const [cu, cv, n] of SPOTS(C)) {
+    // nad wysokimi szczytami (od 5 poziomów) krąży para kruków, odpowiednio wyżej
+    const peaks = (world.info.peaks ?? []).filter((p) => p[2] >= 160).map(([u, v, h]): [number, number, number, number] => [u, v, 2, h - 100]);
+    for (const [cu, cv, n, up = 0] of [...SPOTS(C), ...peaks] as [number, number, number, number?][]) {
       for (let i = 0; i < n; i++) {
         const sp = new Sprite(this.frames[0][0]);
         sp.anchor.set(0.5);
         this.view.addChild(sp);
         this.birds.push({
-          sp, cu: cu + (rnd() - 0.5) * 80, cv: cv + (rnd() - 0.5) * 80, r: 90 + rnd() * 120, h: 140 + rnd() * 80,
+          sp, cu: cu + (rnd() - 0.5) * 80, cv: cv + (rnd() - 0.5) * 80, r: 90 + rnd() * 120, h: 140 + up + rnd() * 80,
           w: (rnd() < 0.5 ? -1 : 1) * (0.18 + rnd() * 0.14), ph: rnd() * Math.PI * 2, flapT: rnd() * 10, glide: rnd() * 4, seed: rnd(),
         });
       }

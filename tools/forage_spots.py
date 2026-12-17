@@ -1,5 +1,5 @@
-"""Miejsca zbieractwa do questu „Kamienna twarz”: fioletowe muchomory na cmentarzysku i wokół niego (komórka 0,2)
-oraz krzaki z czerwonymi jagodami w lesie na zachód od Stilden (komórka 0,1). Z siatek chodzenia: płaskie, przechodnie
+"""Miejsca zbieractwa do questu „Kamienna twarz”: fioletowe muchomory na cmentarzysku i wokół niego (komórka -1,3)
+oraz krzaki z czerwonymi jagodami w lesie na zachód od Stilden (Westwood 0,1). Z siatek chodzenia: płaskie, przechodnie
 pola lądu poza drogami, z dala od obiektów i od siebie. Wynik: src/data/foragespots.ts (globalne u, v, wariant grafiki).
 Uruchomić po zmianie terenu tych komórek: .venv/bin/python tools/forage_spots.py"""
 import json
@@ -22,8 +22,8 @@ CEM = info['cemetery']
 rng = np.random.default_rng(11)
 
 
-def spots(cell, want, gap, inside, variants, clear=34):
-    cx, cy = int(cell[1]), int(cell[2])
+def spots(cx, cy, want, gap, inside, variants, clear=34):
+    cell = f'c{cx}{cy}'
     m = json.loads((W / cell / 'meta.json').read_text())
     walk = np.array(Image.open(W / cell / 'walk.png'))
     CE, OFF = m['CELL'], m['OFF']
@@ -55,13 +55,13 @@ def spots(cell, want, gap, inside, variants, clear=34):
 
 # muchomory: na cmentarzysku i w pasie 250 tekseli wokół (ta sama komórka)
 pad = 250
-toad = spots('c02', 14, 90, lambda u, v: CEM['u0'] - pad < u < CEM['u1'] + pad and CEM['v0'] - pad < v < CEM['v1'] + pad, 3)
+toad = spots(-1, 3, 14, 90, lambda u, v: CEM['u0'] - pad < u < CEM['u1'] + pad and CEM['v0'] - pad < v < CEM['v1'] + pad, 3)
 # jagody: las na zachód od Stilden, bliżej miasta (wschodnia połowa komórki 0,1)
-berry = spots('c01', 10, 140, lambda u, v: u > 0.35 * C, 2, clear=50)   # dalej od drzew – F nie łapie ścinania
+berry = spots(0, 1, 10, 140, lambda u, v: u > 0.35 * C, 2, clear=50)   # dalej od drzew – F nie łapie ścinania
 out = ROOT / 'src' / 'data' / 'foragespots.ts'
 fmt = lambda xs: ''.join(f'  [{a}, {b}, {c}],\n' for a, b, c in xs)
 out.write_text('// Miejsca zbieractwa (quest „Kamienna twarz”) – z tools/forage_spots.py (nie edytować ręcznie): [u, v, wariant]\n'
-               '/** fioletowe muchomory: cmentarzysko i okolica (komórka 0,2) */\n'
+               '/** fioletowe muchomory: cmentarzysko i okolica (komórka -1,3) */\n'
                'export const TOAD_SPOTS: [number, number, number][] = [\n' + fmt(toad) + '];\n'
                '/** krzaki z czerwonymi jagodami: las na zachód od Stilden (komórka 0,1) */\n'
                'export const BERRY_SPOTS: [number, number, number][] = [\n' + fmt(berry) + '];\n')

@@ -1,0 +1,88 @@
+{
+ "cell": [
+  124,
+  132
+ ],
+ "feet_anchor": [
+  62,
+  112
+ ],
+ "frames": 22,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1
+  ],
+  "walk": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "attack": [
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "death": [
+   13,
+   14,
+   15,
+   16,
+   17
+  ],
+  "sit_down": [
+   18,
+   19
+  ],
+  "sit_idle": [
+   20,
+   21
+  ],
+  "stand_up": [
+   19,
+   18
+  ]
+ },
+ "frame_times": {
+  "idle_1": 0.45,
+  "idle_2": 0.45,
+  "walk_1": 0.12,
+  "walk_2": 0.12,
+  "walk_3": 0.12,
+  "walk_4": 0.12,
+  "walk_5": 0.12,
+  "walk_6": 0.12,
+  "attack_windup": 0.22,
+  "attack_swing": 0.07,
+  "attack_impact": 0.12,
+  "attack_hold": 0.14,
+  "attack_recover": 0.22,
+  "death_hit": 0.12,
+  "death_stagger": 0.14,
+  "death_fall": 0.12,
+  "death_down": 0.14,
+  "death_dead": 1.0,
+  "sit_down_1": 0.14,
+  "sit_down_2": 0.14,
+  "sit_idle_1": 0.6,
+  "sit_idle_2": 0.6
+ },
+ "events": {
+  "hit": 10
+ }
+}

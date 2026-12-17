@@ -3,7 +3,7 @@
 import { BALANCE } from '../data/balance';
 import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
-export type MobKind = 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem';
+export type MobKind = 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit';
 export type Vec = [number, number];
 
 export interface MobDef {
@@ -29,9 +29,16 @@ export interface MobDef {
   poison?: boolean;
   /** posąg (golem): budzi się, gdy gracz podejdzie na tyle tekseli */
   wake?: number;
+  /** mieszkaniec obozu: w spoczynku siedzi przy ogniu; na tyle tekseli odchodzi od obozu, potem wraca */
+  camp?: number;
+  /** strzela z dystansu (zdarzenie shoot zamiast attack) */
+  ranged?: boolean;
 }
 
 export const MOBS: Record<MobKind, MobDef> = BALANCE.mobs;
+const BANDIT_ARCHER: MobDef = { ...BALANCE.mobs.bandit, ...BALANCE.banditArcher };
+/** statystyki potwora z uwzględnieniem odmiany (bandyta-łucznik) */
+export const mobDef = (m: { kind: MobKind; variant?: string }): MobDef => (m.kind === 'bandit' && m.variant === 'archer' ? BANDIT_ARCHER : MOBS[m.kind]);
 
 /** rodzaj obrażeń: cięcie (miecz), obuch (maczuga), strzała, magia, ogień */
 export type DmgType = 'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth';
@@ -138,6 +145,14 @@ export interface Mob {
   wakeT?: number;
   /** atak z opóźnionym trafieniem (hitAt): czeka na zadanie obrażeń */
   hitDue?: boolean;
+  /** obóz bandytów: numer obozu, kierunek patrzenia na ogień, czy siedzi, czas siadania / siedzenia i wstawania (s; −1 – nie wstaje) */
+  campId?: number;
+  seatFace?: Vec;
+  seated?: boolean;
+  sitT?: number;
+  riseT?: number;
+  /** obchodzenie przeszkody w pościgu: kierunek i pozostały czas (s) */
+  detour?: { dir: Vec; t: number };
 }
 
 /** największa różnica wysokości, przy której potwór może zaatakować (mur ma 120, poziom terenu 24) */
@@ -152,6 +167,23 @@ export function makeMob(id: number, kind: MobKind, cell: [number, number], home:
     stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, burn: 0, burnAcc: 0, heroDmg: 0, knock: null, face: [1, 0], moving: false, unreachT: 0,
     ...(MOBS[kind].wake ? { dormant: true, wakeT: -1, fixed: true, face: [0, 1] as Vec } : {}),
   };
+}
+
+/** siadanie i wstawanie bandyty (s) – animacje sit_down / stand_up paczki */
+export const SIT_TIME = 0.28;
+export const RISE_TIME = 0.3;
+/** bandyta na swoim miejscu w obozie (seat), twarzą do ognia (fire) */
+export function makeBandit(id: number, cell: [number, number], seat: Vec, fire: Vec, campId: number, archer: boolean): Mob {
+  const m = makeMob(id, 'bandit', cell, seat);
+  const face: Vec = [fire[0] - seat[0], fire[1] - seat[1]];
+  return Object.assign(m, { variant: archer ? 'archer' : 'club', fixed: true, campId, seatFace: face, face: [face[0], face[1]], seated: true, sitT: SIT_TIME, riseT: -1 });
+}
+/** gdy jeden bandyta z obozu goni bohatera, wstają też pozostali (o ile bohater jest niedaleko obozu) */
+export function alertCamp(bandits: Mob[], player: Vec) {
+  for (const a of bandits) {
+    if (a.state !== 'chase') continue;
+    for (const b of bandits) if (b !== a && b.campId === a.campId && b.state === 'idle' && dist(b.home, player) <= mobDef(b).aggro * 1.5) b.state = 'chase';
+  }
 }
 
 /** czas przebudzenia golema (s) – animacja awaken paczki */
@@ -187,6 +219,7 @@ export function stepToward(pos: Vec, target: Vec, maxStep: number, walk: (gu: nu
 
 export type MobEvent =
   | { type: 'attack'; mob: Mob; dmg: number; dmgType?: DmgType; poison?: boolean }
+  | { type: 'shoot'; mob: Mob; dmg: number }
   | { type: 'respawn'; mob: Mob };
 
 export interface PlayerSense {
@@ -198,21 +231,23 @@ export interface PlayerSense {
 /** jeden krok AI potwora */
 export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: number, gv: number) => boolean, rng: Rng, out: MobEvent[],
   heightAt?: (gu: number, gv: number) => number, avoid?: (gu: number, gv: number) => boolean) {
-  const def = MOBS[m.kind];
+  const def = mobDef(m);
   m.moving = false;
   if (m.atkT >= 0) {
     m.atkT += dt;
     // trafienie w chwili hitAt animacji (zamach golema, ugryzienie pająka) – gracz zdążył odskoczyć: pudło
     if (m.hitDue && def.hitAt != null && m.atkT >= def.hitAt) {
       m.hitDue = false;
-      if (player.alive && dist(m.pos, player.pos) <= def.range + 14) out.push({ type: 'attack', mob: m, dmg: def.dmg, ...(def.poison ? { poison: true } : {}) });
+      if (def.ranged) { if (player.alive) out.push({ type: 'shoot', mob: m, dmg: def.dmg }); }
+      else if (player.alive && dist(m.pos, player.pos) <= def.range + 14) out.push({ type: 'attack', mob: m, dmg: def.dmg, ...(def.poison ? { poison: true } : {}) });
     }
     if (m.atkT > (def.atkAnim ?? ATTACK_ANIM)) { m.atkT = -1; m.hitDue = false; }
   }
   if (m.state === 'dead') {
     m.deadT += dt;
     if (m.deadT >= (def.respawn ?? RESPAWN)) {
-      const keep = { variant: m.variant, order: m.order, fixed: m.fixed };
+      const keep = { variant: m.variant, order: m.order, fixed: m.fixed,
+        ...(m.seatFace ? { campId: m.campId, seatFace: m.seatFace, face: [m.seatFace[0], m.seatFace[1]] as Vec, seated: true, sitT: 0, riseT: -1, detour: undefined } : {}) };
       Object.assign(m, makeMob(m.id, m.kind, m.cell, m.home), keep);
       out.push({ type: 'respawn', mob: m });
     }
@@ -239,9 +274,13 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   // gracz na murze / skarpie: potwór na dole go nie dosięgnie
   const reachable = player.h == null || !heightAt || Math.abs(heightAt(m.pos[0], m.pos[1]) - player.h) <= MOB_MAX_DH;
 
+  if (m.seated) m.sitT = (m.sitT ?? 0) + dt;
+
   if (m.state === 'return') {
     m.hp = Math.min(def.hp, m.hp + def.hp * 0.5 * dt);
     // golem wrócił na cokół – znów posąg (następny może się obudzić)
+    // bandyta wrócił do obozu – siada przy ogniu
+    if (dh < 8 && m.seatFace) { m.state = 'idle'; m.hp = def.hp; m.pos = [m.home[0], m.home[1]]; m.face = [m.seatFace[0], m.seatFace[1]]; m.seated = true; m.sitT = 0; return; }
     if (dh < 8) { m.state = 'idle'; m.hp = def.hp; if (def.wake) { m.dormant = true; m.face = [0, 1]; m.pos = [m.home[0], m.home[1]]; } return; }
     m.moving = stepToward(m.pos, m.home, def.speed * 1.3 * dt, walk);
     faceTo(m, m.home);
@@ -250,6 +289,10 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   }
   if (m.state === 'chase') {
     if (!player.alive) { calmMob(m); return; }              // po śmierci gracza zostaje na miejscu
+    // bandyta najpierw wstaje od ogniska
+    if (m.seated) { m.seated = false; m.riseT = 0; faceTo(m, player.pos); }
+    if (m.riseT != null && m.riseT >= 0) { m.riseT += dt; if (m.riseT >= RISE_TIME) m.riseT = -1; return; }
+    if (def.camp && dh > def.camp) { m.state = 'return'; m.unreachT = 0; m.detour = undefined; return; }   // za daleko od obozu
     if (dp > MOB_LEASH) { m.state = 'return'; m.unreachT = 0; return; }   // bohater uciekł na 15 kafli – koniec pościgu
     faceTo(m, player.pos);
     if (!reachable && dp <= def.range * 4) {
@@ -259,8 +302,9 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
       return;
     }
     m.unreachT = 0;
+    if (m.atkT >= 0 && def.ranged) return;                   // łucznik nie rusza się w trakcie strzału
     if (dp > def.range) {
-      m.moving = stepToward(m.pos, player.pos, def.speed * dt, walk);
+      m.moving = def.camp ? chaseAround(m, player.pos, def.speed * dt, dt, walk, rng) : stepToward(m.pos, player.pos, def.speed * dt, walk);
     } else if (m.atkCd <= 0) {
       m.atkCd = def.atkEvery;
       m.atkT = 0;
@@ -271,6 +315,8 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   }
   // golem po walce (wraca) – nie krąży; zauważa gracza tylko jako posąg (wakeNextGolem)
   if (def.wake) { m.state = 'return'; return; }
+  // bandyta siedzi przy ogniu, aż zauważy bohatera
+  if (m.seatFace) { if (player.alive && dp < def.aggro && reachable) m.state = 'chase'; return; }
   // pająk: krąży w swoim legowisku (mniejszy promień)
   // idle: zauważa gracza albo krąży przy domu
   if (player.alive && dp < def.aggro && reachable) { m.state = 'chase'; return; }
@@ -288,6 +334,25 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   }
 }
 
+/** pościg z obchodzeniem przeszkód (namiot, koń): gdy droga na wprost zamknięta, przez chwilę idzie w bok */
+function chaseAround(m: Mob, target: Vec, step: number, dt: number, walk: (gu: number, gv: number) => boolean, rng: Rng): boolean {
+  if (m.detour) {
+    m.detour.t -= dt;
+    const d = m.detour.dir, ok = stepToward(m.pos, [m.pos[0] + d[0] * 40, m.pos[1] + d[1] * 40], step, walk);
+    if (!ok || m.detour.t <= 0) m.detour = undefined;
+    if (ok) return true;
+  }
+  const dx = target[0] - m.pos[0], dy = target[1] - m.pos[1], l = Math.hypot(dx, dy) || 1;
+  const x0 = m.pos[0], y0 = m.pos[1];
+  if (stepToward(m.pos, target, step, walk)) {
+    // ślizg wzdłuż ściany bez zbliżania się do celu (drganie w miejscu) – też obejście
+    if ((m.pos[0] - x0) * dx + (m.pos[1] - y0) * dy > 0.2 * step * l) return true;
+  }
+  const s = rng() < 0.5 ? 1 : -1;
+  m.detour = { dir: [(-dy / l) * s, (dx / l) * s], t: 0.6 + rng() * 0.8 };
+  return false;
+}
+
 function faceTo(m: Mob, t: Vec) {
   const du = t[0] - m.pos[0], dv = t[1] - m.pos[1];
   if (Math.hypot(du, dv) > 0.5) m.face = [du, dv];
@@ -296,6 +361,8 @@ function faceTo(m: Mob, t: Vec) {
 /** uspokojenie po śmierci gracza: koniec pościgu, pełne zdrowie, potwór zostaje tam, gdzie stoi (bez powrotu i teleportu) */
 export function calmMob(m: Mob) {
   if (MOBS[m.kind].wake && m.state !== 'dead') { m.state = 'return'; m.atkT = -1; m.hitDue = false; m.wakeT = -1; return; }   // golem wraca na cokół
+  if (m.seatFace && m.state === 'chase') { m.state = 'return'; m.atkT = -1; m.hitDue = false; m.unreachT = 0; m.heroDmg = 0; m.riseT = -1; m.seated = false; m.detour = undefined; return; }   // bandyta wraca do ognia
+  if (m.seatFace) return;
   if (m.state !== 'chase' && m.state !== 'return') return;
   m.state = 'idle'; m.hp = MOBS[m.kind].hp; m.atkT = -1; m.unreachT = 0; m.heroDmg = 0;
   m.rest = [m.pos[0], m.pos[1]]; m.wander = null; m.wanderT = 4;

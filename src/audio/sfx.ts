@@ -3,7 +3,7 @@
 
 export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry' | 'quake'
-  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
+  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'die_bandit' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
 
 import { assetUrl } from '../assets';
 
@@ -210,6 +210,7 @@ class Sfx {
         break;
       case 'die_spider': this.noise(1400, 500, 0.35, 0.1); break;
       case 'die_golem': this.noise(300, 80, 0.9, 0.18); this.tone('sine', 80, 40, 0.8, 0.14); break;
+      case 'die_bandit': this.tone('sawtooth', 210, 95, 0.32, 0.12); this.noise(700, 250, 0.22, 0.1); this.noise(220, 90, 0.2, 0.2, 0.34); break;   // okrzyk i upadek
       case 'die_zombie': this.tone('sawtooth', 110, 60, 0.6, 0.16); this.noise(400, 150, 0.5, 0.12, 0.05); break;
     }
   }

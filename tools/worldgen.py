@@ -1,4 +1,4 @@
-"""Generator świata 3×3: każda komórka 40×40 kafli (1280 tekseli) + margines 128 tekseli z sąsiadów.
+"""Generator świata 5×5 (komórki −1…3 w obu osiach, Stilden w środku – 1,1): każda komórka 40×40 kafli (1280 tekseli) + margines 128 tekseli z sąsiadów.
 Ukształtowanie, drogi, rzeka i rozmieszczenie obiektów liczone w globalnych współrzędnych,
 więc komórki łączą się bez szwów. Wynik: assets/generated/world/.
 
@@ -29,6 +29,7 @@ import tavern2                # noqa: E402
 import quest_props            # noqa: E402
 import props_north            # noqa: E402
 import north as NO            # noqa: E402
+import mountains as MT        # noqa: E402
 import terrain as TR          # noqa: E402
 from pixelkit import hsh, vnoise, fbm, stretch   # noqa: E402
 
@@ -40,7 +41,8 @@ TILES = 40
 C = T * TILES           # bok komórki w tekselach
 M = 128                 # margines (widok na sąsiada)
 N = C + 2 * M
-GRID = 3
+GRID = 3                # środek obrotu widoku = środek komórki 1,1 (kwadrat 0…3 i −1…4 mają ten sam środek)
+G0, G1 = -1, 4          # zakres komórek świata: G0 ≤ i < G1
 BASE = 48               # poziom gruntu (poziomy co 24)
 CELLW = 4               # rozdzielczość siatki chodzenia (tekseli)
 BW = 8                  # grubość pasma głębi
@@ -70,21 +72,28 @@ BIOMES = {
 }
 PALS = [K.G, K.GD, K.GN]
 CELLS = {
-    (0, 0): ('Ruins', 'ruins'), (1, 0): ('Meadows', 'meadow'), (2, 0): ('Dark Forest', 'darkforest'),
-    (0, 1): ('Forest', 'forest'), (1, 1): ('Stilden', 'town'), (2, 1): ('Hills', 'hills'),
-    (0, 2): ('Graveyard', 'cemetery'), (1, 2): ('Riverbank', 'river'), (2, 2): ('Crags', 'crags'),
-    (1, 3): ('Fog Bank', 'river'),
-    **NO.CELLS,                          # północ za klifem: Spider Hollows (1,-1), Shadow Pass (1,-2)
+    (-1, -1): ('Ruins', 'ruins'), (0, -1): ('Overgrown Vale', 'forest'), (1, -1): ('Meadows', 'meadow'),
+    (2, -1): ('Gloomwood', 'darkforest'), (3, -1): ('Dark Forest', 'darkforest'),
+    (-1, 0): ('Broken Ridge', 'hills'), (0, 0): ('Oldwood', 'forest'), (1, 0): ('Northfields', 'meadow'),
+    (2, 0): ('Pinewatch', 'forest'), (3, 0): ('Stormhorn', 'crags'),
+    (-1, 1): ('Forest', 'forest'), (0, 1): ('Westwood', 'forest'), (1, 1): ('Stilden', 'town'),
+    (2, 1): ('Eastfields', 'meadow'), (3, 1): ('Hills', 'hills'),
+    (-1, 2): ('Mournwood', 'darkforest'), (0, 2): ('Greenhollow', 'forest'), (1, 2): ('Southfields', 'meadow'),
+    (2, 2): ('Highlands', 'hills'), (3, 2): ('Eagle Peaks', 'crags'),
+    (-1, 3): ('Graveyard', 'cemetery'), (0, 3): ('Windy Shore', 'river'), (1, 3): ('Riverbank', 'river'),
+    (2, 3): ('Driftwood Coast', 'river'), (3, 3): ('Crags', 'crags'),
+    (1, 4): ('Fog Bank', 'river'),
+    **NO.CELLS,                          # północ za klifem: Spider Hollows (1,-2), Shadow Pass (1,-3)
 }
 # komórki odosobnione: poza kwadratem świata 3×3, za barierą mgły – wchodzi się tylko portalem (łodzią); siatka chodzenia
 # i sąsiedzi tylko w obrębie własnej komórki
-ISOLATED = {(1, 3)}
+ISOLATED = {(1, 4)}
 
 
 def in_world(gu, gv):
     """punkt w którejś komórce świata (kwadrat 3×3 albo komórka odosobniona)"""
     ci, cj = np.floor(np.asarray(gu) / C), np.floor(np.asarray(gv) / C)
-    m = (ci >= 0) & (cj >= 0) & (ci < GRID) & (cj < GRID)
+    m = (ci >= G0) & (cj >= G0) & (ci < G1) & (cj < G1)
     for (i, j) in list(ISOLATED) + list(NO.CELLS):
         m = m | ((ci == i) & (cj == j))
     return m
@@ -95,7 +104,7 @@ def in_group(gu, gv, ci, cj):
     a, b = np.floor(np.asarray(gu) / C), np.floor(np.asarray(gv) / C)
     if (ci, cj) in ISOLATED:
         return (a == ci) & (b == cj)
-    m = (a >= 0) & (b >= 0) & (a < GRID) & (b < GRID)
+    m = (a >= G0) & (b >= G0) & (a < G1) & (b < G1)
     for (i, j) in NO.CELLS:                              # północ należy do głównej grupy (przejścia przez krawędzie)
         m = m | ((a == i) & (b == j))
     return m
@@ -104,9 +113,9 @@ def in_group(gu, gv, ci, cj):
 # komórki-ramy: sąsiedzi głównej grupy poza światem (bez pasa morza) – sam teren gór za krańcem lądu, nieprzechodni;
 # gra wczytuje je jak zwykłych sąsiadów, więc za krawędzią widać dalszy ciąg terenu zamiast pustki
 FRAMES = sorted({(i + di, j + dj) for (i, j) in CELLS if (i, j) not in ISOLATED
-                 for di in (-1, 0, 1) for dj in (-1, 0, 1)} - set(CELLS) - {(i, j) for i in range(-1, GRID + 1) for j in range(GRID - 1, GRID + 2)})
+                 for di in (-1, 0, 1) for dj in (-1, 0, 1)} - set(CELLS) - {(i, j) for i in range(G0 - 1, G1 + 1) for j in range(G1 - 1, G1 + 2)})
 ALL_CELLS = {**CELLS, **{f: ('Peaks', 'peaks') for f in FRAMES}}
-WORLD_RECTS = [(0, 0, GRID * C, GRID * C)] + [(i * C, j * C, (i + 1) * C, (j + 1) * C) for (i, j) in sorted(NO.CELLS)]
+WORLD_RECTS = [(G0 * C, G0 * C, G1 * C, G1 * C)] + [(i * C, j * C, (i + 1) * C, (j + 1) * C) for (i, j) in sorted(NO.CELLS)]
 PEAK_STEP = 18                           # teksele na poziom (24 px) – strome tarasy gór za krańcem lądu
 PEAK_TOP = BASE + 24 * 44                # najwyższy szczyt (dalej ogranicza go jeszcze obraz komórki i widok – gen_cell)
 # przed światem zbocze łagodniejsze niż kąt widoku (OCC_K < 1) – inaczej cały teren zlewa się w jedną linię na ekranie
@@ -138,7 +147,7 @@ def beyond_land(gu, gv):
     water = Mb == TR.WATER
     taper = np.ones(gu.shape, np.float32)
     if SEA:                                                       # przy wybrzeżu góry łagodnie schodzą do morza
-        taper = np.clip((np.minimum(river_v(su) - 44, 2 * C) - 40 - sv) / 260, 0, 1)
+        taper = np.clip((np.minimum(river_v(su) - 44, (G1 - 1) * C) - 40 - sv) / 260, 0, 1)
     jag = (vnoise(gu, gv, 26, 71) - 0.5) * 30 + (vnoise(gu, gv, 9, 72) - 0.5) * 10
     k = 0.75 + 0.6 * vnoise(gu, gv, 170, 73)                      # grzbiety i przełęcze
     lev = np.floor(np.clip((d * k + jag - 4) / PEAK_STEP, 0, None) * taper)
@@ -150,14 +159,14 @@ def beyond_land(gu, gv):
 
 
 def sea_beyond(gu, gv):
-    """poza światem, ale w pasie morza (rząd 2 i dalej na południe) – morze ciągnie się pod mgłą zamiast urwiska"""
-    return ~in_world(gu, gv) & (np.asarray(gv) >= 2 * C)
+    """poza światem, ale w pasie morza (ostatni rząd i dalej na południe) – morze ciągnie się pod mgłą zamiast urwiska"""
+    return ~in_world(gu, gv) & (np.asarray(gv) >= (G1 - 1) * C)
 
 
 def biome_at(ci, cj):
     if (ci, cj) in NO.CELLS:
         return BIOMES[CELLS[(ci, cj)][1]]
-    ci, cj = min(max(ci, 0), GRID - 1), min(max(cj, 0), GRID - 1)
+    ci, cj = min(max(ci, G0), G1 - 1), min(max(cj, G0), G1 - 1)
     return BIOMES[CELLS[(ci, cj)][1]]
 
 
@@ -166,13 +175,17 @@ def interp(gu, gv, key):
     fu, fv = gu / C - 0.5, gv / C - 0.5
     i0, j0 = np.floor(fu).astype(int), np.floor(fv).astype(int)
     tu, tv = np.clip(fu - i0, 0, 1), np.clip(fv - j0, 0, 1)
-    tab = np.array([[biome_at(i, j)[key] for i in range(-1, GRID + 1)] for j in range(-1, GRID + 1)], np.float32)
-    g = lambda i, j: tab[np.clip(j + 1, 0, GRID + 1), np.clip(i + 1, 0, GRID + 1)]
+    tab = np.array([[biome_at(i, j)[key] for i in range(G0 - 1, G1 + 1)] for j in range(G0 - 1, G1 + 1)], np.float32)
+    g = lambda i, j: tab[np.clip(j - G0 + 1, 0, G1 - G0 + 1), np.clip(i - G0 + 1, 0, G1 - G0 + 1)]
     return (g(i0, j0) * (1 - tu) * (1 - tv) + g(i0 + 1, j0) * tu * (1 - tv) + g(i0, j0 + 1) * (1 - tu) * tv + g(i0 + 1, j0 + 1) * tu * tv)
 
 
 def river_v(gu):
-    return 2.45 * C + 140 * np.sin(gu / 420.0) + 60 * np.sin(gu / 170.0 + 1.0)
+    f = lambda u: 3.45 * C + 140 * np.sin(u / 420.0) + 60 * np.sin(u / 170.0 + 1.0)
+    # przy cmentarzysku (komórka −1) brzeg jak w dawnej komórce 0 – za południowym płotem, nie na grobach
+    k = np.clip((240 - gu) / 300, 0, 1)
+    k = k * k * (3 - 2 * k)
+    return f(gu) * (1 - k) + f(gu + C) * k
 
 
 # most: drewniana kładka nad rzeką na drodze południowej (osobny sprite – pod nim płynie woda)
@@ -185,12 +198,13 @@ STREAM_HALF = 56                         # pół szerokości koryta (2× szerszy
 
 
 def stream_v(gu):
-    return 690 + 70 * np.sin(gu / 310.0 + 0.7) + 25 * np.sin(gu / 97.0)
+    return G0 * C + 690 + 70 * np.sin(gu / 310.0 + 0.7) + 25 * np.sin(gu / 97.0)
 
 
 # (u środka mostu, rodzaj); mosty biegną wzdłuż v (w poprzek strumienia), pół-długość pomostu, pół-szerokość
 # mosty z paczki mosty_komplet: kładka, kamienny zdobiony (3 łuki) na drodze z miasta, kamienny łukowy, drewniany zdobiony
-STREAM_BRIDGES = [(700, 'kladka_drewniana'), (CTR, 'most_kamienny_zdobiony'), (2520, 'most_kamienny_lukowy')]   # most w Dark Forest (u 3150) usunięty
+STREAM_BRIDGES = [(700 - C, 'kladka_drewniana'), (520, 'most_kamienny_lukowy'), (CTR, 'most_kamienny_zdobiony'),
+                  (2520, 'most_kamienny_lukowy'), (3330, 'kladka_drewniana')]   # most w Dark Forest (u 3150) usunięty
 # przechodnia pół-szerokość pomostu (teksele) – mosty 3× szersze niż w paczce (`BR.WIDE` w tools/mosty_komplet/long_bridges.py)
 SB_HW = {'kladka_drewniana': 21, 'most_drewniany_zdobiony': 27, 'most_kamienny_lukowy': 24, 'most_kamienny_zdobiony': 30}
 SB_MIN_LEN = 176                         # krótsze pomosty wydłużamy do tej długości (koryto 112 + przyczółki na brzegach)
@@ -199,19 +213,19 @@ SB_LEN = {k: max(SB_MIN_LEN, m['len_texels']) for k, m in _SB_META.items()}   # 
 SB_HALF = {k: L // 2 for k, L in SB_LEN.items()}
 # łowiska ryb (globalne u): strumień – z dala od mostów STREAM_BRIDGES; morze – wzdłuż brzegu (poza cmentarzem)
 # (u, wymagany poziom łowienia); w strumieniu łąki i ruiny – w gęstym lesie korony drzew zasłaniają wodę
-FISH_STREAM_U = [(1000, 1), (1600, 1), (2230, 2), (2850, 3)]
-FISH_SEA_U = [(1350, 1), (1900, 2), (2500, 4), (3200, 5)]
+FISH_STREAM_U = [(1000 - C, 1), (1000, 1), (1600, 1), (2230, 2), (2850, 2), (4130, 3)]
+FISH_SEA_U = [(380, 1), (1350, 1), (1900, 2), (2500, 4), (3200, 5), (4300, 5)]
 # łowisko przy porcie przeniesione na koniec molo obok Stephena (globalnie u, v); FISH_SEA_U zostaje dla wysepek
-FISH_SEA = [(1350, 1, None), (1884, 2, 3336.0), (2500, 4, None), (3200, 5, None)]
+FISH_SEA = [(1350, 1, None), (380, 1, None), (1884, 2, 3336.0 + C), (2500, 4, None), (3200, 5, None), (4300, 5, None)]
 # port z molo (globalnie: środek portu → koniec molo) – skały i kamienie co najmniej PORT_CLEAR od tego odcinka
-PORT_SEG = ((1890.0, 3100.0), (1884.0, 3290.0))
+PORT_SEG = ((1890.0, 3100.0 + C), (1884.0, 3290.0 + C))
 PORT_CLEAR = 330
-GHOST_C = (1888.0, 3648.0)          # dawne miejsce statku-widma (wolne od skał – rozmieszczenie skał bez zmian)
-# Fog Bank (komórka 1,3): wyspa na środku, statek-widmo rufą na jej zachodnim brzegu (src/data/structures.ts GHOST)
-FOG_ISLAND = (2050.0, 4480.0, 130.0)
-GHOST_G = (1806.0, 4468.0)
+GHOST_C = (1888.0, 3648.0 + C)          # dawne miejsce statku-widma (wolne od skał – rozmieszczenie skał bez zmian)
+# Fog Bank (komórka 1,4): wyspa na środku, statek-widmo rufą na jej zachodnim brzegu (src/data/structures.ts GHOST)
+FOG_ISLAND = (2050.0, 4480.0 + C, 130.0)
+GHOST_G = (1806.0, 4468.0 + C)
 GHOST_DOOR_G = (GHOST_G[0] + 158.0, GHOST_G[1] - 36.0)
-# portal przez barierę mgły: Riverbank ↔ Fog Bank (globalnie; bariera na v = 3C)
+# portal przez barierę mgły: Riverbank ↔ Fog Bank (globalnie; bariera na v = 4C)
 FOG_PORTAL_U = 1920.0
 FOG_PORTAL_D = 34.0
 
@@ -292,13 +306,13 @@ BRIDGE = dict(u0=int(CTR - BR_HALF_W), u1=int(CTR + BR_HALF_W), v0=int(river_v(C
 # Skały: kamienny wierzch (TR.STONE) 1–3 poziomy nad taflą – blokują pływanie. Wysepki: piasek i trawa na poziomie plaży
 # (krok 4 nad taflą jak plaża) – da się na nie wypłynąć i odpocząć (pływanie dłużej niż SWIM_SAFE kosztuje zdrowie);
 # na wysepkach krzewy i kamienie, bez drzew. Wszystko z dala od brzegu, łowisk i krawędzi świata.
-SEA_ISLANDS, SEA_BIG_ROCKS, SEA_SMALL_ROCKS = 6, 22, 46
+SEA_ISLANDS, SEA_BIG_ROCKS, SEA_SMALL_ROCKS = 10, 36, 76
 
 
 def sea_features():
     """[(u, v, R, rodzaj, wysokość wierzchu, ziarno)] – rodzaj: 'island' | 'rock' | 'pebble'; deterministycznie."""
     rng = np.random.default_rng(4242)
-    W_ = GRID * C
+    U0_, W_ = G0 * C, G1 * C
     out = []
     # wysepki liczone jak dawniej (dawne łowiska) – wrak stoi przy wysepce; skały – nowe łowiska i strefa portu
     fish_old = [(float(u_), float(river_v(np.array([u_]))[0])) for (u_, _) in FISH_SEA_U]
@@ -306,7 +320,7 @@ def sea_features():
 
     def ok(u, v, R, gap, kind):
         shore = float(river_v(np.array([u]))[0])
-        if v - R < shore + 70 or v + R > W_ - 70 or u - R < 70 or u + R > W_ - 70:
+        if v - R < shore + 70 or v + R > W_ - 70 or u - R < U0_ + 70 or u + R > W_ - 70:
             return False
         if any(np.hypot(u - fu, v - fv) < R + 130 for (fu, fv) in (fish_old if kind == 'island' else fish_new)):
             return False
@@ -322,7 +336,7 @@ def sea_features():
         while placed_ < n and tries < 4000:
             tries += 1
             R = float(rng.uniform(r0, r1))
-            u = float(rng.uniform(70, W_ - 70))
+            u = float(rng.uniform(U0_ + 70, W_ - 70))
             shore = float(river_v(np.array([u]))[0])
             # małe kamienie częściej przy wysepkach i dużych skałach (grupy), reszta rozrzucona
             if kind == 'pebble' and out and rng.random() < 0.6:
@@ -344,7 +358,7 @@ def sea_features():
 def fog_features():
     """wyspa na środku Fog Bank i skały wokół (deterministycznie; z dala od statku, portalu i krawędzi)"""
     rng = np.random.default_rng(1313)
-    u0, v0 = 1 * C, 3 * C
+    u0, v0 = 1 * C, G1 * C
     iu, iv, iR = FOG_ISLAND
     out = [(iu, iv, iR, 'island', BASE, 131313)]
     for kind, n, (r0, r1), gap in (('rock', 9, (14, 30), 80), ('pebble', 18, (4, 9), 30)):
@@ -886,9 +900,9 @@ def town_buildings():
     return bs
 
 
-# cmentarzysko w komórce (0,2): ogrodzony prostokąt (płot i brama z paczki cmentarz_dodatki), aleja z bramy na wschodzie,
+# cmentarzysko w komórce (-1,3): ogrodzony prostokąt (płot i brama z paczki cmentarz_dodatki), aleja z bramy na wschodzie,
 # nagrobki z terenu, otwarte groby, krzyże, przewrócone nagrobki, świece i latarnie (animowane); tu pojawiają się zombie
-CEM = dict(u0=60, u1=1116, v0=2 * C - 214, v1=2 * C - 214 + 48 * 15)        # ok. 4× dawna powierzchnia; na granicy Lasu i Cmentarza
+CEM = dict(u0=60 - C, u1=1116 - C, v0=3 * C - 214, v1=3 * C - 214 + 48 * 15)        # ok. 4× dawna powierzchnia; na granicy Mournwood i Cmentarza
 CRYPT = dict(u0=CEM['u0'] + 70, u1=CEM['u0'] + 176, v0=int(CEM['v0'] + 24 * 15 - 46), v1=int(CEM['v0'] + 24 * 15 + 46))   # krypta na końcu alei
 # krypta z paczki krypta_wieza (tools/crypt.py, sprite ×2): środek modelu CRYPT_C, drzwi od alei (+u) na osi alei;
 # obrys kolizji w układzie świata względem środka (sala i wieża), wyspa trawy ze świecami i latarniami ok. ±75 tekseli
@@ -959,12 +973,12 @@ def cemetery_graves():
 
 
 def ruin_walls():
-    """Fragmenty murów w komórce (0,0): odcinki wzdłuż u lub v z przerwami."""
+    """Fragmenty murów w komórce Ruins (-1,-1): odcinki wzdłuż u lub v z przerwami."""
     rr = np.random.default_rng(17)
     segs = []
-    for k in range(26):
-        u = rr.uniform(0.12, 0.88) * C
-        v = rr.uniform(0.12, 0.88) * C
+    for k in range(40):
+        u = (G0 + rr.uniform(0.08, 0.92)) * C
+        v = (G0 + rr.uniform(0.12, 0.92)) * C
         L = rr.uniform(60, 180)
         along_u = rr.random() < 0.5
         h = int(rr.choice([16, 24, 32, 40]))
@@ -982,7 +996,7 @@ def north_cliff_v(gu):
     gu = np.asarray(gu, np.float64)
     j = (vnoise(gu, gu * 0 + 7, 60, 931) - 0.5) * 44 + (vnoise(gu, gu * 0 + 3, 17, 932) - 0.5) * 14
     flat = np.clip((np.abs(gu - HEAD_U) - 70) / 60, 0, 1)
-    return 100 + (j - 30) * flat                                        # poza głową ściana tylko się cofa (nic jej nie zasłania)
+    return G0 * C + 100 + (j - 30) * flat                                        # poza głową ściana tylko się cofa (nic jej nie zasłania)
 
 
 def sea_shape(gu, gv, f):
@@ -1031,10 +1045,38 @@ def sea_islands(gu, gv, H, MAT, sea):
 ROAD_PAVE = (CTR - TOWN_WALL[0]) + 160    # drogi z miasta: bruk do 5 kratek (160 tekseli) za murem, dalej ziemia
 
 
+# trakty ziemne między górami, w poprzek drogi zachód–wschód: zachodni Ruins ↔ brama cmentarza, wschodni Dark Forest ↔ Crags
+TRAIL_W = (0.0, -430.0)                   # (u, północny koniec v); południowy koniec – aleja cmentarza
+TRAIL_E = (3866.0, -430.0, 3960.0)
+
+
+def trail_dist(gu, gv):
+    """odległość od traktów (TRAIL_W, TRAIL_E) – szeroko falujących"""
+    gu, gv = np.asarray(gu, np.float64), np.asarray(gv, np.float64)
+    wob = (vnoise(gu * 0 + 5, gv, 260, 95) - 0.5) * 70 * np.clip(np.abs(gv - CTR) / 300, 0, 1)
+    a = np.hypot(gu - TRAIL_W[0] + wob, np.maximum(0, np.maximum(TRAIL_W[1] - gv, gv - CEM_MID)))
+    b = np.hypot(gu - TRAIL_E[0] + wob * 0.5, np.maximum(0, np.maximum(TRAIL_E[1] - gv, gv - TRAIL_E[2])))
+    c = np.hypot(gv - CEM_MID, np.maximum(0, np.maximum(CEM['u1'] + 20 - gu, gu - TRAIL_W[0])))      # do bramy cmentarza
+    return np.minimum(np.minimum(a, b), c)
+
+
 def road_dist(gu, gv):
-    """odległość od osi dróg (osie świata przez środek miasta, lekko falujące)"""
+    """odległość od osi dróg (osie świata przez środek miasta, lekko falujące) i traktów"""
     jit = (vnoise(gu, gv, 40, 91) - 0.5) * 14
-    return np.minimum(np.abs(gu - CTR + jit), np.abs(gv - CTR - jit))
+    return np.minimum(np.minimum(np.abs(gu - CTR + jit), np.abs(gv - CTR - jit)), trail_dist(gu, gv))
+
+
+HRAMP_F, HRAMP_GAP, HRAMP_W = 0.10, 190, 22
+
+
+def hill_ramps(gu, gv, n, hi, top, H):
+    """pochylnie na płaskie wzgórza biomów: w pasach co HRAMP_GAP tekseli (w obu osiach) zbocze pod progiem wzgórza wznosi się
+    stopniami po 4 px zamiast pionowego uskoku – na większość wzgórz da się wejść"""
+    strip = (np.abs(gu % HRAMP_GAP - HRAMP_GAP / 2) < HRAMP_W) | (np.abs(gv % HRAMP_GAP - HRAMP_GAP / 2) < HRAMP_W)
+    for lim, b in ((hi, BASE), (top, BASE + 24)):
+        k = (n - (lim - HRAMP_F)) / HRAMP_F
+        m = strip & (k > 0) & (n <= lim) & (H == b) & (lim < 1.5)
+        H[m] = b + (4 * np.round(6 * k[m])).astype(np.int32)
 
 
 def layout(gu, gv, base_out=None):
@@ -1047,6 +1089,7 @@ def layout(gu, gv, base_out=None):
     H[n > hi] = BASE + 24
     H[n > top] = BASE + 48
     H[n < lo] = BASE - 24
+    hill_ramps(gu, gv, n, hi, top, H)
     # dróżki ziemne pod drzewami
     dirt = (stretch(fbm(gu, gv, 7)) > 0.78)
     MAT[dirt] = TR.DIRT
@@ -1194,6 +1237,9 @@ def layout(gu, gv, base_out=None):
         H[m] = np.maximum(H[m], top_[m]); MAT[m] = TR.WALL
         fl_ = (np.abs(gu - (u + (L / 2 if along_u else 0))) < 60) & (np.abs(gv - (v + (0 if along_u else L / 2))) < 40)
         MAT[fl_ & (MAT == TR.GRASS) & (H == BASE) & (hsh(np.floor(gu / 7), np.floor(gv / 7), 11) > 0.35)] = TR.PAVE
+    mw, mp = MT.apply(gu, gv, H, MAT, TR)                # góry z pochylniami (tools/mountains.py)
+    if base_out is not None:
+        base_out.update(mwalk=mw, mpath=mp)
     # północny kraniec: płaskowyż nad ogromnym klifem (czoło zwrócone na południe, +v)
     cliff = gv < north_cliff_v(gu)
     H[cliff] = BASE + CLIFF_H
@@ -1431,14 +1477,17 @@ def north_props_in(gu0, gv0, gu1, gv1):
             v = gj * NPROP_STEP + float(hsh(gi, gj, 62)) * NPROP_STEP
             if not (gu0 <= u < gu1 and gv0 <= v < gv1):
                 continue
+            peak = MT.rocky(u, v)
             north = bool(NO.in_north(u, v))
-            plateau = 0 <= u < GRID * C and 0 <= v < float(north_cliff_v(np.array([u]))[0]) - 16
-            if not (north or plateau) or not bool(in_world(u, v)):
+            plateau = G0 * C <= u < G1 * C and G0 * C <= v < float(north_cliff_v(np.array([u]))[0]) - 16
+            if not (north or plateau or peak) or not bool(in_world(u, v)):
                 continue
             r, pick = float(hsh(gi, gj, 63)), float(hsh(gi, gj, 64))
             op = bool(NO._sample(u, v, 'open')) and bool(NO.in_region(u, v))
             if not op:                                                    # skała: tarasy i płaskowyż
-                if r < 0.20:
+                if peak and r > 0.86:
+                    kind, idx = 'rock', int(pick * len(ROCK_VARIANTS))
+                elif r < (0.10 if peak else 0.20):
                     kind, idx = 'deadtree', int(pick * 4) % 4
                 elif r < 0.27:
                     kind, idx = 'skull', int(pick * 3) % 3
@@ -1578,14 +1627,14 @@ def gen_cell(ci, cj, sizes):
     gui, gvi = gu.astype(np.int64), gv.astype(np.int64)
     # paleta trawy: komórka z poszarpaną granicą (szum), żeby nie było prostej linii
     jit = (vnoise(gu, gv, 30, 13) - 0.5) * 90
-    pc = np.clip(((gu + jit) // C).astype(int), 0, GRID - 1)
-    pr = np.clip(((gv - jit) // C).astype(int), 0, GRID - 1)
+    pc = np.clip(((gu + jit) // C).astype(int), G0, G1 - 1)
+    pr = np.clip(((gv - jit) // C).astype(int), G0, G1 - 1)
     gpid = np.zeros((N, N), np.int8)
     for (i, j), (_, bn) in CELLS.items():
         gpid[(pc == i) & (pr == j)] = BIOMES[bn]['pal']
 
     # obiekty
-    free_mat = ((MAT == TR.GRASS) | (MAT == TR.DIRT)) & (road_dist(gu, gv) > 20)    # ziemna droga – bez krzaków i kamieni
+    free_mat = ((MAT == TR.GRASS) | (MAT == TR.DIRT)) & (road_dist(gu, gv) > 20) & ~bo['mpath']    # ziemna droga – bez krzaków i kamieni
     Hpad = ndi.minimum_filter(H, 9) == ndi.maximum_filter(H, 9)
     clear = ndi.distance_transform_edt(free_mat & Hpad)
     placed = []
@@ -1596,7 +1645,7 @@ def gen_cell(ci, cj, sizes):
         need = 14 if kind == 'tree' else 8 if kind == 'bush' else 6
         if clear[lv, lu] < need:
             continue
-        if kind == 'tree' and (abs(u - CTR) < 60 or abs(v - CTR) < 60):
+        if kind == 'tree' and (abs(u - CTR) < 60 or abs(v - CTR) < 60 or float(trail_dist(np.array([u]), np.array([v]))[0]) < 50):
             continue
         if in_cemetery(u, v, 40):
             continue
@@ -1612,7 +1661,7 @@ def gen_cell(ci, cj, sizes):
     # góry północy: na tarasach skalnych (inny materiał niż trawa) – wystarczy płaski kawałek; pajęczyny przy ścianach
     for (kind, idx, u, v) in north_props_in(ou - M + 4, ov - M + 4, ou + C + M - 4, ov + C + M - 4):
         lu, lv = int(u - ou + M), int(v - ov + M)
-        if kind in ('deadtree', 'skull') and not Hpad[lv, lu]:
+        if kind in ('deadtree', 'skull', 'rock') and (not Hpad[lv, lu] or bo['mpath'][lv, lu]):
             continue
         if any(abs(u - p_[2]) < 18 and abs(v - p_[3]) < 18 for p_ in placed):
             continue
@@ -1667,7 +1716,7 @@ def gen_cell(ci, cj, sizes):
             add('prop', [f'{kd_}{idx}'], u, v)
         else:
             add('prop', [f'rock{idx}'], u, v)
-    if in_cemetery(np.array([ou - M, ou + C + M]), np.array([ov - M, ov + C + M]), 0).any() or (ci == 0 and cj in (1, 2)):
+    if in_cemetery(np.array([ou - M, ou + C + M]), np.array([ov - M, ov + C + M]), 0).any() or (ci == -1 and cj in (2, 3)):
         for (kd_, u, v, side0) in cemetery_plan():
             if kd_ == 'stone' or not (ou - M + 8 <= u < ou + C + M - 8 and ov - M + 8 <= v < ov + C + M - 8):
                 continue
@@ -1873,6 +1922,7 @@ def gen_cell(ci, cj, sizes):
     Mc = MAT[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     Gc = gu[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC], gv[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     walk = np.isin(Mc, TR.WALKABLE) & (Hc < BASE + 60)
+    walk |= bo['mwalk'][CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC] & np.isin(Mc, TR.WALKABLE + [TR.STONE])   # góry
     walk |= town_wall(*Gc)[1]                                                     # chodnik na murze i schody
     walk &= in_group(Gc[0], Gc[1], ci, cj)                 # bariera mgły: poza swoją grupą komórek nie da się wejść
     walk &= (Gc[1] > north_cliff_v(Gc[0]) + 4) | NO.walk_ok(*Gc)           # płaskowyż nad klifem – niedostępny (poza wąwozem)
@@ -1883,7 +1933,7 @@ def gen_cell(ci, cj, sizes):
         r = 2 if kd_ == 'tree' else 1
         cic, cjc = lu // CELLW, lv // CELLW
         walk[max(0, cjc - r):cjc + r + 1, max(0, cic - r):cic + r + 1] = False
-    if ci == 0 and cj in (1, 2):
+    if ci == -1 and cj in (2, 3):
         def block(u0_, u1_, v0_, v1_):
             a_, b_ = int((u0_ - ou + M) // CELLW), int((u1_ - ou + M) // CELLW)
             c_, d_ = int((v0_ - ov + M) // CELLW), int((v1_ - ov + M) // CELLW)
@@ -2505,11 +2555,13 @@ def main():
     args = sys.argv[1:]
     do_shop = not args or 'shop' in args
     do_ship = not args or 'ship' in args
-    # 'atlas' – tylko atlas obiektów i world.json, bez komórek i wnętrz
-    want = [tuple(int(x) for x in a.split(',')) for a in args if a not in ('shop', 'atlas', 'ship')] or ([] if args else sorted(ALL_CELLS))
+    # 'atlas' – tylko atlas obiektów i world.json, bez komórek i wnętrz; 'reszta' – komórki jeszcze niepoliczone (wznowienie)
+    want = [tuple(int(x) for x in a.split(',')) for a in args if a not in ('shop', 'atlas', 'ship', 'reszta')] or ([] if args else sorted(ALL_CELLS))
+    if 'reszta' in args:
+        want += [c for c in sorted(ALL_CELLS) if not (OUT / f'c{c[0]}{c[1]}' / 'walk.png').exists()]
     results = []
     if want:
-        with Pool(min(3, len(want))) as pool:
+        with Pool(min(int(os.environ.get('WG_JOBS', 3)), len(want))) as pool:
             results = pool.map(_job, [(i, j, sizes) for (i, j) in want])
     shop_int = gen_interior() if do_shop else None
     tav_int = gen_tavern() if do_shop else None
@@ -2538,11 +2590,13 @@ def main():
     hv_ = float(north_cliff_v(np.array([HEAD_U]))[0])
     world['cemetery'] = dict(u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'], v1=CEM['v1'])         # globalne
     world['seaH'] = SEA_H
-    # bariera mgły i portal przez nią (tylko łodzią): Riverbank (1,2) ↔ Fog Bank (1,3), lokalnie w każdej komórce
+    # bariera mgły i portal przez nią (tylko łodzią): Riverbank (1,3) ↔ Fog Bank (1,4), lokalnie w każdej komórce
     world.pop('landEdges', None)                                   # dawna zasłona krańca lądu – teraz komórki-ramy (FRAMES)
-    world['fogEdge'] = dict(w=round(float(river_v(np.array([0.0]))[0]) - 44, 1), e=round(float(river_v(np.array([GRID * C - 1.0]))[0]) - 44, 1))
-    world['fogPortals'] = [dict(cx=1, cy=2, u=FOG_PORTAL_U - C, v=C - FOG_PORTAL_D, to=dict(cx=1, cy=3, u=FOG_PORTAL_U - C, v=FOG_PORTAL_D + 60)),
-                           dict(cx=1, cy=3, u=FOG_PORTAL_U - C, v=FOG_PORTAL_D, to=dict(cx=1, cy=2, u=FOG_PORTAL_U - C, v=C - FOG_PORTAL_D - 60))]
+    world['fogEdge'] = dict(w=round(float(river_v(np.array([G0 * C + 0.0]))[0]) - 44, 1), e=round(float(river_v(np.array([G1 * C - 1.0]))[0]) - 44, 1))
+    world['fogPortals'] = [dict(cx=1, cy=3, u=FOG_PORTAL_U - C, v=C - FOG_PORTAL_D, to=dict(cx=1, cy=4, u=FOG_PORTAL_U - C, v=FOG_PORTAL_D + 60)),
+                           dict(cx=1, cy=4, u=FOG_PORTAL_U - C, v=FOG_PORTAL_D, to=dict(cx=1, cy=3, u=FOG_PORTAL_U - C, v=C - FOG_PORTAL_D - 60))]
+    world['span'] = [G0, G1]                                       # zakres komórek świata (bariera mgły, tło)
+    world['peaks'] = MT.summits()
     world['streamH'] = STREAM_H                                    # lustro strumienia (pływanie)
     # wysepki na morzu (globalnie u, v, promień) – bez potworów
     world['seaIslands'] = [[round(f[0], 1), round(f[1], 1), round(f[2] * 1.3, 1)] for f in SEA_FEATURES if f[3] == 'island']
@@ -2569,7 +2623,7 @@ def main():
         ints['tavern_up'] = dict(up_int, parent='tavern', door=dict(cx=-1, cy=-1, u=TAV_UP[0], v=TAV_UP[1]), back=[-16.0, 4.0])
     if ship_int:
         # statek-widmo rozbity przy wysepce na morzu (src/data/structures.ts – GHOST_DOOR): portal na brzegu przy rufie
-        ints['ghostship'] = dict(ship_int, door=dict(cx=1, cy=3, u=GHOST_DOOR_G[0] - C, v=GHOST_DOOR_G[1] - 3 * C), back=[18.0, 10.0])
+        ints['ghostship'] = dict(ship_int, door=dict(cx=1, cy=4, u=GHOST_DOOR_G[0] - C, v=GHOST_DOOR_G[1] - G1 * C), back=[18.0, 10.0])
     if town:
         ints.setdefault('shop', {})['door'] = dict(cx=1, cy=1, u=town['shop'][0], v=town['shop'][1])
         ints['shop']['back'] = [22.0, 6.0]

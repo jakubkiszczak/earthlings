@@ -7,7 +7,7 @@ const rotPt = (u: number, v: number, r: number): [number, number] => [[u, v], [v
 
 describe('obrót widoku', () => {
   it('lokalny obrót komórki = obrót globalny minus początek obróconej komórki', () => {
-    for (let r = 0; r < 4; r++) for (const [cx, cy] of [[0, 0], [1, 2], [2, 1]]) for (const [u, v] of [[0, 0], [10, 900], [1279, 5]]) {
+    for (let r = 0; r < 4; r++) for (const [cx, cy] of [[0, 0], [1, 2], [2, 1], [-1, 3], [3, -1]]) for (const [u, v] of [[0, 0], [10, 900], [1279, 5]]) {
       const [P, Q] = rotPt(cx * C + u, cy * C + v, r);
       const [rcx, rcy] = rotCell(cx, cy, GRID, r);
       expect(rotLocal(u, v, C, r)).toEqual([P - rcx * C, Q - rcy * C]);

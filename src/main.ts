@@ -31,7 +31,7 @@ import { Camera } from './camera';
 import { Hero, Npc, HERO_SPEED, BOAT_HULL } from './entities/actors';
 import { Controls } from './input';
 import { BIND_KEYS, classActions, jumpDistance, sanitizeBinds, type ActionId, type BindKey, type Binds } from './logic/actions';
-import { cellStep } from './logic/cells';
+import { cellStep, movedCell } from './logic/cells';
 import { Atlas } from './render/atlas';
 import { Effects } from './render/effects';
 import { loadLevelUp } from './render/levelup';
@@ -231,7 +231,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const start = info.start;
   /** odrodzenie po śmierci – przy drzwiach katedry (starsze world.json: punkt startu) */
   const respawnAt = info.respawn ?? start;
-  const pos = char.pos ?? start;
+  // zapis sprzed powiększenia mapy (bez `map`): krainy odsunęły się od miasta o komórkę
+  const pos = char.pos ? (char.map || char.pos.cx >= 100 ? char.pos : { ...char.pos, cx: movedCell(char.pos.cx), cy: movedCell(char.pos.cy) }) : start;
   // minotaur: gotowe arkusze z generatora (rogi i zestaw: topór – wojownik, łuk – łowca; przebarwiane wg przedmiotów i sierści),
   // pozostali – paper doll
   const mino = char.race === 'minotaur', minoF = char.look.gender === 'female';
@@ -1219,7 +1220,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cd = curDoor();
     const p = combat?.dead ? respawnAt : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, binds, pos: p, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState }, crafting, tavern: tavernStats });
+    store.upsert({ ...char, binds, pos: p, map: 2, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState }, crafting, tavern: tavernStats });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -1845,6 +1846,10 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         .map((m) => ({ id: m.id, order: m.order, dormant: !!m.dormant, waking: (m.wakeT ?? -1) >= 0, state: m.state, hp: m.hp, ...loc(m) }));
       if (cmd === 'spiders') return [...mobs.mobs.values()].filter((m) => m.kind === 'spider' && m.cell[0] === world.cx && m.cell[1] === world.cy)
         .map((m) => ({ id: m.id, variant: m.variant, state: m.state, ...loc(m) }));
+      if (cmd === 'bandits') return [...mobs.mobs.values()].filter((m) => m.kind === 'bandit')
+        .map((m) => ({ id: m.id, variant: m.variant, state: m.state, seated: !!m.seated, hp: m.hp, frame: mobs.view(m.id)?.frame ?? '', atk: m.atkT >= 0, ...loc(m) }));
+      if (cmd === 'weaken' && a != null) { const m = mobs.mobs.get(a); if (m) { m.heroDmg = (m.heroDmg ?? 0) + m.hp - 1; m.hp = 1; } return !!m; }
+      if (cmd === 'campLoot') { loot.spawn(heroG(), { gold: 0, hpPot: false, mpPot: false, item: null, mats: Object.keys(BALANCE.banditLoot) }); return true; }
       if (cmd === 'night') return nightAmount(world.info, world.cx * C + hero.u, world.cy * C + hero.v);
       if (cmd === 'poison') return combat!.poisonT;
       if (cmd === 'kill' && a != null) { const m = mobs.mobs.get(a); if (m) { m.dormant = false; m.wakeT = -1; damageMob(m, 1e6); } return m?.state ?? null; }
@@ -1854,7 +1859,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (cmd === 'state') return { ...sfState, dialog: sfUi.open, tracker: document.querySelectorAll('.qtracker')[1]?.textContent ?? '' };
       if (cmd === 'liwiaDone') { quest.stage = 'done'; questUi.renderTracker(); sfUi.renderTracker(); return true; }
       if (cmd === 'talkStaff') { const n = [npc, ...staff.map((x) => x.n)].find((x) => x?.name.startsWith(String(a))); if (!n) return false; if (n === npc) useNpc(n); else sayNpc(n); return true; }
-      if (cmd === 'forage') { const C = world.size; return forage.refs().map((r) => ({ kind: r.kind, cx: Math.floor(r.gu / C), cy: Math.floor(r.gv / C), u: r.gu % C, v: r.gv % C })); }
+      if (cmd === 'forage') { const C = world.size; return forage.refs().map((r) => ({ kind: r.kind, cx: Math.floor(r.gu / C), cy: Math.floor(r.gv / C), u: r.gu - Math.floor(r.gu / C) * C, v: r.gv - Math.floor(r.gv / C) * C })); }
       if (cmd === 'pickForage') { const r = forage.refs()[Number(a)]; if (r) pickForage(r); return !!r; }
       if (cmd === 'coachBed') return world.coachBed && !world.coachBed.destroyed ? world.coachBed.label : null;
       if (cmd === 'room') return { room: coachRoom(), inside: inCoachRoom() };
@@ -1876,7 +1881,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
           goMine(o); return true;
         }
         case 'mineState': return ores.mining ? ores.mining.p : null;
-        case 'spot': { const [s1, s2] = String(a).split(':'); const g = structs.spot(s1 as 'forge' | 'port', s2); return { cx: Math.floor(g[0] / C), cy: Math.floor(g[1] / C), u: g[0] % C, v: g[1] % C }; }
+        case 'spot': { const [s1, s2] = String(a).split(':'); const g = structs.spot(s1 as 'forge' | 'port', s2); return { cx: Math.floor(g[0] / C), cy: Math.floor(g[1] / C), u: g[0] - Math.floor(g[0] / C) * C, v: g[1] - Math.floor(g[1] / C) * C }; }
         case 'smelt': smelt(typeof a === 'number' ? a : Infinity); return smeltT;
         case 'anvil': smithWin.openAnvil(); return true;
         case 'smithAct': smithWin.act(String(a)); return smithWin.state();

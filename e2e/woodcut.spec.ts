@@ -8,7 +8,7 @@ test('siekiera ze sklepu, ścinanie drzewa (pasek, przewrócenie, pieniek), drew
   await enterGame(page, 'Drwal');
   // bez siekiery – komunikat
   await page.evaluate(() => window.__game!.peace(true));
-  await page.evaluate(() => window.__game!.warp(0, 1, 640, 640));
+  await page.evaluate(() => window.__game!.warp(-1, 1, 640, 640));
   await page.waitForFunction(() => window.__game!.cell().name === 'Forest' && !window.__game!.busy(), null, { timeout: 60_000 });
   expect(await page.evaluate(() => window.__game!.chopNearest())).toBe(true);
   await expect(page.locator('.floats')).toContainText('You need an axe');
@@ -26,8 +26,8 @@ test('siekiera ze sklepu, ścinanie drzewa (pasek, przewrócenie, pieniek), drew
   await page.screenshot({ path: 'test-results/pieniek.png' });
 
   // morze na południu: bohater wchodzi do wody i pływa
-  await page.evaluate(() => window.__game!.warp(1, 2, 300, 1100));   // (640, 1100) – statek-widmo
-  await page.waitForFunction(() => window.__game!.cell().cy === 2 && !window.__game!.busy(), null, { timeout: 60_000 });
+  await page.evaluate(() => window.__game!.warp(1, 3, 300, 1100));   // (640, 1100) – statek-widmo
+  await page.waitForFunction(() => window.__game!.cell().cy === 3 && !window.__game!.busy(), null, { timeout: 60_000 });
   await page.waitForFunction(() => window.__game!.swimming(), null, { timeout: 20_000 });
   // w wodzie: bez ataków i umiejętności
   await page.evaluate(() => window.__game!.skill(0));

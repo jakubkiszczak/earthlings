@@ -5,20 +5,29 @@ export const BALANCE = {
   /** potwory: HP, obrażenia, doświadczenie, prędkość (teksele/s), zasięg zauważenia, odstęp ataków, zasięg ataku */
   mobs: {
     wolf: { name: 'Wolf', size: 'small', hp: 104, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
-    skeleton: { name: 'Skeleton', hp: 130, dmg: 50, exp: 100, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
+    skeleton: { name: 'Skeleton', hp: 130, dmg: 50, exp: 200, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
     zombie: { name: 'Zombie', hp: 300, dmg: 140, exp: 400, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
     /** pająki Spider Hollows (3 rodzaje wyglądu, te same statystyki): ugryzienie zatruwa (poison); atak – animacja atkAnim s,
      *  obrażenia w chwili ugryzienia hitAt s; odradzają się w swoim legowisku (fixed) */
-    spider: { name: 'Spider', hp: 200, dmg: 60, exp: 220, speed: 58, aggro: 176, atkEvery: 1.6, range: 30, atkAnim: 0.72, hitAt: 0.34, poison: true },
+    spider: { name: 'Spider', hp: 200, dmg: 60, exp: 350, speed: 58, aggro: 176, atkEvery: 1.6, range: 30, atkAnim: 0.72, hitAt: 0.34, poison: true },
     /** golem z posągu Przesmyku Cieni: bardzo wolny, pancerz def (obrażenia × 100 / (100 + def)), budzi się, gdy bohater
      *  podejdzie na wake tekseli (5 kafli) – po kolei, jeden naraz; zamach oburącz (pięści w ziemi po hitAt s); odrodzenie
      *  po respawn s (składa się z gruzu w posąg) */
     golem: { name: 'Stone Golem', hp: 500, dmg: 100, exp: 900, speed: 14, aggro: 160, atkEvery: 2.6, range: 40, def: 50,
       atkAnim: 1.08, hitAt: 0.54, respawn: 150, wake: 160 },
+    /** bandyta z obozu (maczuga): siedzi przy ogniu, zauważa z 8 kafli, odchodzi od obozu najwyżej na camp tekseli (20 kafli),
+     *  potem wraca do ognia; odradza się w obozie po 3 min. Łucznik – te same wartości z poprawkami banditArcher */
+    bandit: { name: 'Bandit', hp: 150, dmg: 35, exp: 300, speed: 52, aggro: 256, atkEvery: 1.7, range: 30, def: 5,
+      atkAnim: 0.77, hitAt: 0.29, respawn: 180, camp: 640 },
   },
+  /** bandyta-łucznik: staje w zasięgu range i strzela (strzała wylatuje po hitAt s, leci arrowSpeed tekseli/s) */
+  banditArcher: { name: 'Bandit Archer', range: 190, atkEvery: 2.2, atkAnim: 0.86, hitAt: 0.58, ranged: true },
+  banditArrowSpeed: 320,
+  /** łup z bandyty: szansa na każdy materiał osobno (Szczęście zwiększa jak przy przedmiotach) */
+  banditLoot: { rope: 0.3, canvas: 0.3, tar: 0.25, iron_bar: 0.25, wicker: 0.25, oil: 0.2 },
   /** odporność potworów na rodzaj obrażeń (0.3 = −30%): szkielet – strzały i broń obuchowa (maczuga) */
-  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 } } as Partial<Record<'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem', Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth', number>>>>,
-  mobsPerCell: 15,
+  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 } } as Partial<Record<'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit', Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth', number>>>>,
+  mobsPerCell: 20,
   respawn: 30,
   /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
   mobMaxHeightDiff: 30,
@@ -98,7 +107,7 @@ export const BALANCE = {
   potionPct: 0.15,
   hpPotChance: 0.2,
   mpPotChance: 0.15,
-  itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25 },
+  itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25, bandit: 0.06 },
   /** trucizna pająka: obrażenia co sekundę przez time s (kolejne ugryzienie odnawia czas) */
   poison: { dps: 6, time: 6 },
   /** Szczęście: +2% złota i szansy na przedmiot za punkt */
@@ -134,7 +143,7 @@ export const BALANCE = {
   /** łódź: wytrzymałość klasy Solid (×durability klasy), rozkładanie, obniżenie siedzącej postaci na ławce (px) */
   /** łódź: unpack – rozwijanie zwoju (s), hold – przytrzymanie F przy wsiadaniu / wysiadaniu (s) */
   boat: { hp: 200, unpack: 10, hold: 3, seatDrop: 14, speed: 1 },
-  mining: { time: 8, deposits: 14, respawn: 120, yield: [0.5, 0.4, 0.1], orePerBar: 4, smeltTime: 3 },
+  mining: { time: 8, deposits: 28, respawn: 120, yield: [0.5, 0.4, 0.1], orePerBar: 4, smeltTime: 3 },
   /** kowalstwo (minigierka uderzeń): punkty za strefę, szerokości stref (stopnie) przy pełnym żarze, obrót suwaka (s),
    *  przyspieszenie po PERFECT, chłodzenie żaru na uderzenie, rozgrzanie (R, s), progi jakości (% punktów),
    *  gwoździe: 1 sztaba → 50 (MASTERWORK 60) */

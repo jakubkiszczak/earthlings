@@ -68,7 +68,7 @@ test('kuźnia, górnictwo, stocznia, łódź i statek-widmo', async ({ page }) =
   expect(await page.evaluate(() => window.__game!.swimming())).toBe(true);
 
   // statek-widmo (Fog Bank, za barierą mgły): wejście, skrzynia kapitana
-  await page.evaluate(() => window.__game!.warp(1, 3, 674, 630));
+  await page.evaluate(() => window.__game!.warp(1, 4, 674, 630));
   await ready(page);
   await page.evaluate(() => window.__game!.place(684, 592));
   await page.waitForFunction(() => window.__game!.cell().name === 'The Ghost Ship' && !window.__game!.busy(), null, { timeout: 60_000 });
@@ -83,7 +83,7 @@ test('kuźnia, górnictwo, stocznia, łódź i statek-widmo', async ({ page }) =
   // złoże najbliżej miasta (dalsze komórki w headless mają niski FPS – kopanie trwa wtedy dłużej)
   const ore = await page.evaluate(() => ((window.__game as unknown as G).craft('ores') as { gu: number; gv: number }[])
     .sort((a, b) => Math.hypot(a.gu - 1920, a.gv - 1920) - Math.hypot(b.gu - 1920, b.gv - 1920))[0]);
-  await page.evaluate((o) => window.__game!.warp(Math.floor(o.gu / 1280), Math.floor(o.gv / 1280), (o.gu % 1280) + 30, (o.gv % 1280) + 30), ore);
+  await page.evaluate((o) => window.__game!.warp(Math.floor(o.gu / 1280), Math.floor(o.gv / 1280), o.gu - Math.floor(o.gu / 1280) * 1280 + 30, o.gv - Math.floor(o.gv / 1280) * 1280 + 30), ore);
   await ready(page);
   await page.evaluate(() => window.__game!.give('pick'));
   expect(await page.evaluate(() => (window.__game as unknown as G).craft('mineNearest'))).toBe(true);

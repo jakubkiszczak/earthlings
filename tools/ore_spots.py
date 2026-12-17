@@ -1,4 +1,4 @@
-"""Miejsca złóż rudy żelaza wokół Stilden (górnictwo): z siatek chodzenia komórek sąsiadujących z miastem wybiera
+"""Miejsca złóż rudy żelaza wokół Stilden (górnictwo): z siatek chodzenia komórek wokół miasta i górskich wybiera
 płaskie, przechodnie pola lądu (nie woda), z dala od miasta, blisko gór (tarasy wzgórz, klif Meadows), poza drogami,
 z dala od obiektów (drzewa, kamienie) i od siebie. Wynik:
 src/data/orespots.ts (globalne u, v, kształt 0–2, strona 0–3). Uruchomić po zmianie terenu tych komórek:
@@ -13,7 +13,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from worldgen import BASE, road_dist  # noqa: E402
+from worldgen import BASE, G0, road_dist  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 W = ROOT / 'assets' / 'generated' / 'world'
@@ -23,8 +23,9 @@ info = json.loads((W / 'world.json').read_text())
 SEA, STREAM = info['seaH'] + 1, info['streamH'] + 1
 rng = np.random.default_rng(7)
 cands = []
-for cell in ('c21', 'c10', 'c01', 'c12'):
-    cx, cy = int(cell[1]), int(cell[2])
+CELLS = ((2, 1), (1, 0), (0, 1), (1, 2), (2, 2), (2, 0), (0, 0), (0, 2), (3, 1), (3, 0), (3, 2), (-1, 0), (1, -1))
+for (cx, cy) in CELLS:
+    cell = f'c{cx}{cy}'
     m = json.loads((W / cell / 'meta.json').read_text())
     walk = np.array(Image.open(W / cell / 'walk.png'))
     NC, CE, OFF = m['NC'], m['CELL'], m['OFF']
@@ -35,9 +36,9 @@ for cell in ('c21', 'c10', 'c01', 'c12'):
     ents = np.array(ents) if ents else np.zeros((0, 2))
     # góry: tarasy wzgórz (1–2 poziomy nad ziemią) i klif na północy Meadows; odległość do nich w tekselach
     jj = (np.arange(walk.shape[0]) * CE + CE / 2 - OFF)[:, None]
-    hills = ((walk > BASE + 1 + 12) & (walk < BASE + 1 + 72)) | ((walk == 0) & (cy * C + jj < 120))
+    hills = ((walk > BASE + 1 + 12) & (walk < 254)) | ((walk == 0) & (cy * C + jj < G0 * C + 120))
     to_hill = ndi.distance_transform_edt(~hills) * CE
-    for _ in range(6000):
+    for _ in range(3000):
         u, v = rng.uniform(60, C - 60, 2)
         gu, gv = cx * C + u, cy * C + v
         d = max(abs(gu - TOWN[0]), abs(gv - TOWN[1]))
@@ -59,7 +60,7 @@ cands = [cands[k] for k in rng.permutation(len(cands))]           # wymieszane �
 for (gu, gv) in cands:
     if all(np.hypot(gu - a, gv - b) > 110 for a, b, *_ in picked):
         picked.append((round(gu), round(gv), int(rng.integers(3)), int(rng.integers(4))))
-    if len(picked) >= 34:                                             # 30% mniej niż dawne 48
+    if len(picked) >= 64:                                             # 5 na komórkę (dawniej 34 na 4 komórki)
         break
 out = ROOT / 'src' / 'data' / 'orespots.ts'
 out.write_text('// Miejsca złóż rudy żelaza wokół Stilden – z tools/ore_spots.py (nie edytować ręcznie): [u, v, kształt, strona]\n'

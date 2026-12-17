@@ -45,11 +45,11 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
   await page.evaluate(() => { window.__game!.place(1250, 640); });
   expect(await page.evaluate(() => window.__game!.goTo(1300, 640))).toBe(true);
   await page.waitForFunction(() => window.__game!.cell().cx === 2 && !window.__game!.busy(), null, { timeout: 30_000 });
-  expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 2, cy: 1, name: 'Hills' });
+  expect(await page.evaluate(() => window.__game!.cell())).toMatchObject({ cx: 2, cy: 1, name: 'Eastfields' });
   const h = await page.evaluate(() => window.__game!.hero());
   expect(h.u).toBeGreaterThanOrEqual(0);
   expect(h.u).toBeLessThan(120);
-  await expect(page.locator('.mmlabel')).toHaveText('Hills');
+  await expect(page.locator('.mmlabel')).toHaveText('Eastfields');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/wzgorza.png' });
 

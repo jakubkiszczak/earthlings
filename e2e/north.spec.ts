@@ -16,7 +16,7 @@ test('północ: wąwóz z Meadows, Spider Hollows z pająkami, noc w Przesmyku, 
   await page.evaluate(() => window.__game!.peace(true));
 
   // Meadows → wąwozem przez klif do Spider Hollows (przejście przez krawędź komórki)
-  await page.evaluate(() => window.__game!.warp(1, 0, 640, 60));
+  await page.evaluate(() => window.__game!.warp(1, -1, 640, 60));
   await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy());
   await page.evaluate(() => window.__game!.goTo(642, -60));
   await page.waitForFunction(() => window.__game!.cell().name === 'Spider Hollows', null, { timeout: 60_000 });
@@ -48,15 +48,15 @@ test('północ: wąwóz z Meadows, Spider Hollows z pająkami, noc w Przesmyku, 
   await page.evaluate(() => window.__game!.peace(true));
 
   // noc: na Meadows i u wylotu wąwozu dzień, ok. 7 kratek w głąb wąwozu (Spider Hollows) noc – cała północ
-  await page.evaluate(() => window.__game!.warp(1, 0, 640, 300));
+  await page.evaluate(() => window.__game!.warp(1, -1, 640, 300));
   await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy());
   expect(await north(page, 'night')).toBe(0);
   await page.evaluate(() => window.__game!.place(640, 60));
   expect(await north(page, 'night')).toBe(0);
-  await page.evaluate(() => window.__game!.warp(1, -1, 640, 640));
+  await page.evaluate(() => window.__game!.warp(1, -2, 640, 640));
   await page.waitForFunction(() => window.__game!.cell().name === 'Spider Hollows' && !window.__game!.busy());
   expect(await north(page, 'night')).toBe(1);
-  await page.evaluate(() => window.__game!.warp(1, -2, 620, 680));
+  await page.evaluate(() => window.__game!.warp(1, -3, 620, 680));
   await page.waitForFunction(() => window.__game!.cell().name === 'Shadow Pass' && !window.__game!.busy());
   await page.evaluate(() => window.__game!.place(640, 380));
   expect(await north(page, 'night')).toBe(1);

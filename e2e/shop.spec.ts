@@ -48,8 +48,8 @@ test('most: da się przejść przez rzekę po kładce', async ({ page }) => {
   await enterGame(page);
   // kładka: v ≈ 309–533, nurt rzeki ≈ 421; start tuż przed kładką, cel za nurtem
   await page.evaluate(() => window.__game!.peace(true));
-  await page.evaluate(() => window.__game!.warp(1, 2, 640, 360));
-  await page.waitForFunction(() => window.__game!.cell().cy === 2 && !window.__game!.busy());
+  await page.evaluate(() => window.__game!.warp(1, 3, 640, 360));
+  await page.waitForFunction(() => window.__game!.cell().cy === 3 && !window.__game!.busy());
   expect(await page.evaluate(() => window.__game!.goTo(640, 480))).toBe(true);
   await page.waitForFunction(() => window.__game!.hero().v > 465, null, { timeout: 90_000 });
   await page.screenshot({ path: 'test-results/most.png' });

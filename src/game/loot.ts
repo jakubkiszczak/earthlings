@@ -51,9 +51,10 @@ export class LootManager {
     if (roll.hpPot) parts.push(['hp', 1, null]);
     if (roll.mpPot) parts.push(['mp', 1, null]);
     if (roll.item) parts.push(['item', 1, roll.item]);
+    for (const id of roll.mats ?? []) parts.push(['item', 1, id]);
     if (roll.quest) parts.push(['quest', 1, null]);
     parts.forEach(([kind, amount, item], i) => {
-      const a = (i / parts.length) * Math.PI * 2 + Math.random() * 0.6, r = parts.length > 1 ? 10 : 0;
+      const a = (i / parts.length) * Math.PI * 2 + Math.random() * 0.6, r = parts.length > 4 ? 16 : parts.length > 1 ? 10 : 0;
       let pos: Vec = [at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r];
       if (!this.world.landGlobal(pos[0], pos[1])) pos = [at[0], at[1]];
       const view = new Container();

@@ -1,4 +1,4 @@
-// Moby z paczek „pasek klatek na kierunek” (golem z paczki Przesmyku Cieni, pająki): plik PNG na kierunek, klatki obok
+// Moby z paczek „pasek klatek na kierunek” (golem z paczki Przesmyku Cieni, pająki, bandyci): plik PNG na kierunek, klatki obok
 // siebie (komórka cell, kotwica stóp feet_anchor), opis animacji i czasów klatek w JSON-ie paczki.
 // Klatki przycinane do zawartości (mniejsze tekstury); osobny arkusz poświaty – tylko piksele świecące (oczy i runy
 // golema, jad pająka), rysowany nad nocnym filtrem Przesmyku.
@@ -24,6 +24,8 @@ const PACKS = {
   spider_venom: { dir: 'mobs/spider', file: (d: string) => `spider_venom_${d}.png`, json: 'spider.json' },
   spider_cave: { dir: 'mobs/spider', file: (d: string) => `spider_cave_${d}.png`, json: 'spider.json' },
   spider_crystal: { dir: 'mobs/spider', file: (d: string) => `spider_crystal_${d}.png`, json: 'spider.json' },
+  bandit_club: { dir: 'mobs/bandit', file: (d: string) => `bandit_club_${d}.png`, json: 'bandit_club.json' },
+  bandit_archer: { dir: 'mobs/bandit', file: (d: string) => `bandit_archer_${d}.png`, json: 'bandit_archer.json' },
 } as const;
 export type StripPack = keyof typeof PACKS;
 

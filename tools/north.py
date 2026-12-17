@@ -1,4 +1,4 @@
-"""Mapa północna: Spider Hollows (komórka 1,-1) i Shadow Pass (1,-2) – zaakceptowana makieta art_source/przesmyk_plan.
+"""Mapa północna: Spider Hollows (komórka 1,-2) i Shadow Pass (1,-3) – zaakceptowana makieta art_source/przesmyk_plan.
 
 Łańcuch kotlin (zaułków z pająkami) połączonych bardzo wąskimi wąwozami; w Hollows trzeba przejść całą komórkę, w Pass
 zaułki prowadzą do bramy, za nią kotlina z pięcioma posągami (golemy) i ściana z kamienną twarzą. Wąwóz z Meadows
@@ -14,13 +14,14 @@ from scipy import ndimage as ndi
 from pixelkit import vnoise
 
 C = 1280
+NV = -C                                  # północna krawędź kwadratu świata (komórki −1…3 – worldgen.G0); północ leży za nią
 BASE, CLIFF_H = 48, 216
 CU = 1                                   # kolumna komórek północy (u = C..2C)
-HOLLOWS, PASS = (1, -1), (1, -2)
+HOLLOWS, PASS = (1, -2), (1, -3)
 CELLS = {HOLLOWS: ('Spider Hollows', 'hollows'), PASS: ('Shadow Pass', 'pass')}
 
-A = lambda u, v: (C + u, -C + v)        # lokalne (u, v) Hollows → globalne
-B = lambda u, v: (C + u, -2 * C + v)    # lokalne (u, v) Pass → globalne
+A = lambda u, v: (C + u, NV - C + v)        # lokalne (u, v) Hollows → globalne
+B = lambda u, v: (C + u, NV - 2 * C + v)    # lokalne (u, v) Pass → globalne
 
 GORGE = 18                               # pół-szerokość wąskiego wąwozu (ok. 1 kafel przejścia)
 # kotliny: środek (globalnie), promień, rodzaj pająków (None – bez pająków)
@@ -61,8 +62,8 @@ GORGES = [
 ]
 PASS_C, PASS_R = B(640, 250), (330, 200)  # kotlina Przesmyku (elipsa)
 # noc na północy: ok. 7 kratek w głąb wąwozu za klifem Meadows (kafel 59,−1 – v globalne ≈ −32) – dalej Spider Hollows
-# i Shadow Pass całe w nocy; przejście na odcinku NIGHT_FADE (granica komórki 1,−1: v = NIGHT_V)
-NIGHT_CY, NIGHT_V, NIGHT_FADE = -1, 1230, 36   # noc ok. 7 kratek w głąb wąwozu (59,−1 w Spider Hollows)
+# i Shadow Pass całe w nocy; przejście na odcinku NIGHT_FADE (granica komórki 1,−2: v = NIGHT_V)
+NIGHT_CY, NIGHT_V, NIGHT_FADE = -2, 1230, 36   # noc ok. 7 kratek w głąb wąwozu (59,−1 w Spider Hollows)
 GATE_V = 450                               # lokalne v bramy Przesmyku (od niej w głąb noc)
 FACE_U, FACE_V = 640, 72                   # lokalnie (Pass): czoło ściany z twarzą
 FACE_HALF = 150                            # pół-szerokość pionowej ściany
@@ -71,7 +72,7 @@ STATUES = [(round(640 + 165 * np.cos(a)), round(240 - 120 * np.sin(a))) for a in
 
 # obszar pamięci podręcznej (globalnie): kolumna komórek północy z marginesem + pas klifu Meadows
 R_U0, R_U1 = C - 160, 2 * C + 160
-R_V0, R_V1 = -2 * C - 160, 420
+R_V0, R_V1 = NV - 2 * C - 160, NV + 420
 _cache = {}
 
 
@@ -87,7 +88,7 @@ def _seg_dist(gu, gv, pts):
 def in_north(gu, gv):
     """punkt w komórkach północy"""
     gu, gv = np.asarray(gu), np.asarray(gv)
-    return (gu >= C) & (gu < 2 * C) & (gv >= -2 * C) & (gv < 0)
+    return (gu >= C) & (gu < 2 * C) & (gv >= NV - 2 * C) & (gv < NV)
 
 
 def _field():
@@ -113,13 +114,13 @@ def _field():
     lev = np.ceil((dist + (vnoise(gu, gv, 22, 32) - 0.5) * 26) / step)
     H = BASE + 24 * np.clip(lev, 1, CLIFF_H // 24)
     # ściana z twarzą: pionowa, za kotliną
-    fu, fv = PASS_C[0], -2 * C + FACE_V
+    fu, fv = PASS_C[0], NV - 2 * C + FACE_V
     wall = (gv < fv) & (np.abs(gu - fu) < FACE_HALF) & ~open_
     H = np.where(wall, BASE + CLIFF_H, H)
     # góry za ścianą z twarzą i wzdłuż północnego krańca Przesmyku: dużo wyższe (koniec mapy ginie za nimi i w mgle);
     # strome tarasy coraz wyższe w głąb (pełna wysokość już 60 tekseli za czołem ściany z twarzą)
     behind = np.clip((fv + 30 - gv) / 60, 0, 1) * np.clip(1 - (np.abs(gu - fu) - FACE_HALF - 120) / 220, 0, 1)
-    edge = np.clip((260 - (gv + 2 * C)) / 260, 0, 1) * (gv > -2 * C - 200)
+    edge = np.clip((260 - (gv - NV + 2 * C)) / 260, 0, 1) * (gv > NV - 2 * C - 200)
     rise = np.maximum(behind, edge * 0.8)
     extra = 24 * np.floor(np.clip(rise * MOUNT_LV + (vnoise(gu, gv, 30, 33) - 0.5) * 2.2 * (rise > 0.05), 0, MOUNT_LV))
     H = np.where(open_, H, H + extra)
@@ -209,8 +210,8 @@ def prop_ok(kind, gu, gv):
 
 def face_block(gu, gv):
     """ściana z twarzą wystaje z tarasów – pas przed nią nieprzechodni"""
-    fu, fv = PASS_C[0], -2 * C + FACE_V
-    return (np.abs(gu - fu) < 62) & (gv < fv + 24) & (gv >= -2 * C)
+    fu, fv = PASS_C[0], NV - 2 * C + FACE_V
+    return (np.abs(gu - fu) < 62) & (gv < fv + 24) & (gv >= NV - 2 * C)
 
 
 def world_info():

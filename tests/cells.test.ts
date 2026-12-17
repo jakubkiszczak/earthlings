@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellStep, globalPos, toNeighbor } from '../src/logic/cells';
+import { cellStep, globalPos, movedCell, toNeighbor } from '../src/logic/cells';
 
 const S = 1280;
 
@@ -24,6 +24,12 @@ describe('cellStep', () => {
     expect(cellStep(0, 0, -1, 100, S, 3)).toBeNull();
     expect(cellStep(2, 2, 100, S, S, 3)).toBeNull();
     expect(cellStep(2, 1, S + 1, 100, S, 3)).toBeNull();
+  });
+});
+
+describe('movedCell', () => {
+  it('stary zapis: krainy odsunięte o komórkę, miasto bez zmian', () => {
+    expect([-2, -1, 0, 1, 2, 3].map(movedCell)).toEqual([-3, -2, -1, 1, 3, 4]);
   });
 });
 

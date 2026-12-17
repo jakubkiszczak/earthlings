@@ -18,7 +18,7 @@ export type ItemKind = Slot | 'tool' | 'material';
 export const KIND_NAMES: Record<'tool' | 'material', string> = { tool: 'Tool', material: 'Material' };
 /** materiały i jedzenie – liczniki (drewno wszystkich rodzajów, soczewica, ryby z łowienia, jedzenie z targu) */
 export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 'apple', 'potato', 'bread', 'flowers', ...FISH.map((f) => f.id),
-  'iron_ore', 'iron_bar', 'nails', 'tar', 'rope',
+  'iron_ore', 'iron_bar', 'nails', 'tar', 'rope', 'canvas', 'wicker', 'oil',
   // quest „The Stone Face”: tytoń fajkowy (Ellie), butelka (Amara), składniki i mikstura uspokajająca
   'tobacco', 'bottle', 'berries', 'toadstool', 'calm_draught'];
 /** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
@@ -112,6 +112,10 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'nails', name: 'Iron Nails', slot: 'material', tier: 1, level: 1, value: 1, desc: 'Forged at the anvil. Boatbuilders need plenty of them.', quest: true }),
   I({ id: 'tar', name: 'Tar', slot: 'material', tier: 1, level: 1, value: 15, desc: 'Seals the seams of a boat. Sold at the port.', quest: true }),
   I({ id: 'rope', name: 'Rope', slot: 'material', tier: 1, level: 1, value: 8, desc: 'Strong hemp rope. Sold at the port.', quest: true }),
+  // materiały z obozów bandytów
+  I({ id: 'canvas', name: 'Canvas', slot: 'material', tier: 1, level: 1, value: 12, desc: 'A roll of sturdy tent cloth taken from bandits.', quest: true }),
+  I({ id: 'wicker', name: 'Wicker', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A bundle of willow rods for weaving.', quest: true }),
+  I({ id: 'oil', name: 'Lamp Oil', slot: 'material', tier: 1, level: 1, value: 14, desc: 'A jar of oil. Burns long and hot.', quest: true }),
   // łódź wiosłowa jako zwój (4 klasy jakości ze stoczni): rozwinięcie nad wodą 10 s, tym samym zwojem się ją zwija
   ...BOAT_CLASSES.map((b, i) => I({ id: `rowboat${i + 1}`, name: `${b.name} Rowboat`, slot: 'tool', tier: i < 2 ? 1 : i < 3 ? 2 : 3, level: 1, value: 300 + i * 150,
     desc: `A rowboat rolled up as a scroll (durability ${Math.round(b.durability * 100)}%). Use it at the water's edge to launch it (10 s).`, quest: true })),
@@ -325,9 +329,9 @@ export const HP_POT_CHANCE = BALANCE.hpPotChance;
 export const MP_POT_CHANCE = BALANCE.mpPotChance;
 export const ITEM_CHANCE: Record<MobKind, number> = BALANCE.itemChance;
 /** wagi poziomów przedmiotów (1, 2, 3) wg potwora */
-const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4] };
+const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], bandit: [0.35, 0.45, 0.2] };
 
-export interface LootRoll { gold: number; hpPot: boolean; mpPot: boolean; item: string | null }
+export interface LootRoll { gold: number; hpPot: boolean; mpPot: boolean; item: string | null; /** materiały (bandyci) */ mats?: string[] }
 
 /** łup z potwora; Szczęście: +2% złota i +2% szansy na przedmiot za punkt */
 export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
@@ -342,5 +346,6 @@ export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
     const pool = Object.values(ITEMS).filter((d) => d.tier === tier && !d.quest);
     item = pool[Math.floor(rng() * pool.length)].id;
   }
-  return { gold, hpPot, mpPot, item };
+  const mats = kind === 'bandit' ? Object.entries(BALANCE.banditLoot).filter(([, p]) => rng() < p * lk).map(([id]) => id) : [];
+  return { gold, hpPot, mpPot, item, ...(mats.length ? { mats } : {}) };
 }

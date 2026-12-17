@@ -12,7 +12,7 @@ test('bariera mgły: bez łodzi nie da się przejść, łodzią portal do Fog Ba
   await enterGame(page, 'Zeglarz');
   await page.evaluate(() => window.__game!.peace(true));
   // Riverbank przy barierze: wpłynięcie w portal wpław – zostajemy w Riverbank
-  await page.evaluate(() => window.__game!.warp(1, 2, 640, 1180));
+  await page.evaluate(() => window.__game!.warp(1, 3, 640, 1180));
   await ready(page);
   await page.evaluate(() => window.__game!.place(640, 1240));
   await page.waitForTimeout(1500);

@@ -20,6 +20,8 @@ export interface SavedChar {
   exp: number;
   gold: number;
   pos: CellPos | null;
+  /** wersja mapy, z której jest `pos` (2 – świat 5×5); brak – dawna mapa 3×3 (movedCell) */
+  map?: number;
   /** nierozdzielone punkty atrybutów (z awansów) */
   points?: number;
   /** strzały łowcy */

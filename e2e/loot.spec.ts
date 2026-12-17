@@ -10,7 +10,7 @@ test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybut�
   await keepAlive(page);
 
   // zabij wilka na Łąkach
-  await page.evaluate(() => window.__game!.warp(1, 0, 640, 400));
+  await page.evaluate(() => window.__game!.warp(1, -1, 640, 400));
   await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
   const w = await page.evaluate(() => window.__game!.mobs().filter((m) => m.kind === 'wolf' && m.v < 540).sort((a, b) => Math.hypot(a.u - 640, a.v - 400) - Math.hypot(b.u - 640, b.v - 400))[0]);
   await page.evaluate(([u, v, id]) => { window.__game!.place(u - 24, v); window.__game!.attack(id); }, [w.u, w.v, w.id]);

@@ -292,8 +292,68 @@ const ICON_LUTE = icon((px) => {
   px(12, 0, '#3a2414'); px(13, 1, '#3a2414'); px(11, 0, '#e8c860'); px(13, 2, '#e8c860');
   for (let k = 0; k < 4; k++) px(3 + k, 12 - k, '#f0e6d0');
 });
+/** ruda żelaza: rdzawe bryły; sztabka: jasny wierzch, ciemny bok; gwoździe */
+const ICON_IRON_ORE = icon((px) => {
+  for (const [cx, cy, r] of [[5, 9, 3.6], [9, 7, 3.2], [9, 11, 2.4]]) for (let y = 1; y <= 13; y++) for (let x = 1; x <= 12; x++) {
+    const d = Math.hypot(x - cx, y - cy);
+    if (d <= r) px(x, y, (x * 3 + y * 5) % 7 === 0 ? '#e08a4a' : x - cx + y - cy < -1 ? '#b0a8a4' : d > r - 1 ? '#4a4248' : '#7a7074');
+  }
+});
+const ICON_IRON_BAR = icon((px) => {
+  for (let y = 5; y <= 10; y++) for (let x = 1; x <= 12; x++) {
+    if (y <= 7 && x >= 4 - (y - 5) && x <= 12 - (y - 5)) px(x, y, y === 5 ? '#f0f4f8' : '#b8c0cc');
+    else if (y > 7 && x >= 2 && x <= 10) px(x, y, y === 10 ? '#5a6270' : '#8a929e');
+    else if (y > 5 && x > 10 && x + y <= 19) px(x, y, '#4a525e');
+  }
+});
+const ICON_NAILS = icon((px) => {
+  for (const [x0, y0] of [[3, 2], [6, 4], [9, 3]]) {
+    for (let x = -1; x <= 1; x++) px(x0 + x, y0, '#d8dee8');
+    for (let y = 1; y <= 7; y++) px(x0, y0 + y, y < 5 ? '#a8b0bc' : '#6a7280');
+  }
+});
+/** smoła: wiaderko z czarną, błyszczącą smołą */
+const ICON_TAR = icon((px) => {
+  for (let y = 5; y <= 12; y++) for (let x = 2 + (y > 9 ? 1 : 0); x <= 11 - (y > 9 ? 1 : 0); x++) px(x, y, y === 7 || y === 11 ? '#5a6270' : x < 5 ? '#b07a42' : x < 9 ? '#8a5626' : '#5a3418');
+  for (let x = 2; x <= 11; x++) { px(x, 4, '#1c1820'); px(x, 5, x === 4 || x === 5 ? '#8a86a0' : '#2c2632'); }
+  px(4, 6, '#1c1820'); px(4, 7, '#1c1820'); px(4, 8, '#2c2632'); px(8, 6, '#1c1820');
+});
+/** zwój liny */
+const ICON_ROPE = icon((px) => {
+  for (let y = 1; y <= 12; y++) for (let x = 1; x <= 12; x++) {
+    const d = Math.hypot(x - 6.5, (y - 6.5) * 1.15);
+    if (d <= 5.8 && d >= 2) px(x, y, (x + y) % 3 === 0 ? '#8a6432' : d > 4.6 || d < 2.8 ? '#b8894a' : '#e0b870');
+  }
+  px(11, 12, '#e0b870'); px(12, 13, '#b8894a'); px(10, 11, '#b8894a');
+});
+/** rulon płótna przewiązany sznurkiem */
+const ICON_CANVAS = icon((px) => {
+  for (let k = 0; k <= 8; k++) for (let w = 0; w < 5; w++) px(1 + k + (w >> 1), 8 - (k >> 1) + w, w === 0 ? '#fbf4de' : w < 3 ? '#e4d8b8' : '#b0a27e');
+  for (const [x, y] of [[10, 6], [11, 6], [10, 7], [11, 8], [12, 7], [11, 5]]) px(x, y, '#cbbd98');
+  px(11, 7, '#7a6c50');
+  for (let w = 0; w < 5; w++) px(5 + (w >> 1), 6 + w, '#8a5626');
+});
+/** pęk wikliny */
+const ICON_WICKER = icon((px) => {
+  for (let k = 0; k < 6; k++) for (let y = 1; y <= 13; y++) {
+    const t = (y - 8) / 6, x = Math.round(6.5 + (k - 2.5) * (0.7 + Math.abs(t) * 1.1));
+    px(x, y, k % 3 === 0 ? '#7a8a3a' : k % 3 === 1 ? '#c89a52' : '#9a6a30');
+  }
+  for (let x = 4; x <= 9; x++) { px(x, 8, '#e0c080'); px(x, 9, '#8a6432'); }
+});
+/** dzbanek oleju: gliniany, z korkiem i złotą kroplą */
+const ICON_OIL = icon((px) => {
+  for (let y = 5; y <= 13; y++) for (let x = 1; x <= 10; x++) {
+    const d = ((x - 5.5) / 4.6) ** 2 + ((y - 9) / 4.4) ** 2;
+    if (d <= 1) px(x, y, x + y < 12 ? '#d88a58' : d > 0.6 ? '#7a3a22' : '#b0603a');
+  }
+  for (let x = 4; x <= 7; x++) { px(x, 4, '#b0603a'); px(x, 3, '#d88a58'); }
+  px(5, 2, '#c8a060'); px(6, 2, '#8a6432');
+  px(11, 8, '#ffe07a'); px(11, 9, '#f0b030'); px(12, 10, '#c88420'); px(11, 10, '#ffd25a'); px(11, 11, '#c88420');
+});
 const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS,
-  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, lute: ICON_LUTE };
+  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, lute: ICON_LUTE,
+  iron_ore: ICON_IRON_ORE, iron_bar: ICON_IRON_BAR, nails: ICON_NAILS, tar: ICON_TAR, rope: ICON_ROPE, canvas: ICON_CANVAS, wicker: ICON_WICKER, oil: ICON_OIL };
 
 // drewno: ten sam rysunek w kolorach rodzaju; ryby – osobna ikona dla każdego gatunku (fishIcon)
 const craftCache = new Map<string, string>();

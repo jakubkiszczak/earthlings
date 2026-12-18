@@ -1,0 +1,61 @@
+{
+ "cell": [
+  82,
+  93
+ ],
+ "feet_anchor": [
+  41,
+  82
+ ],
+ "frames": 14,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1
+  ],
+  "walk": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "attack": [
+   6,
+   7,
+   8,
+   9
+  ],
+  "death": [
+   10,
+   11,
+   12,
+   13
+  ]
+ },
+ "frame_times": {
+  "idle_1": 0.4,
+  "idle_2": 0.4,
+  "walk_1": 0.13,
+  "walk_2": 0.13,
+  "walk_3": 0.13,
+  "walk_4": 0.13,
+  "attack_1": 0.2,
+  "attack_2": 0.16,
+  "attack_3": 0.12,
+  "attack_4": 0.22,
+  "death_1": 0.14,
+  "death_2": 0.16,
+  "death_3": 0.16,
+  "death_4": 0.6
+ }
+}

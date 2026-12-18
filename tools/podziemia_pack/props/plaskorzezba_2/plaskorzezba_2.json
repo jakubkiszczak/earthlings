@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   44,
+   106
+  ]
+ ],
+ "footprint": [
+  3,
+  1
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "płyta z procesją (inny układ)",
+ "dungeon": "grobowiec"
+}

@@ -18,9 +18,9 @@ describe('obozy bandytów', () => {
     expect([MOBS.bandit.exp, mobDef(archer()).exp, MOBS.skeleton.exp, MOBS.spider.exp]).toEqual([300, 300, 200, 350]);
   });
 
-  it('150 HP, 35 obrażeń, pancerz 5, zauważa z 8 kafli, odrodzenie 3 min, najwyżej 20 kafli od obozu', () => {
+  it('300 HP, 70 obrażeń, pancerz 5, zauważa z 8 kafli, odrodzenie 3 min, najwyżej 20 kafli od obozu', () => {
     const b = MOBS.bandit;
-    expect([b.hp, b.dmg, b.def, b.aggro / 32, b.respawn, b.camp! / 32]).toEqual([150, 35, 5, 8, 180, 20]);
+    expect([b.hp, b.dmg, b.def, b.aggro / 32, b.respawn, b.camp! / 32]).toEqual([300, 70, 5, 8, 180, 20]);
     expect(resisted('bandit', 105, 'slash')).toBe(100);
   });
 
@@ -45,10 +45,10 @@ describe('obozy bandytów', () => {
     tick(a, RISE_TIME + 0.4, [150, 0], out);
     expect(out).toEqual([]);
     tick(a, 0.7, [150, 0], out);
-    expect(out).toMatchObject([{ type: 'shoot', dmg: 35 }]);
+    expect(out).toMatchObject([{ type: 'shoot', dmg: 70 }]);
     expect(a.pos).toEqual([0, 0]);                                // strzela z miejsca
     const hits = tick(club(), 1.2, [20, 0]);
-    expect(hits).toMatchObject([{ type: 'attack', dmg: 35 }]);
+    expect(hits).toMatchObject([{ type: 'attack', dmg: 70 }]);
   });
 
   it('ponad 20 kafli od obozu przestaje gonić, wraca do ognia i siada', () => {
@@ -57,7 +57,7 @@ describe('obozy bandytów', () => {
     tick(b, 0.1, [700, 0]);
     expect(b.state).toBe('return');
     tick(b, 15, [2000, 0]);
-    expect(b).toMatchObject({ state: 'idle', seated: true, pos: [0, 0], hp: 150, face: [0, 30] });
+    expect(b).toMatchObject({ state: 'idle', seated: true, pos: [0, 0], hp: 300, face: [0, 30] });
   });
 
   it('gdy jeden rusza, wstaje cały obóz (inny obóz nie)', () => {

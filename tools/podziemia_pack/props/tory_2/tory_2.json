@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   48,
+   14
+  ]
+ ],
+ "footprint": [
+  1,
+  2
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "łuk: od +u w 1. kaflu do +v w 2. kaflu",
+ "dungeon": "jaskinia"
+}

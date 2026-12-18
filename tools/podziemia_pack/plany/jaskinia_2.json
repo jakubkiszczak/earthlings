@@ -1,0 +1,561 @@
+{
+ "id": "jaskinia_2",
+ "name": "Ironroot Cave – The Chasm",
+ "size": [
+  40,
+  40
+ ],
+ "level": 2,
+ "wall": "skala_sciana",
+ "floor": "skala_dno",
+ "rooms": [
+  {
+   "name": "Chasm Ledge",
+   "rect": [
+    1,
+    1,
+    38,
+    14
+   ],
+   "note": "przybycie z szybu, stalagmity, brzeg przepaści"
+  },
+  {
+   "name": "The Chasm",
+   "rect": [
+    1,
+    13,
+    38,
+    20
+   ],
+   "note": "przepaść 4 kafle; kładka linowa (u=20) – jedyne przejście dalej"
+  },
+  {
+   "name": "Crystal Hollow",
+   "rect": [
+    6,
+    21,
+    34,
+    38
+   ],
+   "note": "świecące kryształy i grzyby, pająki kryształowe"
+  },
+  {
+   "name": "Spider Nest",
+   "rect": [
+    35,
+    22,
+    38,
+    38
+   ],
+   "note": "pajęczyny, kokony, ślepy zaułek ze skrzynią; wejście zamyka sieć"
+  },
+  {
+   "name": "Old Mine Tunnel",
+   "rect": [
+    1,
+    30,
+    6,
+    34
+   ],
+   "note": "tunel górników na poziom 3"
+  }
+ ],
+ "entry": [
+  4.5,
+  3.5
+ ],
+ "exit": [
+  4,
+  3
+ ],
+ "links": [
+  {
+   "at": [
+    4,
+    2
+   ],
+   "to": "jaskinia",
+   "arrive": [
+    30.5,
+    36.5
+   ],
+   "kind": "shaft_up"
+  },
+  {
+   "at": [
+    1,
+    31
+   ],
+   "to": "jaskinia_3",
+   "arrive": [
+    36.5,
+    3.5
+   ],
+   "kind": "tunnel"
+  }
+ ],
+ "objects": [
+  {
+   "prop": "drabina_linowa",
+   "at": [
+    4.5,
+    2.5
+   ],
+   "note": "drabina z szybu w stropie (link shaft_up)"
+  },
+  {
+   "prop": "stalagmit_2",
+   "at": [
+    8.5,
+    3.5
+   ]
+  },
+  {
+   "prop": "glaz_jaskinia_2",
+   "at": [
+    12.0,
+    9.0
+   ]
+  },
+  {
+   "prop": "stalagmit_3",
+   "at": [
+    25.5,
+    3.5
+   ]
+  },
+  {
+   "prop": "stalagmit_1",
+   "at": [
+    30.5,
+    5.5
+   ]
+  },
+  {
+   "prop": "naciek_1",
+   "at": [
+    34.5,
+    8.5
+   ]
+  },
+  {
+   "prop": "stalagmit_4",
+   "at": [
+    6.0,
+    9.0
+   ]
+  },
+  {
+   "prop": "kosci_zwierzat",
+   "at": [
+    24.5,
+    12.5
+   ]
+  },
+  {
+   "prop": "kladka_linowa",
+   "at": [
+    20.5,
+    17.0
+   ],
+   "note": "kafle pod kładką są w planie podłogą (.), generator rysuje pod nimi otchłań"
+  },
+  {
+   "prop": "latarnia_gornika",
+   "at": [
+    19.5,
+    13.5
+   ],
+   "note": "przy słupku kładki"
+  },
+  {
+   "prop": "latarnia_gornika",
+   "at": [
+    21.5,
+    19.5
+   ],
+   "note": "drugi koniec kładki"
+  },
+  {
+   "prop": "krysztaly_2",
+   "at": [
+    12.5,
+    26.5
+   ]
+  },
+  {
+   "prop": "krysztaly_1",
+   "at": [
+    17.5,
+    23.5
+   ]
+  },
+  {
+   "prop": "krysztaly_3",
+   "at": [
+    24.5,
+    25.5
+   ]
+  },
+  {
+   "prop": "krysztaly_2",
+   "at": [
+    28.5,
+    30.5
+   ]
+  },
+  {
+   "prop": "krysztaly_1",
+   "at": [
+    9.5,
+    31.5
+   ]
+  },
+  {
+   "prop": "krysztaly_3",
+   "at": [
+    22.5,
+    35.5
+   ]
+  },
+  {
+   "prop": "krysztaly_1",
+   "at": [
+    31.5,
+    26.5
+   ]
+  },
+  {
+   "prop": "grzyby_swiecace_1",
+   "at": [
+    15.5,
+    31.5
+   ]
+  },
+  {
+   "prop": "grzyby_swiecace_2",
+   "at": [
+    26.5,
+    34.5
+   ]
+  },
+  {
+   "prop": "stalagmit_2",
+   "at": [
+    19.5,
+    30.5
+   ]
+  },
+  {
+   "prop": "naciek_2",
+   "at": [
+    14.5,
+    35.5
+   ]
+  },
+  {
+   "prop": "pajeczyna_jaskinia_1",
+   "at": [
+    35.0,
+    34.5
+   ],
+   "note": "gęsta sieć – zamyka gniazdo (do przecięcia)"
+  },
+  {
+   "prop": "pajeczyna_jaskinia_2",
+   "at": [
+    35.0,
+    35.5
+   ]
+  },
+  {
+   "prop": "kokon_1",
+   "at": [
+    36.5,
+    24.5
+   ]
+  },
+  {
+   "prop": "kokon_2",
+   "at": [
+    38.5,
+    28.5
+   ]
+  },
+  {
+   "prop": "kokon_1",
+   "at": [
+    38.5,
+    32.5
+   ]
+  },
+  {
+   "prop": "skrzynia_gornika",
+   "at": [
+    37.5,
+    26.5
+   ],
+   "state": "closed",
+   "note": "zgubiona skrzynia górnika w gnieździe"
+  },
+  {
+   "prop": "tunel_kopalni",
+   "at": [
+    1.5,
+    32.5
+   ],
+   "dir": 2,
+   "note": "obudowany wylot tunelu górników (link tunnel)"
+  },
+  {
+   "prop": "latarnia_gornika",
+   "at": [
+    4.5,
+    31.5
+   ]
+  },
+  {
+   "prop": "grzyby_swiecace_2",
+   "at": [
+    37.5,
+    30.5
+   ]
+  },
+  {
+   "prop": "grzyby_swiecace_1",
+   "at": [
+    10.5,
+    4.5
+   ]
+  }
+ ],
+ "rows": [
+  "########################################",
+  "######......##############....##########",
+  "##............##########........########",
+  "##..E.............##.............#######",
+  "##...............................#######",
+  "##................................######",
+  "#..................................#####",
+  "##...................................###",
+  "###...................................##",
+  "####..................................##",
+  "####..................................##",
+  "#####.....#######....................###",
+  "##################.................#####",
+  "##.....#..........#..........#.........#",
+  "##.....................................#",
+  "#___________________.__________________#",
+  "#___________________.__________________#",
+  "#___________________.__________________#",
+  "#___________________.__________________#",
+  "#......................................#",
+  "#...#..........#..........#..........#.#",
+  "#############...............############",
+  "############.................#######..##",
+  "###########...................######..##",
+  "##########.....................#####..##",
+  "#########......................####....#",
+  "########........................###....#",
+  "#######.........................###....#",
+  "######...........................##....#",
+  "#####............................##....#",
+  "#####.............................#....#",
+  "#.................................#....#",
+  "#.................................#....#",
+  "#....#............................#....#",
+  "#######................................#",
+  "########..............................##",
+  "###########....................#####..##",
+  "#############...............########..##",
+  "####################....############.###",
+  "########################################"
+ ],
+ "materials": [],
+ "mobs": [
+  {
+   "kind": "bat",
+   "at": [
+    22.0,
+    9.0
+   ],
+   "n": 3,
+   "r": 3,
+   "note": "nad brzegiem przepaści"
+  },
+  {
+   "kind": "spider_cave",
+   "at": [
+    30.0,
+    9.0
+   ],
+   "n": 2,
+   "r": 2
+  },
+  {
+   "kind": "spider_crystal",
+   "at": [
+    20.0,
+    28.0
+   ],
+   "n": 3,
+   "r": 2
+  },
+  {
+   "kind": "spider_crystal",
+   "at": [
+    28.0,
+    33.0
+   ],
+   "n": 2,
+   "r": 2
+  },
+  {
+   "kind": "spider_cave",
+   "at": [
+    37.5,
+    30.0
+   ],
+   "n": 3,
+   "r": 1,
+   "note": "gniazdo"
+  },
+  {
+   "kind": "spider_venom",
+   "at": [
+    37.5,
+    34.0
+   ],
+   "n": 1,
+   "r": 1,
+   "note": "matka gniazda"
+  }
+ ],
+ "lights": [
+  {
+   "at": [
+    19.5,
+    13.5
+   ],
+   "kind": "torch",
+   "r": 3.5
+  },
+  {
+   "at": [
+    21.5,
+    19.5
+   ],
+   "kind": "torch",
+   "r": 3.5
+  },
+  {
+   "at": [
+    4.5,
+    31.5
+   ],
+   "kind": "torch",
+   "r": 3
+  },
+  {
+   "at": [
+    10.5,
+    4.5
+   ],
+   "kind": "fungus",
+   "r": 2.5,
+   "note": "grzyby na skale przy szybie"
+  },
+  {
+   "at": [
+    12.5,
+    26.5
+   ],
+   "kind": "crystal",
+   "r": 3.5
+  },
+  {
+   "at": [
+    17.5,
+    23.5
+   ],
+   "kind": "crystal",
+   "r": 3
+  },
+  {
+   "at": [
+    24.5,
+    25.5
+   ],
+   "kind": "crystal",
+   "r": 3
+  },
+  {
+   "at": [
+    28.5,
+    30.5
+   ],
+   "kind": "crystal",
+   "r": 3.5
+  },
+  {
+   "at": [
+    9.5,
+    31.5
+   ],
+   "kind": "crystal",
+   "r": 3
+  },
+  {
+   "at": [
+    22.5,
+    35.5
+   ],
+   "kind": "crystal",
+   "r": 3
+  },
+  {
+   "at": [
+    31.5,
+    26.5
+   ],
+   "kind": "crystal",
+   "r": 3
+  },
+  {
+   "at": [
+    15.5,
+    31.5
+   ],
+   "kind": "fungus",
+   "r": 2.5
+  },
+  {
+   "at": [
+    26.5,
+    34.5
+   ],
+   "kind": "fungus",
+   "r": 2.5
+  },
+  {
+   "at": [
+    37.5,
+    30.5
+   ],
+   "kind": "fungus",
+   "r": 2,
+   "note": "słaba poświata w gnieździe"
+  }
+ ],
+ "loot": [
+  {
+   "at": [
+    37.5,
+    26.5
+   ],
+   "kind": "chest",
+   "note": "skrzynia_gornika w gnieździe pająków – za siecią"
+  }
+ ],
+ "note": "Faza 1. Rozszerzenia formatu: level, links, objects[].dir, objects[].state – opis w README. Kafle pod kładką linową są w rows podłogą (.), generator rysuje pod nimi otchłań."
+}

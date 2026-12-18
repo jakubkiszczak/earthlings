@@ -1,0 +1,814 @@
+{
+ "id": "grobowiec",
+ "name": "The Sunken Crypt",
+ "size": [
+  40,
+  40
+ ],
+ "level": 1,
+ "wall": "mur_grobowca",
+ "floor": "plyty_grobowca",
+ "materials": [
+  {
+   "rect": [
+    2,
+    27,
+    5,
+    28
+   ],
+   "mat": "gruz"
+  },
+  {
+   "rect": [
+    2,
+    29,
+    5,
+    31
+   ],
+   "mat": "gruz"
+  }
+ ],
+ "rooms": [
+  {
+   "name": "Antechamber",
+   "rect": [
+    1,
+    1,
+    16,
+    12
+   ],
+   "note": "u stóp schodów z krypty, dwa posągi strażników, pierwsze pochodnie"
+  },
+  {
+   "name": "Ossuary Gallery",
+   "rect": [
+    17,
+    1,
+    38,
+    10
+   ],
+   "note": "nisze z kośćmi i urnami, płaskorzeźby w wysokiej tylnej ścianie"
+  },
+  {
+   "name": "West Passage",
+   "rect": [
+    2,
+    13,
+    9,
+    26
+   ],
+   "note": "korytarz z przedsionka do sali kolumn (pętla)"
+  },
+  {
+   "name": "Hall of Columns",
+   "rect": [
+    10,
+    15,
+    38,
+    36
+   ],
+   "note": "dwa rzędy kolumn, rzędy sarkofagów, jeden otwarty i pusty, płaskorzeźba z procesją"
+  },
+  {
+   "name": "Buried Chamber",
+   "rect": [
+    2,
+    29,
+    8,
+    38
+   ],
+   "note": "od korytarza zamknięta zawałem; wejście z sali kolumn; skrzynia"
+  },
+  {
+   "name": "Stair Down",
+   "rect": [
+    30,
+    37,
+    34,
+    38
+   ],
+   "note": "schody w dół do Sunken Halls (poziom 2)"
+  }
+ ],
+ "entry": [
+  3.5,
+  4.5
+ ],
+ "exit": [
+  3,
+  4
+ ],
+ "links": [
+  {
+   "at": [
+    32,
+    38
+   ],
+   "to": "grobowiec_2",
+   "arrive": [
+    3.5,
+    4.5
+   ],
+   "kind": "stairs_down"
+  }
+ ],
+ "objects": [
+  {
+   "prop": "schody_w_dol",
+   "at": [
+    3.0,
+    2.5
+   ],
+   "note": "schody z krypty na cmentarzu; gracz pojawia się u ich stóp (E)"
+  },
+  {
+   "prop": "posag_straznika_1",
+   "at": [
+    6.5,
+    2.5
+   ],
+   "note": "strażnik po prawej ręce wchodzącego"
+  },
+  {
+   "prop": "posag_straznika_2",
+   "at": [
+    6.5,
+    6.5
+   ],
+   "note": "strażnik bez głowy, ukruszony"
+  },
+  {
+   "prop": "plaskorzezba_1",
+   "at": [
+    12.5,
+    1.5
+   ],
+   "note": "procesja ku słońcu – tylna ściana przedsionka"
+  },
+  {
+   "prop": "urna_1",
+   "at": [
+    9.5,
+    1.5
+   ]
+  },
+  {
+   "prop": "urna_2",
+   "at": [
+    10.5,
+    1.5
+   ]
+  },
+  {
+   "prop": "urna_3",
+   "at": [
+    15.5,
+    11.5
+   ],
+   "note": "rozbita"
+  },
+  {
+   "prop": "pajeczyna_rog_1",
+   "at": [
+    1.5,
+    1.5
+   ],
+   "note": "narożnik u-/v-"
+  },
+  {
+   "prop": "nisza_kosci_1",
+   "at": [
+    20.0,
+    1.5
+   ]
+  },
+  {
+   "prop": "nisza_kosci_2",
+   "at": [
+    23.0,
+    1.5
+   ]
+  },
+  {
+   "prop": "nisza_kosci_1",
+   "at": [
+    30.0,
+    1.5
+   ]
+  },
+  {
+   "prop": "nisza_kosci_2",
+   "at": [
+    33.0,
+    1.5
+   ]
+  },
+  {
+   "prop": "nisza_kosci_1",
+   "at": [
+    36.0,
+    1.5
+   ]
+  },
+  {
+   "prop": "urna_2",
+   "at": [
+    19.5,
+    4.5
+   ]
+  },
+  {
+   "prop": "urna_1",
+   "at": [
+    37.5,
+    9.5
+   ]
+  },
+  {
+   "prop": "urna_3",
+   "at": [
+    25.5,
+    9.5
+   ],
+   "note": "rozbita"
+  },
+  {
+   "prop": "pajeczyna_rog_2",
+   "at": [
+    38.5,
+    1.5
+   ],
+   "note": "narożnik przy ścianie u+ – tylko w rogu v-"
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    14.5,
+    19.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    14.5,
+    32.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    18.5,
+    19.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    18.5,
+    32.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    22.5,
+    19.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    22.5,
+    32.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    26.5,
+    19.5
+   ]
+  },
+  {
+   "prop": "kolumna_2",
+   "at": [
+    26.5,
+    32.5
+   ],
+   "note": "złamana, kawałek leży obok"
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    30.5,
+    19.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    30.5,
+    32.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    34.5,
+    19.5
+   ]
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    34.5,
+    32.5
+   ]
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    16.5,
+    25.0
+   ]
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    20.5,
+    25.0
+   ]
+  },
+  {
+   "prop": "sarkofag_2",
+   "at": [
+    24.5,
+    25.0
+   ],
+   "note": "otwarty i pusty"
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    28.5,
+    25.0
+   ]
+  },
+  {
+   "prop": "sarkofag_3",
+   "at": [
+    32.5,
+    25.0
+   ],
+   "note": "wieko zsunięte na ziemię"
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    18.5,
+    28.0
+   ]
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    30.5,
+    28.0
+   ]
+  },
+  {
+   "prop": "plaskorzezba_2",
+   "at": [
+    20.5,
+    15.5
+   ],
+   "note": "procesja – tylna ściana sali kolumn"
+  },
+  {
+   "prop": "plaskorzezba_1",
+   "at": [
+    10.5,
+    17.5
+   ],
+   "dir": 2,
+   "note": "procesja – lewa ściana sali (przy wylocie korytarza)"
+  },
+  {
+   "prop": "pajeczyna_rog_1",
+   "at": [
+    10.5,
+    15.5
+   ]
+  },
+  {
+   "prop": "urna_2",
+   "at": [
+    37.5,
+    35.5
+   ]
+  },
+  {
+   "prop": "urna_1",
+   "at": [
+    11.5,
+    36.5
+   ]
+  },
+  {
+   "prop": "gruz_3",
+   "at": [
+    3.5,
+    28.0
+   ],
+   "note": "zawał zamyka zejście do komory"
+  },
+  {
+   "prop": "gruz_1",
+   "at": [
+    5.5,
+    27.5
+   ]
+  },
+  {
+   "prop": "gruz_1",
+   "at": [
+    5.5,
+    28.5
+   ]
+  },
+  {
+   "prop": "pajeczyna_rog_2",
+   "at": [
+    2.5,
+    13.5
+   ]
+  },
+  {
+   "prop": "gruz_2",
+   "at": [
+    3.0,
+    30.0
+   ],
+   "note": "rumowisko po wewnętrznej stronie zawału"
+  },
+  {
+   "prop": "skrzynia_grobowa",
+   "at": [
+    3.5,
+    36.5
+   ],
+   "state": "closed"
+  },
+  {
+   "prop": "urna_3",
+   "at": [
+    7.5,
+    37.5
+   ],
+   "note": "rozbita"
+  },
+  {
+   "prop": "urna_1",
+   "at": [
+    2.5,
+    33.5
+   ]
+  },
+  {
+   "prop": "zejscie_w_dol",
+   "at": [
+    32.5,
+    38.0
+   ],
+   "note": "schody w dół do Sunken Halls (link)"
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    5.5,
+    1.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    1.5,
+    8.5
+   ],
+   "dir": 2
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    26.5,
+    1.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    16.5,
+    1.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    14.5,
+    15.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    36.5,
+    15.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    10.5,
+    20.5
+   ],
+   "dir": 2
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    10.5,
+    30.5
+   ],
+   "dir": 2
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    2.5,
+    19.5
+   ],
+   "dir": 2
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    30.5,
+    37.5
+   ],
+   "dir": 2
+  },
+  {
+   "prop": "kandelabr",
+   "at": [
+    24.5,
+    28.5
+   ],
+   "note": "świece w środku sali"
+  },
+  {
+   "prop": "kandelabr",
+   "at": [
+    12.5,
+    25.5
+   ],
+   "note": "świece w środku sali"
+  },
+  {
+   "prop": "kandelabr",
+   "at": [
+    36.5,
+    25.5
+   ],
+   "note": "świece w środku sali"
+  }
+ ],
+ "rows": [
+  "########################################",
+  "#......................................#",
+  "#......................................#",
+  "#......................................#",
+  "#..E...................................#",
+  "#................##....................#",
+  "#................##....................#",
+  "#................##....................#",
+  "#................##....................#",
+  "#................##....................#",
+  "#................##....................#",
+  "#................###########......######",
+  "#................###########......######",
+  "##....######################......######",
+  "##....######################......######",
+  "##....####.............................#",
+  "##....####.............................#",
+  "##....####.............................#",
+  "##....####.............................#",
+  "##....####.............................#",
+  "##....####.............................#",
+  "##....####.............................#",
+  "##....####.............................#",
+  "##.....................................#",
+  "##.....................................#",
+  "##.....................................#",
+  "##.....................................#",
+  "##....####.............................#",
+  "##....####.............................#",
+  "##.......#.............................#",
+  "##.......#.............................#",
+  "##.......#.............................#",
+  "##.......#.............................#",
+  "##.......#.............................#",
+  "##.....................................#",
+  "##.....................................#",
+  "##.......#.............................#",
+  "##.......#####################.....#####",
+  "##.......#####################.....#####",
+  "########################################"
+ ],
+ "mobs": [
+  {
+   "kind": "skeleton",
+   "at": [
+    28.0,
+    6.0
+   ],
+   "n": 3,
+   "r": 2,
+   "note": "galeria ossuarium"
+  },
+  {
+   "kind": "skeleton",
+   "at": [
+    20.0,
+    22.0
+   ],
+   "n": 2,
+   "r": 2,
+   "note": "sala kolumn – przy pierwszym rzędzie"
+  },
+  {
+   "kind": "skeleton",
+   "at": [
+    30.0,
+    30.0
+   ],
+   "n": 3,
+   "r": 2,
+   "note": "sala kolumn – przed zejściem"
+  },
+  {
+   "kind": "skeleton",
+   "at": [
+    3.5,
+    22.0
+   ],
+   "n": 1,
+   "r": 1,
+   "note": "korytarz zachodni"
+  },
+  {
+   "kind": "skeleton",
+   "at": [
+    6.0,
+    33.5
+   ],
+   "n": 2,
+   "r": 1,
+   "note": "komora za zawałem"
+  }
+ ],
+ "lights": [
+  {
+   "at": [
+    5.5,
+    1.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    1.5,
+    8.5
+   ],
+   "kind": "torch",
+   "r": 3.5
+  },
+  {
+   "at": [
+    26.5,
+    1.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    16.5,
+    1.5
+   ],
+   "kind": "torch",
+   "r": 3.5
+  },
+  {
+   "at": [
+    14.5,
+    15.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    36.5,
+    15.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    10.5,
+    20.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    10.5,
+    30.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    2.5,
+    19.5
+   ],
+   "kind": "torch",
+   "r": 3.5
+  },
+  {
+   "at": [
+    30.5,
+    37.5
+   ],
+   "kind": "torch",
+   "r": 3
+  },
+  {
+   "at": [
+    24.5,
+    28.5
+   ],
+   "kind": "candle",
+   "r": 2.5
+  },
+  {
+   "at": [
+    12.5,
+    25.5
+   ],
+   "kind": "candle",
+   "r": 2.5
+  },
+  {
+   "at": [
+    36.5,
+    25.5
+   ],
+   "kind": "candle",
+   "r": 2.5
+  },
+  {
+   "at": [
+    24.5,
+    23.5
+   ],
+   "kind": "candle",
+   "r": 1.6,
+   "note": "świece na otwartym sarkofagu"
+  },
+  {
+   "at": [
+    4.5,
+    36.5
+   ],
+   "kind": "candle",
+   "r": 1.6,
+   "note": "ogarki przy skrzyni za zawałem"
+  }
+ ],
+ "loot": [
+  {
+   "at": [
+    3.5,
+    36.5
+   ],
+   "kind": "chest",
+   "note": "skrzynia_grobowa w komorze za zawałem – dojście tylko drzwiami z sali kolumn"
+  }
+ ],
+ "note": "Faza 1. Rozszerzenia formatu: level, links, objects[].dir, objects[].state – opis w README. Kafle pod kładką linową są w rows podłogą (.), generator rysuje pod nimi otchłań."
+}

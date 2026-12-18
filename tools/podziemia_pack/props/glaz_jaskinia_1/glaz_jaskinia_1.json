@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   28,
+   28
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "głaz z mchem (przy wylocie)",
+ "dungeon": "jaskinia"
+}

@@ -1,0 +1,93 @@
+{
+ "plyty_grobowca": {
+  "kind": "floor",
+  "palette": [
+   "#807c7c",
+   "#706c6e",
+   "#646063",
+   "#58545a",
+   "#605850",
+   "#403c44"
+  ],
+  "note": "duże kamienne płyty (mijankowo), spękane, kurz w spoinach; krawędzie od −u jaśniejsze",
+  "dungeon": "grobowiec"
+ },
+ "mur_grobowca": {
+  "kind": "both",
+  "palette": [
+   "#84828a",
+   "#74727a",
+   "#66646e",
+   "#585662",
+   "#4a5e3e",
+   "#3c3842"
+  ],
+  "note": "top: korona muru z ciosów; wall: 4 warstwy ciosów po 12 px, zaprawa ciemna, mech w dolnej spoinie, zacieki",
+  "dungeon": "grobowiec"
+ },
+ "gruz": {
+  "kind": "floor",
+  "palette": [
+   "#8c8478",
+   "#766e66",
+   "#645e5a",
+   "#524e4e",
+   "#3e3a3e",
+   "#2c2830"
+  ],
+  "note": "rumosz: odłamki płyt i kamieni różnej wielkości, ciemne szczeliny",
+  "dungeon": "grobowiec"
+ },
+ "mul": {
+  "kind": "floor",
+  "palette": [
+   "#7e807c",
+   "#6e624e",
+   "#605644",
+   "#544a3c",
+   "#463e34",
+   "#38322e"
+  ],
+  "note": "błoto i osad: gładkie fale, mokre ciemne plamy, drobne kamyki, pojedyncze błyski wody",
+  "dungeon": "oba"
+ },
+ "skala_dno": {
+  "kind": "floor",
+  "palette": [
+   "#787274",
+   "#6a6468",
+   "#5e5a60",
+   "#524e58",
+   "#423e4c",
+   "#32303c"
+  ],
+  "note": "lita skała z płytami i spękaniami, żwir, wilgotne (ciemniejsze) plamy z fioletowym cieniem",
+  "dungeon": "jaskinia"
+ },
+ "skala_sciana": {
+  "kind": "both",
+  "palette": [
+   "#7c7676",
+   "#6a6466",
+   "#5e585e",
+   "#504c58",
+   "#423e4e",
+   "#302e3c"
+  ],
+  "note": "top: spękana skała; wall: nieregularne warstwy skalne, w szczelinach chłodny fiolet",
+  "dungeon": "jaskinia"
+ },
+ "zwir_kopalni": {
+  "kind": "floor",
+  "palette": [
+   "#968a74",
+   "#807662",
+   "#6c6456",
+   "#58524a",
+   "#7e5836",
+   "#583c2a"
+  ],
+  "note": "ubity żwir wyrobiska z resztkami desek (1–2 ułamane deski na kafel)",
+  "dungeon": "jaskinia"
+ }
+}

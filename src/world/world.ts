@@ -6,10 +6,12 @@ import { BufferImageSource, Container, Graphics, Sprite, Texture, TextureSource 
 import { loadCell, prefetchCell, type CellAssets, type Pix } from '../assets';
 import { subTexture, type Atlas } from '../render/atlas';
 import { createWater } from '../render/water';
-import type { CellInfo, CellMeta, WorldInfo } from '../types';
+import type { CellInfo, CellMeta, InteriorInfo, WorldInfo } from '../types';
 import { WorldGrid } from './grid';
-import { rotCell, rotLocal, rotVec, VIEW } from './view';
+import { depthOf, rotCell, rotLocal, rotVec, VIEW } from './view';
 
+/** jasność postaci w mroku podziemi, z dala od świateł */
+const DUNGEON_DIM = 0.6;
 /** zIndex w warstwie głębi: z = u + v (lokalnie), obiekty po terenie o tym samym z */
 export const depthZ = (z: number, offset: number) => z * 10 + offset;
 
@@ -50,6 +52,8 @@ interface LoadedCell {
   grid?: WorldGrid;
   trees: TreeRef[];
   planters: PlanterRef[];
+  /** animowane obiekty podziemi: klatki z atlasu pasm; k – klatka wybrana przez grę (fps 0, np. skrzynia) */
+  anims: { s: Sprite; f: Texture[]; fps: number; ph: number; k: number }[];
 }
 
 const key = (cx: number, cy: number) => `${cx},${cy}`;
@@ -112,6 +116,23 @@ export class World {
   }
 
   get inInterior(): boolean { return this.cx >= INTERIOR_BASE; }
+  /** podziemia (katakumby, jaskinia): wnętrze z potworami – wolno walczyć, rzucać czary i skakać po tarasach */
+  get inDungeon(): boolean { return this.inInterior && !!this.dungeonAt(this.cx, this.cy); }
+  /** budynek (sklep, karczma, wrak): bez walki i potworów */
+  get indoors(): boolean { return this.inInterior && !this.inDungeon; }
+  /** czy w komórce (cx, cy) żyją teraz potwory i leży łup: wczytana komórka świata, a w podziemiach – tylko bieżący poziom */
+  mobCell(cx: number, cy: number): boolean {
+    if (this.inInterior) return this.inDungeon && cx === this.cx && cy === this.cy;
+    return cx < INTERIOR_BASE && this.isLoaded(cx, cy);
+  }
+  /** opis wnętrza-podziemi w komórce (cx, cy) albo null */
+  dungeonAt(cx: number, cy: number): InteriorInfo['dungeon'] | null {
+    if (cx < INTERIOR_BASE || cy !== INTERIOR_BASE) return null;
+    return Object.values(this.info.interiors ?? {})[(cx - INTERIOR_BASE) / 10]?.dungeon ?? null;
+  }
+
+  /** klatka obiektu stojącego (skrzynia w podziemiach: 0 zamknięta, 1 otwarta) w bieżącej komórce */
+  setAnim(i: number, k: number) { const a = this.current.anims[i]; if (a) a.k = k; }
 
   /** bieżąca komórka (zawsze wczytana) */
   get current(): LoadedCell { return this.cells.get(key(this.cx, this.cy))!; }
@@ -221,8 +242,49 @@ export class World {
   /** wysokość terenu w punkcie globalnym (0 poza wczytanymi komórkami / poza siatką chodzenia) */
   heightGlobal = (gu: number, gv: number): number => {
     const l = this.locate(gu, gv);
-    return l ? l.g.heightAt(l.u, l.v) : 0;
+    return l ? this.groundH(l) : 0;
   };
+  /** niski pomost (most nad strumieniem) w punkcie; mostów nad bramami miasta nie liczy */
+  private lowDeck(l: { g: WorldGrid; u: number; v: number }): number[] | null {
+    const d = l.g.deckAt(l.u, l.v);
+    return d && d[4] < 120 ? d : null;
+  }
+  /** wysokość gruntu; nad wodą pod mostem – pomost (tam chodzą potwory) */
+  private groundH(l: { g: WorldGrid; u: number; v: number }): number {
+    return this.lowDeck(l)?.[4] ?? l.g.heightAt(l.u, l.v);
+  }
+  /** gdzie mogą chodzić potwory: ląd i mosty nad strumieniem */
+  mobWalk = (gu: number, gv: number): boolean => {
+    const l = this.locate(gu, gv);
+    return !!l && (this.landAt(l.g, l.u, l.v) || !!this.lowDeck(l));
+  };
+  /** podziemia: czy punkt nie zasłania widoku (ściany zasłaniają; przepaść, woda i obiekty – nie); drugi kanał walk.png (tools/dungeons.py) */
+  sightGlobal = (gu: number, gv: number): boolean => {
+    const l = this.locate(gu, gv);
+    return !!l && l.g.sightAt(l.u, l.v);
+  };
+  /** odcień postaci w punkcie globalnym: w podziemiach mrok rozjaśniany przez światła poziomu, gdzie indziej biały */
+  tintAt(gu: number, gv: number): number {
+    const d = this.inDungeon ? this.dungeonAt(this.cx, this.cy) : null;
+    if (!d) return 0xffffff;
+    const u = gu - this.cx * this.size, v = gv - this.cy * this.size;
+    let k = 0, cold = 0;
+    for (const [lu, lv, r, c] of d.lights) {
+      const x = 1 - Math.hypot(u - lu, v - lv) / r;
+      if (x > k) { k = x; cold = c; }
+    }
+    // pełne światło od połowy promienia; stopnie co 1/8, żeby odcień nie pływał co klatkę
+    const a = Math.round(Math.min(1, k * 1.8) * 8) / 8, b = DUNGEON_DIM + (1 - DUNGEON_DIM) * a;
+    const ch = (m: number) => Math.round(255 * Math.min(1, b * m));
+    return cold ? (ch(0.94) << 16) | (ch(1) << 8) | ch(1) : (ch(1) << 16) | (ch(0.98) << 8) | ch(0.92 + 0.08 * (1 - a));
+  }
+  /** głębia rysowania postaci na moście w punkcie globalnym (nad sprite'em mostu) albo null – nie na moście */
+  deckZ(gu: number, gv: number): number | null {
+    const l = this.locate(gu, gv), d = l && this.lowDeck(l);
+    if (!l || !d) return null;
+    const du = gu - this.cx * this.size - l.u, dv = gv - this.cy * this.size - l.v;
+    return Math.round(l.g.deckDepth([d[0] + du, d[1] + du, d[2] + dv, d[3] + dv], depthOf)) * 10 + 7;
+  }
 
   /** komórka siatki z taflą morza (pływanie) */
   private get seaCell() { return (this.info.seaH ?? -99) + 1; }
@@ -271,7 +333,7 @@ export class World {
   toScreenGlobal(gu: number, gv: number): [number, number] {
     const l = this.locate(gu, gv);
     const u = gu - this.cx * this.size, v = gv - this.cy * this.size;
-    const h = l ? l.g.heightAt(l.u, l.v) : 0;
+    const h = l ? this.groundH(l) : 0;
     const M = this.meta;
     const [p, q] = rotLocal(u, v, M.size, M.rot ?? 0);
     return [p - q + M.X0, Math.floor((p + q) / 2) - h + M.Y0];
@@ -395,6 +457,10 @@ export class World {
           const x = Math.sin(t * 0.9 + i * 1.7) * 2 + p * 16, y = -p * 64;
           g.circle(Math.round(x), Math.round(y), 2.5 + p * 7).fill({ color: p < 0.3 ? 0x8a8690 : 0xb8b4bc, alpha: 0.5 * (1 - p) * Math.min(1, p * 6) });
         }
+      }
+      for (const a of c.anims) {
+        const f = a.f[a.fps ? Math.floor((t * a.fps) + a.ph * a.f.length) % a.f.length : a.k];
+        if (a.s.texture !== f) a.s.texture = f;
       }
       for (const tc of c.torches) {
         if (tc.flag) this.atlas.setFrame(tc.s, `${tc.flag}_${Math.floor(t * (tc.fps ?? 5) + tc.ph * 3) % (tc.n ?? 3)}`);
@@ -612,8 +678,13 @@ export class World {
         planters.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, s: c.children[0] as Sprite, k: pm[1] });
       }
     }
+    const anims: LoadedCell['anims'] = (meta.anims ?? []).map((a, i) => {
+      const f = a.f.map(([ax, ay]) => subTexture(bandsSrc, ax, ay, a.w, a.h)), s = new Sprite(f[0]);
+      items.push({ obj: s, x: a.x, y: a.y, z: depthZ(a.z, 1), bx0: 0, by0: 0, bx1: a.w, by1: a.h });
+      return { s, f, fps: a.fps, ph: (i * 0.37) % 1, k: 0 };
+    });
     for (const it of items) this.layer.addChild(it.obj);
-    const cell: LoadedCell = { info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], thumb: assets.thumb, trees, planters };
+    const cell: LoadedCell = { anims, info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], thumb: assets.thumb, trees, planters };
     this.onTrees?.(trees);
     return cell;
   }

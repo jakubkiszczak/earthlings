@@ -13,22 +13,31 @@ import { animLength, stripFrame, stripMeta, stripSheet, type StripPack } from '.
 
 /** potwory o 20% większe od postaci */
 const MOB_SCALE = 1.2;
-import { alertCamp, calmMob, makeBandit, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, GOLEM_WAKE_TIME, wakeNextGolem,
-  ATTACK_ANIM, CORPSE_TIME, MOBS, makeMob, pickKind, seeded, spawnPoints, updateMob, type Mob, type MobEvent, type Rng, type Vec,
+import { alertCamp, calmMob, makeBandit, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, GOLEM_WAKE_TIME, wakeNextGolem, shamanHeals,
+  ATTACK_ANIM, CORPSE_TIME, MOBS, makeMob, pickKind, seeded, spawnPoints, updateMob, type Mob, type MobEvent, type PlayerSense, type Rng, type Vec,
 } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
 import type { World } from '../world/world';
+import { clearLine, navPath } from '../logic/nav';
 
 export const MOBS_PER_CELL = BALANCE.mobsPerCell;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 
 interface MobView { label: Text; c: Container; s: Sprite; bar: Graphics; ring: Graphics; frame: string; dir: string;
   /** poświata (oczy i runy golema, jad pająka) – w warstwie nad nocnym filtrem */
-  g?: Sprite; gFrame?: string }
+  g?: Sprite; gFrame?: string;
+  /** wampir: postęp przemiany w nietoperza (s, 0 – postać, TRANSFORM – lot) */
+  form: number }
+
+/** czas przemiany wampira w nietoperza (2 klatki paczki) */
+const TRANSFORM = 0.28;
+const DUNGEON_PACKS: Partial<Record<Mob['kind'], StripPack>> = { vampire: 'vampire', wraith: 'wraith', bat: 'bat', goblin: 'goblin', goblin_sniper: 'goblin_sniper', goblin_shaman: 'goblin_shaman' };
+/** wysokość paska zdrowia nad stopami i wielkość znacznika celu */
+const BAR_TOP: Partial<Record<Mob['kind'], number>> = { vampire: -70, wraith: -78, bat: -54, goblin: -48, goblin_sniper: -50, goblin_shaman: -58 };
 
 /** paczka grafik potwora z paczek „pasek klatek na kierunek” (pająki, golem) */
 const stripPack = (m: Mob): StripPack | null => m.kind === 'golem' ? 'golem' : m.kind === 'spider' ? `spider_${m.variant ?? 'cave'}` as StripPack
-  : m.kind === 'bandit' ? `bandit_${m.variant ?? 'club'}` as StripPack : null;
+  : m.kind === 'bandit' ? `bandit_${m.variant ?? 'club'}` as StripPack : DUNGEON_PACKS[m.kind] ?? null;
 
 export class MobManager {
   /** potwór pod kursorem (pokazuje nazwę) */
@@ -51,6 +60,7 @@ export class MobManager {
   private readonly rng: Rng = seeded(Date.now() & 0xffff);
   target: number | null = null;
   private t = 0;
+  private lastT = 0;
 
   constructor(private readonly world: World, private readonly atlas: Atlas) {
     // potwory o 20% większe od postaci: klatki rysowane natywnie w skali K × 1,2
@@ -74,6 +84,20 @@ export class MobManager {
   /** rozmieszczenie potworów w nowo wczytanych komórkach (raz na komórkę, deterministycznie) */
   private seedLoaded() {
     const C = this.world.size;
+    // podziemia: potwory w stałych miejscach z planu poziomu (world.json → interiors[…].dungeon.mobs)
+    const dg = this.world.inDungeon ? this.world.dungeonAt(this.world.cx, this.world.cy) : null;
+    if (dg) {
+      const { cx, cy } = this.world, k = `${cx},${cy}`;
+      if (!this.seededCells.has(k)) {
+        this.seededCells.add(k);
+        for (const s of dg.mobs) {
+          const m = makeMob(this.nextId++, s.kind as Mob['kind'], [cx, cy], [cx * C + s.u, cy * C + s.v]);
+          m.fixed = true; m.wanderT = (m.id % 7) * 0.6;
+          this.mobs.set(m.id, m);
+        }
+      }
+      return;
+    }
     for (const c of this.world.loadedCells()) {
       const k = `${c.cx},${c.cy}`;
       if (this.seededCells.has(k) || c.biome === 'interior' || c.biome === 'town' || c.biome === 'peaks') continue;
@@ -127,7 +151,7 @@ export class MobManager {
   /** aktywny = komórka, w której potwór teraz jest, jest wczytana (potwory gonią przez całą mapę) */
   private active(m: Mob) {
     const C = this.world.size;
-    return !this.world.inInterior && this.world.isLoaded(Math.floor(m.pos[0] / C), Math.floor(m.pos[1] / C));
+    return this.world.mobCell(Math.floor(m.pos[0] / C), Math.floor(m.pos[1] / C));
   }
 
   /** test „w ogrodzeniu cmentarza” (lokalne u, v komórki cx, cy), null gdy cmentarz nie sięga tej komórki */
@@ -154,17 +178,23 @@ export class MobManager {
 
   /** AI wszystkich aktywnych potworów; zdarzenia (ataki, odrodzenia) trafiają do out */
   update(dt: number, player: { pos: Vec; alive: boolean; h?: number }, out: MobEvent[]) {
+    this.lastT = this.t;
     this.t += dt;
     this.seedLoaded();
     const n0 = out.length;
     this.player = player.pos;
+    // jedna droga (A*) na klatkę – reszta potworów czeka na swoją kolej
+    let paths = 1;
+    const nav = (a: Vec, b: Vec) => (paths-- > 0 ? navPath(a, b, this.world.mobWalk) : undefined);
+    const sense: PlayerSense = this.world.inDungeon ? { ...player, sees: (from) => clearLine(from, player.pos, this.world.sightGlobal, 0) } : player;
     for (const m of this.mobs.values()) {
       if (!this.active(m)) continue;
-      updateMob(m, dt, player, this.world.landGlobal, this.rng, out, this.world.heightGlobal, calmZone);
+      updateMob(m, dt, sense, this.world.mobWalk, this.rng, out, this.world.heightGlobal, this.world.inDungeon ? undefined : calmZone, nav);
       this.sounds(m, dt);
     }
     const bandits = [...this.mobs.values()].filter((m) => m.kind === 'bandit' && this.active(m));
     if (bandits.length && player.alive) alertCamp(bandits, player.pos);
+    if (this.world.inDungeon) shamanHeals([...this.mobs.values()].filter((m) => m.kind.startsWith('goblin') && this.active(m)), dt, out);
     // golemy Przesmyku: budzą się po kolei, jeden naraz, gdy bohater podejdzie do posągu
     const golems = [...this.mobs.values()].filter((m) => m.kind === 'golem' && this.active(m));
     if (golems.length) {
@@ -190,6 +220,7 @@ export class MobManager {
     if (m.state === 'chase' && prev !== 'chase' && prev !== undefined) {
       if (m.kind === 'wolf') sfx.sample('wilk_warczenie', 0.9, this.dist(m));
       else if (m.kind === 'zombie') sfx.sample('zombie_jek', 0.9, this.dist(m));
+      else if (m.kind === 'bat') sfx.play('squeak');
     }
     if (m.kind === 'zombie') {
       const t = (this.moanT.get(m.id) ?? 4 + this.rng() * 10) - dt;
@@ -204,7 +235,7 @@ export class MobManager {
       const m = this.mobs.get(id);
       if (!m || !this.active(m)) { v.c.destroy({ children: true }); v.g?.destroy(); this.views.delete(id); }
     }
-    if (this.world.inInterior) return;
+    if (this.world.indoors) return;
     for (const m of this.mobs.values()) {
       if (!this.active(m)) continue;
       let v = this.views.get(m.id);
@@ -213,12 +244,13 @@ export class MobManager {
         const ring = new Graphics();
         const sh = this.atlas.sprite('shadow');
         if (m.kind === 'wolf') sh.scale.set(1.3, 1);
+        if (m.kind === 'wraith' || m.kind === 'bat') sh.visible = false;   // cień w grafice paczki
         const s = new Sprite();
         const bar = new Graphics();
         const label = nameLabel(mobDef(m).name, 0xff8a7a);
         c.addChild(ring, sh, s, bar, label);
         layer.addChild(c);
-        v = { label, c, s, bar, ring, frame: '', dir: 'S' };
+        v = { label, c, s, bar, ring, frame: '', dir: 'S', form: 0 };
         this.views.set(m.id, v);
       }
       const dead = m.state === 'dead';
@@ -235,7 +267,7 @@ export class MobManager {
       const [x, y] = this.world.toScreenGlobal(m.pos[0], m.pos[1]);
       v.c.position.set(Math.round(x), Math.round(y));
       const lu = m.pos[0] - this.world.cx * this.world.size, lv = m.pos[1] - this.world.cy * this.world.size;
-      v.c.zIndex = Math.round(depthOf(lu, lv)) * 10 + (dead ? 3 : 6);
+      v.c.zIndex = this.world.deckZ(m.pos[0], m.pos[1]) ?? Math.round(depthOf(lu, lv)) * 10 + (dead ? 3 : 6);
       // klatka
       const sheet = this.sheetOf(m);
       const [sdx, sdy] = screenDir(m.face[0], m.face[1]);
@@ -247,7 +279,7 @@ export class MobManager {
         // pająki i golem z paczek pasków: klatka wg animacji i czasów z JSON-u paczki
         if (!dead && !m.dormant) v.dir = OCT8[oct8];
         else if (m.dormant && m.kind === 'golem') v.dir = 'S';
-        name = `${strip}_${v.dir}_${this.stripIndex(m, meta)}`;
+        name = `${strip}_${v.dir}_${this.stripIndex(m, meta, v)}`;
         flip = false;
       } else if (m.kind === 'skeleton' && this.skel8) {
         // szkielet z paczki: 8 kierunków bez odbić; co 5 s w spoczynku obrót czaszki, po śmierci rozpad na kości
@@ -287,11 +319,11 @@ export class MobManager {
         if (m.kind === 'skeleton' && /_walk[13]$/.test(name)) sfx.sample('szkielet_krok', 0.5, this.dist(m));
       }
       v.s.scale.x = flip ? -1 : 1;
-      if (m.stun > 0 && !dead) v.s.tint = 0xb0b0ff; else v.s.tint = 0xffffff;
+      if (m.stun > 0 && !dead) v.s.tint = 0xb0b0ff; else v.s.tint = this.world.tintAt(m.pos[0], m.pos[1]);
       this.glow(m, v, strip, name);
       // pasek HP i znacznik celu
       const def = MOBS[m.kind];
-      const top = m.kind === 'golem' ? -104 : m.kind === 'bandit' ? (m.variant === 'archer' ? -76 : -68) : m.kind === 'spider' ? -70 : m.kind === 'wolf' && this.pack8.wolf ? -58 : Math.round((m.kind === 'wolf' ? -38 : -70) * MOB_SCALE);
+      const top = BAR_TOP[m.kind] ?? (m.kind === 'golem' ? -104 : m.kind === 'bandit' ? (m.variant === 'archer' ? -76 : -68) : m.kind === 'spider' ? -70 : m.kind === 'wolf' && this.pack8.wolf ? -58 : Math.round((m.kind === 'wolf' ? -38 : -70) * MOB_SCALE));
       v.bar.clear();
       if (!dead && !m.dormant && (m.hp < def.hp || this.target === m.id || hover)) {
         v.bar.rect(-11, top, 22, 4).fill(0x0a0706);
@@ -310,8 +342,15 @@ export class MobManager {
   }
 
   /** numer klatki paczki pasków dla stanu potwora (posąg, przebudzenie, chód, atak, śmierć, składanie z gruzu) */
-  private stripIndex(m: Mob, M: NonNullable<ReturnType<typeof stripMeta>>): number {
+  private stripIndex(m: Mob, M: NonNullable<ReturnType<typeof stripMeta>>, v: MobView): number {
     const ph = m.id * 0.37;
+    // wampir: rusza – zamienia się w nietoperza, staje – wraca do postaci; atakuje zawsze w postaci
+    if (M.animations.transform) {
+      const dt = Math.min(0.1, this.t - this.lastT);
+      v.form = m.state === 'dead' || m.atkT >= 0 ? 0 : Math.max(0, Math.min(TRANSFORM, v.form + (m.moving ? dt : -dt)));
+      if (m.atkT < 0 && m.state !== 'dead' && v.form > 0 && v.form < TRANSFORM) return M.animations.transform[v.form < TRANSFORM / 2 ? 0 : 1];
+      if (v.form >= TRANSFORM) return stripFrame(M, 'walk', this.t + ph, true);
+    }
     if (m.state === 'dead') {
       const resp = MOBS[m.kind].respawn ?? 0;
       // golem: ostatnia sekunda przed odrodzeniem – śmierć od tyłu (gruz składa się w posąg)
@@ -327,7 +366,7 @@ export class MobManager {
     // bandyta: wstaje od ogniska, siada, siedzi (kiwa głową)
     if (m.riseT != null && m.riseT >= 0) return stripFrame(M, 'stand_up', (m.riseT / RISE_TIME) * animLength(M, 'stand_up'), false);
     if (m.seated) return (m.sitT ?? 0) < SIT_TIME ? stripFrame(M, 'sit_down', m.sitT ?? 0, false) : stripFrame(M, 'sit_idle', this.t + ph, true);
-    if (m.moving) return stripFrame(M, 'walk', this.t + ph, true);
+    if (m.moving && !M.animations.transform) return stripFrame(M, 'walk', this.t + ph, true);
     return stripFrame(M, 'idle', this.t + ph, true);
   }
 

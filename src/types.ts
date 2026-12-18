@@ -75,6 +75,26 @@ export interface WorldInfo {
   benches?: (CellPos & { axis: 'u' | 'v' })[];
 }
 
+/** podziemia: jeden poziom (współrzędne lokalne komórki wnętrza) */
+export interface DungeonInfo {
+  /** wspólna nazwa podziemi (muzyka, minimapa) i numer poziomu */
+  group: 'crypt' | 'cave'; level: number;
+  mobs: { kind: string; u: number; v: number }[];
+  /** światła: [u, v, promień, barwa 0 – ciepła / 1 – zimna] – rozjaśniają postacie */
+  lights: [number, number, number, number][];
+  /** skrzynie: anim – numer obiektu w meta.anims, który pokazuje otwarcie */
+  chests: { id: string; u: number; v: number; anim: number }[];
+}
+
+/** animowany obiekt podziemi (pochodnia, kryształ, skrzynia…): klatki w atlasie bands.webp */
+export interface CellAnim {
+  x: number; y: number; z: number; w: number; h: number;
+  /** [ax, ay] kolejnych klatek */
+  f: [number, number][];
+  /** 0 – stoi na wybranej klatce (skrzynia: 0 zamknięta, 1 otwarta) */
+  fps: number;
+}
+
 /** wnętrze budynku: osobny mały widok wczytywany przez portal */
 export interface InteriorInfo {
   dir: string;
@@ -94,6 +114,8 @@ export interface InteriorInfo {
   back?: [number, number];
   /** skrzynia do otwarcia (wrak – skrzynia kapitana) */
   chest?: [number, number];
+  /** podziemia: potwory, światło, przejścia między poziomami (tools/dungeons.py); bez tego – zwykły budynek */
+  dungeon?: DungeonInfo;
   /** miejsca do siedzenia (krzesła, hokery): face – kierunek twarzy, h – wysokość siedziska, front – postać przed sprite'em */
   seats?: { u: number; v: number; face: [number, number]; h: number; front?: boolean }[];
   /** rola NPC: kupiec (handel) albo karczmarz (rozmowa) */
@@ -129,6 +151,7 @@ export interface CellMeta {
   rot?: number;
   bands: Band[];
   ents: WorldEnt[];
+  anims?: CellAnim[];
   /** pomosty nad bramami (u0, u1, v0, v1, wysokość) – druga warstwa chodzenia nad przejściem */
   decks?: number[][];
 }

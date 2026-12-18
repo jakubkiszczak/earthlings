@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   42,
+   25
+  ]
+ ],
+ "footprint": [
+  2,
+  2
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "duża kałuża",
+ "dungeon": "jaskinia"
+}

@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   25,
+   97
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "sieć w narożniku u-/v-",
+ "dungeon": "grobowiec"
+}

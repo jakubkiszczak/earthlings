@@ -56,7 +56,7 @@ export class LootManager {
     parts.forEach(([kind, amount, item], i) => {
       const a = (i / parts.length) * Math.PI * 2 + Math.random() * 0.6, r = parts.length > 4 ? 16 : parts.length > 1 ? 10 : 0;
       let pos: Vec = [at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r];
-      if (!this.world.landGlobal(pos[0], pos[1])) pos = [at[0], at[1]];
+      if (!this.world.mobWalk(pos[0], pos[1])) pos = [at[0], at[1]];
       const view = new Container();
       const glow = new Graphics();
       const color = item ? parseInt(RARITY_COLOR(ITEMS[item]).slice(1), 16) : kind === 'quest' ? 0xa86af0 : kind === 'gold' ? 0xffd84a : kind === 'hp' ? 0xff5a6a : 0x5a9aff;
@@ -91,7 +91,7 @@ export class LootManager {
       d.t += dt;
       if (d.t > LIFETIME && d.kind !== 'quest') { this.remove(i); continue; }
       const cx = Math.floor(d.pos[0] / C), cy = Math.floor(d.pos[1] / C);
-      const vis = !this.world.inInterior && this.world.isLoaded(cx, cy);
+      const vis = this.world.mobCell(cx, cy);
       d.view.visible = vis;
       if (!vis) continue;
       const [x, y] = this.world.toScreenGlobal(d.pos[0], d.pos[1]);

@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   32,
+   25
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "kamienie i odłam belki",
+ "dungeon": "grobowiec"
+}

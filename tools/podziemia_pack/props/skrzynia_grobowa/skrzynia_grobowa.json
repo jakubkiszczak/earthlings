@@ -1,0 +1,21 @@
+{
+ "anchors": [
+  [
+   24,
+   48
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "okuta skrzynia",
+ "states": [
+  "closed",
+  "open"
+ ],
+ "dungeon": "grobowiec"
+}

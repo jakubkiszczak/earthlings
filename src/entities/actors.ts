@@ -5,7 +5,8 @@ import { CharSheet, type FrameSource } from '../chars/sheet';
 import { nameLabel } from '../ui/worldlabel';
 import { npcSheet, type NpcName } from '../chars/npcpack';
 import { depthOf, screenDir, unrotVec } from '../world/view';
-import { createJump, isJumping, jumpFrame, jumpStats, requestJump, shadowFor, stepJump, type JumpState } from '../logic/jump';
+import { BALANCE } from '../data/balance';
+import { createJump, isJumping, jumpCfgFor, jumpFrame, jumpStats, requestJump, shadowFor, stepJump, type JumpCfg, type JumpState } from '../logic/jump';
 import { WorldGrid } from '../world/grid';
 import { CROUCH, GLOW, levelUpFrame, type LevelUpFx } from '../render/levelup';
 
@@ -165,6 +166,7 @@ export class Hero {
     this.upper = false;
     this.path = [];
     this.jumpS = null;
+    this.dropZ = 0;
     this.trail.length = 0;
     this.seat = null;
   }
@@ -238,18 +240,28 @@ export class Hero {
   /** ruch klawiszami (WSAD): kierunek w układzie świata (wektor jednostkowy) albo null */
   move: [number, number] | null = null;
   /** skok (paczka glastemia_skok): fazy i wysokość z w logic/jump.ts; w powietrzu postać leci po prostej from → to */
-  private jumpS: { from: [number, number]; to: [number, number]; st: JumpState; air: number } | null = null;
+  private jumpS: { from: [number, number]; to: [number, number]; st: JumpState; air: number; h0: number; dh: number; cfg: JumpCfg } | null = null;
   get jumping() { return !!this.jumpS; }
   /** właśnie wylądował (kurz, dźwięk) – ustawiane na jedną klatkę */
   landed = false;
-  startJump(to: [number, number]) {
-    const st = createJump();
-    if (!requestJump(st)) return;
+  /** różnica wysokości ostatniego lądowania (px, dodatnia – w dół) */
+  landedDrop = 0;
+  /** h0 – wysokość miejsca odbicia, dh – lądowania względem niego (taras wyżej +24, zeskok – ujemna) */
+  startJump(to: [number, number], h0: number, dh = 0) {
+    const st = createJump(), cfg = jumpCfgFor(dh);
+    if (!requestJump(st, cfg, dh)) return;
     this.path = [];
-    this.jumpS = { from: [this.u, this.v], to, st, air: jumpStats().airtime };
+    this.jumpS = { from: [this.u, this.v], to, st, air: jumpStats(cfg, dh).airtime, h0, dh, cfg };
     this.faceTo(to[0], to[1]);
   }
   private jumpZ = 0;
+  /** schodzenie z tarasu bez skoku: ile px nad ziemią jeszcze jest postać i prędkość spadania */
+  private dropZ = 0;
+  private dropV = 0;
+  /** wolno zejść o taras niżej zwykłym krokiem (świat i podziemia; w budynkach nie) */
+  canDrop = true;
+  /** odległość cienia od podstawy postaci (px ekranu) – w skoku i spadaniu cień leży na ziemi */
+  private shadowDy = 0;
 
   /** krok ruchu klawiszami z kolizją: pole przechodnie i różnica wysokości ≤ 8 (jak ścieżki); ślizg wzdłuż przeszkód */
   private stepMove(grid: WorldGrid, du: number, dv: number): boolean {
@@ -280,11 +292,18 @@ export class Hero {
       if (this.upper && WorldGrid.isSwim(h)) return null;
       // do wody (strumień – brzegi to niskie urwiska) da się wskoczyć i z niej wyjść: próg do 16
       const tol = WorldGrid.isSwim(h) || WorldGrid.isSwim(h0) ? 16 : 8;
-      return h > 0 && (h0 === 0 || Math.abs(h - h0) <= tol) ? false : null;
+      // w dół: także z krawędzi tarasu; w górę – tylko skokiem albo łagodnym zboczem
+      const down = this.canDrop && !WorldGrid.isSwim(h) ? BALANCE.terrain.stepDown : tol;
+      return h > 0 && (h0 === 0 || (h - h0 <= tol && h0 - h <= Math.max(tol, down))) ? false : null;
     };
     for (const [a, b] of [[du, dv], [du, 0], [0, dv]] as [number, number][]) {
       const r = (a || b) ? ok(this.u + a, this.v + b) : null;
-      if (r !== null) { this.u += a; this.v += b; this.upper = r; return true; }
+      if (r !== null) {
+        this.u += a; this.v += b; this.upper = r;
+        const fall = h0 - grid.heroCellH(this.u, this.v, r);
+        if (h0 > 0 && fall > 16) { this.dropZ += fall; this.dropV = 0; }
+        return true;
+      }
     }
     return false;
   }
@@ -345,18 +364,22 @@ export class Hero {
     if (this.dead || this.sitting) { this.path = []; this.move = null; }
     this.jumpZ = 0;
     this.landed = false;
+    if (this.dropZ > 0) {
+      this.dropV += 950 * dt;
+      this.dropZ -= this.dropV * dt;
+      if (this.dropZ <= 0) { this.dropZ = 0; this.landed = true; this.landedDrop = 0; }
+    }
     let jf = -1;
     if (this.jumpS) {
       // skok: przysiad, lot (pozycja po prostej wg czasu lotu, wysokość z fizyki), lądowanie, powrót
-      const J = this.jumpS, ev = stepJump(J.st, Math.min(dt, 0.05));
+      const J = this.jumpS, ev = stepJump(J.st, Math.min(dt, 0.05), J.cfg);
       if (J.st.phase === 'air' || ev.includes('landed')) {
         const k = J.st.phase === 'air' ? Math.min(1, J.st.airT / J.air) : 1;
         this.u = J.from[0] + (J.to[0] - J.from[0]) * k;
         this.v = J.from[1] + (J.to[1] - J.from[1]) * k;
       }
-      if (ev.includes('landed')) this.landed = true;
-      this.jumpZ = Math.round(J.st.z);
-      jf = jumpFrame(J.st);
+      if (ev.includes('landed')) { this.landed = true; this.landedDrop = -J.dh; const d = grid.deckAt(this.u, this.v); if (d && d[4] < 120) this.upper = true; }
+      jf = jumpFrame(J.st, J.cfg);
       if (!isJumping(J.st)) { this.jumpS = null; jf = -1; }
     } else if (this.move && this.holdT <= 0 && !this.rooted) {
       this.path = [];
@@ -411,7 +434,15 @@ export class Hero {
     this.headMark.visible = !this.dead;
     // pozycja bez zaokrąglania do pikseli świata: przy zoomie ×3 krok co 1 piksel świata to skok o 3 px ekranu
     // (postać „przeskakuje”); roundPixels i tak przyciąga do pikseli ekranu
-    const [x, y, z] = this.place(grid);
+    const [x, ground, z] = this.place(grid);
+    // skok między tarasami: podstawa (kamera, kontener) płynie od wysokości odbicia do lądowania, cień zostaje na ziemi
+    let y = ground - this.dropZ;
+    if (this.jumpS) {
+      const J = this.jumpS, base = J.dh * (J.st.phase === 'air' ? Math.min(1, J.st.airT / J.air) : J.st.phase === 'anticipation' ? 0 : 1);
+      y = grid.toScreenAt(this.u, this.v, J.h0 + base, true)[1];
+      this.jumpZ = Math.round(J.st.z - base);
+    }
+    this.shadowDy = ground - y;
     this.sx = x;
     this.sy = y;
     this.a.c.position.set(this.sx, this.sy);
@@ -442,6 +473,7 @@ export class Hero {
     this.swim.set(swim && !swimPack, t);
     const shadow = this.a.c.children[0] as Sprite;
     shadow.visible = !swim && !this.boating && !(this.tpFrame >= 2 && this.tpFrame <= 5);   // cień – nie na wodzie ani w słupie światła teleportu; w skoku maleje
+    shadow.y = Math.round(this.shadowDy);
     const sh = shadowFor(this.jumpZ);
     shadow.alpha = this.jumpZ > 0 ? sh.alpha / 0.45 : 1;
     shadow.scale.set(this.jumpZ > 0 ? sh.scale : 1);

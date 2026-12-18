@@ -18326,6 +18326,915 @@
    },
    "status": "approved",
    "sha256": "4e1bb936473b246c"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin.json",
+   "role": "mob",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "77150e60bd29ddb4"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_E.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "590c92b3ddca7ce7"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_N.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "178928c8f1d37976"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_NE.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "ceb7aff0c46dfe81"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_NW.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "721dc5b228c92b25"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_S.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "ac99cbd22b2d2a90"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_SE.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "1e081dd8827c19bd"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_SW.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "2e738982c1267523"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_W.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "207d779660cf140d"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman.json",
+   "role": "mob",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "a7eb55a0c30b1a67"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman_E.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "2f2623379f713f5f"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman_N.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "785aab75a52982d6"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman_NE.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "d1279786ce1b22d0"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman_NW.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "7b54fabaa868fd75"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman_S.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "859fd26a766226e6"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman_SE.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "b2ae94c8f9f55204"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman_SW.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "4633b953435425ed"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_shaman_W.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "59637b85c54efb49"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper.json",
+   "role": "mob",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "f949cb88c95d537b"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper_E.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "654647ec744615b4"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper_N.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "0172278b240fd1f4"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper_NE.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "e2608b47169cb813"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper_NW.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "4db8f31234048790"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper_S.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "e76dd8409e7d4ff2"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper_SE.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "da410130d6ac14e9"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper_SW.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "62b950a92a6995e4"
+  },
+  {
+   "path": "assets/art/mobs/goblin/goblin_sniper_W.png",
+   "role": "mob",
+   "size": [
+    1148,
+    93
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "0e0d293f834e5792"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire.json",
+   "role": "mob",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "e565ee589ccbc32f"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire_E.png",
+   "role": "mob",
+   "size": [
+    1536,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "ce1b2428a279458e"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire_N.png",
+   "role": "mob",
+   "size": [
+    1536,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "b9caaa814d1e36b7"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire_NE.png",
+   "role": "mob",
+   "size": [
+    1536,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "c7c9a44b211aa129"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire_NW.png",
+   "role": "mob",
+   "size": [
+    1536,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "2e0bb1b1dd0d8dd0"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire_S.png",
+   "role": "mob",
+   "size": [
+    1536,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "9d281d4dae7d8117"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire_SE.png",
+   "role": "mob",
+   "size": [
+    1536,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "f98730d9ea369669"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire_SW.png",
+   "role": "mob",
+   "size": [
+    1536,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "60273982491d2385"
+  },
+  {
+   "path": "assets/art/mobs/vampire/vampire_W.png",
+   "role": "mob",
+   "size": [
+    1536,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "goblini_wampir_komplet.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "bc27bdf5fd4b8b8f"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith.json",
+   "role": "mob",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "ac9950ee776249fc"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith_E.png",
+   "role": "mob",
+   "size": [
+    2112,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "6361232f1f0b26c1"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith_N.png",
+   "role": "mob",
+   "size": [
+    2112,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "442000fdad5be06f"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith_NE.png",
+   "role": "mob",
+   "size": [
+    2112,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "bda3b40e0f8c2808"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith_NW.png",
+   "role": "mob",
+   "size": [
+    2112,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "f1b20a297690b337"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith_S.png",
+   "role": "mob",
+   "size": [
+    2112,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "cc5d09d91b7abc8a"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith_SE.png",
+   "role": "mob",
+   "size": [
+    2112,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "5a1d1743a68eeaea"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith_SW.png",
+   "role": "mob",
+   "size": [
+    2112,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "f63634fb8a7948a2"
+  },
+  {
+   "path": "assets/art/mobs/wraith/wraith_W.png",
+   "role": "mob",
+   "size": [
+    2112,
+    110
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "mob_upior.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "6f7202fe8f481895"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat.json",
+   "role": "mob",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "61b0b17276fea4a5"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat_E.png",
+   "role": "mob",
+   "size": [
+    896,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "3fd013a95128a632"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat_N.png",
+   "role": "mob",
+   "size": [
+    896,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "66559cf0004e21b7"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat_NE.png",
+   "role": "mob",
+   "size": [
+    896,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "722ef7516e58f965"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat_NW.png",
+   "role": "mob",
+   "size": [
+    896,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "f70f92fdd31dceb6"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat_S.png",
+   "role": "mob",
+   "size": [
+    896,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "ed808f1867a59379"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat_SE.png",
+   "role": "mob",
+   "size": [
+    896,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "8177dbea6d69d431"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat_SW.png",
+   "role": "mob",
+   "size": [
+    896,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "c602b7cd730c0913"
+  },
+  {
+   "path": "assets/art/mobs/bat/bat_W.png",
+   "role": "mob",
+   "size": [
+    896,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "pack",
+    "tool": "glastemia_podziemia_v1.zip",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "d748848f7ce34172"
+  },
+  {
+   "path": "assets/art/props/cavemouth/cavemouth.json",
+   "role": "prop",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/cavemouth.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "15e307b4972fb505"
+  },
+  {
+   "path": "assets/art/props/cavemouth/cavemouth_1.png",
+   "role": "prop",
+   "size": [
+    512,
+    208
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/cavemouth.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "78b27d33531eb319"
+  },
+  {
+   "path": "assets/art/props/cavemouth/cavemouth_2.png",
+   "role": "prop",
+   "size": [
+    512,
+    226
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/cavemouth.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "a6364e4c6a072252"
+  },
+  {
+   "path": "assets/art/props/cavemouth/cavemouth_3.png",
+   "role": "prop",
+   "size": [
+    512,
+    226
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/cavemouth.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "4031b598952a5ac7"
+  },
+  {
+   "path": "assets/art/props/cavemouth/cavemouth_4.png",
+   "role": "prop",
+   "size": [
+    512,
+    230
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/cavemouth.py",
+    "post": "rendered"
+   },
+   "status": "approved",
+   "sha256": "636abb267efa0d16"
   }
  ]
 }

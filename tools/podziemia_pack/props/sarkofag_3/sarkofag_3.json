@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   46,
+   50
+  ]
+ ],
+ "footprint": [
+  1,
+  2
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "wieko zsunięte na ziemię",
+ "dungeon": "grobowiec"
+}

@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   82,
+   136
+  ]
+ ],
+ "footprint": [
+  2,
+  3
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "schody z krypty, policzki po bokach; blokuje – gracz zaczyna u ich stóp na E",
+ "dungeon": "grobowiec"
+}

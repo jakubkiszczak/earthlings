@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   42,
+   124
+  ]
+ ],
+ "footprint": [
+  2,
+  2
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "grupa stalagmitów, najwyższy ok. 140 px",
+ "dungeon": "jaskinia"
+}

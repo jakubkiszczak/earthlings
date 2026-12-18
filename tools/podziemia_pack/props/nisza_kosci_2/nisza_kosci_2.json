@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   38,
+   101
+  ]
+ ],
+ "footprint": [
+  2,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "fragment ściany ossuarium, 6 wnęk",
+ "dungeon": "grobowiec"
+}

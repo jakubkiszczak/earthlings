@@ -1,0 +1,21 @@
+{
+ "anchors": [
+  [
+   44,
+   106
+  ],
+  [
+   66,
+   106
+  ]
+ ],
+ "footprint": [
+  3,
+  1
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "płyta z procesją ku słońcu; _2 przy ścianie u-",
+ "dungeon": "grobowiec"
+}

@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   46,
+   34
+  ]
+ ],
+ "footprint": [
+  2,
+  2
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "legowisko, zgaszone ognisko, plecak, kilof",
+ "dungeon": "jaskinia"
+}

@@ -20,9 +20,13 @@ export const KIND_NAMES: Record<'tool' | 'material', string> = { tool: 'Tool', m
 export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 'apple', 'potato', 'bread', 'flowers', ...FISH.map((f) => f.id),
   'iron_ore', 'iron_bar', 'nails', 'tar', 'rope', 'canvas', 'wicker', 'oil',
   // quest „The Stone Face”: tytoń fajkowy (Ellie), butelka (Amara), składniki i mikstura uspokajająca
-  'tobacco', 'bottle', 'berries', 'toadstool', 'calm_draught'];
+  'tobacco', 'bottle', 'berries', 'toadstool', 'calm_draught',
+  // rzadki łup z wampira
+  'super_potion'];
 /** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
-export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID;
+export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID || isSuperPotion(id);
+/** mikstura z wampira: 20% zdrowia i many naraz (leży wśród mikstur, klik – wypij) */
+export const isSuperPotion = (id: string) => id === 'super_potion';
 export type MaterialId = string;
 export const isMaterial = (id: string): id is MaterialId => (MATERIALS as readonly string[]).includes(id);
 export const isEquip = (d: ItemDef): d is ItemDef & { slot: Slot } => (SLOTS as string[]).includes(d.slot);
@@ -113,6 +117,7 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'tar', name: 'Tar', slot: 'material', tier: 1, level: 1, value: 15, desc: 'Seals the seams of a boat. Sold at the port.', quest: true }),
   I({ id: 'rope', name: 'Rope', slot: 'material', tier: 1, level: 1, value: 8, desc: 'Strong hemp rope. Sold at the port.', quest: true }),
   // materiały z obozów bandytów
+  I({ id: 'super_potion', name: 'Super Potion', slot: 'material', tier: 3, level: 1, value: 1000, special: true, desc: `Restores ${BALANCE.superPotion * 100}% of your health and mana at once. A vampire's rarest treasure.`, quest: true }),
   I({ id: 'canvas', name: 'Canvas', slot: 'material', tier: 1, level: 1, value: 12, desc: 'A roll of sturdy tent cloth taken from bandits.', quest: true }),
   I({ id: 'wicker', name: 'Wicker', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A bundle of willow rods for weaving.', quest: true }),
   I({ id: 'oil', name: 'Lamp Oil', slot: 'material', tier: 1, level: 1, value: 14, desc: 'A jar of oil. Burns long and hot.', quest: true }),
@@ -180,7 +185,7 @@ export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 
 
 /** opis przedmiotu do podpowiedzi (HTML) */
 export function describe(d: ItemDef, level: number, cls: ClassId, race: Race = 'human'): string {
-  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : isFood(d.id) ? 'Food' : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
+  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : isSuperPotion(d.id) ? 'Potion' : isFood(d.id) ? 'Food' : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.slot === 'weapon' && twoHanded(d)) lines.push('<span class="t-dim">Two-handed (no shield)</span>');
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
@@ -329,11 +334,19 @@ export const HP_POT_CHANCE = BALANCE.hpPotChance;
 export const MP_POT_CHANCE = BALANCE.mpPotChance;
 export const ITEM_CHANCE: Record<MobKind, number> = BALANCE.itemChance;
 /** wagi poziomów przedmiotów (1, 2, 3) wg potwora */
-const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], bandit: [0.35, 0.45, 0.2] };
+const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], vampire: [0.05, 0.4, 0.55], wraith: [0.2, 0.5, 0.3], bat: [0.8, 0.18, 0.02], goblin: [0.35, 0.45, 0.2], goblin_sniper: [0.35, 0.45, 0.2], goblin_shaman: [0.35, 0.45, 0.2], bandit: [0.35, 0.45, 0.2] };
 
 export interface LootRoll { gold: number; hpPot: boolean; mpPot: boolean; item: string | null; /** materiały (bandyci) */ mats?: string[] }
 
 /** łup z potwora; Szczęście: +2% złota i +2% szansy na przedmiot za punkt */
+/** skrzynia w podziemiach: złoto i mikstury rosną z poziomem, przedmiot tieru 2 (płytko) albo 3 (od 2. poziomu częściej) */
+export function rollChest(level: number, rng: Rng): { gold: number; potions: number; item: string } {
+  const C = BALANCE.dungeonChest;
+  const tier = rng() < C.tier3[Math.min(level, C.tier3.length) - 1] ? 3 : 2;
+  const pool = Object.values(ITEMS).filter((d) => d.tier === tier && !d.quest);
+  return { gold: C.gold * level + Math.floor(rng() * C.gold), potions: C.potions + level, item: pool[Math.floor(rng() * pool.length)].id };
+}
+
 export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
   const lk = 1 + BALANCE.luckPerPoint * luck;
   const gold = Math.max(1, Math.round((1 + Math.floor(rng() * BALANCE.goldMax)) * lk));
@@ -346,6 +359,7 @@ export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
     const pool = Object.values(ITEMS).filter((d) => d.tier === tier && !d.quest);
     item = pool[Math.floor(rng() * pool.length)].id;
   }
-  const mats = kind === 'bandit' ? Object.entries(BALANCE.banditLoot).filter(([, p]) => rng() < p * lk).map(([id]) => id) : [];
+  const mats = kind === 'bandit' ? Object.entries(BALANCE.banditLoot).filter(([, p]) => rng() < p * lk)
+    .map(([id]) => id) : kind === 'vampire' ? Object.entries(BALANCE.vampireLoot).filter(([, p]) => rng() < p).map(([id]) => id) : [];
   return { gold, hpPot, mpPot, item, ...(mats.length ? { mats } : {}) };
 }

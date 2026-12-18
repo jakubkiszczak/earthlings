@@ -1,0 +1,640 @@
+{
+ "id": "grobowiec_2",
+ "name": "The Sunken Crypt – Sunken Halls",
+ "size": [
+  40,
+  40
+ ],
+ "level": 2,
+ "wall": "mur_grobowca",
+ "floor": "plyty_grobowca",
+ "materials": [
+  {
+   "rect": [
+    1,
+    5,
+    26,
+    24
+   ],
+   "mat": "mul"
+  }
+ ],
+ "rooms": [
+  {
+   "name": "Stair Landing",
+   "rect": [
+    1,
+    1,
+    6,
+    4
+   ],
+   "note": "u stóp schodów z poziomu 1"
+  },
+  {
+   "name": "Flooded Crypt",
+   "rect": [
+    1,
+    5,
+    26,
+    24
+   ],
+   "note": "woda po kostki, wodospad z tylnej ściany do głębokiej niecki, płaskorzeźba z łodzią, wolne zombie"
+  },
+  {
+   "name": "Mourners' Passage",
+   "rect": [
+    27,
+    9,
+    34,
+    24
+   ],
+   "note": "korytarz z zalanej krypty do komnaty grobowej"
+  },
+  {
+   "name": "Lord's Tomb",
+   "rect": [
+    14,
+    26,
+    38,
+    38
+   ],
+   "note": "podwyższenie (poziom 1), sarkofag pana rodu, ołtarz, kandelabry, skrzynia"
+  },
+  {
+   "name": "Sealed Catacombs",
+   "rect": [
+    1,
+    31,
+    12,
+    38
+   ],
+   "note": "za kratą – widać, nie da się wejść (klucz w przyszłości)"
+  }
+ ],
+ "entry": [
+  3.5,
+  4.5
+ ],
+ "exit": [
+  3,
+  4
+ ],
+ "links": [
+  {
+   "at": [
+    3,
+    1
+   ],
+   "to": "grobowiec",
+   "arrive": [
+    32.5,
+    36.5
+   ],
+   "kind": "stairs_up"
+  }
+ ],
+ "objects": [
+  {
+   "prop": "schody_w_dol",
+   "at": [
+    3.0,
+    2.5
+   ],
+   "note": "te same schody od dołu: prowadzą na poziom 1 (link stairs_up)"
+  },
+  {
+   "prop": "pajeczyna_rog_1",
+   "at": [
+    1.5,
+    1.5
+   ]
+  },
+  {
+   "prop": "wodospad_scienny",
+   "at": [
+    12.0,
+    5.5
+   ],
+   "note": "woda z kamiennej rynny w tylnej ścianie spada do niecki"
+  },
+  {
+   "prop": "plaskorzezba_3",
+   "at": [
+    1.5,
+    14.5
+   ],
+   "dir": 2,
+   "note": "łódź na falach – lewa ściana zalanej krypty"
+  },
+  {
+   "prop": "plaskorzezba_3",
+   "at": [
+    21.5,
+    5.5
+   ],
+   "note": "łódź – tylna ściana zalanej krypty"
+  },
+  {
+   "prop": "sarkofag_3",
+   "at": [
+    6.5,
+    12.0
+   ],
+   "note": "zatopiony, wieko w wodzie"
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    16.5,
+    12.0
+   ],
+   "note": "zatopiony"
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    8.5,
+    16.5
+   ]
+  },
+  {
+   "prop": "kolumna_2",
+   "at": [
+    23.5,
+    13.5
+   ],
+   "note": "złamana, kawałek w wodzie"
+  },
+  {
+   "prop": "kolumna_1",
+   "at": [
+    14.5,
+    21.5
+   ]
+  },
+  {
+   "prop": "urna_3",
+   "at": [
+    22.5,
+    7.5
+   ],
+   "note": "rozbita"
+  },
+  {
+   "prop": "urna_1",
+   "at": [
+    25.5,
+    23.5
+   ]
+  },
+  {
+   "prop": "urna_2",
+   "at": [
+    2.5,
+    23.5
+   ]
+  },
+  {
+   "prop": "urna_1",
+   "at": [
+    34.5,
+    23.5
+   ]
+  },
+  {
+   "prop": "pajeczyna_rog_2",
+   "at": [
+    27.5,
+    9.5
+   ]
+  },
+  {
+   "prop": "plaskorzezba_3",
+   "at": [
+    27.5,
+    26.5
+   ],
+   "note": "łódź – tylna ściana komnaty grobowej"
+  },
+  {
+   "prop": "oltarz",
+   "at": [
+    30.0,
+    30.5
+   ],
+   "note": "ołtarz ze świecami i całunem, u wezgłowia"
+  },
+  {
+   "prop": "sarkofag_pana",
+   "at": [
+    30.0,
+    33.5
+   ],
+   "state": "closed"
+  },
+  {
+   "prop": "kandelabr",
+   "at": [
+    25.5,
+    30.5
+   ]
+  },
+  {
+   "prop": "kandelabr",
+   "at": [
+    34.5,
+    30.5
+   ]
+  },
+  {
+   "prop": "kandelabr",
+   "at": [
+    25.5,
+    36.5
+   ]
+  },
+  {
+   "prop": "kandelabr",
+   "at": [
+    34.5,
+    36.5
+   ]
+  },
+  {
+   "prop": "skrzynia_grobowa",
+   "at": [
+    32.5,
+    36.5
+   ],
+   "state": "closed",
+   "note": "skarb pana rodu"
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    16.5,
+    30.0
+   ]
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    20.5,
+    30.0
+   ]
+  },
+  {
+   "prop": "urna_2",
+   "at": [
+    37.5,
+    37.5
+   ]
+  },
+  {
+   "prop": "pajeczyna_rog_1",
+   "at": [
+    14.5,
+    26.5
+   ]
+  },
+  {
+   "prop": "krata_zelazna",
+   "at": [
+    6.0,
+    30.5
+   ],
+   "state": "closed",
+   "note": "zamknięta – na później (klucz_grobowca)"
+  },
+  {
+   "prop": "nisza_kosci_1",
+   "at": [
+    3.0,
+    31.5
+   ]
+  },
+  {
+   "prop": "nisza_kosci_2",
+   "at": [
+    10.0,
+    31.5
+   ]
+  },
+  {
+   "prop": "sarkofag_1",
+   "at": [
+    3.5,
+    35.0
+   ]
+  },
+  {
+   "prop": "sarkofag_2",
+   "at": [
+    9.5,
+    35.0
+   ],
+   "note": "otwarty i pusty"
+  },
+  {
+   "prop": "urna_1",
+   "at": [
+    11.5,
+    37.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    5.5,
+    1.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    19.5,
+    5.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    1.5,
+    9.5
+   ],
+   "dir": 2
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    1.5,
+    19.5
+   ],
+   "dir": 2
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    31.5,
+    9.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    31.5,
+    18.5
+   ],
+   "dir": 2
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    16.5,
+    26.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    37.5,
+    26.5
+   ]
+  },
+  {
+   "prop": "pochodnia_scienna",
+   "at": [
+    5.5,
+    26.5
+   ],
+   "dir": 2
+  }
+ ],
+ "rows": [
+  "########################################",
+  "#......#################################",
+  "#......#################################",
+  "#......#################################",
+  "#..E...#################################",
+  "#........wwwwww............#############",
+  "#.~~~~~~~wwwwww~~~~~~~~~~~.#############",
+  "#.~~~~~~~wwwwww~~~~~~~~~~~.#############",
+  "#.~~~~~~~wwwwww~~~~~~~~~~~.#############",
+  "#.~~~~~~~wwwwww~~~~~~~~~~~.........#####",
+  "#.~~~~~~~~~~~~~~~~~~~~~~~~.........#####",
+  "#.~~~~~~~~~~~~~~~~~~~~~~~~.........#####",
+  "#.~~~~~~~~~~~~~~~~~~~~~~~~.........#####",
+  "#.~~~~~~~~~~~~~~~~~~~~~~~~.........#####",
+  "#.~~~~~~~~~~~~~~~~~~~~~~~~.####....#####",
+  "#.~~~~~~~~~~~~~~~~wwww~~~~.####....#####",
+  "#.~~~~~~~~~~~~~~~~wwww~~~~.####....#####",
+  "#.~~~www~~~~~~~~~~wwww~~~~.####....#####",
+  "#.~~~www~~~~~~~~~~wwww~~~~.####....#####",
+  "#.~~~www~~~~~~~~~~~~~~~~~~.####....#####",
+  "#.~~~~~~~~~~~~~~~~~~~~~~~~.####....#####",
+  "#........~~~~~~~~~~........####....#####",
+  "#........~~~~~~~~~~........####....#####",
+  "#........~~~~~~~~~~........####....#####",
+  "#..........................####....#####",
+  "#####..#############....#######....#####",
+  "#####..#######.........................#",
+  "#####..#######.........................#",
+  "#####..#######..............///........#",
+  "#####..#######..........111111111111...#",
+  "#####..#######..........111111111111...#",
+  "#............#..........111111111111...#",
+  "#............#..........111111111111...#",
+  "#............#..........111111111111...#",
+  "#............#..........111111111111...#",
+  "#............#..........111111111111...#",
+  "#............#..........111111111111...#",
+  "#............#..........111111111111...#",
+  "#............#.........................#",
+  "########################################"
+ ],
+ "mobs": [
+  {
+   "kind": "zombie",
+   "at": [
+    12.0,
+    14.0
+   ],
+   "n": 3,
+   "r": 3,
+   "note": "wolne zombie w wodzie"
+  },
+  {
+   "kind": "zombie",
+   "at": [
+    21.0,
+    21.0
+   ],
+   "n": 2,
+   "r": 2
+  },
+  {
+   "kind": "skeleton",
+   "at": [
+    32.5,
+    16.0
+   ],
+   "n": 2,
+   "r": 1,
+   "note": "korytarz żałobników"
+  },
+  {
+   "kind": "skeleton",
+   "at": [
+    20.0,
+    34.0
+   ],
+   "n": 3,
+   "r": 2,
+   "note": "straż komnaty grobowej"
+  },
+  {
+   "kind": "zombie",
+   "at": [
+    36.0,
+    27.5
+   ],
+   "n": 1,
+   "r": 1
+  }
+ ],
+ "lights": [
+  {
+   "at": [
+    5.5,
+    1.5
+   ],
+   "kind": "torch",
+   "r": 3.5
+  },
+  {
+   "at": [
+    19.5,
+    5.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    1.5,
+    9.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    1.5,
+    19.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    31.5,
+    9.5
+   ],
+   "kind": "torch",
+   "r": 3.5
+  },
+  {
+   "at": [
+    31.5,
+    18.5
+   ],
+   "kind": "torch",
+   "r": 3.5
+  },
+  {
+   "at": [
+    16.5,
+    26.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    37.5,
+    26.5
+   ],
+   "kind": "torch",
+   "r": 4
+  },
+  {
+   "at": [
+    5.5,
+    26.5
+   ],
+   "kind": "torch",
+   "r": 3
+  },
+  {
+   "at": [
+    25.5,
+    30.5
+   ],
+   "kind": "candle",
+   "r": 1.6
+  },
+  {
+   "at": [
+    34.5,
+    30.5
+   ],
+   "kind": "candle",
+   "r": 1.6
+  },
+  {
+   "at": [
+    25.5,
+    36.5
+   ],
+   "kind": "candle",
+   "r": 1.6
+  },
+  {
+   "at": [
+    34.5,
+    36.5
+   ],
+   "kind": "candle",
+   "r": 1.6
+  },
+  {
+   "at": [
+    30.0,
+    30.5
+   ],
+   "kind": "candle",
+   "r": 1.6,
+   "note": "świece na ołtarzu"
+  },
+  {
+   "at": [
+    6.5,
+    33.5
+   ],
+   "kind": "candle",
+   "r": 1.6,
+   "note": "świeca za kratą – żeby było widać katakumby"
+  }
+ ],
+ "loot": [
+  {
+   "at": [
+    32.5,
+    36.5
+   ],
+   "kind": "chest",
+   "note": "skrzynia_grobowa na podwyższeniu przy sarkofagu pana"
+  }
+ ],
+ "note": "Faza 1. Rozszerzenia formatu: level, links, objects[].dir, objects[].state – opis w README. Kafle pod kładką linową są w rows podłogą (.), generator rysuje pod nimi otchłań."
+}

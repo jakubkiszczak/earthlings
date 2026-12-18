@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   60,
+   42
+  ]
+ ],
+ "footprint": [
+  2,
+  2
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "usypisko z bloków stropu",
+ "dungeon": "grobowiec"
+}

@@ -1,0 +1,25 @@
+{
+ "anchors": [
+  [
+   26,
+   49
+  ],
+  [
+   34,
+   50
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "wychodnia rudy przy ścianie",
+ "states": [
+  "full",
+  "mined"
+ ],
+ "dungeon": "jaskinia"
+}

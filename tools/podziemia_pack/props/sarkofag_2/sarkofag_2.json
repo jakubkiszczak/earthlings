@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   46,
+   46
+  ]
+ ],
+ "footprint": [
+  1,
+  2
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "otwarty i pusty",
+ "dungeon": "grobowiec"
+}

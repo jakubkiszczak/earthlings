@@ -281,6 +281,19 @@ const ICON_DRAUGHT = icon((px) => {
   for (let y = 2; y <= 4; y++) { px(6, y, '#a8d0d8'); px(7, y, '#78aab6'); }
   px(6, 1, '#c82828'); px(7, 1, '#8a1a1a'); px(5, 2, '#c82828'); px(8, 2, '#8a1a1a');
 });
+/** Super Potion: ozdobna fiolka – pół czerwona (zdrowie), pół niebieska (mana), złota szyjka */
+const ICON_SUPER = icon((px) => {
+  for (let y = 5; y <= 12; y++) for (let x = 2; x <= 11; x++) {
+    const d = ((x - 6.5) / 4.8) ** 2 + ((y - 8.8) / 4) ** 2;
+    if (d > 1) continue;
+    const left = x + (y - 9) * 0.5 < 6.5;
+    px(x, y, y < 7 ? '#e8e0c0' : left ? (d > 0.6 ? '#8a1626' : '#e0344a') : d > 0.6 ? '#1c3a8a' : '#3a7ae8');
+  }
+  px(4, 8, '#ffc0c8'); px(4, 9, '#ff8a98'); px(8, 8, '#a8d0ff');
+  for (let y = 2; y <= 4; y++) { px(6, y, '#f0c850'); px(7, y, '#a87a1c'); }
+  for (let x = 5; x <= 8; x++) px(x, 4, '#f0c850');
+  px(6, 1, '#fff0b0'); px(7, 1, '#d8a838');
+});
 /** lutnia: gruszkowate pudło, otwór, gryf i główka z kołkami */
 const ICON_LUTE = icon((px) => {
   for (let y = 6; y <= 13; y++) for (let x = 0; x <= 8; x++) {
@@ -352,7 +365,7 @@ const ICON_OIL = icon((px) => {
   px(11, 8, '#ffe07a'); px(11, 9, '#f0b030'); px(12, 10, '#c88420'); px(11, 10, '#ffd25a'); px(11, 11, '#c88420');
 });
 const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS,
-  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, lute: ICON_LUTE,
+  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, super_potion: ICON_SUPER, lute: ICON_LUTE,
   iron_ore: ICON_IRON_ORE, iron_bar: ICON_IRON_BAR, nails: ICON_NAILS, tar: ICON_TAR, rope: ICON_ROPE, canvas: ICON_CANVAS, wicker: ICON_WICKER, oil: ICON_OIL };
 
 // drewno: ten sam rysunek w kolorach rodzaju; ryby – osobna ikona dla każdego gatunku (fishIcon)

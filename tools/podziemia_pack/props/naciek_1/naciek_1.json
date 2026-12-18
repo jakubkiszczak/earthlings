@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   24,
+   193
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "kolumna naciekowa – górą poza kadr",
+ "dungeon": "jaskinia"
+}

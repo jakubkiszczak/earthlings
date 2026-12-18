@@ -20,17 +20,18 @@ export const FRAME = { anticipation: 0, takeoff: 1, rise: 2, apex: 3, fall: 4, l
 
 export type JumpPhase = 'ground' | 'anticipation' | 'air' | 'land' | 'recover';
 export type JumpEvent = 'takeoff' | 'apex' | 'landed' | 'done';
-export interface JumpState { phase: JumpPhase; t: number; z: number; vz: number; airT: number; cooldown: number; buffered: number; apex: boolean }
+export interface JumpState { phase: JumpPhase; t: number; z: number; vz: number; airT: number; cooldown: number; buffered: number; apex: boolean;
+  /** wysokość lądowania względem miejsca odbicia (px): +24 – na wyższy taras, ujemna – zeskok */ floor: number }
 
-export const createJump = (): JumpState => ({ phase: 'ground', t: 0, z: 0, vz: 0, airT: 0, cooldown: 0, buffered: 0, apex: false });
+export const createJump = (): JumpState => ({ phase: 'ground', t: 0, z: 0, vz: 0, airT: 0, cooldown: 0, buffered: 0, apex: false, floor: 0 });
 
 /** czy animacja skoku prowadzi postać (blokuje atak, siad i czary) */
 export const isJumping = (s: JumpState) => s.phase !== 'ground';
 export const isAirborne = (s: JumpState) => s.phase === 'air';
 
 /** prośba o skok; true – skok się zaczął */
-export function requestJump(s: JumpState, cfg: JumpCfg = JUMP): boolean {
-  if (s.phase === 'ground' && s.cooldown <= 0) { s.phase = 'anticipation'; s.t = 0; return true; }
+export function requestJump(s: JumpState, cfg: JumpCfg = JUMP, floor = 0): boolean {
+  if (s.phase === 'ground' && s.cooldown <= 0) { s.phase = 'anticipation'; s.t = 0; s.floor = floor; return true; }
   if (s.phase === 'air' || s.phase === 'land' || s.phase === 'recover') s.buffered = cfg.bufferTime;
   return false;
 }
@@ -51,7 +52,7 @@ export function stepJump(s: JumpState, dt: number, cfg: JumpCfg = JUMP): JumpEve
       s.vz -= g * dt;
       s.z += s.vz * dt;
       if (!s.apex && s.vz <= 0) { s.apex = true; ev.push('apex'); }
-      if (s.z <= 0) { s.z = 0; s.vz = 0; s.phase = 'land'; s.t = 0; ev.push('landed'); }
+      if (s.vz <= 0 && s.z <= s.floor) { s.z = s.floor; s.vz = 0; s.phase = 'land'; s.t = 0; ev.push('landed'); }
       break;
     }
     case 'land':
@@ -91,9 +92,35 @@ export function shadowFor(z: number, maxZ = 26) {
 }
 
 /** szczyt, czas lotu i czas całego skoku (strojenie, przyszła walidacja na serwerze) */
-export function jumpStats(cfg: JumpCfg = JUMP) {
+export function jumpStats(cfg: JumpCfg = JUMP, floor = 0) {
   const up = cfg.v0 / cfg.gravity;
   const peak = (cfg.v0 * cfg.v0) / (2 * cfg.gravity);
-  const down = Math.sqrt((2 * peak) / (cfg.gravity * cfg.fallGravityMul));
+  const down = Math.sqrt((2 * (peak - floor)) / (cfg.gravity * cfg.fallGravityMul));
   return { peak, airtime: up + down, total: cfg.anticipation + up + down + cfg.land + cfg.recover };
 }
+
+// ------------------------------------------------------------------ tarasy: wskakiwanie i zeskakiwanie
+/** wysokość tarasu terenu (px) */
+export const TERRACE = 24;
+/** skok na wyższy taras: mocniejsze wybicie (szczyt ok. 47 px) */
+export const JUMP_UP: JumpCfg = { ...JUMP, v0: 300 };
+export const jumpCfgFor = (floor: number): JumpCfg => (floor > 4 ? JUMP_UP : JUMP);
+
+/**
+ * Miejsce lądowania: po prostej co 4 teksele do odległości dist. height zwraca wysokość pola albo null (przeszkoda, woda –
+ * skok kończy się przed nią). W górę najwyżej o `up` nad miejscem odbicia, w dół dowolnie.
+ */
+export function planJump(from: [number, number], dir: [number, number], dist: number, h0: number,
+  height: (u: number, v: number) => number | null, up: number): { to: [number, number]; dh: number } {
+  let to: [number, number] = [from[0], from[1]], dh = 0;
+  for (let s = 4; s <= dist; s += 4) {
+    const u = from[0] + dir[0] * s, v = from[1] + dir[1] * s, h = height(u, v);
+    if (h == null || h - h0 > up) break;
+    to = [u, v]; dh = h - h0;
+  }
+  return { to, dh };
+}
+
+/** część zdrowia tracona przy upadku z wysokości drop (px): do `safe` px bez obrażeń, potem perTerrace za każdy taras */
+export const fallDamagePct = (drop: number, cfg: { safe: number; perTerrace: number }) =>
+  drop <= cfg.safe ? 0 : Math.min(1, Math.ceil((drop - cfg.safe) / TERRACE) * cfg.perTerrace);

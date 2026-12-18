@@ -1,0 +1,21 @@
+{
+ "anchors": [
+  [
+   44,
+   26
+  ],
+  [
+   44,
+   26
+  ]
+ ],
+ "footprint": [
+  1,
+  2
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "prosty odcinek; _2 wzdłuż u",
+ "dungeon": "jaskinia"
+}

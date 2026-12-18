@@ -25,6 +25,12 @@ const PACKS = {
   spider_cave: { dir: 'mobs/spider', file: (d: string) => `spider_cave_${d}.png`, json: 'spider.json' },
   spider_crystal: { dir: 'mobs/spider', file: (d: string) => `spider_crystal_${d}.png`, json: 'spider.json' },
   bandit_club: { dir: 'mobs/bandit', file: (d: string) => `bandit_club_${d}.png`, json: 'bandit_club.json' },
+  vampire: { dir: 'mobs/vampire', file: (d: string) => `vampire_${d}.png`, json: 'vampire.json' },
+  wraith: { dir: 'mobs/wraith', file: (d: string) => `wraith_${d}.png`, json: 'wraith.json' },
+  bat: { dir: 'mobs/bat', file: (d: string) => `bat_${d}.png`, json: 'bat.json' },
+  goblin: { dir: 'mobs/goblin', file: (d: string) => `goblin_${d}.png`, json: 'goblin.json' },
+  goblin_sniper: { dir: 'mobs/goblin', file: (d: string) => `goblin_sniper_${d}.png`, json: 'goblin_sniper.json' },
+  goblin_shaman: { dir: 'mobs/goblin', file: (d: string) => `goblin_shaman_${d}.png`, json: 'goblin_shaman.json' },
   bandit_archer: { dir: 'mobs/bandit', file: (d: string) => `bandit_archer_${d}.png`, json: 'bandit_archer.json' },
 } as const;
 export type StripPack = keyof typeof PACKS;
@@ -34,6 +40,17 @@ const EMISSIVE = new Set([
   [200, 255, 220], [120, 220, 150], [60, 150, 100], [50, 130, 90],
   [196, 255, 110], [240, 255, 170], [150, 236, 74], [210, 246, 90],
 ].map(([r, g, b]) => (r << 16) | (g << 8) | b));
+
+/** kolory świecące tylko w danej paczce: oczy nietoperza, goblinów, wampira i upiora, kula szamana (w innych paczkach to zwykłe barwy) */
+const rgb = (...c: [number, number, number][]) => new Set(c.map(([r, g, b]) => (r << 16) | (g << 8) | b));
+const EMISSIVE_OF: Partial<Record<StripPack, Set<number>>> = {
+  bat: rgb([255, 214, 110]),
+  vampire: rgb([255, 66, 56], [255, 64, 56], [255, 120, 100], [255, 137, 120], [255, 170, 150]),
+  wraith: rgb([150, 240, 240], [96, 210, 226]),
+  goblin: rgb([250, 214, 60]),
+  goblin_sniper: rgb([120, 220, 255], [60, 170, 240]),
+  goblin_shaman: rgb([250, 214, 60], [220, 255, 170], [160, 250, 110], [100, 210, 70]),
+};
 
 const metas = new Map<StripPack, StripMeta>();
 const imgs = new Map<string, HTMLImageElement>();
@@ -74,6 +91,7 @@ export function stripSheet(k: StripPack): { sheet: PlayerSheet; glow: PlayerShee
   c.width = cw; c.height = ch;
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
   const names: string[] = [], data = new Map<string, FrameData>();
+  const emis = EMISSIVE_OF[k] ?? EMISSIVE;
   const gNames: string[] = [], gData = new Map<string, FrameData>();
   for (const d of M.directions) {
     const img = imgs.get(`${k}_${d}`)!;
@@ -88,7 +106,7 @@ export function stripSheet(k: StripPack): { sheet: PlayerSheet; glow: PlayerShee
       const gp = new Uint8ClampedArray(px.length);
       let any = false;
       for (let i = 0; i < px.length; i += 4) {
-        if (px[i + 3] && EMISSIVE.has((px[i] << 16) | (px[i + 1] << 8) | px[i + 2])) { gp.set(px.subarray(i, i + 4), i); any = true; }
+        if (px[i + 3] && emis.has((px[i] << 16) | (px[i + 1] << 8) | px[i + 2])) { gp.set(px.subarray(i, i + 4), i); any = true; }
       }
       gNames.push(name);
       gData.set(name, any ? trim({ w: cw, h: ch, px: gp }, ax, ay) : { w: 1, h: 1, ax: 0, ay: 0, px: new Uint8ClampedArray(4) });

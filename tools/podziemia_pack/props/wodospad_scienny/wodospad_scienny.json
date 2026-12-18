@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   30,
+   100
+  ]
+ ],
+ "footprint": [
+  4,
+  1
+ ],
+ "blocking": false,
+ "frames": 4,
+ "fps": 8,
+ "note": "woda z rynny w ścianie v-, spada do niecki w",
+ "dungeon": "grobowiec"
+}

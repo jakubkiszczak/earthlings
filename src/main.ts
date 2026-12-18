@@ -30,6 +30,8 @@ import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } fro
 import { Camera } from './camera';
 import { Hero, Npc, HERO_SPEED, BOAT_HULL } from './entities/actors';
 import { Controls } from './input';
+import { fallDamagePct, planJump } from './logic/jump';
+import { WorldGrid } from './world/grid';
 import { BIND_KEYS, classActions, jumpDistance, sanitizeBinds, type ActionId, type BindKey, type Binds } from './logic/actions';
 import { cellStep, movedCell } from './logic/cells';
 import { Atlas } from './render/atlas';
@@ -41,7 +43,7 @@ import { Sky } from './render/sky';
 import { Xray } from './render/xray';
 import { sidestep, type Passer } from './game/passing';
 import { SeaLife } from './render/sealife';
-import type { CellPos, GameBridge, InteriorInfo } from './types';
+import type { CellPos, DungeonInfo, GameBridge, InteriorInfo } from './types';
 import { createHud } from './ui/hud';
 import { createMinimap, type MinimapFrame } from './ui/minimap';
 import { Floaters } from './ui/floaters';
@@ -49,7 +51,7 @@ import { MobManager } from './game/mobs';
 import { PlayerCombat } from './game/combat';
 import { InventoryController } from './game/inventory';
 import { LootManager } from './game/loot';
-import { rollLoot } from './logic/items';
+import { rollChest, rollLoot } from './logic/items';
 import { ICON_BOOK, ICONS, ICONS2 } from './ui/icons';
 import { QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
 import { StoneFaceUi } from './game/stoneface';
@@ -296,9 +298,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const door = pc && it.door ? { ...it.door, cx: pc.cx, cy: pc.cy } : it.door ?? (key === 'shop' ? info.shop : undefined);
     if (!cell || !door) return [];
     // poświata wejścia głębiej – w otwartych drzwiach (sklep: drzwi od +u, karczma: od +v); punkt wejścia bez zmian
-    const enter = new Portal(door.u, door.v);
-    if (key === 'tavern') enter.dv = -13; else if (key !== 'ghostship') enter.du = -13;   // wrak: portal na brzegu wysepki, bez przesunięcia
-    return [{ key, it, cell, door, back: it.back ?? [22, 6], enter, exit: new Portal(it.exit[0], it.exit[1]) }];
+    const enter = new Portal(door.u, door.v, it.dungeon ? 16 : undefined);
+    if (it.dungeon) { if (key === 'cave1') enter.dv = -8; } else if (key === 'tavern') enter.dv = -13; else if (key !== 'ghostship') enter.du = -13;   // wrak: portal na brzegu wysepki, bez przesunięcia
+    return [{ key, it, cell, door, back: it.back ?? [22, 6], enter, exit: new Portal(it.exit[0], it.exit[1], it.dungeon ? 16 : undefined) }];
   });
   const curDoor = () => doors.find((d) => d.cell.cx === world.cx && d.cell.cy === world.cy) ?? null;
   const exitPos = (d: Door) => ({ cx: d.door.cx, cy: d.door.cy, u: d.door.u + d.back[0], v: d.door.v + d.back[1] });
@@ -699,7 +701,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let chopSwing = 0;
   /** minigierka przy ścinaniu trafiona – PD ×3 */
   let chopGreen = false;
-  let nearCrypt = false;
   let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
   // siekiera z plecaka albo założony topór minotaura
   const axeReach = () => toolReach([...invc.inv.bag, invc.inv.eq.weapon], 'axe');
@@ -1065,6 +1066,23 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hud.say(`In the captain's chest: a Spyglass, 1000 gold, ${ITEMS[weapon]?.name ?? weapon} and an old map you cannot read. Maybe Mitrandus can make sense of it.`);
     savePos();
   }
+  /** skrzynie w podziemiach: raz na postać; im głębiej, tym więcej złota i lepszy przedmiot */
+  const openedChests = new Set((char.quests as { chests?: string[] } | undefined)?.chests ?? []);
+  function openDungeonChest(c: DungeonInfo['chests'][number], level: number) {
+    if (openedChests.has(c.id)) { hud.float('The chest is empty', '#c8bca4'); return; }
+    if (!invc.inv.bag.some((x) => !x)) { hud.float('You need a free backpack slot', '#ffb08a'); return; }
+    const l = rollChest(level, Math.random);
+    openedChests.add(c.id);
+    world.setAnim(c.anim, 1);
+    invc.addItem(l.item);
+    for (let i = 0; i < l.potions; i++) { invc.addPotion('hp'); invc.addPotion('mp'); }
+    invc.gold += l.gold;
+    invc.onChange(false);
+    sfx.play('coin');
+    floaters.add(hero.sx, hero.sy - 90, `+${l.gold} gold`, '#ffd048', true);
+    hud.say(`In the chest: ${l.gold} gold, ${l.potions} Health and ${l.potions} Mana Potions, ${ITEMS[l.item].name}.`);
+    savePos();
+  }
   function readSeaMap(person: NonNullable<ReturnType<typeof folk.at>>) {
     const line = 'Hmm… this is no ordinary map. The rest of this story is still being written – support us on Patreon to speed it up :)';
     ghostState.map = true;
@@ -1220,7 +1238,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cd = curDoor();
     const p = combat?.dead ? respawnAt : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, binds, pos: p, map: 2, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState }, crafting, tavern: tavernStats });
+    store.upsert({ ...char, binds, pos: p, map: 2, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState, chests: [...openedChests] }, crafting, tavern: tavernStats });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -1354,6 +1372,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
           staff.push({ n: m, t });
         }
       }
+      for (const c of world.dungeonAt(cx, cy)?.chests ?? []) world.setAnim(c.anim, openedChests.has(c.id) ? 1 : 0);
       for (const d of doors) d.enter.armed = d.exit.armed = false;
       snapCamera();
     } catch (err) {
@@ -1649,18 +1668,21 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (combat!.sitting) combat!.stand();
     let d = moveDir();
     if (!d) { const a = aimPoint(), h = heroG(), l = Math.hypot(a[0] - h[0], a[1] - h[1]) || 1; d = [(a[0] - h[0]) / l, (a[1] - h[1]) / l]; }
-    // skok po prostej: 3 kafle (+1 za każde 15 Zręczności ponad 30), zatrzymuje się przed przeszkodą
-    const D = jumpDistance(invc.stats.attrs.dex), ok = standable(heroH());
-    let to: [number, number] = [hero.u, hero.v];
-    for (let s = 4; s <= D; s += 4) {
-      const p: [number, number] = [hero.u + d[0] * s, hero.v + d[1] * s];
-      if (!ok(p[0], p[1])) break;
-      to = p;
-    }
+    // skok po prostej: 3 kafle (+1 za każde 15 Zręczności ponad 30), zatrzymuje się przed przeszkodą; na taras wyżej
+    // i w dół z dowolnej wysokości (w budynkach tylko po równym)
+    const D = jumpDistance(invc.stats.attrs.dex), h0 = heroH(), g = world.grid, indoors = world.indoors;
+    const height = (u: number, v: number): number | null => {
+      const dk = g.deckAt(u, v);
+      if (dk && (hero.upper || dk[4] < 120)) return dk[4];
+      const c = g.cellH(...g.cellOf(u, v));
+      if (c <= 0 || WorldGrid.isSwim(c) || (indoors && Math.abs(c - 1 - h0) > 8)) return null;
+      return c - 1;
+    };
+    const { to, dh } = planJump([hero.u, hero.v], d, D, h0, height, BALANCE.terrain.jumpUp);
     stopChop();
     stopFishing();
     combat!.cancelCast();                              // skok przerywa rzucanie czaru
-    hero.startJump(to);
+    hero.startJump(to, h0, dh);
     jumpCd = BALANCE.jumpCooldown;
   }
 
@@ -1706,6 +1728,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const ch = curDoor()!.it.chest!;
       add(world.cx * C + ch[0], world.cy * C + ch[1], 50, ghostState.chest ? 'The chest is empty' : "Open the captain's chest", () => openGhostChest());
     }
+    const dg = world.inDungeon ? world.dungeonAt(world.cx, world.cy) : null;
+    for (const c of dg?.chests ?? []) add(world.cx * C + c.u, world.cy * C + c.v, 50, openedChests.has(c.id) ? 'The chest is empty' : 'Open the chest', () => openDungeonChest(c, dg!.level));
     if (!world.inInterior && !hero.swimming && !fishing.active && !ores.mining) {
       const sp = fishing.near(h[0], h[1]);
       // łowisko ma pierwszeństwo przed drzewami nad brzegiem (liczy się jak bardzo bliski obiekt)
@@ -1930,13 +1954,13 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       hero.move = md;
       for (const k of ['LMB', 'RMB'] as const) if (controls.held(k)) doAction(k, false);
     } else hero.move = null;
-    cursorRing.update(busy || combat.dead || world.inInterior ? null : combat.readiness());
+    cursorRing.update(busy || combat.dead || world.indoors ? null : combat.readiness());
     if (!busy) {
       const grid = world.grid;
       const C = world.size;
       const ppos: [number, number] = [world.cx * C + hero.u, world.cy * C + hero.v];
       mobEvents.length = 0;
-      mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.inInterior && !peaceful, h: heroH() }, mobEvents);
+      mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.indoors && !peaceful, h: heroH() }, mobEvents);
       for (const e of mobEvents) combat.onMobEvent(e);
       combat.update(dt);
       jumpCd = Math.max(0, jumpCd - dt);
@@ -1953,7 +1977,14 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (hero.swimming && hero.moving && !hero.boating) { splashT -= dt; if (splashT <= 0) { splashT = 0.57; sfx.play('splash'); } } else splashT = 0.2;
       wasSwimming = hero.swimming;
       hero.update(grid, t, at, dt, bridge.speed * (hero.boating ? BALANCE.boat.speed : hero.swimming ? 0.6 : 1));
-      if (hero.landed) { landDust(); sfx.play('dodge'); }
+      hero.canDrop = !world.indoors;
+      if (hero.landed) {
+        landDust(); sfx.play('dodge');
+        // upadek z więcej niż dwóch tarasów boli (część zdrowia maksymalnego za każdy kolejny)
+        const pct = fallDamagePct(hero.landedDrop, BALANCE.terrain.fall);
+        if (pct > 0 && !combat.dead) combat.takeDamage(Math.round(combat.hpMax * pct), { drown: true });
+        hero.landedDrop = 0;
+      }
       for (let i = dusts.length - 1; i >= 0; i--) {
         const d = dusts[i], f = Math.floor((d.t += dt) * 15);
         if (f >= dustFrames.length) { d.s.destroy(); dusts.splice(i, 1); } else d.s.texture = dustFrames[f];
@@ -2106,7 +2137,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (it) {
         const t = `[F] ${it.label}`;
         if (promptLabel.text !== t) promptLabel.text = t;
-        const fl = world.inInterior ? curDoor()?.it.floor ?? TOWN_FLOOR : world.heightGlobal(it.at[0], it.at[1]);
+        const fl = world.indoors ? curDoor()?.it.floor ?? TOWN_FLOOR : world.inDungeon ? heroH() : world.heightGlobal(it.at[0], it.at[1]);
         const [px, py] = world.toScreenGlobalH(it.at[0], it.at[1], fl);
         promptLabel.position.set(px, py - 74);
         promptLabel.zIndex = 1e7;
@@ -2138,12 +2169,6 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       sfx.play('splash');
       hud.say(`You caught a ${f.name}! ${ITEMS[f.id].desc ?? ''}`);
     } else if (fished === false) floaters.add(hero.sx, hero.sy - 80, 'The fish got away', '#c8bca4');
-    // wejście do krypty na cmentarzysku (wnętrze – wkrótce)
-    if (info.crypt && !world.inInterior) {
-      const C = world.size, d = Math.hypot(world.cx * C + hero.u - info.crypt.u, world.cy * C + hero.v - info.crypt.v);
-      if (d < 30 && !nearCrypt) { nearCrypt = true; hud.say('<span style="color:#c8b8ff">The crypt</span>: the heavy door is sealed. Something stirs below… (coming soon)'); floaters.add(hero.sx, hero.sy - 80, 'The crypt is sealed', '#c8b8ff'); }
-      else if (d > 60) nearCrypt = false;
-    }
     if (wantChop && !hero.path.length && !combat.dead) {
       const C = world.size, tu = wantChop.gu - world.cx * C, tv = wantChop.gv - world.cy * C;
       if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop); chopSwing = 0; chopGreen = false; minigame.start(crafting.woodcutting.lvl); hud.float('Press SPACE when the marker is on green!', '#c8e0a0'); }
@@ -2193,10 +2218,10 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     // muzyka wioski: w obrębie murów miasta (komórka 1,1; mur 120 tekseli od krawędzi komórki) i w budynkach
     {
       const C = world.size, m = 128;
-      const inTown = world.inInterior || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m);
+      const inTown = world.indoors || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m);
       const cem = info.cemetery, gu = world.cx * C + hero.u, gv = world.cy * C + hero.v;
       const inCem = !!cem && gu > cem.u0 - 120 && gu < cem.u1 + 120 && gv > cem.v0 - 120 && gv < cem.v1 + 120;
-      music.setZone(world.inInterior && curDoor()?.key.startsWith('tavern') ? 'tavern' : inTown ? 'town' : inCem ? 'graveyard' : 'wild');
+      music.setZone(world.inInterior && curDoor()?.key.startsWith('tavern') ? 'tavern' : inTown ? 'town' : inCem || world.inDungeon ? 'graveyard' : 'wild');
       music.update(dt);
     }
     mobs.render(world.layer);
@@ -2250,6 +2275,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     }
     // niebo (widać je tylko za krawędzią świata): migotanie gwiazd 10× na sekundę – bez przebudowy grafiki co klatkę
     // tło za krawędzią świata: mgła (co klatkę – paralaksa z kamerą); noc Przesmyku przyciemnia i ją
+    sky.view.visible = !world.inDungeon;                          // podziemia: za ścianami czerń (kolor tła), bez gwiazd
+    app.renderer.background.color = world.inDungeon ? 0x0a0a0e : 0x06081a;
     sky.fog = !world.inInterior;                                  // we wnętrzach jak dawniej – ciemne niebo
     skyT -= dt;
     if (!world.inInterior || skyT <= 0) {                           // gwiazdy (wnętrza) – 10 razy na sekundę, mgła co klatkę
@@ -2265,7 +2292,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (npc) markers.push({ kind: 'npc', x: npc.view.x, y: npc.view.y });
       for (const id of mobs.mobs.keys()) { const v = mobs.view(id); if (v?.c.visible) markers.push({ kind: 'enemy', x: v.c.x, y: v.c.y }); }
       return {
-        zone: world.name, tileX: Math.floor((world.cx * world.size + hero.u) / 32), tileY: Math.floor((world.cy * world.size + hero.v) / 32),
+        zone: world.name, tileX: Math.floor(((world.inInterior ? 0 : world.cx) * world.size + hero.u) / 32), tileY: Math.floor(((world.inInterior ? 0 : world.cy) * world.size + hero.v) / 32),
         heroX: hero.sx, heroY: hero.sy, dir: hero.dir, flip: hero.flip,
         north: [xn - x0, yn - y0], east: [xe - x0, ye - y0], ground: world.groundImages(), markers,
       };

@@ -1,0 +1,25 @@
+{
+ "anchors": [
+  [
+   24,
+   60
+  ],
+  [
+   34,
+   58
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "wychodnia rudy (wyższa)",
+ "states": [
+  "full",
+  "mined"
+ ],
+ "dungeon": "jaskinia"
+}

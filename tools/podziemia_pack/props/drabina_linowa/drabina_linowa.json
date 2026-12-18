@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   7,
+   119
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "drabina z szybu w stropie, przy ścianie v-",
+ "dungeon": "jaskinia"
+}

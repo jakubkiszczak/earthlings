@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   40,
+   73
+  ]
+ ],
+ "footprint": [
+  2,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "gęsta sieć z małym kokonem",
+ "dungeon": "jaskinia"
+}

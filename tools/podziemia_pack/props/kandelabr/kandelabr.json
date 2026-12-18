@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   17,
+   73
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 4,
+ "fps": 6,
+ "note": "żelazny kandelabr, 3 świece",
+ "dungeon": "grobowiec"
+}

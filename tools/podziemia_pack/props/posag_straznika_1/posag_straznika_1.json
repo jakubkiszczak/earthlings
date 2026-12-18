@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   26,
+   97
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "kamienny rycerz, miecz ostrzem w dół",
+ "dungeon": "grobowiec"
+}

@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   81,
+   55
+  ]
+ ],
+ "footprint": [
+  3,
+  2
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "schody w posadzce w dół; kotwica na poziomie podłogi",
+ "dungeon": "grobowiec"
+}

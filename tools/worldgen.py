@@ -1136,6 +1136,8 @@ def layout(gu, gv, base_out=None):
         near_ = (np.abs(gu - bu_) < SB_HW[kd_] + 24) & (dv_ < SB_HALF[kd_] + 90) & ~swat
         cap_ = BASE + np.maximum(0, dv_ - (SB_HALF[kd_] + 6)) * 0.8                     # rampa ~0,8 na teksel (krok ≤ 8)
         H[near_] = np.minimum(H[near_], np.round(cap_[near_]))
+        # i odwrotnie: zagłębienie (np. posadzka ruin) podniesione do poziomu pomostu, z taką samą rampą w dół
+        H[near_] = np.maximum(H[near_], np.round(2 * BASE - cap_[near_]))
     # miasto: wyrównany teren, plac, mur z bramami
     town = (gu > C + 40) & (gu < 2 * C - 40) & (gv > C + 40) & (gv < 2 * C - 40)
     H[town] = BASE

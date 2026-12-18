@@ -1,0 +1,21 @@
+{
+ "anchors": [
+  [
+   82,
+   66
+  ]
+ ],
+ "footprint": [
+  2,
+  3
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "wielki sarkofag na cokole, wizerunek rycerza na wieku",
+ "states": [
+  "closed",
+  "open"
+ ],
+ "dungeon": "grobowiec"
+}

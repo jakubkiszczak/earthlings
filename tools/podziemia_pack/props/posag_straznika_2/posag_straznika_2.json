@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   30,
+   82
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "rycerz bez głowy, ukruszony",
+ "dungeon": "grobowiec"
+}

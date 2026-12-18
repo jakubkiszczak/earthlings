@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   26,
+   184
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "kolumna sali, ok. 160 px",
+ "dungeon": "grobowiec"
+}

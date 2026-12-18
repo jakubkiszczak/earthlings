@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   38,
+   46
+  ]
+ ],
+ "footprint": [
+  2,
+  2
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "duży spękany głaz",
+ "dungeon": "jaskinia"
+}

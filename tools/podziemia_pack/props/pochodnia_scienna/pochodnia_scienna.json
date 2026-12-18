@@ -1,0 +1,21 @@
+{
+ "anchors": [
+  [
+   2,
+   86
+  ],
+  [
+   22,
+   85
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": false,
+ "frames": 6,
+ "fps": 8,
+ "note": "pochodnia w uchwycie; _2 przy ścianie u-",
+ "dungeon": "grobowiec"
+}

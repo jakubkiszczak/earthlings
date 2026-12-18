@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   65,
+   49
+  ]
+ ],
+ "footprint": [
+  2,
+  2
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "szyb z kołowrotem; kotwica na poziomie dna",
+ "dungeon": "jaskinia"
+}

@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   13,
+   40
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "kokon stojący przy skale",
+ "dungeon": "jaskinia"
+}

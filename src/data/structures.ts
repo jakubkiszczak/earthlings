@@ -6,7 +6,7 @@
 import type { FolkDef } from '../game/townfolk';
 
 export interface StructDef {
-  id: 'forge' | 'port' | 'camp';
+  id: 'forge' | 'port' | 'camp' | 'cavemouth';
   /** środek modelu (kotwica sprite'a) */
   g: [number, number];
   /** obrót modelu o side × 90° (np.rot90 w generatorze): przy r = 0 widok paczki side + 1, punkt modelu (x, y) → świat (−y, x) */
@@ -48,10 +48,12 @@ export const CAMPS: StructDef[] = [
   { id: 'camp', g: [-976, 3600], side: 0, spots: CAMP_SPOTS, clear: 250 }, // Mournwood (-1,2)
   { id: 'camp', g: [3184, 4416], side: 0, spots: CAMP_SPOTS, clear: 112 }, // Driftwood Coast (2,3)
 ];
+/** wylot jaskini Ironroot u południowych stóp Stormhornu (model: tools/cavemouth.py); portal – tools/dungeons.py CAVE_DOOR */
+export const CAVE_MOUTH: StructDef = { id: 'cavemouth', g: [4512, 1180], side: 0, spots: {} };
 /** miejsca bandytów przy ogniu (pierwszy – łucznik) */
 export const CAMP_SEATS = ['back', 'right', 'left'] as const;
 export const campPoint = (d: StructDef, name: string): [number, number] => structAt(d, d.spots[name][0], d.spots[name][1]);
-export const STRUCTS: StructDef[] = [FORGE, PORT, ...CAMPS];
+export const STRUCTS: StructDef[] = [FORGE, PORT, CAVE_MOUTH, ...CAMPS];
 
 /** strefa spokoju wokół portu i obozów bandytów (teksele świata): inne potwory się w niej nie pojawiają i krążąc do niej nie wchodzą –
  *  tylko goniąc gracza */

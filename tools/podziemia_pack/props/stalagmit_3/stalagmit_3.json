@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   30,
+   90
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "wysoki stalagmit",
+ "dungeon": "jaskinia"
+}

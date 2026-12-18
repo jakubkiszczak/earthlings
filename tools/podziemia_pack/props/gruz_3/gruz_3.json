@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   72,
+   70
+  ]
+ ],
+ "footprint": [
+  3,
+  2
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "zawał: bloki stropu i połamane belki",
+ "dungeon": "grobowiec"
+}

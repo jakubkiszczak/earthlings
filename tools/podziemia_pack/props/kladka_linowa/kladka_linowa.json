@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   80,
+   67
+  ]
+ ],
+ "footprint": [
+  1,
+  4
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "kładka wzdłuż v; kotwica na poziomie brzegu, pod deskami otchłań",
+ "dungeon": "jaskinia"
+}

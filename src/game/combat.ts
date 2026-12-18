@@ -7,7 +7,7 @@ import type { Hero } from '../entities/actors';
 import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, sitRegen, KNOCKBACK, meleeReach, MOBS, PLAYER_ATTACK_EVERY, SKILLS, skillsOf, isMinoWarrior, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, attackInterval, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
+  afterArmor, attackInterval, leech, mobDef, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -19,7 +19,7 @@ import { depthOf, screenDir } from '../world/view';
 import type { ActionId } from '../logic/actions';
 import type { MobManager } from './mobs';
 import type { InventoryController } from './inventory';
-import type { MaterialId } from '../logic/items';
+import { isSuperPotion, type MaterialId } from '../logic/items';
 import { FISH_BY_ID } from '../logic/crafting';
 
 /** sekundy w wodzie bez utraty zdrowia */
@@ -343,7 +343,7 @@ export class PlayerCombat {
     if (a === 'dash' || a.startsWith('item:')) return;
     if (a === 'parry') { this.d.hud.float(this.parryCd > 0 ? `Parry ready in ${Math.ceil(this.parryCd)} s` : 'Parry is automatic', '#c8bca4'); return; }
     if (this.swimBlock() || this.sitBlock() || this.d.hero.jumping) return;
-    if (this.d.world.inInterior) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return; }
+    if (this.d.world.indoors) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return; }
     if (a === 'attack') this.basicAttack(aim);
     else this.castSkill(a as SkillId, aim);
   }
@@ -708,34 +708,49 @@ export class PlayerCombat {
     g.zIndex = 1e9 - 2;
     this.d.layer.addChild(g);
     this.foeShots.push({ pos: [m.pos[0], m.pos[1]], from: [m.pos[0], m.pos[1]], h0: this.d.world.heightGlobal(m.pos[0], m.pos[1]), mob: m, dmg, g });
-    sfx.play('bow');
+    sfx.play(mobDef(m).missile === 'fireball' ? 'fire' : 'bow');
   }
 
   private updateFoeShots(dt: number) {
     for (let i = this.foeShots.length - 1; i >= 0; i--) {
       const s = this.foeShots[i], p = this.heroPos();
-      const dx = p[0] - s.pos[0], dy = p[1] - s.pos[1], l = Math.hypot(dx, dy), step = BALANCE.banditArrowSpeed * dt;
-      const gone = this.dead || this.d.world.inInterior || l > 900;
+      const dx = p[0] - s.pos[0], dy = p[1] - s.pos[1], l = Math.hypot(dx, dy), kind = mobDef(s.mob).missile, step = (kind === 'fireball' ? BALANCE.shamanFire.speed : kind === 'bolt' ? BALANCE.boltSpeed : BALANCE.banditArrowSpeed) * dt;
+      const gone = this.dead || !this.d.world.mobCell(this.d.world.cx, this.d.world.cy) || l > 900;
       if (gone || l <= step + 4) {
         s.g.destroy();
         this.foeShots.splice(i, 1);
-        if (!gone) this.onMobEvent({ type: 'attack', mob: s.mob, dmg: s.dmg, dmgType: 'arrow' });
+        if (!gone) this.onMobEvent({ type: 'attack', mob: s.mob, dmg: s.dmg, dmgType: kind === 'fireball' ? 'fire' : 'arrow' });
         continue;
       }
       s.pos[0] += (dx / l) * step; s.pos[1] += (dy / l) * step;
       const done = Math.hypot(s.pos[0] - s.from[0], s.pos[1] - s.from[1]), k = done / (done + l);
       const [x, y] = this.d.world.toScreenGlobalH(s.pos[0], s.pos[1], s.h0 + (this.d.world.heightGlobal(p[0], p[1]) - s.h0) * k);
       const [rx, ry] = screenDir(dx, dy), sl = Math.hypot(rx, ry) || 1, ux = (rx / sl) * 11, uy = (ry / sl) * 11;
+      if (kind === 'fireball') {
+        // kula ognia szamana: jądro, płomień i ogon iskier (zielonkawy żar jak kula jego laski)
+        const g = s.g.clear(), t = performance.now() / 60;
+        for (let j = 5; j >= 1; j--) g.rect(Math.round(x - ux * 0.4 * j + Math.sin(t + j) * 1.5) - 1, Math.round(y - 28 - uy * 0.4 * j + Math.cos(t * 1.3 + j)) - 1, j > 3 ? 1 : 2, j > 3 ? 1 : 2).fill({ color: j > 3 ? 0xc83a1a : 0xff8a2a, alpha: 1 - j * 0.13 });
+        g.circle(Math.round(x), Math.round(y - 28), 5).fill(0xe04a1a).circle(Math.round(x), Math.round(y - 28), 3).fill(0xffb03a).rect(Math.round(x) - 1, Math.round(y - 29), 2, 2).fill(0xfff0a0);
+        continue;
+      }
       s.g.clear()
         .moveTo(Math.round(x - ux), Math.round(y - 31 - uy)).lineTo(Math.round(x), Math.round(y - 31)).stroke({ width: 1, color: 0xe8e0d0 })
-        .rect(Math.round(x - ux) - 1, Math.round(y - 31 - uy) - 1, 2, 2).fill(0xe04a3a);
+        .rect(Math.round(x - ux) - 1, Math.round(y - 31 - uy) - 1, 2, 2).fill(kind === 'bolt' ? 0x8ac0e8 : 0xe04a3a);
     }
   }
 
   onMobEvent(e: MobEvent) {
     if (e.type === 'shoot') { if (!this.dead) this.foeShoot(e.mob, e.dmg); return; }
+    if (e.type === 'heal') {
+      const [x, y] = this.d.world.toScreenGlobal(e.target.pos[0], e.target.pos[1]);
+      this.d.floaters.add(x, y - 50, `+${e.amount}`, '#8ae07a');
+      sfx.play('heal');
+      return;
+    }
     if (e.type !== 'attack' || this.dead) return;
     if (e.dmgType === 'arrow') sfx.sample('miecz_cios', 0.5);
+    else if (e.dmgType === 'fire') sfx.play('fire');
+    else if (e.mob.kind === 'bat') sfx.play('squeak');
     else if (e.mob.kind === 'wolf' || e.mob.kind === 'spider') sfx.sample('wilk_atak', e.mob.kind === 'spider' ? 0.7 : 0.9);
     else if (e.mob.kind === 'golem') sfx.sample('ts_atak_taran', 1);                 // pięści golema w ziemi
     else sfx.sample('miecz_zamach', e.mob.kind === 'zombie' ? 0.8 : 0.7);     // szkielet (miecz) i zombie (tasak)
@@ -749,6 +764,19 @@ export class PlayerCombat {
     // trafienie przerywa rzucanie czaru (przed wystrzałem / aktywacją)
     if (this.cast && !this.cast.released && !this.cast.activated) this.cancelCast();
     this.takeDamage(afterArmor(e.dmg, this.inv.stats.armor));
+    // wampir: trafienie leczy go; upiór: trafienie zabiera część many
+    const healed = leech(e.mob);
+    if (healed) { const [x, y] = this.d.world.toScreenGlobal(e.mob.pos[0], e.mob.pos[1]); this.d.floaters.add(x, y - 66, `+${healed}`, '#ff6a7a'); }
+    const drain = mobDef(e.mob).manaDrain;
+    if (drain && !this.dead) {
+      const n = Math.min(Math.floor(this.mana), Math.round(this.manaMax * drain));
+      if (n > 0) { this.mana -= n; this.d.floaters.add(this.d.hero.sx + 10, this.d.hero.sy - 54, `-${n} mana`, '#8ab0ff'); }
+    }
+    // kula ognia szamana: podpalenie (odnawia czas)
+    if (e.dmgType === 'fire' && !this.dead) {
+      if (this.burnT <= 0) { this.burnAcc = 0; this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 60, 'burning!', '#ff9a3a'); }
+      this.burnT = BALANCE.shamanFire.burnTime;
+    }
     // ugryzienie pająka: trucizna (odnawia czas)
     if (e.poison && !this.dead) {
       if (this.poisonT <= 0) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 60, 'poisoned!', '#9be04a');
@@ -795,6 +823,7 @@ export class PlayerCombat {
     this.dead = true;
     this.shieldT = 0;
     this.poisonT = 0; this.poisonAcc = 0;
+    this.burnT = 0; this.burnAcc = 0;
     sfx.play('death');
     this.deadT = 0;
     this.d.hero.dead = true;
@@ -873,6 +902,9 @@ export class PlayerCombat {
   foodT = 0;
   /** trucizna (pająki): pozostałe sekundy i licznik do następnego „tyknięcia” */
   poisonT = 0;
+  /** podpalenie bohatera (kula ognia szamana): pozostałe „tyknięcia” po 1 s */
+  burnT = 0;
+  private burnAcc = 0;
   private poisonAcc = 0;
 
   /** posiłek z premią: nazwa (do buffa w HUD) */
@@ -881,6 +913,15 @@ export class PlayerCombat {
   /** zjedzenie jedzenia z plecaka: +HP / +mana; ryby z łowienia od 3 poziomu i ryba z targu – premia do atrybutów na czas
    *  (nowy posiłek zastępuje poprzednią premię) */
   eat(id: MaterialId) {
+    if (isSuperPotion(id)) {
+      if (this.dead || !this.inv.takeFood(id)) return;
+      const hp = Math.round(this.hpMax * BALANCE.superPotion), mana = Math.round(this.manaMax * BALANCE.superPotion);
+      sfx.play('potion');
+      this.hp = Math.min(this.hpMax, this.hp + hp); this.mana = Math.min(this.manaMax, this.mana + mana);
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${hp}`, '#8ae07a');
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 54, `+${mana}`, '#8ab0ff');
+      return;
+    }
     const fd = FISH_BY_ID[id], f = BALANCE.food[id];
     if ((!fd && !f) || this.dead) return;
     if (!this.inv.takeFood(id)) { this.d.hud.float('Nothing to eat', '#c8bca4'); return; }
@@ -908,7 +949,7 @@ export class PlayerCombat {
   skillReady(id: SkillId): boolean {
     const idx = this.skills.findIndex((s) => s.id === id);
     if (idx < 0 || this.dead) return false;
-    if (this.d.world.inInterior) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return false; }
+    if (this.d.world.indoors) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return false; }
     if (this.cds[idx] > 0) { this.d.hud.float(`${this.skills[idx].name} ready in ${Math.ceil(this.cds[idx])} s`, '#c8bca4'); return false; }
     if (this.mana < this.skills[idx].mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return false; }
     return true;
@@ -1011,6 +1052,16 @@ export class PlayerCombat {
         if (this.hp <= 0) this.die();
       }
       if (this.poisonT <= 0) this.poisonAcc = 0;
+    }
+    if (this.burnT > 0 && !this.dead) {
+      this.burnAcc += dt;
+      while (this.burnAcc >= 1 && this.burnT > 0 && !this.dead) {
+        this.burnAcc -= 1; this.burnT -= 1;
+        const n = BALANCE.shamanFire.burnDps;
+        this.hp -= n;
+        this.d.floaters.add(this.d.hero.sx + 8, this.d.hero.sy - 46, `-${n}`, '#ff9a3a');
+        if (this.hp <= 0) this.die();
+      }
     }
     if (this.foodT > 0) {
       this.foodT = Math.max(0, this.foodT - dt);
@@ -1203,7 +1254,7 @@ export class PlayerCombat {
       to = p;
     }
     if (to === from) { this.d.hud.float('No room', '#c8bca4'); return false; }
-    if (wiz && this.d.world.inInterior) { this.d.hud.float("You can't cast spells indoors", '#c8bca4'); return false; }
+    if (wiz && this.d.world.indoors) { this.d.hud.float("You can't cast spells indoors", '#c8bca4'); return false; }
     if (wiz) return this.teleport(to);
     if (mino) return this.startCharge(from, to);
     this.dash = { from, to, t: 0, time: roll ? BALANCE.roll.time : DASH_TIME, roll };
@@ -1379,6 +1430,7 @@ export class PlayerCombat {
     h.setBuff('food', this.foodT > 0 ? { icon: 'regen', name: `${this.foodName}: ${bon}`, time: String(Math.ceil(this.foodT)) } : null);
     h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${BALANCE.bless.pct * 100}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
     h.setBuff('poison', this.poisonT > 0 ? { icon: 'curse', name: `Poisoned: ${BALANCE.poison.dps} damage per second`, time: String(Math.ceil(this.poisonT)), debuff: true } : null);
+    h.setBuff('burn', this.burnT > 0 ? { icon: 'curse', name: `Burning: ${BALANCE.shamanFire.burnDps} damage per second`, time: String(Math.ceil(this.burnT)), debuff: true } : null);
     h.setBuff('mshield', this.shieldT > 0 ? { icon: 'mana', name: 'Magic Shield: absorbs 50% of damage', time: String(Math.ceil(this.shieldT)) } : null);
   }
 }

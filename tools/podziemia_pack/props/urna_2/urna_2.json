@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   18,
+   37
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "kamienna waza z pokrywą",
+ "dungeon": "grobowiec"
+}

@@ -17,16 +17,41 @@ export const BALANCE = {
       atkAnim: 1.08, hitAt: 0.54, respawn: 150, wake: 160 },
     /** bandyta z obozu (maczuga): siedzi przy ogniu, zauważa z 8 kafli, odchodzi od obozu najwyżej na camp tekseli (20 kafli),
      *  potem wraca do ognia; odradza się w obozie po 3 min. Łucznik – te same wartości z poprawkami banditArcher */
-    bandit: { name: 'Bandit', hp: 150, dmg: 35, exp: 300, speed: 52, aggro: 256, atkEvery: 1.7, range: 30, def: 5,
+    bandit: { name: 'Bandit', hp: 300, dmg: 70, exp: 300, speed: 52, aggro: 256, atkEvery: 1.7, range: 30, def: 5,
       atkAnim: 0.77, hitAt: 0.29, respawn: 180, camp: 640 },
+    /** podziemia. Odstęp ataków z Zręczności jak u bohatera (attackInterval): nietoperz 80 → 1,25 s, kusznik 50 → 2 s, wojownik 40 → 2,25 s.
+     *  Wampir: każde trafienie przywraca mu leech maksymalnego zdrowia; upiór: każde trafienie zabiera manaDrain maksymalnej many */
+    vampire: { name: 'Vampire', hp: 1000, dmg: 150, exp: 1500, speed: 74, aggro: 208, atkEvery: 1.8, range: 32, def: 30,
+      atkAnim: 0.54, hitAt: 0.2, respawn: 300, leech: 0.05 },
+    wraith: { name: 'Wraith', hp: 500, dmg: 100, exp: 700, speed: 48, aggro: 192, atkEvery: 1.9, range: 34, def: 0,
+      atkAnim: 0.74, hitAt: 0.36, respawn: 150, manaDrain: 0.1 },
+    bat: { name: 'Cave Bat', size: 'small', hp: 100, dmg: 30, exp: 100, speed: 128, aggro: 224, atkEvery: 1.25, range: 26, def: 0,
+      atkAnim: 0.4, hitAt: 0.2, respawn: 90 },
+    goblin: { name: 'Goblin Warrior', hp: 250, dmg: 40, exp: 350, speed: 60, aggro: 208, atkEvery: 2.25, range: 28, def: 30,
+      atkAnim: 0.54, hitAt: 0.16, respawn: 150 },
+    goblin_sniper: { name: 'Goblin Sniper', hp: 180, dmg: 70, exp: 300, speed: 50, aggro: 256, atkEvery: 2, range: 200, def: 20,
+      atkAnim: 0.73, hitAt: 0.25, respawn: 150, ranged: true, missile: 'bolt' },
+    goblin_shaman: { name: 'Goblin Shaman', hp: 150, dmg: 50, exp: 300, speed: 46, aggro: 240, atkEvery: 2.6, range: 176, def: 0,
+      atkAnim: 0.7, hitAt: 0.36, respawn: 150, ranged: true, missile: 'fireball', heals: true },
   },
   /** bandyta-łucznik: staje w zasięgu range i strzela (strzała wylatuje po hitAt s, leci arrowSpeed tekseli/s) */
   banditArcher: { name: 'Bandit Archer', range: 190, atkEvery: 2.2, atkAnim: 0.86, hitAt: 0.58, ranged: true },
   banditArrowSpeed: 320,
+  /** pociski goblinów (teksele/s); kula ognia szamana podpala bohatera: burnDps obrażeń na sekundę przez burnTime s */
+  boltSpeed: 400,
+  shamanFire: { speed: 230, burnDps: 10, burnTime: 2 },
+  /** szaman co every s leczy najciężej rannego goblina w promieniu radius o pct jego maksymalnego zdrowia (nie siebie) */
+  shamanHeal: { every: 3, pct: 0.5, radius: 224 },
+  /** rzadki łup z wampira (szansa stała, bez premii ze Szczęścia) */
+  vampireLoot: { super_potion: 0.005 },
+  /** skrzynie w podziemiach (raz na postać): złoto za poziom głębokości, mikstury = potions + poziom, szansa na przedmiot tieru 3 */
+  dungeonChest: { gold: 300, potions: 1, tier3: [0.25, 0.5, 0.75] },
+  /** Super Potion: część maksymalnego zdrowia i many */
+  superPotion: 0.2,
   /** łup z bandyty: szansa na każdy materiał osobno (Szczęście zwiększa jak przy przedmiotach) */
   banditLoot: { rope: 0.3, canvas: 0.3, tar: 0.25, iron_bar: 0.25, wicker: 0.25, oil: 0.2 },
   /** odporność potworów na rodzaj obrażeń (0.3 = −30%): szkielet – strzały i broń obuchowa (maczuga) */
-  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 } } as Partial<Record<'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit', Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth', number>>>>,
+  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 } } as Partial<Record<string, Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth', number>>>>,
   mobsPerCell: 20,
   respawn: 30,
   /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
@@ -50,6 +75,9 @@ export const BALANCE = {
   cleaveTargets: 3,
   /** odnowienie skoku (s) */
   jumpCooldown: 5,
+  /** skok po terenie (px; taras ma 24): najwyżej tyle w górę; zejście bez skoku z tylu; upadek z więcej niż safe zabiera
+   *  perTerrace zdrowia maksymalnego za każdy kolejny taras */
+  terrain: { jumpUp: 24, stepDown: 24, fall: { safe: 48, perTerrace: 0.1 } },
   bowRange: 180,
   /** zasięg laski czarodzieja (teksele), +1 kafel za 10 Energii ponad 25 */
   staffRange: 208,                 // 160 × 1,3 – zasięg czarów o 30% większy
@@ -107,7 +135,8 @@ export const BALANCE = {
   potionPct: 0.15,
   hpPotChance: 0.2,
   mpPotChance: 0.15,
-  itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25, bandit: 0.06 },
+  itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25, bandit: 0.06,
+    vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08 },
   /** trucizna pająka: obrażenia co sekundę przez time s (kolejne ugryzienie odnawia czas) */
   poison: { dps: 6, time: 6 },
   /** Szczęście: +2% złota i szansy na przedmiot za punkt */

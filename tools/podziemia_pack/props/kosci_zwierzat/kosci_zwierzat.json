@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   26,
+   15
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "czaszka kozicy, żebra, kości nietoperza",
+ "dungeon": "jaskinia"
+}

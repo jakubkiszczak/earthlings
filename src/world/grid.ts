@@ -28,6 +28,12 @@ export class WorldGrid {
     return ci < 0 || cj < 0 || ci >= NC || cj >= NC ? 0 : this.walk[(cj * NC + ci) * 4];
   };
 
+  /** czy pole nie zasłania widoku (drugi kanał walk.png; w zwykłych komórkach to samo co przechodniość) */
+  sightAt(u: number, v: number): boolean {
+    const [ci, cj] = this.cellOf(u, v), NC = this.M.NC;
+    return ci >= 0 && cj >= 0 && ci < NC && cj < NC && this.walk[(cj * NC + ci) * 4 + 1] > 0;
+  }
+
   /** zmiana pola siatki (budowle stawiane przez kod: kolizja, pomost molo) – wartość = wysokość + 1, 0 = nieprzechodnie */
   setCell(ci: number, cj: number, h: number) {
     const NC = this.M.NC;

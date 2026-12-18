@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   44,
+   57
+  ]
+ ],
+ "footprint": [
+  2,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "ołtarz ze świecami i całunem",
+ "dungeon": "grobowiec"
+}

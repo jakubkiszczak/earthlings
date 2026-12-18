@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   1,
+   98
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": false,
+ "frames": 1,
+ "fps": 0,
+ "note": "sieć zwisająca z tylnej ściany v-",
+ "dungeon": "grobowiec"
+}

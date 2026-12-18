@@ -1,0 +1,21 @@
+{
+ "anchors": [
+  [
+   46,
+   97
+  ]
+ ],
+ "footprint": [
+  2,
+  1
+ ],
+ "blocking": true,
+ "frames": 1,
+ "fps": 0,
+ "note": "krata w przejściu; open = uniesiona (wtedy nie blokuje)",
+ "states": [
+  "closed",
+  "open"
+ ],
+ "dungeon": "grobowiec"
+}

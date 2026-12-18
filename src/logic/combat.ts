@@ -1,9 +1,11 @@
 // Walka: potwory (statystyki, AI), obrażenia, umiejętności, doświadczenie. Czysta logika bez grafiki –
 // współrzędne globalne w tekselach świata (gu, gv), czas w sekundach. Do przeniesienia na serwer.
 import { BALANCE } from '../data/balance';
+import { clearLine } from './nav';
 import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
-export type MobKind = 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit';
+export type MobKind = 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
+  | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman';
 export type Vec = [number, number];
 
 export interface MobDef {
@@ -33,6 +35,13 @@ export interface MobDef {
   camp?: number;
   /** strzela z dystansu (zdarzenie shoot zamiast attack) */
   ranged?: boolean;
+  /** czym strzela (domyślnie strzała) */
+  missile?: string;
+  /** wampir: część maks. zdrowia odzyskiwana po każdym trafieniu; upiór: część maks. many zabierana trafieniem */
+  leech?: number;
+  manaDrain?: number;
+  /** szaman: leczy gobliny (shamanHeals) */
+  heals?: boolean;
 }
 
 export const MOBS: Record<MobKind, MobDef> = BALANCE.mobs;
@@ -153,7 +162,18 @@ export interface Mob {
   riseT?: number;
   /** obchodzenie przeszkody w pościgu: kierunek i pozostały czas (s) */
   detour?: { dir: Vec; t: number };
+  /** droga omijająca przeszkody (mosty, ściany): kolejne punkty, cel, dla którego ją liczono, i czas do ponownego sprawdzenia */
+  path?: Vec[];
+  pathTo?: Vec;
+  pathT?: number;
+  /** jak długo nie może ruszyć w drodze powrotnej (potem wraca od razu na miejsce) */
+  stuckT?: number;
+  /** szaman: czas do następnego leczenia */
+  healCd?: number;
 }
+
+/** droga z gry: punkty, null – nie ma, undefined – w tej klatce już policzono inną (spróbuj w następnej) */
+export type Nav = (from: Vec, to: Vec) => Vec[] | null | undefined;
 
 /** największa różnica wysokości, przy której potwór może zaatakować (mur ma 120, poziom terenu 24) */
 export const MOB_MAX_DH = BALANCE.mobMaxHeightDiff;
@@ -220,17 +240,20 @@ export function stepToward(pos: Vec, target: Vec, maxStep: number, walk: (gu: nu
 export type MobEvent =
   | { type: 'attack'; mob: Mob; dmg: number; dmgType?: DmgType; poison?: boolean }
   | { type: 'shoot'; mob: Mob; dmg: number }
+  | { type: 'heal'; mob: Mob; target: Mob; amount: number }
   | { type: 'respawn'; mob: Mob };
 
 export interface PlayerSense {
   pos: Vec; alive: boolean;
   /** wysokość terenu pod graczem; razem z heightAt potwora – brak ataku przy dużej różnicy wysokości */
   h?: number;
+  /** podziemia: czy z punktu widać bohatera (ściany zasłaniają); bez tego – zawsze widać */
+  sees?: (from: Vec) => boolean;
 }
 
 /** jeden krok AI potwora */
 export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: number, gv: number) => boolean, rng: Rng, out: MobEvent[],
-  heightAt?: (gu: number, gv: number) => number, avoid?: (gu: number, gv: number) => boolean) {
+  heightAt?: (gu: number, gv: number) => number, avoid?: (gu: number, gv: number) => boolean, nav?: Nav) {
   const def = mobDef(m);
   m.moving = false;
   if (m.atkT >= 0) {
@@ -282,9 +305,10 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     // bandyta wrócił do obozu – siada przy ogniu
     if (dh < 8 && m.seatFace) { m.state = 'idle'; m.hp = def.hp; m.pos = [m.home[0], m.home[1]]; m.face = [m.seatFace[0], m.seatFace[1]]; m.seated = true; m.sitT = 0; return; }
     if (dh < 8) { m.state = 'idle'; m.hp = def.hp; if (def.wake) { m.dormant = true; m.face = [0, 1]; m.pos = [m.home[0], m.home[1]]; } return; }
-    m.moving = stepToward(m.pos, m.home, def.speed * 1.3 * dt, walk);
-    faceTo(m, m.home);
-    if (!m.moving) { m.pos[0] = m.home[0]; m.pos[1] = m.home[1]; }
+    m.moving = pursue(m, m.home, def.speed * 1.3 * dt, dt, walk, rng, nav);
+    if (!m.path) faceTo(m, m.home);
+    m.stuckT = m.moving ? 0 : (m.stuckT ?? 0) + dt;
+    if (m.stuckT > (nav ? 1.5 : 0)) { m.pos[0] = m.home[0]; m.pos[1] = m.home[1]; m.stuckT = 0; m.path = undefined; }
     return;
   }
   if (m.state === 'chase') {
@@ -303,8 +327,8 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     }
     m.unreachT = 0;
     if (m.atkT >= 0 && def.ranged) return;                   // łucznik nie rusza się w trakcie strzału
-    if (dp > def.range) {
-      m.moving = def.camp ? chaseAround(m, player.pos, def.speed * dt, dt, walk, rng) : stepToward(m.pos, player.pos, def.speed * dt, walk);
+    if (dp > def.range || (def.ranged && player.sees && !player.sees(m.pos))) {
+      m.moving = pursue(m, player.pos, def.speed * dt, dt, walk, rng, nav);
     } else if (m.atkCd <= 0) {
       m.atkCd = def.atkEvery;
       m.atkT = 0;
@@ -319,7 +343,7 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   if (m.seatFace) { if (player.alive && dp < def.aggro && reachable) m.state = 'chase'; return; }
   // pająk: krąży w swoim legowisku (mniejszy promień)
   // idle: zauważa gracza albo krąży przy domu
-  if (player.alive && dp < def.aggro && reachable) { m.state = 'chase'; return; }
+  if (player.alive && dp < def.aggro && reachable && (!player.sees || player.sees(m.pos))) { m.state = 'chase'; return; }
   m.wanderT -= dt;
   if (m.wander) {
     m.moving = stepToward(m.pos, m.wander, def.speed * 0.4 * dt, walk);
@@ -334,7 +358,42 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   }
 }
 
-/** pościg z obchodzeniem przeszkód (namiot, koń): gdy droga na wprost zamknięta, przez chwilę idzie w bok */
+/**
+ * Droga do celu: po prostej, a gdy ją coś zamyka – po punktach z `nav` (np. na most i przez niego). Bez `nav` albo gdy drogi
+ * nie ma – krótkie obejście w bok (chaseAround). Zwraca, czy się ruszył.
+ */
+function pursue(m: Mob, target: Vec, step: number, dt: number, walk: (gu: number, gv: number) => boolean, rng: Rng, nav?: Nav): boolean {
+  m.pathT = (m.pathT ?? 0) - dt;
+  if (m.path) {
+    if (m.pathT <= 0) {
+      m.pathT = 0.5;
+      // prosta już wolna albo cel odszedł od końca drogi – nowa decyzja
+      if (clearLine(m.pos, target, walk)) m.path = undefined;
+      else if (m.pathTo && dist(m.pathTo, target) > 40) { const p = nav?.(m.pos, target); if (p) { m.path = p; m.pathTo = [target[0], target[1]]; } }
+    }
+    while (m.path?.length && dist(m.pos, m.path[0]) < 3) m.path.shift();
+    if (m.path?.length) {
+      faceTo(m, m.path[0]);
+      const x0 = m.pos[0], y0 = m.pos[1];
+      if (stepToward(m.pos, m.path[0], step, walk) && Math.hypot(m.pos[0] - x0, m.pos[1] - y0) > step * 0.2) return true;
+    }
+    m.path = undefined;
+  }
+  const dx = target[0] - m.pos[0], dy = target[1] - m.pos[1], l = Math.hypot(dx, dy) || 1, x0 = m.pos[0], y0 = m.pos[1];
+  if (nav && !m.detour) {
+    const moved = stepToward(m.pos, target, step, walk);
+    if (moved && (m.pos[0] - x0) * dx + (m.pos[1] - y0) * dy > 0.6 * step * l) return true;
+    if (m.pathT > 0) return moved;                          // droga niedawno nieznaleziona – na razie ślizg
+    const p = nav([m.pos[0], m.pos[1]], target);
+    if (p === undefined) return moved;                      // kolej innego potwora
+    m.pathT = p ? 0.5 : 1.2;
+    if (p?.length) { m.path = p; m.pathTo = [target[0], target[1]]; return true; }
+    return moved;
+  }
+  return chaseAround(m, target, step, dt, walk, rng);
+}
+
+/** obejście bez wyszukiwania drogi: gdy droga na wprost zamknięta, przez chwilę idzie w bok */
 function chaseAround(m: Mob, target: Vec, step: number, dt: number, walk: (gu: number, gv: number) => boolean, rng: Rng): boolean {
   if (m.detour) {
     m.detour.t -= dt;
@@ -358,6 +417,38 @@ function faceTo(m: Mob, t: Vec) {
   if (Math.hypot(du, dv) > 0.5) m.face = [du, dv];
 }
 
+/** leczenie szamanów: każdy co shamanHeal.every s leczy najciężej rannego goblina w pobliżu o pct jego maks. zdrowia */
+export function shamanHeals(goblins: Mob[], dt: number, out: MobEvent[]) {
+  const H = BALANCE.shamanHeal;
+  for (const s of goblins) {
+    if (!mobDef(s).heals || s.state === 'dead') continue;
+    s.healCd = Math.max(0, (s.healCd ?? 0) - dt);
+    if (s.healCd > 0 || s.atkT >= 0 || s.stun > 0 || s.knock) continue;
+    let best: Mob | null = null, low = 1;
+    for (const g of goblins) {
+      if (g === s || g.state === 'dead' || dist(g.pos, s.pos) > H.radius) continue;
+      const k = g.hp / mobDef(g).hp;
+      if (k < low) { low = k; best = g; }
+    }
+    if (!best) continue;
+    const max = mobDef(best).hp, amount = Math.min(max - best.hp, Math.round(max * H.pct));
+    best.hp += amount;
+    // ten sam gest co kula ognia, ale bez pocisku
+    s.healCd = H.every; s.atkT = 0; s.hitDue = false; s.atkCd = Math.max(s.atkCd, mobDef(s).atkAnim ?? 0);
+    faceTo(s, best.pos);
+    out.push({ type: 'heal', mob: s, target: best, amount });
+  }
+}
+
+/** wampir po udanym trafieniu odzyskuje część zdrowia; zwraca ile */
+export function leech(m: Mob): number {
+  const d = mobDef(m);
+  if (!d.leech || m.state === 'dead') return 0;
+  const n = Math.min(d.hp - m.hp, Math.round(d.hp * d.leech));
+  m.hp += n;
+  return n;
+}
+
 /** uspokojenie po śmierci gracza: koniec pościgu, pełne zdrowie, potwór zostaje tam, gdzie stoi (bez powrotu i teleportu) */
 export function calmMob(m: Mob) {
   if (MOBS[m.kind].wake && m.state !== 'dead') { m.state = 'return'; m.atkT = -1; m.hitDue = false; m.wakeT = -1; return; }   // golem wraca na cokół
@@ -370,7 +461,7 @@ export function calmMob(m: Mob) {
 
 /** Firebolt: obrażenia trafienia (podstawa + premia od ognia) */
 /** nieumarli – Leczenie zadaje im obrażenia */
-export const isUndead = (k: MobKind) => k === 'skeleton' || k === 'zombie';
+export const isUndead = (k: MobKind) => k === 'skeleton' || k === 'zombie' || k === 'vampire' || k === 'wraith';
 /** siła Leczenia uzdrowiciela */
 export const healAmount = (ene: number) => Math.round(BALANCE.heal.base * (1 + BALANCE.heal.perInt * Math.max(0, ene - BALANCE.heal.fromInt)));
 
@@ -472,7 +563,7 @@ const SKILLS_BASE: Record<ClassId, SkillDef[]> = {
   ],
   healer: [
     { id: 'heal', name: 'Heal', mana: BALANCE.heal.mana, cd: BALANCE.heal.cooldown,
-      desc: `Heals you (${BALANCE.heal.base} health, +${BALANCE.heal.perInt * 100}% for every point of Intelligence above ${BALANCE.heal.fromInt}). Cast on an undead monster under the cursor (skeleton, zombie), it deals that much damage instead. Living monsters are never healed.` },
+      desc: `Heals you (${BALANCE.heal.base} health, +${BALANCE.heal.perInt * 100}% for every point of Intelligence above ${BALANCE.heal.fromInt}). Cast on an undead monster under the cursor (skeleton, zombie, wraith, vampire), it deals that much damage instead. Living monsters are never healed.` },
     { id: 'bless', name: 'Blessing of Strength', mana: BALANCE.bless.mana, cd: BALANCE.bless.cooldown,
       desc: `+${BALANCE.bless.pct * 100}% Strength for ${BALANCE.bless.time} s.` },
   ],

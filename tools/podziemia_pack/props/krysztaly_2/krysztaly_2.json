@@ -1,0 +1,17 @@
+{
+ "anchors": [
+  [
+   26,
+   54
+  ]
+ ],
+ "footprint": [
+  1,
+  1
+ ],
+ "blocking": true,
+ "frames": 4,
+ "fps": 4,
+ "note": "wysokie kryształy",
+ "dungeon": "jaskinia"
+}

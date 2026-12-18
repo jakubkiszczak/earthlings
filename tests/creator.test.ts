@@ -33,7 +33,7 @@ describe('kreator: wygląd', () => {
 
 describe('usuwanie postaci po 4 h', () => {
   const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
-  const ch = (id: string): SavedChar => ({ id, name: 'X' + id, race: 'human', cls: 'warrior', look: normalizeLook('human', {}), alloc: { str: 0, dex: 0, vit: 0, ene: 0, luc: 0 }, level: 1, exp: 0, gold: 9, pos: null, created: 1, played: 1 });
+  const ch = (id: string): SavedChar => ({ id, name: 'X' + id, race: 'human', cls: 'warrior', look: normalizeLook('human', {}), alloc: { str: 0, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0 }, level: 1, exp: 0, gold: 9, pos: null, created: 1, played: 1 });
   it('zaplanowanie, anulowanie, usunięcie po terminie', () => {
     const st = new SaveStore(mem());
     st.upsert(ch('a')); st.upsert(ch('b'));

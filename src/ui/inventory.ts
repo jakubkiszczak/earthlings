@@ -3,6 +3,7 @@
 // okno powiększane całkowicie (CSS zoom). Klik w przedmiot w plecaku – załóż, w założony – zdejmij; „+” – punkt atrybutu.
 import { assetUrl } from '../assets';
 import type { CharSheet } from '../chars/sheet';
+import { ATTR_NAMES, type AttrId } from '../logic/character';
 import type { GameBridge, InvCell, InvView } from '../types';
 
 interface Layout {
@@ -208,28 +209,34 @@ export class InventoryWindow {
       }
     };
     head(c0, S.top, 'ATTRIBUTES');
-    (['str', 'vit', 'dex', 'ene'] as const).forEach((a, i) => row(c0, S.attr[i], 'a_' + a, { str: 'Strength', vit: 'Vitality', dex: 'Dexterity', ene: 'Intelligence' }[a], a));
-    // Szczęście: piąty wiersz w wolnym miejscu pod Energią (tło ma ikonki 4 atrybutów – złoty romb dorysowany kodem)
-    row(c0, S.free, 'a_luc', 'Luck', 'luc');
-    r.append(at(el('div', 'ilucky'), c0 + 4, S.free + 5, 7, 7));
-    this.tip(r.lastElementChild as HTMLElement, () => '<b style="color:#ffd84a">Luck</b><br>Rare item drops, critical hits;<br>later also crafting and quests / NPC talks.');
-    // wolne punkty – w linii nagłówka ATRYBUTY, po prawej
-    P.free = r.appendChild(at(el('div', 'it ifree r'), c0, S.top + 1, cw - 2));
-    // kolumna COMBAT / DETAILS / RESISTANCES – własny układ na wyczyszczonym tle (płótno): tło okna ma ikonki
+    const CL = statColumn(S);
+    // kolumna ATTRIBUTES / COMBAT / DETAILS / RESISTANCES – własny układ na wyczyszczonym tle (płótno): tło okna ma ikonki
     // i kreski dla 3 wierszy COMBAT i sekcji CHARACTER; tu 4 wiersze COMBAT (z szybkością ataku), DETAILS
     // i odporności zamiast CHARACTER (rasa i klasa są pod imieniem)
-    const CL = statColumn(S);
     const cv = at(document.createElement('canvas'), CL.x0, CL.y0, CL.x1 - CL.x0, CL.y1 - CL.y0) as HTMLCanvasElement;
     cv.width = CL.x1 - CL.x0; cv.height = CL.y1 - CL.y0; cv.className = 'icol';
     const paint = () => paintStatColumn(cv, bg, S, CL);
     if (bg.complete && bg.naturalWidth) paint(); else bg.addEventListener('load', paint, { once: true });
     r.append(cv);
+    ATTR_ROWS.forEach((a, i) => {
+      row(c0, CL.attr[i], 'a_' + a, ATTR_NAMES[a], a);
+      const z = at(el('div', 'iattr'), c0, CL.attr[i], cw - 18, 16);               // podpowiedź nad nazwą i wartością
+      this.tip(z, () => ATTR_TIPS[a](this.view!.stats));
+      r.append(z);
+    });
+    // Zwinność i Szczęście: romby kodem (tło paczki nie ma ich ikonek)
+    r.append(at(el('div', 'ilucky agi'), c0 + 4, CL.attr[3] + 5, 7, 7));
+    r.append(at(el('div', 'ilucky'), c0 + 4, CL.attr[5] + 5, 7, 7));
+    // wolne punkty – w linii nagłówka ATRYBUTY, po prawej
+    P.free = r.appendChild(at(el('div', 'it ifree r'), c0, S.top + 1, cw - 2));
     head(c0, S.combatHead, 'COMBAT');
     row(c0, CL.combat[0], 's_dmg', 'Damage'); row(c0, CL.combat[1], 's_armor', 'Armor');
     row(c0, CL.combat[2], 's_range', 'Attack range'); row(c0, CL.combat[3], 's_aspd', 'Attack speed');
-    this.tip(P.s_aspd, () => 'Attacks per second (Dexterity).<br><span class="t-dim">Wizard\'s staff: fixed 1 per second.</span>');
+    this.tip(P.s_aspd, () => 'Attacks per second (Agility).<br><span class="t-dim">Wizard\'s staff: fixed 1 per second.</span>');
     head(c1, CL.detHead, 'DETAILS');
     row(c1, CL.det[0], 's_speed', 'Speed'); row(c1, CL.det[1], 's_dodge', 'Dodge'); row(c1, CL.det[2], 's_luck', 'Critical hit');
+    this.tip(P.s_dmg, () => `Chance to hit with a weapon: ${this.view!.stats.hit}% (Dexterity).<br><span class="t-dim">Spells never miss.</span>`);
+    this.tip(P.s_dodge, () => 'Chance to avoid an attack (Agility).');
     row(c1, CL.det[3], 's_hpmax', 'Max health'); row(c1, CL.det[4], 's_mpmax', 'Max mana');
     head(c0, CL.resHead, 'RESISTANCES');
     RESISTS.forEach(([k, n], i) => {
@@ -307,10 +314,7 @@ export class InventoryWindow {
     if (!v || !L) return;
     for (const key of Object.keys(L.eq)) if (!L.eq[key].locked) this.fill(P['eq_' + key], v.eq[key] ?? null);
     const s = v.stats;
-    P.a_str.textContent = String(s.attrs.str); P.a_vit.textContent = String(s.attrs.vit);
-    P.a_dex.textContent = String(s.attrs.dex); P.a_ene.textContent = String(s.attrs.ene);
-    for (const a of ['str', 'vit', 'dex', 'ene', 'luc']) P['plus_' + a].hidden = v.points <= 0;
-    P.a_luc.textContent = String(s.attrs.luc);
+    for (const a of ATTR_ROWS) { P['a_' + a].textContent = String(s.attrs[a]); P['plus_' + a].hidden = v.points <= 0; }
     P.free.textContent = v.points > 0 ? `Free: ${v.points}` : '';
     P.s_dmg.textContent = `${s.dmg[0]}–${s.dmg[1]}`;
     P.s_armor.textContent = String(s.armor);
@@ -379,13 +383,24 @@ export class InventoryWindow {
 
 // ------------------------------------------------------------------ kolumna statystyk
 const RESISTS = [['fire', 'Fire'], ['air', 'Air'], ['earth', 'Earth'], ['water', 'Water'], ['poison', 'Poison'], ['dark', 'Dark']] as const;
+/** wiersze atrybutów (6 – ciaśniej niż w tle paczki, dlatego ikonki i kreski też są przerysowane) */
+const ATTR_ROWS = ['str', 'vit', 'dex', 'agi', 'ene', 'luc'] as const;
+const ATTR_TIPS: Record<AttrId, (s: InvView['stats']) => string> = {
+  str: () => 'Melee damage.',
+  vit: () => 'Maximum health and health regeneration.',
+  dex: (s) => `Bow damage and range, chance to hit (now ${s.hit}%), casting speed.<br><span class="t-dim">Also parrying, jump length and walking speed.</span>`,
+  agi: (s) => `Attack speed (now ${s.aspd.toFixed(2)}/s) and dodge (now ${s.dodge}%).`,
+  ene: () => 'Mana, its regeneration and spell damage.',
+  luc: () => 'Rare item drops, critical hits;<br>later also crafting and quests / NPC talks.',
+};
 type StatLayout = { cols: number[]; colW: number; combatHead: number; combat: number[]; det: number[]; attr: number[] };
 /** układ kolumny (piksele tła okna): wiersze co 17, odporności 2 × 3 co 16 */
 function statColumn(S: StatLayout) {
   const c = S.combatHead + 17, combat = [0, 1, 2, 3].map((i) => c + i * 17);
   const detHead = combat[3] + 24, det = [0, 1, 2, 3, 4].map((i) => detHead + 17 + i * 17);
   const resHead = det[4] + 23, res = [0, 1, 2].map((i) => resHead + 17 + i * 16);
-  return { x0: S.cols[0] - 6, x1: S.cols[0] + S.colW + 6, y0: S.combatHead - 2, y1: res[2] + 17, combat, detHead, det, resHead, res };
+  const attr = ATTR_ROWS.map((_, i) => S.attr[0] - 2 + i * 16);
+  return { attr, x0: S.cols[0] - 6, x1: S.cols[0] + S.colW + 6, y0: S.attr[0] - 2, y1: res[2] + 17, combat, detHead, det, resHead, res };
 }
 /** tło kolumny: wycinek tła okna bez ikonek i kresek, na nim ikonki i kreski w nowych miejscach */
 function paintStatColumn(cv: HTMLCanvasElement, bg: HTMLImageElement, S: StatLayout, C: ReturnType<typeof statColumn>) {
@@ -408,6 +423,9 @@ function paintStatColumn(cv: HTMLCanvasElement, bg: HTMLImageElement, S: StatLay
   const icon = (sy: number, dy: number) => g.drawImage(bg, S.cols[0], sy + 3, 13, 13, icoX, dy + 3 - Y, 13, 13);
   const src = [S.combat[0], S.combat[1], S.combat[2], S.attr[2]];
   C.combat.forEach((y, i) => { icon(src[i], y); if (i < 3) rowLine(y + 17); });
+  // atrybuty: ikonki z tła (Siła, Witalność, Zręczność, Inteligencja), Zwinność i Szczęście – romby kodem
+  [S.attr[0], S.attr[1], S.attr[2], null, S.attr[3], null].forEach((s, i) => { if (s != null) icon(s, C.attr[i]); if (i < 5) rowLine(C.attr[i] + 16); });
+  secLine(S.combatHead - 4);
   secLine(C.detHead - 5);
   C.det.forEach((y, i) => { icon(S.det[i], y); if (i < 4) rowLine(y + 17); });
   secLine(C.resHead - 5);

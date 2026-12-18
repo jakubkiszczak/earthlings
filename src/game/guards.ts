@@ -114,7 +114,7 @@ export class GuardManager {
         m = undefined;
         g.target = null;
         let best = GUARD_RANGE;
-        for (const x of this.mobs.alive()) { const d = dist(x.pos, g.post); if (d < best) { best = d; m = x; } }
+        for (const x of this.mobs.alive()) { if (x.kind === 'shark') continue; const d = dist(x.pos, g.post); if (d < best) { best = d; m = x; } }
         if (m) g.target = m.id;
       }
       if (!m && g.patrol) { this.patrolStep(g, g.patrol, dt); this.render(g); continue; }

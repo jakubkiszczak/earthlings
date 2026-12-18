@@ -4,7 +4,7 @@ import { BALANCE } from '../data/balance';
 import { clearLine } from './nav';
 import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
-export type MobKind = 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
+export type MobKind = 'shark' | 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
   | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman';
 export type Vec = [number, number];
 
@@ -82,11 +82,13 @@ export const TILE = 32;
 /** zasięg ciosu wręcz (teksele) z zasięgu broni w kaflach: 1 kafel = dawny MELEE_RANGE (34), każdy następny +32 */
 export const meleeReach = (w?: { reach?: number } | null): number => MELEE_RANGE + ((w?.reach ?? 1) - 1) * TILE;
 export const PLAYER_ATTACK_EVERY = BALANCE.playerAttackEvery;
-/** odstęp zwykłych ataków łukiem i bronią ręczną (s) ze Zręczności */
-export const attackInterval = (dex: number) => {
+/** odstęp zwykłych ataków łukiem i bronią ręczną (s) ze Zwinności */
+export const attackInterval = (agi: number) => {
   const a = BALANCE.attackSpeed;
-  return Math.max(a.min, Math.round((a.base - a.perDex * (dex - a.atDex)) * 1000) / 1000);
+  return Math.max(a.min, Math.round((a.base - a.perAgi * (agi - a.atAgi)) * 1000) / 1000);
 };
+/** szansa (%) trafienia ciosem albo strzałą ze Zręczności */
+export const hitChance = (dex: number) => Math.min(BALANCE.hitChance.max, BALANCE.hitChance.base + BALANCE.hitChance.perDex * dex);
 /** o ile sekund Zręczność skraca rzucanie czarów */
 export const castCut = (dex: number) => Math.floor(Math.max(0, dex - BALANCE.castDex.fromDex) / 10) * BALANCE.castDex.perTen;
 /** czas rzucania czaru o bazowym czasie t przy danej Zręczności */

@@ -2,7 +2,7 @@
 import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle, type TextureSource } from 'pixi.js';
 import { assetUrl, loadAssets, loadImage, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
-import { ITEMS, sanitizeInventory, type MaterialId } from './logic/items';
+import { ITEMS, isTownScroll, sanitizeInventory, type MaterialId } from './logic/items';
 import { CLASSES, EXP_TO_NEXT } from './logic/character';
 import { SaveStore, type SavedChar } from './logic/save';
 import { artUrl, loadArtManifest } from './ui/art';
@@ -25,9 +25,10 @@ import { Minigame } from './game/minigame';
 import { CraftingWindow } from './ui/crafting';
 import { bobberOffset } from './chars/fishing';
 import { fishChance, rollFish } from './logic/fishing';
-import { CRAFT_NAMES, CRAFT_TRAINER, FISH, TREE_LEVEL, WOOD, canTrain, craftActionExp, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
+import { CRAFT_NAMES, CRAFT_TRAINER, FISH, ORES, TREE_LEVEL, WOOD, canTrain, craftActionExp, gatherSpeed, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
+import { nearestTown, type Town } from './logic/townscroll';
 import { Hero, Npc, HERO_SPEED, BOAT_HULL } from './entities/actors';
 import { Controls } from './input';
 import { fallDamagePct, planJump } from './logic/jump';
@@ -313,10 +314,6 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   const bridge: GameBridge = {
     speed: 1,
-    teleport() {
-      // zwój powrotu: do punktu startu w mieście
-      void jump(start.cx, start.cy, [start.u, start.v]);
-    },
     ring(color) { effects.ring(color); },
     bindOptions(key) {
       const opts: ReturnType<GameBridge['bindOptions']> = [];
@@ -350,6 +347,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (shop.open) { tradeAdd(key); return; }
       const [k, id] = key.split(':');
       if (k === 'pot') combat?.drink(id as 'hp' | 'mp');
+      else if (k === 'mat' && isTownScroll(id)) readTownScroll();
       else if (k === 'mat') combat?.eat(id as MaterialId);
     },
     addPoint(a) { invc.addPoint(a); },
@@ -451,6 +449,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     onDeath: () => respawnWin.show(),
     onLevelUp: () => { hero.levelUp(levelFx); showChar(); hud.setInventory(invc.view()); savePos(); },
     onKill: (m) => {
+      if (m.kind === 'shark') return;                                     // tonie – bez łupu
       // zadanie Liwii: zombie zabite na cmentarzysku; z 10. wypada księga (raz – dopóki leży na ziemi, nie wypada druga)
       const cem = info.cemetery;
       const onCem = !!cem && m.kind === 'zombie' && m.pos[0] > cem.u0 - 80 && m.pos[0] < cem.u1 + 80 && m.pos[1] > cem.v0 - 80 && m.pos[1] < cem.v1 + 80;
@@ -1030,6 +1029,52 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     boat.startUnpack(id, at);
     unpackHp = combat!.hp;
       }
+  // ---------------------------------------------------------------- zwój powrotu do miasta
+  const TOWNS: Town[] = info.cells.filter((c) => c.biome === 'town').map((c) => ({ name: c.name, g: [(c.cx + 0.5) * world.size, (c.cy + 0.5) * world.size], at: start }));
+  /** rozwijanie zwoju powrotu: czas (s; −1 – nie) i zdrowie w poprzedniej klatce (cios przerywa) */
+  let scrollT = -1, scrollHp = 0;
+  function stopScroll(msg = true) {
+    if (scrollT < 0) return;
+    scrollT = -1;
+    if (msg) hud.float('You stop reading the scroll', '#c8bca4');
+  }
+  function readTownScroll() {
+    if (busy || combat!.dead) return;
+    if (scrollT >= 0) { stopScroll(); return; }
+    if (boat.state === 'unpack') { hud.float('Your hands are full', '#c8bca4'); return; }
+    stopFishing(); stopChop(); stopMine(false);
+    combat!.cancelCast();
+    combat!.stand(); combat!.setTarget(null);
+    hero.path = [];
+    hud.showInventory(false);                                         // widać rozwijanie zwoju
+    scrollT = 0;
+    scrollHp = combat!.hp;
+    sfx.play('pickup');
+  }
+  function scrollTick(dt: number, t: number) {
+    const c = combat!;
+    if (scrollT >= 0 && (c.dead || c.hp < scrollHp)) stopScroll(!c.dead);
+    if (scrollT < 0) return;
+    scrollHp = c.hp;
+    scrollT += dt;
+    const T = BALANCE.townScroll.time;
+    showUnroll(Math.min(1, scrollT / T), T - scrollT, 'Returning to town', t);
+    if (scrollT < T || busy) return;
+    scrollT = -1;
+    const cd = world.inInterior ? curDoor() : null, o = cd ? outPos(cd) : null;
+    const town = nearestTown(TOWNS, o ? [o.cx * world.size + o.u, o.cy * world.size + o.v] : heroG());
+    if (!town || !((invc.inv.mats.town_scroll ?? 0) > 0)) return;
+    invc.inv.mats.town_scroll--;
+    invc.onChange(false);
+    if (boat.state === 'on') boat.pack();                             // łódź wraca zwinięta do plecaka
+    effects.ring(0x9ad0ff);
+    if (!sfx.sample('teleport_blink', 1, 0, true)) sfx.play('dash');
+    void jump(town.at.cx, town.at.cy, [town.at.u, town.at.v]).then(() => {
+      effects.ring(0x9ad0ff);
+      savePos();
+      hud.say(`The scroll crumbles to dust. You are back in <span style="color:#ffde78">${town.name}</span>.`);
+    });
+  }
   /** rozwijany zwój w rękach bohatera (pixel art kodem) i fioletowe kółko postępu wsiadania / wysiadania (F) */
   const scrollFx = new Graphics();
   // nad głową w czasie rozwijania: ikona zwoju, odliczanie 10 → 0 i napis „Unpacking the boat”
@@ -1081,6 +1126,16 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const a = t * 3 + i * 1.6, rr = 6 + 10 * p;
       g.rect(Math.round(Math.cos(a) * rr), Math.round(y0 + 5 + Math.sin(a) * rr * 0.5), 1, 1).fill(i % 2 ? 0xb88aff : 0x9ad0ff);
     }
+  }
+  /** zwój w rękach i odliczanie nad głową: postęp 0–1, ile sekund zostało, napis */
+  function showUnroll(p: number, left: number, label: string, t: number) {
+    if (scrollFx.parent !== hero.view) hero.view.addChild(scrollFx);
+    drawScroll(p, t);
+    if (unpackUi.parent !== world.layer) world.layer.addChild(unpackUi);
+    unpackUi.position.set(Math.round(hero.sx), Math.round(hero.sy - 104));
+    const n = String(Math.max(0, Math.ceil(left)));
+    if (unpackNum.text !== n) unpackNum.text = n;
+    if (unpackTxt.text !== label) unpackTxt.text = label;
   }
   function drawRing(p: number) {
     // pierścień pixel art: 16 segmentów, wypełnianych zgodnie z zegarem od góry
@@ -1141,12 +1196,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       else {
         boat.unpackT += dt;
         const p = Math.min(1, boat.unpackT / BALANCE.boat.unpack);
-        if (scrollFx.parent !== hero.view) hero.view.addChild(scrollFx);
-        drawScroll(p, t);
-        if (unpackUi.parent !== world.layer) world.layer.addChild(unpackUi);
-        unpackUi.position.set(Math.round(hero.sx), Math.round(hero.sy - 104));
-        const left = String(Math.max(0, Math.ceil(BALANCE.boat.unpack - boat.unpackT)));
-        if (unpackNum.text !== left) unpackNum.text = left;
+        showUnroll(p, BALANCE.boat.unpack - boat.unpackT, 'Unpacking the boat', t);
         if (p >= 1) {
           boat.launch(hero.dir);
           sfx.play('splash_big');
@@ -1154,8 +1204,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         }
       }
     }
-    if (boat.state !== 'unpack' && scrollFx.parent) { scrollFx.clear(); scrollFx.removeFromParent(); }
-    if (boat.state !== 'unpack' && unpackUi.parent) unpackUi.removeFromParent();
+    if (boat.state !== 'unpack' && scrollT < 0 && scrollFx.parent) { scrollFx.clear(); scrollFx.removeFromParent(); }
+    if (boat.state !== 'unpack' && scrollT < 0 && unpackUi.parent) unpackUi.removeFromParent();
     // przytrzymanie F: 3 s fioletowego kółka nad głową; puszczenie, ruch albo cios – przerwanie
     if (boardHold) {
       const h = heroG(), near = boat.state === 'moored' && Math.hypot(boat.g[0] - h[0], boat.g[1] - h[1]) <= 56;
@@ -1686,6 +1736,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       return;
     }
     if (!first && (a === 'sit' || a === 'pot:hp' || a === 'pot:mp')) return;
+    stopScroll();
     if (a !== 'sit') stopChop();
     if (a !== 'sit' && !a.startsWith('pot:')) stopFishing();   // atak i umiejętność przerywają łowienie
     combat!.perform(a, aimPoint());
@@ -1693,6 +1744,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
 
   function dash() {
     if (busy || combat!.dead || hero.boating) return;
+    stopScroll();
     // wojownik (nie minotaur): przewrót; obrona mieczem zostaje pasywna
     // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
     let d = moveDir();
@@ -1721,6 +1773,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       return c - 1;
     };
     const { to, dh } = planJump([hero.u, hero.v], d, D, h0, height, BALANCE.terrain.jumpUp);
+    stopScroll();
     stopChop();
     stopFishing();
     combat!.cancelCast();                              // skok przerywa rzucanie czaru
@@ -1976,6 +2029,12 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         case 'boatTime': boat.unpackT = Number(a); return true;
         case 'boatHold': fHeld = true; boardHold = { mode: a === 'leave' ? 'leave' : 'board', t: BALANCE.boat.hold - 0.05 }; return true;
         case 'boatDamage': return boat.damage(Number(a));
+        case 'townScroll': if (a === 'time') { scrollT = BALANCE.townScroll.time - 0.05; return true; } if (a === 'give') { addMats('town_scroll', 1); return true; } if (a === 'read') readTownScroll(); return { t: scrollT, left: invc.inv.mats.town_scroll ?? 0 };
+        case 'sharks': {
+          const P = mobs.sharks;
+          if (a === 'hunt') P.wait = 0.01;
+          return { wait: P.wait, hunter: P.hunter?.id ?? null, list: P.sharks.map((m) => ({ id: m.id, hp: m.hp, state: m.state, g: [...m.pos], seen: !!mobs.view(m.id) })) };
+        }
         case 'ghostChest': openGhostChest(); return { ...ghostState };
         case 'ghost': return { ...ghostState };
         case 'bag': return [...invc.inv.bag];
@@ -2005,7 +2064,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (!busy && !combat.dead) {
       const md = combat.dashing ? null : moveDir();
       if (md && combat.sitting) combat.stand();
-      if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); stopMine(); if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unpacking the boat', '#c8bca4'); } if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
+      if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); stopMine(); stopScroll(); if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unpacking the boat', '#c8bca4'); } if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
       hero.move = md;
       for (const k of ['LMB', 'RMB'] as const) if (controls.held(k)) doAction(k, false);
     } else hero.move = null;
@@ -2031,6 +2090,11 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (hero.swimming && !wasSwimming && !hero.boating) sfx.play('splash_big');
       if (hero.swimming && hero.moving && !hero.boating) { splashT -= dt; if (splashT <= 0) { splashT = 0.57; sfx.play('splash'); } } else splashT = 0.2;
       wasSwimming = hero.swimming;
+      // rekiny: pływają po morzu, a do płynącego wpław podpływa jeden i gryzie
+      const prey = mobs.sharks.hunter;
+      const biter = mobs.updateSharks(dt, ppos, hero.swimming && !hero.boating && !combat.dead && !peaceful && world.seaGlobal(...heroG()));
+      if (mobs.sharks.hunter && !prey) hud.float('A shark is coming for you – get out of the water!', '#ff8a7a');
+      if (biter) combat.sharkBite(biter);
       hero.update(grid, t, at, dt, bridge.speed * (hero.boating ? BALANCE.boat.speed : hero.swimming ? 0.6 : 1));
       hero.canDrop = !world.indoors;
       if (hero.landed) {
@@ -2147,12 +2211,13 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     ores.update(dt, heroG());
     forage.update(dt, heroG());
     boatTick(dt, t);
+    scrollTick(dt, t);
     if (smeltT > 0) { smeltT -= dt; if (smeltT <= 0) { smeltT = 0; finishSmelt(); } }
     if ((smithWin.open || shipWin.open || siegeWin.open) && (combat.dead || world.inInterior)) { smithWin.close(); shipWin.close(); siegeWin.close(); }
     if (wantMine && !hero.path.length && !combat.dead) {
       const C = world.size, tu = wantMine.gu - world.cx * C, tv = wantMine.gv - world.cy * C;
       if (Math.hypot(hero.u - tu, hero.v - tv) < 40 && ores.isActive(wantMine)) {
-        hero.faceTo(tu, tv); ores.start(wantMine); mineSwing = 0; mineGreen = false;
+        hero.faceTo(tu, tv); ores.start(wantMine, gatherSpeed(crafting.mining.lvl, ORES[0].lvl)); mineSwing = 0; mineGreen = false;
         minigame.start(crafting.mining.lvl);
         hud.float('Press SPACE when the marker is on green!', '#c8e0a0');
       }
@@ -2219,7 +2284,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     } else if (fished === false) floaters.add(hero.sx, hero.sy - 80, 'The fish got away', '#c8bca4');
     if (wantChop && !hero.path.length && !combat.dead) {
       const C = world.size, tu = wantChop.gu - world.cx * C, tv = wantChop.gv - world.cy * C;
-      if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop); chopSwing = 0; chopGreen = false; minigame.start(crafting.woodcutting.lvl); hud.float('Press SPACE when the marker is on green!', '#c8e0a0'); }
+      if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop, gatherSpeed(crafting.woodcutting.lvl, treeLevel(wantChop))); chopSwing = 0; chopGreen = false; minigame.start(crafting.woodcutting.lvl); hud.float('Press SPACE when the marker is on green!', '#c8e0a0'); }
       wantChop = null;
     }
     if (trees.chopping) {
@@ -2288,7 +2353,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       for (const id of near) {
         if (mobXray.has(id)) continue;
         const v = mobs.view(id), m = mobs.mobs.get(id);
-        if (!v || !m) continue;
+        if (!v || !m || m.kind === 'shark') continue;
         const tg = { view: v.c, body: v.s, frame: () => v.frame, kind: 'mob' as const, source: mobs.sheetOf(m) };
         mobXray.set(id, tg);
         xray.add(tg);

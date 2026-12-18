@@ -109,7 +109,7 @@ describe('AI potwora', () => {
 
 describe('gracz', () => {
   it('obrażenia: broń + Siła wręcz (wojownik), broń + Zręczność na odległość (łowca)', () => {
-    const a = { str: 22, dex: 10, vit: 22, ene: 10, luc: 0 };
+    const a = { str: 22, dex: 10, agi: 0, vit: 22, ene: 10, luc: 0 };
     expect(damageRange('warrior', a, { name: '', min: 8, max: 12 })).toEqual([30, 34]);
     expect(damageRange('hunter', a, { name: '', min: 8, max: 12 })).toEqual([18, 22]);
     expect(damageRange('healer', a, { name: '', min: 8, max: 12 })).toEqual([30, 34]);
@@ -118,7 +118,7 @@ describe('gracz', () => {
   });
 
   it('bez broni (pięści): obrażenia tylko z Siły, dla każdej klasy', () => {
-    const a = { str: 22, dex: 40, vit: 22, ene: 40, luc: 0 }, fists = { name: 'Fists', min: 0, max: 0, fists: true };
+    const a = { str: 22, dex: 40, agi: 0, vit: 22, ene: 40, luc: 0 }, fists = { name: 'Fists', min: 0, max: 0, fists: true };
     for (const c of ['warrior', 'hunter', 'wizard', 'healer'] as const) expect(damageRange(c, a, fists)).toEqual([22, 22]);
   });
 

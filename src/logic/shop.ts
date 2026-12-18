@@ -11,6 +11,7 @@ export interface Offer { id: string; name: string; price: number; desc: string; 
 
 export const OFFERS: Offer[] = [
   { id: 'arrows', name: `Arrows ×${ARROW_PACK}`, price: BALANCE.prices.arrows, desc: 'Hunters use 1 arrow per shot.', arrows: ARROW_PACK, cls: 'hunter' },
+  { id: 'town_scroll', name: ITEMS.town_scroll.name, price: BALANCE.townScroll.price, desc: ITEMS.town_scroll.desc ?? '', mat: 'town_scroll' },
   { id: 'boots1', name: ITEMS.boots1.name, price: BALANCE.prices.boots1, desc: 'Armor 5, +5% movement speed.', item: 'boots1' },
   { id: 'boots2', name: ITEMS.boots2.name, price: BALANCE.prices.boots2, desc: 'Armor 10, +10% movement speed. Requires level 3.', item: 'boots2' },
   { id: 'axe', name: ITEMS.axe.name, price: BALANCE.prices.axe, desc: 'Lets you chop down trees for wood (keep it in your backpack).', item: 'axe' },

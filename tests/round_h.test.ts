@@ -3,8 +3,8 @@ import { attackInterval, castCut, castTime, makeMob, MOB_LEASH, updateMob, type 
 import { ITEMS, equipFromBag, sanitizeInventory, startInventory, computeStats } from '../src/logic/items';
 import { baseAttributes } from '../src/logic/character';
 
-describe('szybkość ataku ze Zręczności', () => {
-  it('10 Zręczności – 1 atak na 3 s, każdy kolejny punkt −0,025 s, min. 0,5 s', () => {
+describe('szybkość ataku ze Zwinności', () => {
+  it('10 Zwinności – 1 atak na 3 s, każdy kolejny punkt −0,025 s, min. 0,5 s', () => {
     expect(attackInterval(10)).toBe(3);
     expect(attackInterval(20)).toBe(2.75);
     expect(attackInterval(50)).toBe(2);

@@ -19,6 +19,7 @@ import { alertCamp, calmMob, makeBandit, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREA
 import type { Atlas } from '../render/atlas';
 import type { World } from '../world/world';
 import { clearLine, navPath } from '../logic/nav';
+import { SharkPack, type SharkEnv } from '../logic/sharks';
 
 export const MOBS_PER_CELL = BALANCE.mobsPerCell;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
@@ -53,6 +54,8 @@ export class MobManager {
   /** potwory z paczek 8-kierunkowych */
   private readonly pack8: Record<'wolf' | 'skeleton' | 'zombie', boolean>;
   private nextId = 1;
+  /** rekiny – pływają po całym morzu, osobna logika (src/logic/sharks.ts) */
+  readonly sharks: SharkPack;
   /** dźwięki: poprzedni stan potwora (zauważenie gracza), czas do jęku zombie, pozycja gracza */
   private readonly prevState = new Map<number, string>();
   private readonly moanT = new Map<number, number>();
@@ -70,6 +73,8 @@ export class MobManager {
       skeleton: npcSheet('szkielet', 'skeleton') ?? new CharSheet({ race: 'human', cls: 'warrior', hair: 'bald', build: 'thin', beard: 'none', kind: 'skeleton' }, 'skeleton'),
       zombie: npcSheet('zombie', 'zombie') ?? new CharSheet({ race: 'human', cls: 'warrior', hair: 'black', build: 'stocky', beard: 'none', kind: 'zombie' }, 'zombie'),
     }));
+    this.sharks = new SharkPack(this.nextId, this.rng);
+    for (const m of this.sharks.sharks) { this.mobs.set(m.id, m); this.nextId++; }
     this.skel8 = 'eightDir' in this.sheets.skeleton;
     this.pack8 = { wolf: 'eightDir' in this.sheets.wolf, skeleton: this.skel8, zombie: 'eightDir' in this.sheets.zombie };
   }
@@ -188,7 +193,7 @@ export class MobManager {
     const nav = (a: Vec, b: Vec) => (paths-- > 0 ? navPath(a, b, this.world.mobWalk) : undefined);
     const sense: PlayerSense = this.world.inDungeon ? { ...player, sees: (from) => clearLine(from, player.pos, this.world.sightGlobal, 0) } : player;
     for (const m of this.mobs.values()) {
-      if (!this.active(m)) continue;
+      if (m.kind === 'shark' || !this.active(m)) continue;
       updateMob(m, dt, sense, this.world.mobWalk, this.rng, out, this.world.heightGlobal, this.world.inDungeon ? undefined : calmZone, nav);
       this.sounds(m, dt);
     }
@@ -208,6 +213,47 @@ export class MobManager {
       const p = this.randomSpot(e.mob, player.pos);
       if (p) { e.mob.home = [p[0], p[1]]; e.mob.pos = [p[0], p[1]]; }
     }
+  }
+
+  /** tafla morza dla rekinów: wczytane komórki – z siatki chodzenia (z marginesem), pozostałe – z mapy świata i listy wysepek */
+  private readonly shoal = (u: number, v: number): boolean => {
+    const W = this.world, C = W.size, cx = Math.floor(u / C), cy = Math.floor(v / C), c = W.cellAt(cx, cy);
+    if (!c || (!c.isolated && v > (W.info.seaEnd ?? Infinity) - 40)) return false;      // dalej gęsta mgła
+    if (W.isLoaded(cx, cy)) return W.seaGlobal(u, v) && W.seaGlobal(u + 10, v) && W.seaGlobal(u - 10, v) && W.seaGlobal(u, v + 10) && W.seaGlobal(u, v - 10);
+    return c.biome === 'sea' && !(W.info.seaIslands ?? []).some(([a, b, r]) => Math.hypot(u - a, v - b) < r + 24);
+  };
+  /** losowy punkt w prostokącie morza: wszystkie kolumny świata, od wybrzeża do końca morza */
+  private readonly anywhere: SharkEnv['anywhere'] = (rng) => {
+    const C = this.world.size, sea = this.world.info.cells.filter((c) => c.biome === 'sea');
+    const x0 = Math.min(...sea.map((c) => c.cx)) * C, x1 = (Math.max(...sea.map((c) => c.cx)) + 1) * C, y0 = (Math.min(...sea.map((c) => c.cy)) - 0.5) * C;
+    return [x0 + rng() * (x1 - x0), y0 + rng() * ((this.world.info.seaEnd ?? y0 + C) - y0)];
+  };
+
+  /** rekiny co klatkę; swimming – bohater płynie wpław po morzu. Zwraca rekina, który właśnie ugryzł, albo null */
+  updateSharks(dt: number, hero: Vec, swimming: boolean): Mob | null {
+    if (this.world.inInterior || !this.world.info.cells.some((c) => c.biome === 'sea')) return null;
+    return this.sharks.update(dt, { hero, swimming, sea: this.shoal, anywhere: this.anywhere }) ? this.sharks.hunter : null;
+  }
+
+  /** rekin: widać tylko płetwę grzbietową i ślad na wodzie; ranny albo wskazany – pasek zdrowia */
+  private renderShark(m: Mob, v: MobView, hover: boolean) {
+    const dead = m.state === 'dead', [dx] = screenDir(m.face[0], m.face[1]);
+    if (Math.abs(dx) > 0.05) v.dir = dx > 0 ? 'R' : 'L';
+    if (v.dir !== 'R' && v.dir !== 'L') v.dir = 'R';
+    const k = dead ? Math.max(0, 2 - Math.floor(m.deadT * 3)) : 2, name = `sea_finbig_${v.dir}${k}`;
+    if (name !== v.frame) { this.atlas.setFrame(v.s, name); v.frame = name; }
+    v.c.alpha = dead ? Math.max(0, 1 - m.deadT) : 1;
+    v.s.tint = m.stun > 0 && !dead ? 0xb0b0ff : 0xffffff;
+    const g = v.ring.clear(), back = v.dir === 'R' ? -1 : 1;
+    if (!dead && this.target === m.id) g.ellipse(0, 0, 13, 6).stroke({ width: 1, color: 0xff2a2a, alpha: 0.9 });
+    if (!dead && m.moving) for (let i = 1; i <= 5; i++) {
+      const ox = back * i * 4, s = Math.round(i * 0.8);
+      g.rect(ox, -s, 1, 1).fill({ color: 0xd2ecf6, alpha: 0.75 - i * 0.12 }).rect(ox, s + 1, 1, 1).fill({ color: 0xd2ecf6, alpha: 0.75 - i * 0.12 });
+    }
+    g.rect(-3, 0, 7, 1).fill({ color: 0xf0fffc, alpha: 0.8 });
+    v.bar.clear();
+    const max = MOBS.shark.hp;
+    if (!dead && (m.hp < max || this.target === m.id || hover)) v.bar.rect(-11, -20, 22, 4).fill(0x0a0706).rect(-10, -19, Math.max(0, Math.round((20 * m.hp) / max)), 2).fill(0xd8384a);
   }
 
   private dist(m: Mob) { return Math.hypot(m.pos[0] - this.player[0], m.pos[1] - this.player[1]); }
@@ -244,7 +290,7 @@ export class MobManager {
         const ring = new Graphics();
         const sh = this.atlas.sprite('shadow');
         if (m.kind === 'wolf') sh.scale.set(1.3, 1);
-        if (m.kind === 'wraith' || m.kind === 'bat') sh.visible = false;   // cień w grafice paczki
+        if (m.kind === 'wraith' || m.kind === 'bat' || m.kind === 'shark') sh.visible = false;   // cień w grafice paczki
         const s = new Sprite();
         const bar = new Graphics();
         const label = nameLabel(mobDef(m).name, 0xff8a7a);
@@ -268,6 +314,7 @@ export class MobManager {
       v.c.position.set(Math.round(x), Math.round(y));
       const lu = m.pos[0] - this.world.cx * this.world.size, lv = m.pos[1] - this.world.cy * this.world.size;
       v.c.zIndex = this.world.deckZ(m.pos[0], m.pos[1]) ?? Math.round(depthOf(lu, lv)) * 10 + (dead ? 3 : 6);
+      if (m.kind === 'shark') { this.renderShark(m, v, hover); continue; }
       // klatka
       const sheet = this.sheetOf(m);
       const [sdx, sdy] = screenDir(m.face[0], m.face[1]);
@@ -387,7 +434,7 @@ export class MobManager {
     for (const [id, v] of this.views) {
       const m = this.mobs.get(id);
       if (!m || m.state === 'dead' || m.dormant || !v.c.visible) continue;
-      const [, , w, h, px, py] = this.sheetOf(m).frame(v.frame);
+      const [, , w, h, px, py] = m.kind === 'shark' ? [0, 0, 16, 18, 8, 14] : this.sheetOf(m).frame(v.frame);
       const x0 = v.c.x - (v.s.scale.x < 0 ? w - px : px) - 2, y0 = v.c.y - py - 2;
       if (wx >= x0 && wx <= x0 + w + 4 && wy >= y0 && wy <= y0 + h + 4 && v.c.zIndex > bestZ) { best = m; bestZ = v.c.zIndex; }
     }
@@ -402,6 +449,6 @@ export class MobManager {
 
   /** po śmierci gracza: ścigające potwory wracają na swoje miejsca (od razu – mogły odejść daleko) */
   calmDown() {
-    for (const m of this.mobs.values()) calmMob(m);
+    for (const m of this.mobs.values()) if (m.kind !== 'shark') calmMob(m);
   }
 }

@@ -174,7 +174,6 @@ export interface Ui2Meta {
 export interface GameBridge {
   /** mnożnik szybkości ruchu (np. wierzchowiec) */
   speed: number;
-  teleport(): void;
   ring(color: number): void;
   /** akcje do wyboru w okienku przypisania (bieżąca zaznaczona) */
   bindOptions(key: import('./logic/actions').BindKey): { action: import('./logic/actions').ActionId; name: string; icon: string; hud?: string; current?: boolean }[];
@@ -219,17 +218,19 @@ export type ResistId = 'fire' | 'air' | 'earth' | 'water' | 'poison' | 'dark';
 
 /** statystyki do okna ekwipunku */
 export interface InvStats {
-  attrs: { str: number; dex: number; vit: number; ene: number; luc: number };
+  attrs: { str: number; dex: number; agi: number; vit: number; ene: number; luc: number };
   dmg: [number, number];
   armor: number;
   /** zasięg strzału w kaflach (łowca z łukiem), inaczej null */
   range: number | null;
   speed: number;
   dodge: number;
+  /** szansa trafienia bronią (%) ze Zręczności */
+  hit: number;
   luck: number;
   /** szansa na trafienie krytyczne (%) – ze Szczęścia */
   crit: number;
-  /** szybkość ataku: ataki na sekundę (Zręczność; laska czarodzieja – stały odstęp) */
+  /** szybkość ataku: ataki na sekundę (Zwinność; laska czarodzieja – stały odstęp) */
   aspd: number;
   /** odporności (%): magia ognia, powietrza, ziemi, wody, trucizna, czarna magia */
   resist: Record<ResistId, number>;

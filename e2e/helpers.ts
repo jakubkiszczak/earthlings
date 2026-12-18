@@ -8,7 +8,7 @@ export async function enterGame(page: Page, name = "Tester", race: "human" | "el
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 60_000 });
 }
 
-/** szybkość ataku ze Zręczności (3 s na start) – w wolnym CI bohater podleczany, żeby zdążył zabić wilka */
+/** szybkość ataku ze Zwinności (3 s na start) – w wolnym CI bohater podleczany, żeby zdążył zabić wilka */
 export async function keepAlive(page: Page) {
   await page.evaluate(() => setInterval(() => { const v = window.__game!.vitals(); if (!window.__game!.player().dead && v.hp > 0 && v.hp < v.hpMax / 2) window.__game!.hurt(-Math.round(v.hpMax / 2)); }, 300));
 }

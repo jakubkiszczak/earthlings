@@ -27,6 +27,8 @@ export class OreManager {
   /** złoże, które bohater kopie, i postęp 0–1 */
   mining: { ore: OreRef; p: number } | null = null;
   speed = 1;
+  /** tempo z poziomu umiejętności (gatherSpeed) */
+  rate = 1;
 
   constructor(private readonly world: World, private readonly layer: Container, private readonly rng: Rng) {
     this.field = newOreField(ORE_SPOTS.length, rng);
@@ -65,7 +67,7 @@ export class OreManager {
     return s;
   }
 
-  start(o: OreRef) { this.mining = { ore: o, p: 0 }; this.speed = 1; }
+  start(o: OreRef, rate = 1) { this.rate = rate; this.mining = { ore: o, p: 0 }; this.speed = 1; }
   cancel() { this.mining = null; this.bar.clear(); this.bar.removeFromParent(); }
 
   /** kopanie: zwraca wykopane złoże (pasek doszedł do końca) */
@@ -73,7 +75,7 @@ export class OreManager {
     const m = this.mining;
     if (!m) return null;
     if (!this.isActive(m.ore)) { this.cancel(); return null; }
-    m.p = Math.min(1, m.p + (dt * this.speed) / BALANCE.mining.time);
+    m.p = Math.min(1, m.p + (dt * this.speed * this.rate) / BALANCE.mining.time);
     const s = this.sprites.get(m.ore.spot);
     if (s) {
       if (this.bar.parent !== this.layer) this.layer.addChild(this.bar);

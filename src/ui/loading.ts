@@ -10,6 +10,8 @@ const TIPS = [
   'The chest by the fountain is shared by all your characters.',
   'Every 10 points of Dexterity above 30 makes you walk 3% faster.',
   'The more Dexterity a hunter has, the farther they shoot.',
+  'Agility makes you attack faster and dodge more often; Dexterity makes your blows and arrows hit.',
+  'Do not swim in the sea for long without a boat – sharks will find you.',
   'Mailo the Merchant buys anything you bring back from the wilds – for a quarter of its value.',
   'Luck from the Ring of Fortune increases the gold you find and your chance of finding items.',
 ];

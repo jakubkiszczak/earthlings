@@ -45,19 +45,20 @@ Wartości liczbowe oznaczone *(do strojenia)* to propozycje startowe. Wszystkie 
 | Atrybut | Wpływ |
 | --- | --- |
 | Siła | obrażenia wręcz: broń + Siła/2 |
-| Zręczność | obrażenia z łuku: broń + Zręczność/2; szansa uniku 0,5% za punkt (maks. 25%); zasięg łuku; szybkość chodzenia +3% za każde 10 pkt powyżej 30 |
+| Zręczność | obrażenia z łuku: broń + Zręczność/2; szansa trafienia bronią 80% + 0,5% za punkt; szybkość rzucania czarów; zasięg łuku; szybkość chodzenia +3% za każde 10 pkt powyżej 30 |
+| Zwinność | szybkość ataku; szansa uniku 0,5% za punkt (maks. 25%) |
 | Witalność | HP = 100 + 10 × Witalność |
 | Szczęście | tylko z przedmiotów (Pierścień); każdy punkt: +2% złota i +2% szansy na przedmiot *(do strojenia)* |
 | Energia | mana = 20 + 5 × Energia; regeneracja many 1 + Energia/20 na sekundę |
 
 **Wartości bazowe** *(do strojenia)*:
 
-| | Siła | Zręczność | Witalność | Energia |
-| --- | --- | --- | --- | --- |
-| Wojownik | 20 | 10 | 20 | 10 |
-| Łowca | 10 | 20 | 15 | 15 |
-| Człowiek (bonus) | +2 | – | +2 | – |
-| Elf (bonus) | – | +2 | – | +2 |
+| | Siła | Zręczność | Zwinność | Witalność | Energia |
+| --- | --- | --- | --- | --- | --- |
+| Wojownik | 20 | 10 | 10 | 20 | 10 |
+| Łowca | 10 | 20 | 20 | 15 | 15 |
+| Człowiek (bonus) | +2 | – | – | +2 | – |
+| Elf (bonus) | – | +2 | – | – | +2 |
 
 Plus 10 punktów do rozdzielenia na starcie i 5 punktów za każdy awans. Awans przywraca pełne HP i manę.
 

@@ -1,10 +1,10 @@
 // Ekwipunek gracza w grze: przedmioty, mikstury, złoto, punkty atrybutów → statystyki i widok panelu.
 import { CLASSES, RACES, addAttrs, baseAttributes, type AttrId, type Attributes, type ClassId, type Race } from '../logic/character';
 import {
-  ITEMS, MATERIALS, POTION_PCT, isFood, isSuperPotion, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
+  ITEMS, MATERIALS, POTION_PCT, isFood, isSuperPotion, isTownScroll, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
   type Inventory, type MaterialId, type Slot, type Stats,
 } from '../logic/items';
-import { TILE, meleeReach, bowRange, staffRange, damageRange, hpRegen, critChance, attackInterval, PLAYER_ATTACK_EVERY } from '../logic/combat';
+import { TILE, meleeReach, bowRange, staffRange, damageRange, hpRegen, critChance, attackInterval, hitChance, PLAYER_ATTACK_EVERY } from '../logic/combat';
 import type { InvCell, InvView } from '../types';
 import { itemIcon } from '../ui/icons';
 
@@ -92,7 +92,7 @@ export class InventoryController {
   }
 
   addPoint(attr: string) {
-    if (this.points <= 0 || !['str', 'dex', 'vit', 'ene', 'luc'].includes(attr)) return;
+    if (this.points <= 0 || !(attr in this.alloc)) return;
     this.points--;
     this.alloc = { ...this.alloc, [attr]: this.alloc[attr as AttrId] + 1 };
     this.recompute();
@@ -129,12 +129,12 @@ export class InventoryController {
     for (const m of MATERIALS) {
       const n = this.inv.mats[m];
       if (n > 0) stacks.push({ key: `mat:${m}`, count: n, icon: itemIcon(m, this.icons), color: '#d8c8a8', tab: isFood(m) ? 'potions' : 'other',
-        tip: describe(ITEMS[m], this.level(), this.cls, this.o.race).replace('</b>', `</b> ×${n}`) + (isFood(m) ? `<br><span class="t-dim">Click to ${isSuperPotion(m) ? 'drink' : 'eat'}</span>` : '') });
+        tip: describe(ITEMS[m], this.level(), this.cls, this.o.race).replace('</b>', `</b> ×${n}`) + (isFood(m) ? `<br><span class="t-dim">Click to ${isSuperPotion(m) ? 'drink' : 'eat'}</span>` : isTownScroll(m) ? '<br><span class="t-dim">Click to read</span>' : '') });
     }
     const stats: InvView['stats'] = {
       attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((this.cls === 'hunter' && st.bow ? bowRange(a.dex) : this.cls === 'wizard' && st.staff ? staffRange(a.ene) : meleeReach(st.weapon) - 2) / TILE) * 10) / 10,
-      speed: Math.round(st.speed * 100), dodge: Math.round(st.dodge), luck: st.luck, crit: critChance(st.luck),
-      aspd: Math.round(100 / (this.cls === 'wizard' && st.staff ? PLAYER_ATTACK_EVERY : attackInterval(a.dex))) / 100,
+      speed: Math.round(st.speed * 100), dodge: Math.round(st.dodge), hit: Math.round(hitChance(a.dex)), luck: st.luck, crit: critChance(st.luck),
+      aspd: Math.round(100 / (this.cls === 'wizard' && st.staff ? PLAYER_ATTACK_EVERY : attackInterval(a.agi))) / 100,
       resist: { fire: 0, air: 0, earth: 0, water: 0, poison: 0, dark: 0 }, hpMax: st.hpMax, manaMax: st.manaMax,
       hpRegen: Math.round(hpRegen(a.vit) * 60), manaRegen: Math.round(st.manaRegen * 60), race: RACES[this.o.race].name, cls: CLASSES[this.o.cls].name,
     };

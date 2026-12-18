@@ -7,10 +7,10 @@ export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer';
 export type HairColor = string;
 /** kolor skóry: tony ciała człowieka (warm), elfa (fair) albo ciemne (dark – zamiana tonów kodem) */
 export type Skin = 'warm' | 'fair' | 'dark';
-export type AttrId = 'str' | 'dex' | 'vit' | 'ene' | 'luc';
+export type AttrId = 'str' | 'dex' | 'agi' | 'vit' | 'ene' | 'luc';
 
 /** atrybuty; luc – Szczęście (rzadkie przedmioty, trafienia krytyczne, w przyszłości crafting i zadania / rozmowy z NPC) */
-export interface Attributes { str: number; dex: number; vit: number; ene: number; luc: number }
+export interface Attributes { str: number; dex: number; agi: number; vit: number; ene: number; luc: number }
 export type Gender = 'male' | 'female';
 /** wygląd postaci gracza (paper doll, items.json → appearance); hair i beard to nazwy fryzury i brody */
 export interface Look {
@@ -66,19 +66,23 @@ export const SCARS: { id: string; name: string }[] = [
 export const classAllowed = (race: Race, cls: ClassId) => RACE_CLASSES[race].includes(cls);
 
 export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
-  warrior: { name: 'Warrior', base: { str: 20, dex: 10, vit: 20, ene: 10, luc: 5 } },
-  hunter: { name: 'Hunter', base: { str: 10, dex: 20, vit: 15, ene: 15, luc: 5 } },
-  wizard: { name: 'Wizard', base: { str: 10, dex: 10, vit: 15, ene: 25, luc: 5 } },
-  healer: { name: 'Healer', base: { str: 15, dex: 10, vit: 20, ene: 20, luc: 5 } },
+  warrior: { name: 'Warrior', base: { str: 20, dex: 10, agi: 10, vit: 20, ene: 10, luc: 5 } },
+  hunter: { name: 'Hunter', base: { str: 10, dex: 20, agi: 20, vit: 15, ene: 15, luc: 5 } },
+  wizard: { name: 'Wizard', base: { str: 10, dex: 10, agi: 10, vit: 15, ene: 25, luc: 5 } },
+  healer: { name: 'Healer', base: { str: 15, dex: 10, agi: 10, vit: 20, ene: 20, luc: 5 } },
 };
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
   { id: 'str', name: 'Strength', hint: 'melee damage' },
-  { id: 'dex', name: 'Dexterity', hint: 'bow damage, dodge' },
+  { id: 'dex', name: 'Dexterity', hint: 'bow damage, hit chance, casting speed' },
+  { id: 'agi', name: 'Agility', hint: 'attack speed, dodge' },
   { id: 'vit', name: 'Vitality', hint: 'health points' },
   { id: 'ene', name: 'Intelligence', hint: 'mana, its regeneration and spell damage' },
   { id: 'luc', name: 'Luck', hint: 'rare items, critical hits, crafting, quests' },
 ];
+
+/** nazwy atrybutów w grze */
+export const ATTR_NAMES = Object.fromEntries(ATTRS.map((a) => [a.id, a.name])) as Record<AttrId, string>;
 
 export const GENDERS: { id: Gender; name: string }[] = [{ id: 'male', name: 'Male' }, { id: 'female', name: 'Female' }];
 export const SKINS: { id: Skin; name: string; swatch: string }[] = [
@@ -144,13 +148,13 @@ export const EXP_TO_NEXT: readonly number[] = BALANCE.expToNext;
 /** atrybuty bazowe: klasa + bonus rasy (bez rozdzielonych punktów) */
 export function baseAttributes(race: Race, cls: ClassId): Attributes {
   const b = CLASSES[cls].base, r = RACES[race].bonus;
-  return { str: b.str + (r.str ?? 0), dex: b.dex + (r.dex ?? 0), vit: b.vit + (r.vit ?? 0), ene: b.ene + (r.ene ?? 0), luc: b.luc + (r.luc ?? 0) };
+  return { str: b.str + (r.str ?? 0), dex: b.dex + (r.dex ?? 0), agi: b.agi + (r.agi ?? 0), vit: b.vit + (r.vit ?? 0), ene: b.ene + (r.ene ?? 0), luc: b.luc + (r.luc ?? 0) };
 }
 
 export const addAttrs = (a: Attributes, b: Attributes): Attributes =>
-  ({ str: a.str + b.str, dex: a.dex + b.dex, vit: a.vit + b.vit, ene: a.ene + b.ene, luc: a.luc + b.luc });
+  ({ str: a.str + b.str, dex: a.dex + b.dex, agi: a.agi + b.agi, vit: a.vit + b.vit, ene: a.ene + b.ene, luc: a.luc + b.luc });
 
-export const sumAttrs = (a: Attributes) => a.str + a.dex + a.vit + a.ene + a.luc;
+export const sumAttrs = (a: Attributes) => a.str + a.dex + a.agi + a.vit + a.ene + a.luc;
 
 export interface Derived { hp: number; mana: number; manaRegen: number; dodge: number }
 
@@ -160,13 +164,13 @@ export function derived(a: Attributes): Derived {
     hp: 100 + 10 * a.vit,
     mana: 20 + 5 * a.ene,
     manaRegen: 1 + a.ene / 20,
-    dodge: Math.min(25, a.dex * 0.5),
+    dodge: Math.min(BALANCE.dodge.max, a.agi * BALANCE.dodge.perAgi),
   };
 }
 
 /** czy rozdział punktów jest poprawny: nieujemne, suma ≤ dostępne */
 export function validAllocation(alloc: Attributes, available: number): boolean {
-  const v = [alloc.str, alloc.dex, alloc.vit, alloc.ene, alloc.luc];
+  const v = [alloc.str, alloc.dex, alloc.agi, alloc.vit, alloc.ene, alloc.luc];
   return v.every((x) => Number.isInteger(x) && x >= 0) && sumAttrs(alloc) <= available;
 }
 

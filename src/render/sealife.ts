@@ -24,8 +24,9 @@ const RING = 0xd2ecf6;
 const DUR: Record<Kind, number> = { jump: 0.75, bigjump: 1.05, fin: 5, shark: 6, back: 2.6 };
 const DIST: Record<Kind, [number, number]> = { jump: [18, 28], bigjump: [28, 42], fin: [70, 120], shark: [110, 170], back: [14, 26] };
 
-/** losowy rodzaj: małe skoki najczęściej, rekin rzadko */
-const pickKind = (r: number): Kind => (r < 0.42 ? 'jump' : r < 0.58 ? 'bigjump' : r < 0.8 ? 'fin' : r < 0.88 ? 'shark' : 'back');
+/** losowy rodzaj: małe skoki najczęściej; duża płetwa ('shark') tylko w testach – w grze należy do prawdziwych rekinów
+ *  (src/logic/sharks.ts) */
+const pickKind = (r: number): Kind => (r < 0.42 ? 'jump' : r < 0.58 ? 'bigjump' : r < 0.88 ? 'fin' : 'back');
 
 export class SeaLife {
   private readonly evs: Ev[] = [];

@@ -19,7 +19,7 @@ export const BALANCE = {
      *  potem wraca do ognia; odradza się w obozie po 3 min. Łucznik – te same wartości z poprawkami banditArcher */
     bandit: { name: 'Bandit', hp: 300, dmg: 70, exp: 300, speed: 52, aggro: 256, atkEvery: 1.7, range: 30, def: 5,
       atkAnim: 0.77, hitAt: 0.29, respawn: 180, camp: 640 },
-    /** podziemia. Odstęp ataków z Zręczności jak u bohatera (attackInterval): nietoperz 80 → 1,25 s, kusznik 50 → 2 s, wojownik 40 → 2,25 s.
+    /** podziemia. Odstęp ataków ze Zwinności jak u bohatera (attackInterval): nietoperz 80 → 1,25 s, kusznik 50 → 2 s, wojownik 40 → 2,25 s.
      *  Wampir: każde trafienie przywraca mu leech maksymalnego zdrowia; upiór: każde trafienie zabiera manaDrain maksymalnej many */
     vampire: { name: 'Vampire', hp: 1000, dmg: 150, exp: 1500, speed: 74, aggro: 208, atkEvery: 1.8, range: 32, def: 30,
       atkAnim: 0.54, hitAt: 0.2, respawn: 300, leech: 0.05 },
@@ -33,7 +33,12 @@ export const BALANCE = {
       atkAnim: 0.73, hitAt: 0.25, respawn: 150, ranged: true, missile: 'bolt' },
     goblin_shaman: { name: 'Goblin Shaman', hp: 150, dmg: 50, exp: 300, speed: 46, aggro: 240, atkEvery: 2.6, range: 176, def: 0,
       atkAnim: 0.7, hitAt: 0.36, respawn: 150, ranged: true, missile: 'fireball', heals: true },
+    /** rekin (src/logic/sharks.ts): w wodzie nie da się z nim walczyć – tylko z lądu (łuk, czary); ugryzienie co atkEvery s */
+    shark: { name: 'Shark', hp: 300, dmg: 50, exp: 300, speed: 46, aggro: 0, atkEvery: 5, range: 0, def: 10, respawn: 180 },
   },
+  /** rekiny: ile na całym morzu; po ilu sekundach pływania wpław podpływa jeden (losowo od–do), jak szybko; dalszy niż far
+   *  wypływa z głębiny w odległości from; zasięg ugryzienia i promień krążenia (teksele) */
+  sharks: { count: 6, wait: [10, 25], chase: 150, far: 420, from: 340, biteRange: 46, circle: 34 },
   /** bandyta-łucznik: staje w zasięgu range i strzela (strzała wylatuje po hitAt s, leci arrowSpeed tekseli/s) */
   banditArcher: { name: 'Bandit Archer', range: 190, atkEvery: 2.2, atkAnim: 0.86, hitAt: 0.58, ranged: true },
   banditArrowSpeed: 320,
@@ -64,8 +69,12 @@ export const BALANCE = {
 
   /** walka gracza: odstęp czarów / umiejętności (s) */
   playerAttackEvery: 1.0,
-  /** szybkość ataku łukiem i bronią ręczną: przy 10 Zręczności 1 atak na 3 s, każdy kolejny punkt −0,025 s (min. 0,5 s) */
-  attackSpeed: { base: 3, atDex: 10, perDex: 0.025, min: 0.5 },
+  /** szybkość ataku łukiem i bronią ręczną (Zwinność): przy 10 punktach 1 atak na 3 s, każdy kolejny punkt −0,025 s (min. 0,5 s) */
+  attackSpeed: { base: 3, atAgi: 10, perAgi: 0.025, min: 0.5 },
+  /** unik: % za punkt Zwinności, najwyżej max */
+  dodge: { perAgi: 0.5, max: 25 },
+  /** szansa trafienia bronią (ciosy i strzały) w %: base + perDex za punkt Zręczności, najwyżej max; czary nie chybiają */
+  hitChance: { base: 80, perDex: 0.5, max: 100 },
   /** rzucanie czarów: każde pełne 10 Zręczności ponad 10 skraca czas o 0,5 s (do min. 25% czasu) */
   castDex: { fromDex: 10, perTen: 0.5, minPart: 0.25 },
   meleeRange: 34,
@@ -136,7 +145,7 @@ export const BALANCE = {
   hpPotChance: 0.2,
   mpPotChance: 0.15,
   itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25, bandit: 0.06,
-    vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08 },
+    vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08, shark: 0 },
   /** trucizna pająka: obrażenia co sekundę przez time s (kolejne ugryzienie odnawia czas) */
   poison: { dps: 6, time: 6 },
   /** Szczęście: +2% złota i szansy na przedmiot za punkt */
@@ -148,10 +157,14 @@ export const BALANCE = {
   arrowPack: 100,
   prices: { arrows: 10, boots1: 50, boots2: 250, axe: 60, rod: 40, rod2: 800, rod3: 5000, axe2: 800, axe3: 5000, pick: 150, pick2: 800, pick3: 5000 },
   /** port (kapitan Borro): smoła i liny */
+  /** zwój powrotu do miasta: cena, czas otwierania (s) */
+  townScroll: { price: 50, time: 5 },
   port: { tar: 15, rope: 8 },
   /** rzemiosło (łowienie, ścinanie): PD do nauki poziomów 2–10 (indeks = poziom − 1), opłata u trenera = poziom × feePerLevel,
    *  PD za czynność; minigierka: zielone pole od arcMin° (poziom 1) do arcMax° (poziom 10), obrót znacznika (s), maks. obrotów */
-  crafting: { exp: [0, 300, 800, 1800, 3300, 5000, 7500, 10000, 15000, 30000], feePerLevel: 1000, expPerAction: 10, greenExpMul: 3, arcMin: 24, arcMax: 100, spin: 1.1, spins: 3 },
+  crafting: { exp: [0, 300, 800, 1800, 3300, 5000, 7500, 10000, 15000, 30000], feePerLevel: 1000, expPerAction: 10, greenExpMul: 3, arcMin: 24, arcMax: 100, spin: 1.1, spins: 3,
+    /** ścinanie i górnictwo: o tyle szybciej za każdy poziom umiejętności powyżej poziomu drzewa / złoża (0.15 = +15%) */
+    speedPerLevel: 0.15 },
   /** straganiarka na targu: ceny jedzenia i kwiatów */
   market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6, bottle: 5 },
   /** łowienie ryb wędką: czas (s), szansa % = base + perLuck × (Szczęście − fromLuck), min / max; łowisko w zasięgu range tekseli */

@@ -295,6 +295,14 @@ const ICON_SUPER = icon((px) => {
   for (let x = 5; x <= 8; x++) px(x, 4, '#f0c850');
   px(6, 1, '#fff0b0'); px(7, 1, '#d8a838');
 });
+/** zwój powrotu do miasta: pergamin między wałkami, na nim wieża i niebieska runa */
+const ICON_TOWN_SCROLL = icon((px) => {
+  for (let y = 3; y <= 10; y++) for (let x = 3; x <= 10; x++) px(x, y, y === 3 ? '#f6ead0' : y === 10 ? '#b89a62' : '#e8d6a4');
+  for (const y of [1, 2, 11, 12]) for (let x = 2; x <= 11; x++) px(x, y, y === 1 || y === 11 ? '#a8703c' : '#6a4224');
+  for (const y of [1, 2, 11, 12]) { px(1, y, '#d8a838'); px(12, y, '#d8a838'); }
+  for (let y = 6; y <= 9; y++) for (let x = 5; x <= 8; x++) px(x, y, '#3a6ae8');
+  px(5, 5, '#3a6ae8'); px(8, 5, '#3a6ae8'); px(5, 6, '#9ad0ff'); px(6, 9, '#1c3a8a'); px(7, 9, '#1c3a8a'); px(7, 8, '#1c3a8a'); px(6, 8, '#1c3a8a');
+});
 /** lutnia: gruszkowate pudło, otwór, gryf i główka z kołkami */
 const ICON_LUTE = icon((px) => {
   for (let y = 6; y <= 13; y++) for (let x = 0; x <= 8; x++) {
@@ -366,7 +374,7 @@ const ICON_OIL = icon((px) => {
   px(11, 8, '#ffe07a'); px(11, 9, '#f0b030'); px(12, 10, '#c88420'); px(11, 10, '#ffd25a'); px(11, 11, '#c88420');
 });
 const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS,
-  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, super_potion: ICON_SUPER, lute: ICON_LUTE,
+  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, super_potion: ICON_SUPER, town_scroll: ICON_TOWN_SCROLL, lute: ICON_LUTE,
   iron_ore: ICON_IRON_ORE, iron_bar: ICON_IRON_BAR, nails: ICON_NAILS, tar: ICON_TAR, rope: ICON_ROPE, canvas: ICON_CANVAS, wicker: ICON_WICKER, oil: ICON_OIL };
 
 // drewno: ten sam rysunek w kolorach rodzaju; ryby – osobna ikona dla każdego gatunku (fishIcon)

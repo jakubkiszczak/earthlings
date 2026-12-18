@@ -4,10 +4,10 @@ import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { casterEnd, casterFrameAt, FRAME_NAME, projectileRow, QUAKE_DEF, type SpellDef, type SpellFx, type SpellId } from './spells';
 import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
-import { EXP_TO_NEXT, MAX_LEVEL, type ClassId } from '../logic/character';
+import { ATTR_NAMES, EXP_TO_NEXT, MAX_LEVEL, type AttrId, type ClassId } from '../logic/character';
 import {
   DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, sitRegen, KNOCKBACK, meleeReach, MOBS, PLAYER_ATTACK_EVERY, SKILLS, skillsOf, isMinoWarrior, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, attackInterval, leech, mobDef, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
+  afterArmor, attackInterval, hitChance, provoke, leech, mobDef, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import type { Effects } from '../render/effects';
@@ -362,8 +362,8 @@ export class PlayerCombat {
     if (!this.cleave(aim, dmg)) sfx.play('swing');      // zamach w powietrze
   }
 
-  /** odstęp zwykłych ataków: łuk i broń ręczna ze Zręczności, pocisk magii – stały */
-  get attackEvery() { return this.magic ? PLAYER_ATTACK_EVERY : attackInterval(this.inv.stats.attrs.dex); }
+  /** odstęp zwykłych ataków: łuk i broń ręczna ze Zwinności, pocisk magii – stały */
+  get attackEvery() { return this.magic ? PLAYER_ATTACK_EVERY : attackInterval(this.inv.stats.attrs.agi); }
 
   /** umiejętność klasy w stronę kursora (Tarcza magii – na siebie) */
   private castSkill(id: SkillId, aim: Vec) {
@@ -785,6 +785,14 @@ export class PlayerCombat {
     if (this.target == null && e.mob.state !== 'dead') this.setTarget(e.mob);
   }
 
+  /** ugryzienie rekina: pełne obrażenia – w wodzie nie ma uniku ani parowania, a pancerz nie chroni */
+  sharkBite(m: Mob) {
+    if (this.dead) return;
+    sfx.play('bite');
+    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 62, 'shark!', '#ff8a7a');
+    this.takeDamage(MOBS[m.kind].dmg, { drown: true });
+  }
+
   /** obrona wojownika mieczem: szansa z Zręczności, raz na PARRY_CD s; nie działa na magię; zwraca czy zablokował */
   tryParry(type?: DmgType): boolean {
     if (this.cls !== 'warrior' || this.mino || this.parryCd > 0 || this.dead || this.sitting || this.swimming || !canParry(type)) return false;
@@ -1001,8 +1009,16 @@ export class PlayerCombat {
     return true;
   }
 
-  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean; burn?: boolean; ignite?: boolean } = {}) {
+  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean; burn?: boolean; ignite?: boolean; /** bez rzutu na trafienie (szarża) */ sure?: boolean } = {}) {
     if (m.state === 'dead') return;
+    // cios i strzała mogą chybić (szansa trafienia ze Zręczności); czary trafiają zawsze
+    if (!opts.sure && (opts.melee || opts.type === 'arrow') && this.rng() * 100 >= hitChance(this.inv.stats.attrs.dex)) {
+      const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
+      this.d.floaters.add(x, y - (m.kind === 'wolf' || m.kind === 'shark' ? 26 : 53), 'miss', '#c8bca4');
+      if (!opts.quiet) sfx.play('swing');
+      provoke(m);
+      return;
+    }
     dmg = resisted(m.kind, dmg, opts.type ?? (opts.melee ? 'slash' : 'arrow'));
     // trafienie krytyczne (Szczęście); podpalenie nie trafia krytycznie
     const crit = !opts.burn && this.rng() * 100 < critChance(this.inv.stats.luck);
@@ -1012,7 +1028,7 @@ export class PlayerCombat {
     const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
     // cios wręcz: nagranie „zamach + trafienie” (miecz); strzała – krótkie trafienie
     if (opts.quiet) { /* kolejny cel tego samego ciosu – bez drugiego dźwięku */ } else if (opts.melee && sfx.sample('miecz_cios', 0.9)) { /* zagrane */ } else sfx.play('hit');
-    this.d.floaters.add(x, y - (m.kind === 'wolf' ? 26 : 53), crit ? `${dmg}!` : String(dmg),
+    this.d.floaters.add(x, y - (m.kind === 'wolf' || m.kind === 'shark' ? 26 : 53), crit ? `${dmg}!` : String(dmg),
       opts.burn || opts.type === 'fire' ? '#ff9a4a' : crit ? '#ffcf3a' : opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30 || crit);
     if (crit && !opts.quiet) this.d.floaters.add(x, y - 70, 'critical!', '#ffcf3a');
     m.heroDmg = (m.heroDmg ?? 0) + Math.min(dmg, Math.max(0, m.hp));
@@ -1342,7 +1358,7 @@ export class PlayerCombat {
     if (m) {
       D.hit = D.t;
       const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
-      this.hit(m, playerDamage(this.cls, this.dmgAttrs, this.inv.stats.weapon, this.rng), { melee: true, type: this.meleeType });
+      this.hit(m, playerDamage(this.cls, this.dmgAttrs, this.inv.stats.weapon, this.rng), { melee: true, type: this.meleeType, sure: true });
       if (m.state !== 'dead') { m.stun = Math.max(m.stun, C.stun); this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
       this.d.shake?.(0.25, 2);
       return;
@@ -1425,8 +1441,7 @@ export class PlayerCombat {
     const h = this.d.hud;
     h.setVitals(this.hp, this.hpMax, this.mana, this.manaMax);
     h.setResting(this.sitting);
-    const NAMES: Record<string, string> = { str: 'Strength', dex: 'Dexterity', vit: 'Vitality', ene: 'Intelligence', luc: 'Luck' };
-    const bon = Object.entries(this.inv.bonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${NAMES[k]}`).join(', ');
+    const bon = Object.entries(this.inv.bonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${ATTR_NAMES[k as AttrId]}`).join(', ');
     h.setBuff('food', this.foodT > 0 ? { icon: 'regen', name: `${this.foodName}: ${bon}`, time: String(Math.ceil(this.foodT)) } : null);
     h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${BALANCE.bless.pct * 100}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
     h.setBuff('poison', this.poisonT > 0 ? { icon: 'curse', name: `Poisoned: ${BALANCE.poison.dps} damage per second`, time: String(Math.ceil(this.poisonT)), debuff: true } : null);

@@ -74,8 +74,9 @@ export function parseSave(text: string | null): SaveFile {
     if (raw.version !== SAVE_VERSION || !Array.isArray(raw.chars)) return { version: SAVE_VERSION, chars: [] };
     // wygląd poprawiany przy odczycie (także zapisy sprzed fryzur i koloru skóry)
     // Szczęście (atrybut od wersji z 5 atrybutami): starsze zapisy – 0 rozdzielonych punktów
+    // Zwinność (wydzielona ze Zręczności): starsze zapisy dostają tyle punktów, ile miały w Zręczności – szybkość ataku i unik bez zmian
     const chars = raw.chars.filter(validChar).slice(0, MAX_CHARS)
-      .map((c) => ({ ...c, look: normalizeLook(c.race, c.look), alloc: { ...c.alloc, luc: isNum(c.alloc.luc) ? c.alloc.luc : 0 } }));
+      .map((c) => ({ ...c, look: normalizeLook(c.race, c.look), alloc: { ...c.alloc, agi: isNum(c.alloc.agi) ? c.alloc.agi : c.alloc.dex, luc: isNum(c.alloc.luc) ? c.alloc.luc : 0 } }));
     return { version: SAVE_VERSION, chars };
   } catch {
     return { version: SAVE_VERSION, chars: [] };

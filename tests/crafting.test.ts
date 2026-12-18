@@ -40,7 +40,7 @@ describe('ryby i drewno', () => {
     expect(FISH_BY_ID.f_perch.mana).toBe(30);
     expect(FISH_BY_ID.f_bream.hp).toBe(60);
     expect(Object.values(FISH_BY_ID.f_bream.attrs!)).toEqual([3]);
-    expect(FISH_BY_ID.f_shark.attrs).toEqual({ str: 15, dex: 15, vit: 15, ene: 15, luc: 15 });
+    expect(FISH_BY_ID.f_shark.attrs).toEqual({ str: 15, dex: 15, agi: 15, vit: 15, ene: 15, luc: 15 });
     expect(FISH_BY_ID.f_shark.time).toBe(180);
     expect(FISH_BY_ID.f_shark.value).toBeGreaterThan(10000);
     expect(fishOfLevel(1).every((f) => !f.attrs)).toBe(true);

@@ -2,7 +2,7 @@
 // nauka u trenera (wymagane PD + opłata), gatunki ryb i rodzaje drewna wg poziomu, minigierka (szerokość zielonego pola).
 // Czysta logika – stan w zapisie postaci (`crafting`).
 import { BALANCE } from '../data/balance';
-import type { AttrId } from './character';
+import { ATTR_NAMES, type AttrId } from './character';
 
 export type CraftId = 'fishing' | 'woodcutting' | 'mining' | 'smithing' | 'shipbuilding' | 'siegecraft';
 export const CRAFTS: CraftId[] = ['fishing', 'woodcutting', 'mining', 'smithing', 'shipbuilding', 'siegecraft'];
@@ -47,6 +47,9 @@ export function craftActionExp(lvl: number, green: boolean): number {
   return BALANCE.crafting.expPerAction * L * (green ? BALANCE.crafting.greenExpMul : 1);
 }
 
+/** tempo ścinania / kopania: im wyższy poziom umiejętności ponad poziom drzewa albo złoża, tym szybciej (1 = zwykłe) */
+export const gatherSpeed = (skill: number, level: number) => 1 + BALANCE.crafting.speedPerLevel * Math.max(0, skill - level);
+
 /** postęp do następnego poziomu: [obecne PD ponad próg poziomu, potrzebne do następnego] (poziom 10 – pełny) */
 export function craftProgress(s: CraftState): [number, number] {
   if (s.lvl >= CRAFT_MAX) return [1, 1];
@@ -87,7 +90,7 @@ export interface FishDef {
   attrs?: Partial<Record<AttrId, number>>; time?: number;
   value: number;
 }
-const ATTR_ALL: AttrId[] = ['str', 'dex', 'vit', 'ene', 'luc'];
+const ATTR_ALL: AttrId[] = ['str', 'dex', 'agi', 'vit', 'ene', 'luc'];
 const pick = (n: number, ...ids: AttrId[]) => Object.fromEntries(ids.map((a) => [a, n])) as Partial<Record<AttrId, number>>;
 /** [poziom, przywrócenie HP / many, premia atrybutu, czas premii, wartość] */
 const TIER: [number, number, number, number, number][] = [
@@ -121,9 +124,8 @@ export const fishOfLevel = (lvl: number) => FISH.filter((f) => f.lvl === lvl);
 export function fishEffect(f: FishDef): string {
   const parts = [f.hp ? `+${f.hp} health` : `+${f.mana} mana`];
   if (f.attrs) {
-    const names: Record<AttrId, string> = { str: 'Strength', dex: 'Dexterity', vit: 'Vitality', ene: 'Intelligence', luc: 'Luck' };
     const keys = Object.keys(f.attrs) as AttrId[];
-    parts.push(`${keys.length === 5 ? 'all attributes' : keys.map((k) => names[k]).join(', ')} +${f.attrs[keys[0]]} for ${Math.round(f.time! / 60 * 10) / 10} min`);
+    parts.push(`${keys.length === ATTR_ALL.length ? 'all attributes' : keys.map((k) => ATTR_NAMES[k]).join(', ')} +${f.attrs[keys[0]]} for ${Math.round(f.time! / 60 * 10) / 10} min`);
   }
   return `Eat it: ${parts.join('; ')}.`;
 }

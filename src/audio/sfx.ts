@@ -1,5 +1,6 @@
 // Efekty dźwiękowe syntetyzowane na żywo (Web Audio) – bez plików, bez licencji. Kontekst audio powstaje przy pierwszym
-// kliknięciu / klawiszu (wymóg przeglądarek). Głośność 0–1 w localStorage („glastemia.volume”), M – wycisz.
+// kliknięciu / klawiszu (wymóg przeglądarek). Głośność 0–1 w localStorage („glastemia.volume”), wyciszenie
+// samych efektów („glastemia.volume.muted”) – w ustawieniach; muzyka ma własne (src/audio/music.ts).
 
 export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry' | 'quake'
@@ -65,11 +66,11 @@ class Sfx {
     try { localStorage.setItem(KEY, String(this.vol)); } catch { /* bez zapisu */ }
   }
 
-  toggleMute(): boolean {
-    this.muted = !this.muted;
+  /** wyciszenie samych efektów (walka, umiejętności, interfejs) – muzyka gra dalej */
+  setMuted(on: boolean) {
+    this.muted = on;
     if (this.master) this.master.gain.value = this.muted ? 0 : this.vol;
     try { localStorage.setItem(KEY + '.muted', this.muted ? '1' : '0'); } catch { /* bez zapisu */ }
-    return this.muted;
   }
 
   private ensure(): AudioContext | null {

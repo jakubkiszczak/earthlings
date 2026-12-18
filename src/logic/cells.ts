@@ -32,3 +32,25 @@ export function globalPos(cx: number, cy: number, u: number, v: number, size: nu
 export function movedCell(c: number): number {
   return c < 1 ? c - 1 : c > 1 ? c + 1 : c;
 }
+
+/** wersja układu komórek w zapisie postaci (`map`): 2 – mapa 5×5, 3 – drugi rząd morza (Fog Bank przesunięty z 1,4 na 1,5) */
+export const MAP_VERSION = 3;
+/** komórka ze starego zapisu → bieżący układ (wnętrza, cx ≥ 100, bez zmian) */
+export function migrateCell(cx: number, cy: number, map: number | undefined): [number, number] {
+  if (cx >= 100) return [cx, cy];
+  if (!map) [cx, cy] = [movedCell(cx), movedCell(cy)];
+  if ((map ?? 0) < 3 && cx === 1 && cy === 4) cy = 5;
+  return [cx, cy];
+}
+
+/** margines (teksele) od końca morza, przy którym łódź wpływa w mgłę i przepływa na drugą stronę */
+export const FOG_CROSS = 56;
+/**
+ * Przeprawa przez mgłę: z otwartego morza (gv przy `seaEnd`) do Fog Bank i z jego północnego skraju z powrotem.
+ * Zwraca cel (komórka i lokalne u, v) albo null.
+ */
+export function fogCrossing(cx: number, cy: number, u: number, v: number, size: number, seaEnd: number, bank: { cx: number; cy: number }): { cx: number; cy: number; u: number; v: number } | null {
+  const pad = 180, clampU = (x: number) => Math.min(size - pad, Math.max(pad, x));
+  if (cx === bank.cx && cy === bank.cy) return v < FOG_CROSS ? { cx: bank.cx, cy: Math.floor((seaEnd - 1) / size), u: clampU(u), v: seaEnd - Math.floor((seaEnd - 1) / size) * size - FOG_CROSS - 70 } : null;
+  return cy * size + v > seaEnd - FOG_CROSS ? { cx: bank.cx, cy: bank.cy, u: clampU((cx - bank.cx) * size + u), v: FOG_CROSS + 70 } : null;
+}

@@ -1,14 +1,14 @@
-// Umiejętności rzemieślnicze (łowienie ryb, ścinanie drzew, górnictwo, kowalstwo, szkutnictwo): poziomy 1–10, doświadczenie z wykonywania czynności,
+// Umiejętności rzemieślnicze (łowienie ryb, ścinanie drzew, górnictwo, kowalstwo, szkutnictwo, machiny oblężnicze): poziomy 1–10, doświadczenie z wykonywania czynności,
 // nauka u trenera (wymagane PD + opłata), gatunki ryb i rodzaje drewna wg poziomu, minigierka (szerokość zielonego pola).
 // Czysta logika – stan w zapisie postaci (`crafting`).
 import { BALANCE } from '../data/balance';
 import type { AttrId } from './character';
 
-export type CraftId = 'fishing' | 'woodcutting' | 'mining' | 'smithing' | 'shipbuilding';
-export const CRAFTS: CraftId[] = ['fishing', 'woodcutting', 'mining', 'smithing', 'shipbuilding'];
-export const CRAFT_NAMES: Record<CraftId, string> = { fishing: 'Fishing', woodcutting: 'Woodcutting', mining: 'Mining', smithing: 'Smithing', shipbuilding: 'Shipbuilding' };
+export type CraftId = 'fishing' | 'woodcutting' | 'mining' | 'smithing' | 'shipbuilding' | 'siegecraft';
+export const CRAFTS: CraftId[] = ['fishing', 'woodcutting', 'mining', 'smithing', 'shipbuilding', 'siegecraft'];
+export const CRAFT_NAMES: Record<CraftId, string> = { fishing: 'Fishing', woodcutting: 'Woodcutting', mining: 'Mining', smithing: 'Smithing', shipbuilding: 'Shipbuilding', siegecraft: 'Siegecraft' };
 /** kto uczy rzemiosła (komunikaty, okno K) */
-export const CRAFT_TRAINER: Record<CraftId, string> = { fishing: 'Stephen on the pier', woodcutting: 'Gorm the Woodcutter', mining: 'Golin at the forge', smithing: 'Golin at the forge', shipbuilding: 'Captain Borro in the port' };
+export const CRAFT_TRAINER: Record<CraftId, string> = { fishing: 'Stephen on the pier', woodcutting: 'Gorm the Woodcutter', mining: 'Golin at the forge', smithing: 'Golin at the forge', shipbuilding: 'Captain Borro in the port', siegecraft: 'Golin at the forge' };
 export const CRAFT_MAX = 10;
 
 export interface CraftState { lvl: number; exp: number }
@@ -158,5 +158,6 @@ export function tierText(id: CraftId, L: number): string {
     case 'mining': return ORES.find((o) => o.lvl === L)?.name ?? 'New ores – coming soon';
     case 'smithing': return L === 1 ? 'Iron Nails (1 bar → 50 nails)' : 'New recipes – coming soon';
     case 'shipbuilding': return L === 1 ? 'Rowboat' : 'Bigger boats – coming soon';
+    case 'siegecraft': return L === 1 ? 'Catapult' : 'New siege engines – coming soon';
   }
 }

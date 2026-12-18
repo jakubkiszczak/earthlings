@@ -12,6 +12,10 @@ const D = (k: string) => world.interiors[k].dungeon!;
 const count = (k: string, kind: string) => D(k).mobs.filter((m) => m.kind === kind).length;
 
 describe('potwory podziemi', () => {
+  it('statek-widmo: 3 upiory i 3 szkielety', () => {
+    expect([count('ghostship', 'wraith'), count('ghostship', 'skeleton'), D('ghostship').mobs.length]).toEqual([3, 3, 6]);
+  });
+
   it('statystyki z zamówienia', () => {
     const s = (k: keyof typeof MOBS) => [MOBS[k].hp, MOBS[k].dmg, MOBS[k].def ?? 0];
     expect(s('vampire')).toEqual([1000, 150, 30]);

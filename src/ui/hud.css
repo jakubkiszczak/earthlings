@@ -115,6 +115,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .hs-t { color: #f2d27a; text-transform: uppercase; letter-spacing: .1em; text-align: center; }
 .hs-row { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 4px); align-items: center; color: #c8bca4; }
 .hs-row input { accent-color: #d8a848; width: 100%; }
+.hs-row input[type=checkbox] { width: auto; justify-self: start; }
+.hs-h { margin-top: calc(var(--s) * 3px); color: #f0d490; font-weight: 600; }
 .hs-note { color: #8a8478; font-size: .8em; }
 .hsettings .mbtn { background: #2b2731; padding: calc(var(--s) * 2px) calc(var(--s) * 6px); box-shadow: inset 0 calc(var(--s) * 1px) 0 #5f5864; color: #fff1c4; }
 .hsettings .mbtn:hover { background: #64161a; }

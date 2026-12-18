@@ -8,8 +8,8 @@ test('mur: pomost nad bramą łączy baszty, pod nim przejście przez bramę', a
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await enterGame(page);
   await page.evaluate(() => window.__game!.peace(true));
-  // dach zachodniej baszty przy bramie północnej (lokalnie: u = 562, v = 120), pomost u 590–690, wschodnia baszta u ≈ 718
-  await page.evaluate(() => window.__game!.place(566, 120));
+  // dach zachodniej baszty przy bramie północnej (lokalnie: u = 562, v = 56), pomost u 590–690, wschodnia baszta u ≈ 718
+  await page.evaluate(() => window.__game!.place(566, 56));
   await page.waitForTimeout(400);
   const h0 = (await page.evaluate(() => window.__game!.hero())).h;
   expect(h0).toBe(208);
@@ -24,10 +24,10 @@ test('mur: pomost nad bramą łączy baszty, pod nim przejście przez bramę', a
   expect(h1.upper).toBe(false);
   expect(h1.h).toBe(208);
   // pod pomostem – brama dalej przechodnia (ziemia)
-  await page.evaluate(() => window.__game!.place(640, 160));
+  await page.evaluate(() => window.__game!.place(640, 96));
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => window.__game!.goTo(640, 80))).toBe(true);
-  await page.waitForFunction(() => window.__game!.hero().v < 95, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.__game!.goTo(640, 16))).toBe(true);
+  await page.waitForFunction(() => window.__game!.hero().v < 31, null, { timeout: 30_000 });
   expect((await page.evaluate(() => window.__game!.hero())).h).toBe(48);
   await page.screenshot({ path: 'test-results/mur_pod_pomostem.png' });
   expect(errors).toEqual([]);

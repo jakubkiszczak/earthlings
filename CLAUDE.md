@@ -18,7 +18,7 @@ Kooperacyjne MMORPG w przeglądarce, izometria pixel art. Pełny opis gry: `docs
 ## Potok budowania
 - Klient: TypeScript + Vite + PixiJS 8 (`src/`). Grafiki z `assets/` serwowane jako osobne pliki (publicDir), ścieżki przez `assetUrl()`.
 - `npm run dev` – podgląd na żywo; `npm run build` – `dist/` (sprawdza typy); `npm test` – Vitest (`tests/`); `npm run test:e2e` – Playwright (`e2e/`).
-- Grafiki (Python, środowisko `.venv`): `.venv/bin/python tools/ui2.py` → `assets/generated/ui2/`; `.venv/bin/python tools/worldgen.py [cx,cy ...]` → `assets/generated/world/` (świat 5×5, komórki −1…3, komórka 40×40 kafli + margines 128 tekseli; miasto w 1,1).
+- Grafiki (Python, środowisko `.venv`): `.venv/bin/python tools/ui2.py` → `assets/generated/ui2/`; `.venv/bin/python tools/worldgen.py [cx,cy ...]` → `assets/generated/world/` (świat 5×5 + drugi rząd morza, komórki −1…3 (morze do v = 4), komórka 40×40 kafli + margines 128 tekseli; miasto w 1,1).
 - Publikacja: push do `main` → GitHub Actions (`.github/workflows/pages.yml`) testuje i wystawia GitHub Pages.
 - Node i gh są w `~/.local` (ścieżka w `~/.zprofile`).
 - Testy w przeglądarce wchodzą do gry przez `enterGame()` z `e2e/helpers.ts`.
@@ -28,7 +28,7 @@ Po każdej zmianie: `npm run build`, `npm test`, `npm run test:e2e` (zrzut w `te
 
 ## Szczegóły – czytaj tylko plik potrzebny do zadania
 Opis stanu gry jest w `docs/claude/`. Przed pracą w danym obszarze przeczytaj odpowiedni plik (albo wyszukaj w nim nazwę funkcji lub stałej), a po zmianie dopisz lub popraw tam opis – nie w tym pliku.
-- `docs/claude/swiat.md` – generator świata (`tools/worldgen.py`), komórki i ich wczytywanie, obrót widoku, klif, strumień i mosty, morze, Fog Bank i bariera mgły, cmentarzysko, drzewa, budowle stawiane kodem (kuźnia, port, statek-widmo), wydajność i pomiar zacięć.
+- `docs/claude/swiat.md` – generator świata (`tools/worldgen.py`), komórki i ich wczytywanie, obrót widoku, klif, strumień i mosty, morze, Fog Bank i mgła, cmentarzysko, drzewa, budowle stawiane kodem (kuźnia, port, warsztat, statek-widmo), wydajność i pomiar zacięć.
 - `docs/claude/miasto.md` – Stilden: domy, katedra, mur, bramy, fontanna, ławki, latarnie i sztandary, sklep i karczma (wnętrza, piętro), NPC i patrole, zadanie Liwii, Walle.
 - `docs/claude/postacie.md` – paper doll, kreator, wygląd z ekwipunku, rasy, minotaur, NPC z generatora, grafiki AI, menu i usuwanie postaci.
 - `docs/claude/walka.md` – sterowanie (WSAD, mysz, taca, skok, unik), walka, klasy i umiejętności, czary, atrybuty, potwory, śmierć, przedmioty.

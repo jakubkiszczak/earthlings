@@ -35,7 +35,7 @@ export function missing(r: BoatRecipe, have: { gold: number; mats: Record<string
 }
 
 /** zapłata (złoto i materiały) – po sprawdzeniu `missing` */
-export function payFor(r: BoatRecipe, w: { gold: number; mats: Record<string, number> }) {
+export function payFor(r: Pick<BoatRecipe, 'gold' | 'mats'>, w: { gold: number; mats: Record<string, number> }) {
   w.gold -= r.gold;
   for (const [m, n] of Object.entries(r.mats)) w.mats[m] -= n;
 }

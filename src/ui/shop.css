@@ -51,6 +51,8 @@
 .craft .sgreet { color: #b8ac98; font-size: .8em; margin: calc(var(--s) * 2px) 0 calc(var(--s) * 3px); }
 .craft .ccols { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 6px); }
 .craft .ccols.one { grid-template-columns: 1fr; }
+.craft:has(.ccols.three) { width: calc(var(--s) * 370px); }
+.craft .ccols.three { grid-template-columns: 1fr 1fr 1fr; }
 .craft .chead { display: flex; justify-content: space-between; color: #e8e2d4; }
 .craft .chead b { color: #f2d27a; font-weight: normal; }
 .craft .cbar { position: relative; height: calc(var(--s) * 7px); background: #1a171e; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #3a3040; margin: calc(var(--s) * 1px) 0; }

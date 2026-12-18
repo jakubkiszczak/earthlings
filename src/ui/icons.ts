@@ -77,6 +77,7 @@ export const ICONS2 = {
 
 /** ikona przedmiotu: z zestawu HUD (legacy) albo rysowana */
 export function itemIcon(id: string, legacy: Record<string, string>): string {
+  if (id.startsWith('catapult')) return ICON_CATAPULT;
   if (id === 'axe') return ICON_AXE;
   if (id === 'wood') return ICON_WOOD;
   if (id === 'lentil') return ICON_LENTIL;
@@ -513,4 +514,14 @@ export const ICON_CHARGE = icon((px) => {
   for (const [x, y] of [[4, 5], [3, 4], [3, 3], [4, 2], [11, 5], [12, 4], [12, 3], [11, 2]]) px(x, y, y < 3 ? '#8a7a68' : '#f2eadc');
   px(6, 7, '#e83a2a'); px(9, 7, '#e83a2a');
   for (const y of [6, 8, 10]) { px(0, y, '#c8f0ff'); px(1, y, '#c8f0ff'); px(2, y + 1, '#a0d0e8'); }
+});
+
+/** katapulta: rama na dwóch kołach, ramię z łyżką i kamieniem */
+export const ICON_CATAPULT = icon((px) => {
+  for (let x = 1; x <= 12; x++) { px(x, 9, '#a06a34'); px(x, 10, '#6a4420'); }
+  for (const cx of [3, 10]) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= 5) px(cx + x, 11 + y, x * x + y * y <= 1 ? '#c8ccd4' : x + y < 0 ? '#8a5a30' : '#5a3418');
+  for (let i = 0; i < 6; i++) px(9, 3 + i, '#8a5626');
+  for (let i = 0; i < 4; i++) px(10 + (i >> 1), 5 + i, '#6a4420');
+  for (let i = 0; i < 7; i++) { px(8 - i, 8 - Math.floor(i * 0.7), '#c08848'); }
+  px(1, 3, '#b0b4bc'); px(2, 3, '#8a8e98'); px(1, 2, '#d0d4dc'); px(2, 2, '#b0b4bc'); px(3, 3, '#6a4420');
 });

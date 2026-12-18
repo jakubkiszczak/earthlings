@@ -19235,6 +19235,183 @@
    },
    "status": "approved",
    "sha256": "636abb267efa0d16"
+  },
+  {
+   "path": "assets/art/ui/skilltree/skilltree.json",
+   "role": "ui",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/windows_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d5b03e4fdc3372ca"
+  },
+  {
+   "path": "assets/art/ui/skilltree/skilltree_bg.png",
+   "role": "ui",
+   "size": [
+    700,
+    440
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/windows_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "628b95fdf59aa11f"
+  },
+  {
+   "path": "assets/art/ui/skilltree/slot.png",
+   "role": "ui",
+   "size": [
+    45,
+    45
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/windows_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "608fa9e26f07e49c"
+  },
+  {
+   "path": "assets/art/ui/map/map.json",
+   "role": "ui",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/windows_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4ce425d5c1214887"
+  },
+  {
+   "path": "assets/art/ui/map/map_bg.png",
+   "role": "ui",
+   "size": [
+    712,
+    396
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/windows_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6d52cd73a36b244b"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/map.png",
+   "role": "ui",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/windows_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0cd772a1066cfe1b"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/skilltree.png",
+   "role": "ui",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/windows_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b29af4b968a9c9d0"
+  },
+  {
+   "path": "assets/art/props/workshop/workshop.json",
+   "role": "prop",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "98bd357b22ab8bf7"
+  },
+  {
+   "path": "assets/art/props/workshop/workshop_1.png",
+   "role": "prop",
+   "size": [
+    1024,
+    325
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cd6250338b06b860"
+  },
+  {
+   "path": "assets/art/props/workshop/workshop_2.png",
+   "role": "prop",
+   "size": [
+    1024,
+    325
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8b309de03173fb99"
+  },
+  {
+   "path": "assets/art/props/workshop/workshop_3.png",
+   "role": "prop",
+   "size": [
+    1024,
+    325
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8abc22aaac388af5"
+  },
+  {
+   "path": "assets/art/props/workshop/workshop_4.png",
+   "role": "prop",
+   "size": [
+    1024,
+    325
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/forge_pack/buildings2.py (własny model wokselowy, silnik paczki budynki_v3)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d53c85185242cf20"
   }
  ]
 }

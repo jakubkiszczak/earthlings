@@ -30,10 +30,11 @@ const TABS: { label: string; filter: ChatChannel[] }[] = [
   { label: 'Guild', filter: ['guild', 'system'] },
 ];
 
-type ShortcutId = 'inventory' | 'attributes' | 'skills' | 'friends' | 'chat' | 'settings';
+type ShortcutId = 'inventory' | 'attributes' | 'skilltree' | 'skills' | 'map' | 'friends' | 'chat' | 'settings';
 const SHORTCUTS: { id: ShortcutId; key: string; name: string }[] = [
   { id: 'inventory', key: 'I', name: 'Inventory' }, { id: 'attributes', key: 'C', name: 'Attributes' },
-  { id: 'skills', key: 'K', name: 'Skills' }, { id: 'friends', key: 'F', name: 'Friends' },
+  { id: 'skilltree', key: 'N', name: 'Skill tree' }, { id: 'skills', key: 'K', name: 'Crafting skills' },
+  { id: 'map', key: 'M', name: 'World map' }, { id: 'friends', key: 'F', name: 'Friends' },
   { id: 'chat', key: 'H', name: 'Chat' }, { id: 'settings', key: 'Esc', name: 'Settings' },
 ];
 
@@ -103,22 +104,22 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   hud.append(gTL, gBL, gBC);
 
   // ================= ramka postaci (lewy górny róg)
-  const plate = at(el('div', 'plate9 hit'), 3, 3, 148, 50);
+  const plate = at(el('div', 'plate9 hit'), 3, 3, 176, 50);
   // bez portretu: nazwa, paski i przyciski od lewej krawędzi ramki; poziom przy pasku doświadczenia
   const nameRow = at(el('div', 't pname'), 7, 3);
   const nameT = el('span', 'pn'), classT = el('span', 'pc');
   nameRow.append(nameT, classT);
-  const coin = at(img(hudArt('icons/gold')), 110, 6);
-  const goldT = at(el('div', 't r gold', '0'), 60, 3, 87);
+  const coin = at(img(hudArt('icons/gold')), 138, 6);
+  const goldT = at(el('div', 't r gold', '0'), 60, 3, 115);
   const bar = (x: number, y: number, w: number, h: number, cls: string) => {
     const b = at(el('div', 'bar ' + cls), x, y, w, h);
     const ghost = el('i', 'ghost'), fill = el('i', 'fill');
     b.append(ghost, fill);
     return { b, ghost, fill };
   };
-  const hpB = bar(7, 14, 141, 7, 'hp'), spB = bar(7, 22, 141, 7, 'sp'), expB = bar(7, 30, 141, 3, 'exp');
-  const hpT = at(el('div', 't c bt'), 7, 13, 141), spT = at(el('div', 't c bt'), 7, 21, 141);
-  const expT = at(el('div', 't r expp'), 92, 36, 55);
+  const hpB = bar(7, 14, 169, 7, 'hp'), spB = bar(7, 22, 169, 7, 'sp'), expB = bar(7, 30, 169, 3, 'exp');
+  const hpT = at(el('div', 't c bt'), 7, 13, 169), spT = at(el('div', 't c bt'), 7, 21, 169);
+  const expT = at(el('div', 't r expp'), 120, 36, 55);
   gTL.append(plate, nameRow, coin, goldT, hpB.b, spB.b, expB.b, hpT, spT, expT);
   tip(nameRow, () => `<b>${esc(st.name)}</b><br>${esc(st.title)} · level ${st.level}`);
   tip(hpB.b, () => `<b style="color:#ff6a6a">Health</b><br>${Math.round(st.hp)} / ${st.hpMax}`);
@@ -364,20 +365,31 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     l.append(r);
     return l;
   };
-  const muteBtn = el('button', 'mbtn hs-mute');
-  const syncMute = () => { muteBtn.textContent = sfx.isMuted ? 'Unmute (M)' : 'Mute everything (M)'; };
-  muteBtn.addEventListener('click', () => { sfx.toggleMute(); syncMute(); });
+  /** przełącznik wyciszenia: osobno muzyka i osobno efekty */
+  const mute = (label: string, get: () => boolean, set: (on: boolean) => void) => {
+    const l = el('label', 'hs-row', `<span>${label}</span>`);
+    const c = document.createElement('input');
+    c.type = 'checkbox'; c.checked = get();
+    c.setAttribute('aria-label', label);
+    c.addEventListener('change', () => { set(c.checked); c.blur(); });
+    l.append(c);
+    return l;
+  };
   const closeSets = el('button', 'mbtn', 'Close');
   closeSets.addEventListener('click', () => setsOpen(false));
   const exitBtn = el('button', 'mbtn hs-exit', 'Exit to menu');
   exitBtn.addEventListener('click', () => game.exitToMenu());
   sets.append(
+    el('div', 'hs-h', 'Music'),
     slider('Music volume', () => music.volume, (v) => music.setVolume(v)),
+    mute('Mute music', () => music.isMuted, (on) => music.setMuted(on)),
+    el('div', 'hs-h', 'Sound effects'),
     slider('Sound effects volume', () => sfx.volume, (v) => sfx.setVolume(v)),
-    muteBtn, el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · H chat · , . rotate view · M mute'), exitBtn, closeSets,
+    mute('Mute sound effects', () => sfx.isMuted, (on) => sfx.setMuted(on)),
+    el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · N skill tree · K crafting · M map · H chat · , . rotate view'), exitBtn, closeSets,
   );
   hud.append(sets);
-  const setsOpen = (on: boolean) => { syncMute(); sets.classList.toggle('open', on); setBase('settings', on ? 'btn_active' : 'btn_normal'); };
+  const setsOpen = (on: boolean) => { sets.classList.toggle('open', on); setBase('settings', on ? 'btn_active' : 'btn_normal'); };
 
   function shortcut(id: ShortcutId) {
     sfx.play('click');
@@ -385,6 +397,8 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     else if (id === 'chat') setChatOpen(!chatOpen);
     else if (id === 'settings') setsOpen(!sets.classList.contains('open'));
     else if (id === 'skills') game.openCrafting();
+    else if (id === 'skilltree') game.openSkillTree();
+    else if (id === 'map') game.openMap();
     else if (id === 'friends') { setChatOpen(true); sys('Friends list – coming soon.'); }
   }
 
@@ -434,6 +448,8 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     if (k === 'i') { shortcut('inventory'); return; }
     if (k === 'h') { shortcut('chat'); return; }
     if (k === 'k') { shortcut('skills'); return; }
+    if (k === 'n') { shortcut('skilltree'); return; }
+    if (k === 'm') { shortcut('map'); return; }
     // klawisze tacy, ruch (WSAD), skok, interakcja (F) – obsługuje gra
   });
 

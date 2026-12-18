@@ -1,9 +1,8 @@
 // Muzyka stref: wioska (w murach miasta i w budynkach), poza miastem, cmentarzysko. Grający utwór należy do bieżącej strefy;
 // po zmianie strefy poprzedni cichnie przez 5 s i zatrzymuje się (przy powrocie gra dalej od tego miejsca), nowy narasta
 // przez 2 s. Po końcu utworu 15 s przerwy i od początku. Głośność osobna (ustawienia gry, localStorage „glastemia.music”),
-// wyciszenie (M) wspólne z efektami. Karczma: własny podkład (muzyka i gwar, paczka glastemia_karczma_cellcog_20s) w pętli bez przerwy.
+// wyciszenie samej muzyki („glastemia.music.muted”) – w ustawieniach, niezależnie od efektów. Karczma: własny podkład (muzyka i gwar, paczka glastemia_karczma_cellcog_20s) w pętli bez przerwy.
 import { assetUrl } from '../assets';
-import { sfx } from './sfx';
 
 const FADE_OUT = 5;          // s wyciszania po wyjściu ze strefy
 const FADE_IN = 2;           // s narastania po wejściu
@@ -70,19 +69,28 @@ class Music {
   private readonly tracks = Object.fromEntries((Object.keys(FILES) as MusicZone[]).map((k) => [k, new Track(FILES[k], LOOP.includes(k))])) as Record<MusicZone, Track>;
   private zone: MusicZone | null = null;
   private vol = 0.6;
+  private muted = false;
 
   constructor() {
     try {
+      // dawne wspólne wyciszenie (M) zapisane przy efektach – dopóki gracz nie wybierze osobno
+      this.muted = (localStorage.getItem(KEY + '.muted') ?? localStorage.getItem('glastemia.volume.muted')) === '1';
       const v = localStorage.getItem(KEY);
       if (v != null && !Number.isNaN(Number(v))) this.vol = Math.min(1, Math.max(0, Number(v)));
     } catch { /* bez pamięci – domyślna głośność */ }
   }
 
-  /** głośność muzyki 0–1 (osobno od efektów; M wycisza oba) */
+  /** głośność muzyki 0–1 (osobno od efektów) */
   get volume() { return this.vol; }
   setVolume(v: number) {
     this.vol = Math.min(1, Math.max(0, v));
     try { localStorage.setItem(KEY, String(this.vol)); } catch { /* bez zapisu */ }
+  }
+
+  get isMuted() { return this.muted; }
+  setMuted(on: boolean) {
+    this.muted = on;
+    try { localStorage.setItem(KEY + '.muted', on ? '1' : '0'); } catch { /* bez zapisu */ }
   }
 
   /** strefa, w której jest postać (co klatkę); null – cisza */
@@ -99,7 +107,7 @@ class Music {
   }
 
   update(dt: number) {
-    const vol = sfx.isMuted ? 0 : this.vol;
+    const vol = this.muted ? 0 : this.vol;
     for (const k of Object.keys(this.tracks) as MusicZone[]) this.tracks[k].update(dt, this.zone === k, vol);
   }
 }

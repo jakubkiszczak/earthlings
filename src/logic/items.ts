@@ -4,6 +4,7 @@ import { derived, type Attributes, type ClassId, type Race } from './character';
 import type { MobKind, Rng, Weapon } from './combat';
 import { FISH, FISH_BY_ID, WOOD, fishEffect } from './crafting';
 import { BOAT_CLASSES } from './shipyard';
+import { SIEGE_CLASSES } from './siegeworks';
 
 export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'legs' | 'gloves' | 'boots' | 'ring' | 'ring2' | 'amulet';
 export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'legs', 'gloves', 'boots', 'ring', 'ring2', 'amulet'];
@@ -124,6 +125,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   // łódź wiosłowa jako zwój (4 klasy jakości ze stoczni): rozwinięcie nad wodą 10 s, tym samym zwojem się ją zwija
   ...BOAT_CLASSES.map((b, i) => I({ id: `rowboat${i + 1}`, name: `${b.name} Rowboat`, slot: 'tool', tier: i < 2 ? 1 : i < 3 ? 2 : 3, level: 1, value: 300 + i * 150,
     desc: `A rowboat rolled up as a scroll (durability ${Math.round(b.durability * 100)}%). Use it at the water's edge to launch it (10 s).`, quest: true })),
+  // katapulta z warsztatu oblężniczego (4 klasy jakości)
+  ...SIEGE_CLASSES.map((b, i) => I({ id: `catapult${i + 1}`, name: `${b.name} Catapult`, slot: 'tool', tier: i < 2 ? 1 : i < 3 ? 2 : 3, level: 1, value: 800 + i * 400,
+    desc: `A catapult from the siege workshop, taken apart for transport (durability ${Math.round(b.durability * 100)}%). Keep it for the coming sieges.`, quest: true })),
   // skrzynia na wraku statku-widma
   I({ id: 'spyglass', name: 'Spyglass', slot: 'tool', tier: 2, level: 1, value: 300, desc: 'A brass spyglass from a ghost ship. The lenses are still clear.', quest: true }),
   I({ id: 'sea_map', name: 'Unreadable Map', slot: 'tool', tier: 3, level: 1, value: 1, desc: 'A sea-stained map with strange symbols. Maybe Mitrandus can read it.', quest: true, special: true }),

@@ -6,7 +6,7 @@
 import type { FolkDef } from '../game/townfolk';
 
 export interface StructDef {
-  id: 'forge' | 'port' | 'camp' | 'cavemouth';
+  id: 'forge' | 'port' | 'workshop' | 'camp' | 'cavemouth';
   /** środek modelu (kotwica sprite'a) */
   g: [number, number];
   /** obrót modelu o side × 90° (np.rot90 w generatorze): przy r = 0 widok paczki side + 1, punkt modelu (x, y) → świat (−y, x) */
@@ -36,6 +36,8 @@ export function structAt(d: StructDef, x: number, y: number): [number, number] {
 // kuźnia (model 2×): na rogu placu i południowej ulicy; side 2 – drzwi i piec (+y modelu) na −v w stronę fontanny,
 // otwarta wiata z kowadłem (+x modelu) na −u przy bruku ulicy
 export const FORGE: StructDef = { id: 'forge', g: [2232, 2212], side: 2, spots: { hearth: [7.5, 17.5], anvil: [15, 17.5] } };
+// warsztat oblężniczy: północno-zachodni róg miasta przy murach, wrota i dziedziniec (+v) na południe; F przy stole z planami
+export const WORKSHOP: StructDef = { id: 'workshop', g: [1476, 1516], side: 0, spots: { siege: [-6, 5.5] } };
 // port: nabrzeże na linii brzegu, molo w morze (+v)
 export const PORT: StructDef = { id: 'port', g: [1890, 4380], side: 0, lift: 6, spots: { shipyard: [0, -8.4] } };
 // obozy bandytów (własny model: tools/camp.py, wymiary pod bohatera): Dark Forest i Hills, z dala od dróg; miejsca z tools/camp_spots.py
@@ -53,7 +55,7 @@ export const CAVE_MOUTH: StructDef = { id: 'cavemouth', g: [4512, 1180], side: 0
 /** miejsca bandytów przy ogniu (pierwszy – łucznik) */
 export const CAMP_SEATS = ['back', 'right', 'left'] as const;
 export const campPoint = (d: StructDef, name: string): [number, number] => structAt(d, d.spots[name][0], d.spots[name][1]);
-export const STRUCTS: StructDef[] = [FORGE, PORT, CAVE_MOUTH, ...CAMPS];
+export const STRUCTS: StructDef[] = [FORGE, WORKSHOP, PORT, CAVE_MOUTH, ...CAMPS];
 
 /** strefa spokoju wokół portu i obozów bandytów (teksele świata): inne potwory się w niej nie pojawiają i krążąc do niej nie wchodzą –
  *  tylko goniąc gracza */
@@ -63,11 +65,11 @@ export function calmZone(gu: number, gv: number): boolean {
   return du > -400 && du < 400 && dv > -400 && dv < 360;
 }
 
-/** statek-widmo (1,2× paczki) w Fog Bank (komórka 1,4, za barierą mgły): środek kadłuba na linii wody, dziób w stronę −u,
+/** statek-widmo (1,2× paczki) w Fog Bank (komórka 1,5, za mgłą): środek kadłuba na linii wody, dziób w stronę −u,
  * rufa osadzona na zachodnim brzegu wyspy na środku komórki (tools/worldgen.py FOG_ISLAND, GHOST_G); kolizja – elipsa */
-export const GHOST = { g: [1806, 5748] as [number, number], heading: [-1, 0] as [number, number], half: [154, 54] as [number, number] };
+export const GHOST = { g: [1806, 7028] as [number, number], heading: [-1, 0] as [number, number], half: [154, 54] as [number, number] };
 /** portal do wnętrza (na brzegu wyspy przy rufie) – to samo co interiors.ghostship.door w world.json (GHOST_DOOR_G) */
-export const GHOST_DOOR: [number, number] = [1964, 5712];
+export const GHOST_DOOR: [number, number] = [1964, 6992];
 
 /** trasa kapitana Borro po molo (lokalnie w komórce 1,3): od wejścia z nabrzeża do głowicy */
 export const CAPTAIN_ROUTE: [number, number][] = [[-10.15, -7], [-10.15, 33.6], [-5.6, 42], [-10.15, 33.6]].map(([x, y]) => {
@@ -84,9 +86,10 @@ export const GOLIN_ROUTE: [number, number][] = [[22.5, 16.5], [9, 16.5]].map(([x
 /** postacie przy budowlach (globalne → lokalne w komórce 1,3) */
 export const STRUCT_FOLK: FolkDef[] = [
   {
-    cx: 1, cy: 1, u: structAt(FORGE, 22.5, 16.5)[0] - 1280, v: structAt(FORGE, 22.5, 16.5)[1] - 1280, name: 'Golin', kind: 'smith', face: [1, 2], train: ['mining', 'smithing'],
+    cx: 1, cy: 1, u: structAt(FORGE, 22.5, 16.5)[0] - 1280, v: structAt(FORGE, 22.5, 16.5)[1] - 1280, name: 'Golin', kind: 'smith', face: [1, 2], train: ['mining', 'smithing', 'siegecraft'],
     lines: ['Ore is the bones of the earth. Dig it, smelt it, beat it into shape.', 'Four lumps of ore make one good bar. Bring them to my hearth.',
-      'Strike while the iron is hot – and mind the heat!', 'A pickaxe you can buy from Mailo. The rest you learn from me.'],
+      'Strike while the iron is hot – and mind the heat!', 'A pickaxe you can buy from Mailo. The rest you learn from me.',
+      'The siege workshop stands in the north-west corner, by the walls. Bring wood, rope and iron and build a catapult.'],
   },
   {
     // wędkarz na głowicy molo, przodem do morza – łowi (pętla z paczki npc_kapitan_wedkarz), uczy łowienia

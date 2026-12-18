@@ -1,12 +1,12 @@
-// Bariera mgły na krańcu świata (zamiast urwiska w pustkę): za linią bariery morze ciągnie się dalej, ale przykrywa je
-// gęsta mgła (chmury pixel art kodem, powoli dryfują). Linia bariery – migocząca, jasna smuga na tafli. Kraniec liczony
-// w układzie świata: kwadrat 3×3 komórek (za nim mgła tylko w pasie morza, v ≥ 2C) albo – w komórce odosobnionej
-// (Fog Bank) – cały jej kwadrat. Rysowane w warstwie `World.fogLayer`: nad terenem i wodą, pod obiektami.
-import { Container, Graphics, Texture, TilingSprite } from 'pixi.js';
+// Mgła na krańcu świata (zamiast urwiska w pustkę): za końcem morza (`seaEnd`) woda ciągnie się dalej, ale przykrywa ją
+// gęsta mgła (chmury pixel art kodem, powoli dryfują). Skraj bez żadnej linii: falująca krawędź i rozrzucone kłęby, coraz
+// rzadsze w stronę bohatera. W komórce odosobnionej (Fog Bank) mgła otacza cały jej kwadrat. Rysowane w warstwie
+// `World.fogLayer`: nad terenem i wodą, pod obiektami.
+import { Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { World } from '../world/world';
 
-type Rect = [number, number, number, number];          // u0, v0, u1, v1 (globalnie)
-type Seg = [number, number, number, number];
+/** odcinek skraju (globalnie) i kierunek, w którym leży mgła */
+interface Edge { a: [number, number]; b: [number, number]; n: [number, number] }
 
 const FAR = 2400;
 
@@ -43,12 +43,41 @@ export function cloudTexture(): Texture {
   return t;
 }
 
+/** kłęby mgły: elipsa 64×32 z szumem, brzeg ginie w ditheringu */
+function puffTextures(): Texture[] {
+  const B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  return [0, 1, 2, 3].map((k) => {
+    const W = 72, H = 36, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d')!, img = ctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = (x - W / 2 + 0.5) / (W / 2), dy = (y - H / 2 + 0.5) / (H / 2);
+      const n = Math.sin(x * 0.21 + k * 2.1) * 0.16 + Math.sin(y * 0.37 + x * 0.11 + k * 4.3) * 0.16 + Math.sin(x * 0.47 - y * 0.29 + k) * 0.08;
+      const d = 1 - Math.hypot(dx, dy) + n * 0.8;
+      if (d * 2.2 < (B[y % 4][x % 4] + 0.5) / 16) continue;
+      const o = (y * W + x) * 4, lit = d > 0.62 ? [246, 250, 252] : d > 0.36 ? [222, 236, 244] : [196, 218, 232];
+      img.data[o] = lit[0]; img.data[o + 1] = lit[1]; img.data[o + 2] = lit[2]; img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const t = Texture.from(c);
+    t.source.scaleMode = 'nearest';
+    return t;
+  });
+}
+
+/** kłęby przed skrajem: odległość od skraju w stronę morza, odstęp wzdłuż skraju, krycie, skala */
+const ROWS = [{ d: -10, step: 34, a: 0.95, k: 2 }, { d: 34, step: 44, a: 0.75, k: 2 }, { d: 84, step: 62, a: 0.5, k: 2 }, { d: 140, step: 96, a: 0.32, k: 1 }];
+/** kłęby rysowane tylko w tym promieniu od bohatera (teksele) */
+const NEAR = 1150;
+const WAVE = 32;
+
 export class FogBank {
   readonly view = new Container();
   private readonly clouds: TilingSprite;
   private readonly clouds2: TilingSprite;
   private readonly mask = new Graphics();
-  private readonly line = new Graphics();
+  private readonly puffs = new Container();
+  private readonly tex = puffTextures();
 
   constructor(private readonly world: World) {
     const tex = cloudTexture();
@@ -59,58 +88,68 @@ export class FogBank {
     const body = new Container();
     body.addChild(this.clouds, this.clouds2);
     body.mask = this.mask;
-    this.view.addChild(this.mask, body, this.line);
+    this.view.addChild(this.mask, body, this.puffs);
     world.fogLayer.addChild(this.view);
   }
 
-  /** prostokąty mgły i odcinki bariery dla bieżącej komórki */
-  private shape(): { rects: Rect[]; segs: Seg[] } {
+  /** skraje mgły dla bieżącej komórki */
+  private edges(): Edge[] {
     const w = this.world, C = w.size, [g0, g1] = w.info.span ?? [0, w.gridSize];
-    if (w.inInterior) return { rects: [], segs: [] };
+    if (w.inInterior) return [];
     if (w.isolated) {
       const u0 = w.cx * C, v0 = w.cy * C, u1 = u0 + C, v1 = v0 + C;
-      return {
-        rects: [[u0 - FAR, v0 - FAR, u1 + FAR, v0], [u0 - FAR, v1, u1 + FAR, v1 + FAR], [u0 - FAR, v0, u0, v1], [u1, v0, u1 + FAR, v1]],
-        segs: [[u0, v0, u1, v0], [u0, v1, u1, v1], [u0, v0, u0, v1], [u1, v0, u1, v1]],
-      };
+      return [{ a: [u0, v0], b: [u1, v0], n: [0, -1] }, { a: [u0, v1], b: [u1, v1], n: [0, 1] }, { a: [u0, v0], b: [u0, v1], n: [-1, 0] }, { a: [u1, v0], b: [u1, v1], n: [1, 0] }];
     }
-    const W0 = g0 * C, S = g1 * C, V = S - C, e = w.info.fogEdge ?? { w: V, e: V };
-    return {
-      rects: [[W0 - FAR, S, S + FAR, S + FAR], [W0 - FAR, V, W0, S], [S, V, S + FAR, S]],
-      segs: [[W0, S, S, S], [W0, e.w, W0, S], [S, e.e, S, S]],
-    };
+    const W0 = g0 * C, S = g1 * C, V = S - C, end = w.info.seaEnd ?? S, e = w.info.fogEdge ?? { w: V, e: V };
+    return [{ a: [W0, end], b: [S, end], n: [0, 1] }, { a: [W0, e.w], b: [W0, end], n: [-1, 0] }, { a: [S, e.e], b: [S, end], n: [1, 0] }];
   }
 
-  update(t: number) {
-    const w = this.world, { rects, segs } = this.shape();
-    this.view.visible = rects.length > 0;
+  /** bohater (globalnie) – kłęby tylko w jego okolicy */
+  update(t: number, hero: [number, number]) {
+    const w = this.world, edges = this.edges();
+    this.view.visible = edges.length > 0;
     if (!this.view.visible) return;
     const h = w.info.seaH ?? 44;
     const P = (u: number, v: number) => w.toScreenGlobalH(u, v, h);
     const m = this.mask.clear();
-    for (const [u0, v0, u1, v1] of rects) {
-      const pts = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)].flat();
+    let used = 0;
+    for (const { a, b, n } of edges) {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      const mid = (hero[0] - a[0]) * d[0] + (hero[1] - a[1]) * d[1];                      // rzut bohatera na skraj
+      // falująca krawędź gęstej mgły, dalej w głąb – pełne krycie (rogi: pas dłuższy o FAR)
+      const pts: number[] = [];
+      const out = (s: number, k: number) => P(a[0] + d[0] * s + n[0] * k, a[1] + d[1] * s + n[1] * k);
+      pts.push(...out(-FAR, 0));
+      const s0 = Math.max(0, Math.floor((mid - NEAR) / WAVE) * WAVE), s1 = Math.min(L, mid + NEAR);
+      for (let s = s0; s <= s1; s += WAVE) pts.push(...out(s, Math.sin(s * 0.031 + t * 0.35) * 14 + Math.sin(s * 0.083 - t * 0.22) * 9));
+      pts.push(...out(L + FAR, 0), ...out(L + FAR, FAR), ...out(-FAR, FAR));
       m.poly(pts).fill(0xffffff);
+      if (Math.abs((hero[0] - a[0]) * n[0] + (hero[1] - a[1]) * n[1]) > NEAR) continue;
+      ROWS.forEach((row, ri) => {
+        const i0 = Math.max(0, Math.ceil((mid - NEAR) / row.step)), i1 = Math.min(Math.floor(L / row.step), Math.floor((mid + NEAR) / row.step));
+        for (let i = i0; i <= i1; i++) {
+          const q = Math.sin(i * 12.9898 + ri * 78.233 + n[0] * 3 + n[1] * 7) * 43758.5453, rnd = q - Math.floor(q);
+          const s = i * row.step + (rnd - 0.5) * row.step + Math.sin(t * 0.16 + rnd * 40) * 22;
+          const k = -row.d + (rnd * 7 % 1 - 0.5) * 34 + Math.sin(t * 0.23 + i * 1.7) * 10;
+          let sp = this.puffs.children[used] as Sprite | undefined;
+          if (!sp) { sp = new Sprite(this.tex[0]); sp.anchor.set(0.5); this.puffs.addChild(sp); }
+          used++;
+          const [x, y] = out(s, k);
+          sp.texture = this.tex[Math.floor(rnd * 97) % 4];
+          sp.position.set(Math.round(x), Math.round(y));
+          sp.scale.set(row.k);
+          sp.alpha = row.a * (0.85 + 0.15 * Math.sin(t * 0.5 + i));
+          sp.visible = true;
+        }
+      });
     }
+    for (let i = used; i < this.puffs.children.length; i++) this.puffs.children[i].visible = false;
     // chmury: dryf z wiatrem, druga warstwa wolniej i w większej skali
-    const [ox, oy] = P(w.cx * w.size, w.cy * w.size);
-    this.clouds.position.set(ox - 4000, oy - 3000);
-    this.clouds2.position.set(ox - 4000, oy - 3000);
-    this.clouds.tilePosition.set(Math.round(t * 6), Math.round(t * 2));
-    this.clouds2.tilePosition.set(Math.round(-t * 3), Math.round(t * 1.5));
-    // bariera: jasna smuga z migoczącymi punktami
-    const g = this.line.clear();
-    for (const [u0, v0, u1, v1] of segs) {
-      const [x0, y0] = P(u0, v0), [x1, y1] = P(u1, v1);
-      g.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: 3, color: 0x9ad8ff, alpha: 0.35 });
-      g.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: 1, color: 0xf0fbff, alpha: 0.9 });
-      const L = Math.hypot(u1 - u0, v1 - v0), n = Math.floor(L / 24);
-      for (let i = 0; i < n; i++) {
-        const ph = (Math.sin(t * 2.4 + i * 1.7) + 1) / 2;
-        if (ph < 0.6) continue;
-        const k = (i + 0.5) / n, [x, y] = P(u0 + (u1 - u0) * k, v0 + (v1 - v0) * k);
-        g.rect(Math.round(x), Math.round(y) - 1 - Math.round(ph * 3), 1, 2).fill({ color: 0xffffff, alpha: ph });
-      }
-    }
+    const [ox, oy] = P(...hero);
+    const fx = Math.round(ox) - 4000, fy = Math.round(oy) - 3000;
+    this.clouds.position.set(fx, fy);
+    this.clouds2.position.set(fx, fy);
+    this.clouds.tilePosition.set(Math.round(t * 6) - fx, Math.round(t * 2) - fy);          // wzór stoi w świecie, nie przy bohaterze
+    this.clouds2.tilePosition.set(Math.round(-t * 3) - fx, Math.round(t * 1.5) - fy);
   }
 }

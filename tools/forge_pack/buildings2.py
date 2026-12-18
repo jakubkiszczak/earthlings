@@ -5,13 +5,14 @@ paczka: 1 woksel = 2 teksele (piksel renderu = piksel gry, bez powiększania), k
 - kuźnia: dom z muru pruskiego na kamiennym parterze, dach z pomarańczowej dachówki; przy nim otwarta wiata na słupach
   (dach pulpitowy): piec z paleniskiem (żar), okap i komin ponad dach (dym rysuje gra), kowadło na pniu, beczka do
   hartowania, węgiel, stojak z narzędziami, bruk pod wiatą;
+- workshop: warsztat oblężniczy w rogu miasta (hala z wielkimi wrotami, katapulta, żuraw, belki, stół z planami);
 - port: drewniana szopa szkutnicza z bali (dach z gontu, wrota od strony morza), pochylnia z łodzią w budowie (stępka,
   wręgi, pierwsze pasy poszycia), stos desek, beczka smoły, nabrzeże z desek wzdłuż brzegu, molo z głowicą w morze
   (pale, pachołki, latarnia).
 Pocięcie na części z własną głębią i arkusze jak w structures.py (część 0 – podłoga i pomost pod postaciami).
 Siatka chodzenia gry ma pola 4×4 teksele = 2×2 woksele: w json pola blokujące, pomost, środki części i punkty podane
 w jednostkach 4 teksele (jak dotąd – src/data/structures.ts bez zmian).
-Uruchomienie: .venv/bin/python tools/forge_pack/buildings2.py forge|port [szybko]"""
+Uruchomienie: .venv/bin/python tools/forge_pack/buildings2.py forge|port|workshop [szybko]"""
 import importlib
 import json
 import sys
@@ -559,6 +560,144 @@ def build_port():
     return M, dict(shipyard=(70.0, 58.0), smoke=None, angler=(42.0, 135.0), route=[(55.5, 60.0), (55.5, 118.0), (62.0, 130.0), (55.5, 118.0)])
 
 
+def line3(M, a, b, r, m, m2=None):
+    """belka między punktami bazowymi a → b o przekroju kwadratowym (pół-szerokość r)"""
+    a, b = np.array(a, float), np.array(b, float)
+    n = int(np.ceil(np.linalg.norm(b - a) * M.S * 2)) + 1
+    off = np.arange(-r, r + 0.01, 0.5 / M.S)
+    for k in range(n):
+        p = a + (b - a) * k / max(1, n - 1)
+        for i in off:
+            for j in off:
+                for h in off:
+                    M.putf(p[0] + i, p[1] + j, p[2] + h, m2 if m2 is not None and (k // 5) % 2 else m)
+
+
+def wheel3(M, x, y, z, r, w):
+    """koło w płaszczyźnie x–z (oś wzdłuż y): obręcz, szprychy, piasta z żelaza"""
+    for dy in np.arange(0, w, 0.5 / M.S):
+        for dx in np.arange(-r, r + 0.01, 0.5 / M.S):
+            for dz in np.arange(-r, r + 0.01, 0.5 / M.S):
+                d = np.hypot(dx, dz)
+                if d > r:
+                    continue
+                a = np.degrees(np.arctan2(dz, dx)) % 45
+                if d > r - 0.9:
+                    m = E.WOOD
+                elif d < 1.1:
+                    m = E.IRON
+                elif min(a, 45 - a) < 26 / max(d, 1):
+                    m = E.PLANK
+                else:
+                    m = TIMB
+                M.putf(x + dx, y + dy, z + dz, m)
+
+
+def catapult(M, x, y):
+    """gotowa katapulta (~22 × 12 × 18 pól, ok. 2 × wzrost bohatera na długość), dziób w stronę +x"""
+    z0 = 8
+    for yy in (y - 4.5, y + 4.5):                                          # podłużnice
+        line3(M, (x - 11, yy, z0 + 4.5), (x + 11, yy, z0 + 4.5), 0.8, E.PLANK)
+    for xx in (x - 10, x - 1, x + 10):                                     # poprzeczki
+        line3(M, (xx, y - 4.5, z0 + 4.5), (xx, y + 4.5, z0 + 4.5), 0.7, E.WOOD)
+    for xx in (x - 7.5, x + 7.5):
+        line3(M, (xx, y - 6.5, z0 + 3.4), (xx, y + 6.5, z0 + 3.4), 0.5, E.IRON)
+        wheel3(M, xx, y - 7, z0 + 3.5, 3.5, 1.2)
+        wheel3(M, xx, y + 5.9, z0 + 3.5, 3.5, 1.2)
+    for yy in (y - 4.5, y + 4.5):                                          # kozioł: słupy i zastrzały
+        line3(M, (x + 3, yy, z0 + 5), (x + 3, yy, z0 + 17), 0.8, E.WOOD)
+        line3(M, (x + 9.5, yy, z0 + 5), (x + 3.6, yy, z0 + 15), 0.6, E.PLANK)
+        line3(M, (x - 4, yy, z0 + 5), (x + 2.6, yy, z0 + 12), 0.6, E.PLANK)
+    line3(M, (x + 3, y - 5, z0 + 17), (x + 3, y + 5, z0 + 17), 0.9, HAY, E.LEATHER)   # belka zderzaka owinięta skórą
+    line3(M, (x - 1, y - 5, z0 + 6.4), (x - 1, y + 5, z0 + 6.4), 1.3, HAY, TIMB)      # zwój skręconych lin
+    line3(M, (x - 1, y, z0 + 6.5), (x - 12, y, z0 + 13.5), 0.7, E.PLANK)     # ramię
+    for dx in np.arange(-2.2, 2.3, 0.25):                                  # łyżka z kamieniem
+        for dy in np.arange(-2.2, 2.3, 0.25):
+            if np.hypot(dx, dy) < 2.2:
+                M.putf(x - 13 + dx, y + dy, z0 + 13.6 + np.hypot(dx, dy) * 0.5, E.WOOD)
+            for dz in np.arange(0, 1.8, 0.25):
+                if np.hypot(dx, dy) ** 2 + dz ** 2 < 2.6:
+                    M.putf(x - 13 + dx, y + dy, z0 + 14.8 + dz, E.ROCK)
+
+
+def build_workshop():
+    """warsztat oblężniczy w rogu Stilden: wysoka hala z muru pruskiego na kamiennym cokole, dach z gontu, wielkie wrota
+    otwarte na dziedziniec (+y); na dziedzińcu gotowa katapulta, żuraw, stosy belek, stół z planami"""
+    M = Model(112, 92, 2.0)
+    B = E
+    X0, X1, Y0, Y1 = 33, 78, 22, 57
+    M.box(X0, X1, Y0, Y1, 8, 13, STONEB)
+    M.box(X0, X1, Y0, Y1, 14, 36, PLAS)
+    M.box(X0 + 1, X1 - 1, Y0 + 1, Y1 - 1, 8, 36, 0)
+    M.box(X0 + 1, X1 - 1, Y0 + 1, Y1 - 1, 7, 7, B.PLANK)
+    M.box(X0 - 1, X1 + 1, Y0 - 1, Y1 + 1, 8, 8, STONEB)
+    for (ax, fx, a0, a1) in (('x', X1, Y0, Y1), ('y', Y1, X0, X1), ('x', X0, Y0, Y1), ('y', Y0, X0, X1)):
+        timber_frame(M, ax, fx, a0, a1, 14, 36, step=9)
+    half, c = M.gable(X0 - 3, X1 + 3, Y0 - 2, Y1 + 3, 37, 'y', SHING, slope=0.72, ridge=B.WOOD)
+    for fy in (Y0, Y1):
+        M.gable_wall('y', fy, X0, X1, 37, B.PLANK, slope=0.72)
+        for xx in range(X0, X1 + 1, 9):
+            for zz in range(37, 37 + int((half - abs(xx + 0.5 - c - 0.5)) * 0.72)):
+                M.put(xx, fy, zz, TIMB)
+    # wrota: szeroki otwór, ciemne wnętrze, nadproże, skrzydła otwarte na boki
+    G0, G1 = 43, 68
+    M.box(G0, G1, Y1 - 1, Y1 + 1, 8, 31, 0)
+    M.box(G0, G1, Y1, Y1 + 1, 7, 7, B.PLANK)
+    M.shade(G0, G1, Y0 + 1, Y1, 7, 36, 0.5)
+    M.box(G0 - 2, G1 + 2, Y1, Y1 + 1, 32, 34, TIMB)
+    for xx in (G0 - 2, G1 + 1):
+        M.box(xx, xx + 1, Y1, Y1 + 1, 8, 31, TIMB)
+    for (a, b) in ((34, 41), (70, 77)):                                    # skrzydła przy ścianie, poprzeczki z żelaza
+        M.box(a, b, Y1 + 1, Y1 + 1, 9, 30, DOORW)
+        for zz in (13, 26):
+            M.box(a, b, Y1 + 2, Y1 + 2, zz, zz, B.IRON)
+    # wnętrze widoczne przez wrota: rama budowanej machiny, deski pod ścianą
+    for yy in (44, 52):
+        M.box(48, 63, yy, yy, 11, 12, B.PLANK)
+    for xx in (48, 55, 62):
+        M.box(xx, xx + 1, 44, 52, 10, 11, B.WOOD)
+    M.box(55, 56, 44, 44, 13, 25, B.WOOD); M.box(55, 56, 52, 52, 13, 25, B.WOOD)
+    M.box(55, 56, 44, 52, 25, 26, B.WOOD)
+    # okna, szyld z katapultą nad wrotami (tarcza), latarnia
+    window(M, 'x', X1, 28, 19, 4, 8)
+    window(M, 'x', X1, 45, 19, 4, 8)
+    window(M, 'x', X0, 30, 19, 4, 8, shutters=False)
+    window(M, 'x', X0, 46, 19, 4, 8, shutters=False)
+    window(M, 'y', Y0, 42, 19, 4, 8, shutters=False)
+    window(M, 'y', Y0, 64, 19, 4, 8, shutters=False)
+    window(M, 'y', Y1, 54, 43, 3, 5, shutters=False)
+    M.box(52, 59, Y1 + 2, Y1 + 2, 33, 40, TIMB)
+    M.box(53, 58, Y1 + 3, Y1 + 3, 34, 39, HAY)
+    for k in range(5):
+        M.put(53 + k, Y1 + 4, 35 + (k > 1) + (k > 2) + (k > 3), B.WOOD)
+    M.box(53, 57, Y1 + 4, Y1 + 4, 35, 35, B.IRON)
+    M.box(71, 72, Y1 + 3, Y1 + 4, 27, 29, B.GLOW); M.box(71, 72, Y1 + 2, Y1 + 4, 30, 30, B.IRON)
+    # dziedziniec: gotowa katapulta
+    catapult(M, 66, 79)
+    # żuraw przy zachodnim boku: słup, ramię z zastrzałem, lina z belką
+    M.box(35, 38, 64, 67, 8, 9, STONEB)
+    M.box(36, 37, 65, 66, 10, 34, TIMB)
+    line3(M, (37, 66, 33), (49, 66, 38), 0.8, B.WOOD)
+    line3(M, (37, 66, 24), (43, 66, 35), 0.6, B.WOOD)
+    for z in range(21, 38):
+        M.putf(48.6, 66, z, B.ROPE); M.putf(48.6, 66, z + 0.5, B.ROPE)
+    M.box(43, 54, 65, 66, 19, 20, B.PLANK)
+    # stos belek, pieńki, beczka ze smołą, zwój liny
+    for k in range(3):
+        for j in range(3 - k):
+            M.box(32, 46, 80 + j * 3 + k, 81 + j * 3 + k, 8 + k * 2, 9 + k * 2, B.PLANK if (k + j) % 2 else B.WOOD)
+    barrel(M, 50.5, 90, 8, 7, 2.3, top=B.COAL)
+    barrel(M, 55.5, 91, 8, 6, 2.0, top=B.WOOD)
+    # stół z planami przed wrotami (punkt F)
+    M.box(50, 58, 66, 70, 12, 12, B.PLANK)
+    for (x, y) in ((50, 66), (58, 66), (50, 70), (58, 70)):
+        M.box(x, x, y, y, 8, 11, B.WOOD)
+    M.box(52, 57, 67, 69, 13, 13, B.PAPER)
+    M.put(53, 68, 13, SHUTR); M.put(55, 68, 13, SHUTR); M.put(54, 67, 13, SHUTR)
+    M.box(51, 51, 67, 67, 13, 14, B.IRON)
+    return M, dict(siege=(54.5, 73.5))
+
+
 # ---------------------------------------------------------------- render i zapis
 def parts_of(G, block, C, S=1.0):
     """części z własną głębią: bryły przy ziemi (spójne kolumny blokujące, sąsiedztwo 8; długie i cienkie cięte na
@@ -626,7 +765,7 @@ def detail(f, k):
 
 
 def main(name, fast=False):
-    M, info = build_forge() if name == 'forge' else build_port()
+    M, info = dict(forge=build_forge, port=build_port, workshop=build_workshop)[name]()
     E.N, E.Z = M.N, M.Z
     patch_engine()
     N, Z, C = M.N, M.Z, M.N // 2

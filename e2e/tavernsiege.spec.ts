@@ -20,6 +20,7 @@ test('Tavern Siege: Strider przy stole, wyzwanie ze stawką, rozgrywka do końca
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/strider.png' });
   await page.keyboard.press('f');
+  await page.getByRole('button', { name: 'PLAY CARDS' }).click();
   await expect(page.locator('.tsiege .tschal')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('.tsiege .tsstats')).toContainText('Games 0');
   await page.waitForTimeout(300);
@@ -60,6 +61,7 @@ test('Tavern Siege: Strider przy stole, wyzwanie ze stawką, rozgrywka do końca
   await expect(page.locator('.tsiege')).toBeHidden();
   // ponowna rozmowa ze Striderem – bez komunikatu o ostatniej karcie z poprzedniej partii
   await page.keyboard.press('f');
+  await page.getByRole('button', { name: 'PLAY CARDS' }).click();
   await expect(page.locator('.tsiege .tschal')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('.tsiege .tsmsg2')).toHaveText('');
   await page.locator('.tsiege .tsleave').click();

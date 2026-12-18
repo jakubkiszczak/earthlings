@@ -178,6 +178,14 @@ export const BALANCE = {
    *  gwoździe: 1 sztaba → 50 (MASTERWORK 60) */
   smithing: { pts: { perfect: 12, good: 8, weak: 3, miss: 0 }, zones: { perfect: 14, good: 46, weak: 90 }, spin: 1.6, speedUp: 0.08, maxSpeed: 2,
     cool: 0.09, minHeat: 0.35, reheat: 2, grades: { masterwork: 90, fine: 75, common: 50 }, nails: 50, nailsMaster: 60 },
+  /** warsztat oblężniczy: koszt katapulty; etapy: tolerancja odłożenia belki (px), napięcie na szarpnięcie korbą, opadanie
+   *  napięcia na s, żółte i zielone pole (powyżej – lina pęka), najdalszy strzał próbny (px) */
+  siegeworks: { catapult: { gold: 400, mats: { wood: 40, rope: 12, iron_bar: 8, nails: 40 }, exp: 1000 },
+    snap: 14, tap: 0.12, decay: 0.2, yellow: 0.45, green: [0.62, 0.86], maxRange: 330 },
+  /** Tavern Knives: piwo przed rundą (mnożnik punktów, kołysanie celownika px), Zręczność zwęża kołysanie (na punkt ponad 5,
+   *  najwyżej dexMax), zielone pole siły, o ile px niżej za słaby rzut (× brakująca siła), premie, rozrzut rywala (px) */
+  knives: { ale: [{ mul: 1, sway: 16 }, { mul: 1.5, sway: 25 }, { mul: 2, sway: 35 }, { mul: 3, sway: 50 }], dexPer: 0.005, dexMax: 0.15,
+    green: [0.62, 0.8], drop: 60, apple: 75, split: 25, splitR: 5, rivalSigma: 30, rivalPerLevel: 1.6 },
   /** kwiaty w donicach odrastają po tylu sekundach */
   flowerRegrow: 20,
   /** quest „The Stone Face” (src/logic/stoneface.ts): handel u Ellie (tytoń fajkowy, lutnia), nagrody (paczka tytoniu dla Amary,

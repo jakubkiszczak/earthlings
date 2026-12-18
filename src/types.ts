@@ -66,9 +66,10 @@ export interface WorldInfo {
   streamH?: number;
   /** wysepki na morzu: [u, v, promień] globalnie – bez potworów */
   seaIslands?: [number, number, number][];
-  /** portale przez barierę mgły (tylko łodzią): lokalnie w komórce → cel */
-  fogPortals?: (CellPos & { to: CellPos })[];
-  /** v (globalnie), od którego na zachodniej (w) i wschodniej (e) krawędzi świata zaczyna się morze – bariera mgły */
+  /** koniec morza (globalne v): dalej gęsta mgła, przez którą łódź płynie do fogBank (komórka odosobniona) */
+  seaEnd?: number;
+  fogBank?: { cx: number; cy: number };
+  /** v (globalnie), od którego na zachodniej (w) i wschodniej (e) krawędzi świata zaczyna się morze – tam stoi mgła */
   fogEdge?: { w: number; e: number };
   /** krawędzie lądu na krańcu świata (odcinki po 64 teksele, globalnie): normalna na zewnątrz, teren przy krawędzi lo..hi */
   /** ławki (axis – oś długości ławki w układzie świata) */
@@ -78,7 +79,7 @@ export interface WorldInfo {
 /** podziemia: jeden poziom (współrzędne lokalne komórki wnętrza) */
 export interface DungeonInfo {
   /** wspólna nazwa podziemi (muzyka, minimapa) i numer poziomu */
-  group: 'crypt' | 'cave'; level: number;
+  group: 'crypt' | 'cave' | 'ship'; level: number;
   mobs: { kind: string; u: number; v: number }[];
   /** światła: [u, v, promień, barwa 0 – ciepła / 1 – zimna] – rozjaśniają postacie */
   lights: [number, number, number, number][];
@@ -185,6 +186,9 @@ export interface GameBridge {
   stackClick(key: string): void;
   /** okno umiejętności rzemieślniczych (K) */
   openCrafting(): void;
+  /** drzewko umiejętności (N) i mapa świata (M) */
+  openSkillTree(): void;
+  openMap(): void;
   /** dodanie punktu atrybutu */
   addPoint(attr: string): void;
   /** zapis i powrót do wyboru postaci */

@@ -1,0 +1,30 @@
+/* okna w stylu ekwipunku (drzewko umiejętności, mapa świata) – wspólne klasy .inv/.it z hud.css */
+.artwin { z-index: 9; }
+.artwin .iclose { z-index: 2; }
+/* drzewko */
+.skilltree .stlv { text-align: center; color: #ffe28c; line-height: 13px; }
+.skilltree .stlv small { display: block; font-size: 10px; line-height: 11px; color: #d8c8a0; }
+.skilltree .stlv.off { filter: grayscale(.8) brightness(.8); }
+.skilltree .stnode { background: center / 100% 100% no-repeat; border: 0; padding: 0; cursor: pointer; image-rendering: pixelated; }
+.skilltree .stnode.locked { filter: grayscale(.75) brightness(.72); }
+.skilltree .stnode.open { box-shadow: 0 0 0 1px #b8a050; }
+.skilltree .stnode.learned { box-shadow: 0 0 0 1px #ffe28c, 0 0 0 2px #7a5a1c; }
+.skilltree .stnode:hover, .skilltree .stnode.sel { filter: none; box-shadow: 0 0 0 2px #ffecaa; }
+.skilltree .stnode img { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; transform: translate(-50%, -50%); }
+.skilltree .stlinks { image-rendering: pixelated; pointer-events: none; }
+.skilltree .sttext { white-space: normal; color: #3a2414; text-shadow: none; line-height: 16px; }
+.skilltree .sttext b { color: #64380e; } .skilltree .sttext .dim { color: #7a6244; }
+/* mapa */
+.map .wmimg { image-rendering: pixelated; pointer-events: none; }
+.map .wmname { white-space: nowrap; transform: translate(-50%, -50%); font-size: 11px; line-height: 12px; color: #fff2cc; pointer-events: none;
+  text-shadow: 1px 0 0 #2a1a0e, -1px 0 0 #2a1a0e, 0 1px 0 #2a1a0e, 0 -1px 0 #2a1a0e; }
+.map .wmname.town { font-size: 14px; font-weight: 600; color: #ffde78; }
+.map .wmpoi { width: 7px; height: 7px; transform: translate(-50%, -50%) rotate(45deg); background: #ffde78; box-shadow: 0 0 0 1px #2a1a0e; }
+.map .wmpoi.danger { background: #d8463a; } .map .wmpoi.work { background: #7ac0f0; }
+.map .wmpoi:hover { box-shadow: 0 0 0 1px #2a1a0e, 0 0 0 2px #fff; }
+.map .wmhero { width: 13px; height: 13px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #2a1a0e; background: #3ac04a;
+  pointer-events: none; animation: wmpulse 1s steps(2) infinite; }
+@keyframes wmpulse { 50% { box-shadow: 0 0 0 4px #fff, 0 0 0 5px #2a1a0e; } }
+.map .wmlegend { color: #3a2414; text-shadow: none; font-size: 11px; line-height: 13px; }
+.map .wmlegend i { display: inline-block; width: 6px; height: 6px; transform: rotate(45deg); margin: 0 6px 1px 3px; background: #ffde78; box-shadow: 0 0 0 1px #2a1a0e; }
+.map .wmlegend i.danger { background: #d8463a; } .map .wmlegend i.work { background: #7ac0f0; } .map .wmlegend i.you { background: #3ac04a; border-radius: 50%; }

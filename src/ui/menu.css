@@ -81,6 +81,7 @@
 .msettings { display: grid; gap: calc(var(--s) * 4px); min-width: min(92vw, calc(var(--s) * 150px)); background: rgba(17, 14, 20, .9); }
 .msettings .mvol { display: grid; grid-template-columns: 1fr 1fr calc(var(--s) * 12px); }
 .msettings .mvol input { width: 100%; }
+.msettings .mvol input[type=checkbox] { width: auto; justify-self: start; }
 .mval { font-weight: normal; color: #f6eedc; text-align: right; }
 .mselect, .mcreate { background: rgba(17, 14, 20, .92); }
 .slot canvas { margin-top: calc(var(--s) * 2px); }

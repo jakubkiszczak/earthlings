@@ -44,7 +44,7 @@ test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybut�
   // ekwipunek: przedmiot do plecaka, załóż klikiem, pancerz rośnie
   expect(await page.evaluate(() => window.__game!.give('armor1'))).toBe(true);
   await page.keyboard.press('i');
-  await expect(page.locator('.inv')).toHaveClass(/open/);
+  await expect(page.locator('.inv2')).toHaveClass(/open/);
   const armor0 = (await page.evaluate(() => window.__game!.inv())).armor;
   await page.locator('.inv .ibag.rar:not(.stack)').filter({ has: page.locator('img') }).last().click();
   await expect.poll(async () => (await page.evaluate(() => window.__game!.inv())).eq.armor).toBe('armor1');

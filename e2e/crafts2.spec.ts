@@ -67,8 +67,8 @@ test('kuźnia, górnictwo, stocznia, łódź i statek-widmo', async ({ page }) =
   await page.waitForFunction(() => !((window.__game as unknown as G).craft('bag') as string[]).includes('rowboat4'), null, { timeout: 10_000 });
   expect(await page.evaluate(() => window.__game!.swimming())).toBe(true);
 
-  // statek-widmo (Fog Bank, za barierą mgły): wejście, skrzynia kapitana
-  await page.evaluate(() => window.__game!.warp(1, 4, 674, 630));
+  // statek-widmo (Fog Bank, za mgłą): wejście, skrzynia kapitana
+  await page.evaluate(() => window.__game!.warp(1, 5, 674, 630));
   await ready(page);
   await page.evaluate(() => window.__game!.place(684, 592));
   await page.waitForFunction(() => window.__game!.cell().name === 'The Ghost Ship' && !window.__game!.busy(), null, { timeout: 60_000 });

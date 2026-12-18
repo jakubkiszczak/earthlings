@@ -37,7 +37,7 @@ test('gra startuje w mieście, postać idzie, przejście do sąsiedniej komórki
   expect(Math.hypot(after.u - before.u, after.v - before.v)).toBeGreaterThan(3);
 
   await page.keyboard.press('i');
-  await expect(page.locator('.inv')).toHaveClass(/open/);
+  await expect(page.locator('.inv2')).toHaveClass(/open/);
   await page.keyboard.press('Escape');
   await page.screenshot({ path: 'test-results/miasto.png' });
 

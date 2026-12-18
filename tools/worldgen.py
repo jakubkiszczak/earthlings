@@ -67,6 +67,8 @@ BIOMES = {
     # północ (tools/north.py): teren z tarasów skalnych – obiekty tylko na dnie kotlin
     'hollows':    dict(pal=0, hi=2.0, top=2.0, lo=-1.0, tree=0.05, bush=0.12, rock=0.30, dark=0.7),
     'pass':       dict(pal=0, hi=2.0, top=2.0, lo=-1.0, tree=0.03, bush=0.08, rock=0.30, dark=0.9),
+    # otwarte morze na południe od lądu (SEA_CELLS) – bez obiektów i potworów
+    'sea':        dict(pal=0, hi=0.84, top=2.0, lo=-1.0, tree=0.0, bush=0.0, rock=0.0, dark=0.1),
     # góry za krańcem lądu (komórki-ramy, FRAMES): sama skała, bez obiektów
     'peaks':      dict(pal=0, hi=2.0, top=2.0, lo=-1.0, tree=0.0, bush=0.0, rock=0.0, dark=0.9),
 }
@@ -82,19 +84,24 @@ CELLS = {
     (2, 2): ('Highlands', 'hills'), (3, 2): ('Eagle Peaks', 'crags'),
     (-1, 3): ('Graveyard', 'cemetery'), (0, 3): ('Windy Shore', 'river'), (1, 3): ('Riverbank', 'river'),
     (2, 3): ('Driftwood Coast', 'river'), (3, 3): ('Crags', 'crags'),
-    (1, 4): ('Fog Bank', 'river'),
+    **{(i, 4): ('Open Sea', 'sea') for i in range(G0, G1)},   # drugi rząd morza (do SEA_END)
+    (1, 5): ('Fog Bank', 'river'),
     **NO.CELLS,                          # północ za klifem: Spider Hollows (1,-2), Shadow Pass (1,-3)
 }
 # komórki odosobnione: poza kwadratem świata 3×3, za barierą mgły – wchodzi się tylko portalem (łodzią); siatka chodzenia
 # i sąsiedzi tylko w obrębie własnej komórki
-ISOLATED = {(1, 4)}
+ISOLATED = {(1, 5)}
+# otwarte morze: komórki głównej grupy na południe od kwadratu świata; pływać da się do SEA_END (dalej sama mgła)
+SEA_CELLS = [(i, 4) for i in range(G0, G1)]
+SEA_END = G1 * C + 740
+EXTRA = list(NO.CELLS) + SEA_CELLS        # komórki głównej grupy poza kwadratem świata
 
 
 def in_world(gu, gv):
     """punkt w którejś komórce świata (kwadrat 3×3 albo komórka odosobniona)"""
     ci, cj = np.floor(np.asarray(gu) / C), np.floor(np.asarray(gv) / C)
     m = (ci >= G0) & (cj >= G0) & (ci < G1) & (cj < G1)
-    for (i, j) in list(ISOLATED) + list(NO.CELLS):
+    for (i, j) in list(ISOLATED) + EXTRA:
         m = m | ((ci == i) & (cj == j))
     return m
 
@@ -105,7 +112,7 @@ def in_group(gu, gv, ci, cj):
     if (ci, cj) in ISOLATED:
         return (a == ci) & (b == cj)
     m = (a >= G0) & (b >= G0) & (a < G1) & (b < G1)
-    for (i, j) in NO.CELLS:                              # północ należy do głównej grupy (przejścia przez krawędzie)
+    for (i, j) in EXTRA:                                 # północ i otwarte morze należy do głównej grupy (przejścia przez krawędzie)
         m = m | ((a == i) & (b == j))
     return m
 
@@ -221,13 +228,12 @@ FISH_SEA = [(1350, 1, None), (380, 1, None), (1884, 2, 3336.0 + C), (2500, 4, No
 PORT_SEG = ((1890.0, 3100.0 + C), (1884.0, 3290.0 + C))
 PORT_CLEAR = 330
 GHOST_C = (1888.0, 3648.0 + C)          # dawne miejsce statku-widma (wolne od skał – rozmieszczenie skał bez zmian)
-# Fog Bank (komórka 1,4): wyspa na środku, statek-widmo rufą na jej zachodnim brzegu (src/data/structures.ts GHOST)
-FOG_ISLAND = (2050.0, 4480.0 + C, 130.0)
-GHOST_G = (1806.0, 4468.0 + C)
+# Fog Bank (komórka 1,5): wyspa na środku, statek-widmo rufą na jej zachodnim brzegu (src/data/structures.ts GHOST)
+FOG_ISLAND = (2050.0, 4480.0 + 2 * C, 130.0)
+GHOST_G = (1806.0, 4468.0 + 2 * C)
 GHOST_DOOR_G = (GHOST_G[0] + 158.0, GHOST_G[1] - 36.0)
-# portal przez barierę mgły: Riverbank ↔ Fog Bank (globalnie; bariera na v = 4C)
-FOG_PORTAL_U = 1920.0
-FOG_PORTAL_D = 34.0
+# przejście przez mgłę (tylko łodzią): Open Sea przy SEA_END ↔ północny skraj Fog Bank; SAIL_U – szlak bez skał
+SAIL_U, SAIL_W = 1920.0, 150.0
 
 
 def _seg_dist(u, v, a, b):
@@ -358,7 +364,7 @@ def sea_features():
 def fog_features():
     """wyspa na środku Fog Bank i skały wokół (deterministycznie; z dala od statku, portalu i krawędzi)"""
     rng = np.random.default_rng(1313)
-    u0, v0 = 1 * C, G1 * C
+    u0, v0 = 1 * C, (G1 + 1) * C
     iu, iv, iR = FOG_ISLAND
     out = [(iu, iv, iR, 'island', BASE, 131313)]
     for kind, n, (r0, r1), gap in (('rock', 9, (14, 30), 80), ('pebble', 18, (4, 9), 30)):
@@ -379,7 +385,27 @@ def fog_features():
     return out
 
 
-SEA_FEATURES = (sea_features() + fog_features()) if SEA else []
+def open_sea_features(prev):
+    """wysepki i skały drugiego rzędu morza (SEA_CELLS) – osobna lista, dawne skały (sea_features) bez zmian"""
+    rng = np.random.default_rng(777)
+    out = []
+    for kind, n, (r0, r1), gap in (('island', 6, (60, 95), 260), ('rock', 24, (14, 32), 80), ('pebble', 48, (4, 9), 28)):
+        placed_, tries = 0, 0
+        while placed_ < n and tries < 4000:
+            tries += 1
+            R = float(rng.uniform(r0, r1))
+            u, v = float(rng.uniform(G0 * C + 90, G1 * C - 90)), float(rng.uniform(G1 * C - 40, SEA_END - 100 - R))
+            if abs(u - SAIL_U) < SAIL_W + R or any(np.hypot(u - a, v - b) < R + r_ + gap for (a, b, r_, _, _, _) in prev + out):
+                continue
+            hgt = BASE if kind == 'island' else SEA_H + int(rng.uniform(16, 22 + R * 1.1)) if kind == 'rock' else SEA_H + int(rng.uniform(9, 14))
+            out.append((u, v, R, kind, hgt, int(rng.integers(1 << 30))))
+            placed_ += 1
+    return out
+
+
+SEA_FEATURES = sea_features() if SEA else []
+if SEA:
+    SEA_FEATURES += open_sea_features(SEA_FEATURES) + fog_features()
 
 
 # ------------------------------------------------------------------ obrót widoku (4 widoki co 90°)
@@ -827,7 +853,11 @@ def rect(cu, cv, hu, hv):
     return dict(u0=int(CTR + cu - hu), u1=int(CTR + cu + hu), v0=int(CTR + cv - hv), v1=int(CTR + cv + hv))
 
 
-TOWN_WALL = (C + 120, 2 * C - 120)       # mur miejski: kwadrat (oś muru)
+TOWN_WALL = (C + 56, 2 * C - 56)         # mur miejski: kwadrat (oś muru); powiększony o 2 kratki z każdej strony
+# warsztat oblężniczy w północno-zachodnim rogu przy murach (budowla: src/data/structures.ts WORKSHOP); brukowany dziedziniec
+# przed nim i ścieżka do ulicy – współrzędne względem środka miasta (u0, u1, v0, v1)
+WORKSHOP_YARD = (-520, -306, -340, -226)
+WORKSHOP_PATH = (-424, -404, -226, -34)
 GATE = 44                                # połowa szerokości bramy
 # strażnik bez hełmu na murze (północny odcinek v = a0, na chodniku muru), patrzy na zewnątrz
 # trenerzy rzemiosła: rybak przy bramie północnej (droga nad strumień), drwal przy bramie zachodniej (las)
@@ -877,7 +907,7 @@ def town_buildings():
     for (cu, cv, hu, hv, eave, roof, pal, walls, door, wu, wv, tag) in HOUSES:
         r = rect(cu, cv, hu, hv)
         # domy tuż przy murze usunięte (zostają te dalej od muru)
-        if tag is None and min(r['u0'] - a0_, a1_ - r['u1'], r['v0'] - a0_, a1_ - r['v1']) <= 70:
+        if tag is None and min(r['u0'] - a0_, a1_ - r['u1'], r['v0'] - a0_, a1_ - r['v1']) <= 134:
             continue
         bs.append(dict(r, base=BASE, eave=BASE + int(eave * BLD_HS), roof=roof, roofpal=TR.ROOF_PAL[pal], walls=walls, door=door,
                        lowh=60,
@@ -1139,8 +1169,8 @@ def layout(gu, gv, base_out=None):
         # i odwrotnie: zagłębienie (np. posadzka ruin) podniesione do poziomu pomostu, z taką samą rampą w dół
         H[near_] = np.maximum(H[near_], np.round(2 * BASE - cap_[near_]))
     # miasto: wyrównany teren, plac, mur z bramami
-    town = (gu > C + 40) & (gu < 2 * C - 40) & (gv > C + 40) & (gv < 2 * C - 40)
-    H[town] = BASE
+    town = (gu > C + 4) & (gu < 2 * C - 4) & (gv > C + 4) & (gv < 2 * C - 4)
+    H[(gu > C - 30) & (gu < 2 * C + 30) & (gv > C - 30) & (gv < 2 * C + 30)] = BASE      # także pas tuż za murem
     MAT[town & (MAT == TR.DIRT)] = TR.GRASS
     plaza = town & (np.abs(gu - CTR) < 200) & (np.abs(gv - CTR) < 200)
     MAT[plaza] = TR.PAVE
@@ -1149,6 +1179,8 @@ def layout(gu, gv, base_out=None):
     for b in town_buildings():                                                    # chodniki wokół domów
         side = (gu > b['u0'] - 20) & (gu < b['u1'] + 20) & (gv > b['v0'] - 20) & (gv < b['v1'] + 20)
         MAT[town & side] = TR.PAVE
+    for (x0, x1, y0, y1), m_ in ((WORKSHOP_YARD, TR.PAVE), (WORKSHOP_PATH, TR.PATH)):
+        MAT[town & (gu > CTR + x0) & (gu < CTR + x1) & (gv > CTR + y0) & (gv < CTR + y1)] = m_
     a0, a1 = TOWN_WALL
     # (wąskie chodniki – przecznice i ścieżka wzdłuż muru – usunięte; zostają główne ulice, plac i bruk przy domach)
     # fontanna: rysuje ją gra (sprite z lwami); tu tylko bruk pod misą i wokół (przejście blokuje maska chodzenia)
@@ -1649,6 +1681,8 @@ def gen_cell(ci, cj, sizes):
             continue
         if kind == 'tree' and (abs(u - CTR) < 60 or abs(v - CTR) < 60 or float(trail_dist(np.array([u]), np.array([v]))[0]) < 50):
             continue
+        if kind == 'tree' and C - 70 < u < 2 * C + 70 and C - 70 < v < 2 * C + 70:      # korony nie wchodzą na mur
+            continue
         if in_cemetery(u, v, 40):
             continue
         if SEA and v > river_v(u) - 44 - 50:                 # morze i pas plaży: bez drzew, krzewów i kamieni
@@ -1977,6 +2011,8 @@ def gen_cell(ci, cj, sizes):
     on_bridge = (np.abs(Gc[0] - CTR) < BR_HALF_W - 4) & (Gc[1] > BRIDGE['v0'] + 2) & (Gc[1] < BRIDGE['v1'] - 2) & (not SEA)
     # morze (i rzeka, która do niego uchodzi): można wejść i pływać – w siatce chodzenia wysokość 0 (wartość 1)
     swim = (Mc == TR.WATER) & (Hc == SEA_H) & in_group(Gc[0], Gc[1], ci, cj)
+    if (ci, cj) not in ISOLATED:
+        swim &= Gc[1] < SEA_END                              # dalej sama mgła
     walk |= swim
     walk |= on_bridge
     Hc = np.where(on_bridge, BR_H, Hc)
@@ -2457,6 +2493,8 @@ GH_WALL = 140                     # burty
 GH_PART = 70                      # grodzie między pomieszczeniami
 GH_CHEST = (GH_U - 44, 40.0)      # skrzynia na końcu ostatniego pomieszczenia
 GH_ENTRY = (36.0, 150.0)          # wejście z rufy (pierwsze pomieszczenie)
+GH_MOBS = [('skeleton', 224.0, 60.0), ('skeleton', 300.0, 152.0), ('wraith', 308.0, 64.0),
+           ('skeleton', 424.0, 152.0), ('wraith', 416.0, 60.0), ('wraith', 488.0, 112.0)]
 
 
 def gen_ghostship():
@@ -2592,11 +2630,12 @@ def main():
     hv_ = float(north_cliff_v(np.array([HEAD_U]))[0])
     world['cemetery'] = dict(u0=CEM['u0'], u1=CEM['u1'], v0=CEM['v0'], v1=CEM['v1'])         # globalne
     world['seaH'] = SEA_H
-    # bariera mgły i portal przez nią (tylko łodzią): Riverbank (1,3) ↔ Fog Bank (1,4), lokalnie w każdej komórce
+    # mgła na krańcu morza: przejście łodzią Open Sea (rząd 4) ↔ Fog Bank (1,5)
     world.pop('landEdges', None)                                   # dawna zasłona krańca lądu – teraz komórki-ramy (FRAMES)
     world['fogEdge'] = dict(w=round(float(river_v(np.array([G0 * C + 0.0]))[0]) - 44, 1), e=round(float(river_v(np.array([G1 * C - 1.0]))[0]) - 44, 1))
-    world['fogPortals'] = [dict(cx=1, cy=3, u=FOG_PORTAL_U - C, v=C - FOG_PORTAL_D, to=dict(cx=1, cy=4, u=FOG_PORTAL_U - C, v=FOG_PORTAL_D + 60)),
-                           dict(cx=1, cy=4, u=FOG_PORTAL_U - C, v=FOG_PORTAL_D, to=dict(cx=1, cy=3, u=FOG_PORTAL_U - C, v=C - FOG_PORTAL_D - 60))]
+    world.pop('fogPortals', None)
+    world['seaEnd'] = SEA_END                                      # koniec morza (globalne v): dalej mgła, łodzią – do fogBank
+    world['fogBank'] = dict(cx=1, cy=5)
     world['span'] = [G0, G1]                                       # zakres komórek świata (bariera mgły, tło)
     world['peaks'] = MT.summits()
     world['streamH'] = STREAM_H                                    # lustro strumienia (pływanie)
@@ -2623,9 +2662,13 @@ def main():
     if up_int:
         # piętro: wejście portalem u stóp schodów w karczmie (drzwi we wnętrzu „tavern”), wyjście – z powrotem przed schody
         ints['tavern_up'] = dict(up_int, parent='tavern', door=dict(cx=-1, cy=-1, u=TAV_UP[0], v=TAV_UP[1]), back=[-16.0, 4.0])
-    if ship_int:
-        # statek-widmo rozbity przy wysepce na morzu (src/data/structures.ts – GHOST_DOOR): portal na brzegu przy rufie
-        ints['ghostship'] = dict(ship_int, door=dict(cx=1, cy=4, u=GHOST_DOOR_G[0] - C, v=GHOST_DOOR_G[1] - G1 * C), back=[18.0, 10.0])
+    if ship_int or 'ghostship' in ints:
+        # statek-widmo rozbity przy wysepce w Fog Bank (src/data/structures.ts – GHOST_DOOR): portal na brzegu przy rufie;
+        # pod pokładem 3 szkielety i 3 upiory (środkowe i ostatnie pomieszczenie), chłodne światło z furt działowych
+        ints['ghostship'] = dict(ship_int or ints['ghostship'], door=dict(cx=1, cy=5, u=GHOST_DOOR_G[0] - C, v=GHOST_DOOR_G[1] - 5 * C), back=[18.0, 10.0],
+                                 dungeon=dict(group='ship', level=1, chests=[],
+                                              mobs=[dict(kind=k_, u=u_, v=v_) for (k_, u_, v_) in GH_MOBS],
+                                              lights=[[GH_ROOM * (k_ + 0.5), 90.0, 170.0, 1] for k_ in range(3)]))
     if town:
         ints.setdefault('shop', {})['door'] = dict(cx=1, cy=1, u=town['shop'][0], v=town['shop'][1])
         ints['shop']['back'] = [22.0, 6.0]

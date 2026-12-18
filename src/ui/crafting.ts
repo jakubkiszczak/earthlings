@@ -14,6 +14,7 @@ const INFO: Record<CraftId, string> = {
   mining: 'Iron ore deposits lie around Stilden. A deposit gives 1–3 ores and crumbles; a new one appears elsewhere. Green in the minigame: twice as fast. 4 ores smelt into 1 iron bar at the forge hearth.',
   smithing: 'At the anvil: strike the hot iron when the slider is in the zone. Gold = perfect, green = good. Keep the heat up (R reheats). The quality of the work decides the result.',
   shipbuilding: 'Boats are built at the port shipyard: ribs, planking, tar and launch. The build always succeeds – skill decides how sturdy the boat is.',
+  siegecraft: 'Siege engines are built at the workshop in the north-west corner of Stilden: the frame, the torsion ropes and a test shot. The build always succeeds – skill decides how sturdy the machine is.',
 };
 /** trener: rzemiosła, których uczy, i czy handluje (smoła, liny) */
 export interface TrainerView { ids: CraftId[]; name: string; trade?: boolean }
@@ -76,7 +77,7 @@ export class CraftingWindow {
     const tabs = this.trainer ? '' : `<div class="ctabs">${CRAFTS.map((id) => `<button data-tab="${id}" class="${id === this.tab ? 'on' : ''}">${CRAFT_NAMES[id]} <small>${c[id].lvl}</small></button>`).join('')}</div>`;
     const trade = this.trainer?.trade ? '<button class="mbtn ctrade">Trade – tar and rope</button>' : '';
     this.root.innerHTML = `<div class="shead"><span>${esc(title)}</span><button class="sclose" aria-label="Close">×</button></div>`
-      + `<div class="sgreet">${greet}</div>${tabs}${trade}<div class="ccols${ids.length === 1 ? ' one' : ''}">${ids.map(col).join('')}</div>`
+      + `<div class="sgreet">${greet}</div>${tabs}${trade}<div class="ccols${ids.length === 1 ? ' one' : ids.length > 2 ? ' three' : ''}">${ids.map(col).join('')}</div>`
       + `<div class="sfoot"><span class="smsg${this.message.startsWith('You learned') ? ' ok' : ''}">${esc(this.message)}</span><span>Gold: <b>${fmt(gold)}</b></span></div>`;
     // drzewko od poziomu 10 u góry – przewinięte do dołu (bieżące poziomy)
     for (const t of Array.from(this.root.querySelectorAll<HTMLElement>('.ctree'))) t.scrollTop = t.scrollHeight;

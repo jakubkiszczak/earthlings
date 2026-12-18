@@ -227,10 +227,21 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       l.append(r, v);
       return l;
     };
+    const mute = (label: string, get: () => boolean, set: (on: boolean) => void) => {
+      const l = el('label', 'mvol', `<span>${label}</span>`);
+      const c = document.createElement('input');
+      c.type = 'checkbox'; c.checked = get();
+      c.setAttribute('aria-label', label);
+      c.addEventListener('change', () => set(c.checked));
+      l.append(c);
+      return l;
+    };
     box.append(
       slider('Music volume', () => music.volume, (v) => music.setVolume(v), () => undefined),
+      mute('Mute music', () => music.isMuted, (on) => music.setMuted(on)),
       slider('Sound effects volume', () => sfx.volume, (v) => sfx.setVolume(v), () => sfx.play('coin')),
-      el('div', 'note', 'In game: M – mute everything, Esc – settings.'),
+      mute('Mute sound effects', () => sfx.isMuted, (on) => sfx.setMuted(on)),
+      el('div', 'note', 'In game: Esc – settings, M – world map.'),
     );
     const back = el('button', 'mbtn ghost', 'Back');
     back.addEventListener('click', mainMenu);

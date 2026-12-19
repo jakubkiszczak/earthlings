@@ -42,24 +42,50 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Test w przeglądarce (Playwright)
-        run: |
-          npx playwright install --with-deps chromium
-          npm run test:e2e
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: zrzut-ekranu
-          path: test-results/
-          if-no-files-found: ignore
+          name: dist
+          path: dist
+          overwrite: true
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
+  # testy w przeglądarce na tym samym dist/, który trafi na stronę. Maszyny CI nie mają GPU, więc na każdej
+  # idzie jeden test naraz (dwa równoległe spowalniały się nawzajem ponad limity czasu), a całość dzielą 4 maszyny
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: npx playwright install --with-deps chromium
+      - name: Test w przeglądarce (Playwright), część ${{ matrix.shard }}/4
+        run: npm run test:e2e -- --workers=1 --reporter=list --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zrzut-ekranu-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          overwrite: true
+
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

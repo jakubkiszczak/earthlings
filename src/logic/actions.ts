@@ -30,10 +30,10 @@ export function classActions(cls: ClassId, race: Race = 'human'): ActionId[] {
   return ['attack', ...skillsOf(cls, race).map((s) => s.id), 'dash', 'sit', 'pot:hp', 'pot:mp'];
 }
 
-/** domyślne przypisania: LPM – zwykły atak, PPM – pierwsza umiejętność, 1–2 umiejętności, Q/E mikstury */
+/** domyślne przypisania: LPM – zwykły atak, PPM i 1 – umiejętność startowa, Q/E mikstury (kolejne umiejętności – autoBind przy nauce) */
 export function defaultBinds(cls: ClassId, race: Race = 'human'): Binds {
-  const [a, b, c] = skillsOf(cls, race);
-  return { LMB: 'attack', RMB: a.id, '1': a.id, ...(b ? { '2': b.id } : {}), ...(c ? { '3': c.id } : {}), Q: 'pot:hp', E: 'pot:mp' };
+  const a = skillsOf(cls, race)[0];
+  return { LMB: 'attack', RMB: a.id, '1': a.id, Q: 'pot:hp', E: 'pot:mp' };
 }
 
 /** czy akcja jest poprawna dla klasy (broń: dowolny przedmiot – sprawdzany przy użyciu) */
@@ -52,10 +52,15 @@ export function sanitizeBinds(raw: unknown, cls: ClassId, race: Race = 'human'):
     if (v === 'parry') v = Object.values(raw as Record<string, unknown>).includes('dash') ? null : 'dash';   // obrona jest pasywna – na jej miejscu przewrót
     if (validAction(v, cls, race)) out[k] = v;
   }
-  // nowa umiejętność klasy (np. Trzęsienie ziemi czarodzieja) – na wolny klawisz 3, jeśli nigdzie jej nie ma
-  const third = skillsOf(cls, race)[2];
-  if (third && !Object.values(out).includes(third.id) && !out['3']) out['3'] = third.id;
   return out;
+}
+
+/** świeżo poznana umiejętność trafia na pierwszy wolny klawisz 1–0 (jeśli nigdzie jej jeszcze nie ma); zwraca klawisz */
+export function autoBind(b: Binds, id: SkillId): BindKey | null {
+  if (Object.values(b).includes(id)) return null;
+  const k = TRAY_KEYS.slice(0, 10).find((x) => !b[x]);
+  if (k) b[k] = id;
+  return k ?? null;
 }
 
 /** odległość skoku (teksele): 3 kafle, powyżej 30 Zręczności +1 kafel za każde pełne 15 punktów */

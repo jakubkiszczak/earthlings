@@ -71,9 +71,9 @@ export interface ItemDef {
 
 const I = (d: ItemDef) => d;
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
-  I({ id: 'sword1', name: 'Short Sword', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', reach: BALANCE.reach.shortsword, min: 10, max: 10, value: 40 }),
-  I({ id: 'sword2', name: 'Soldier\'s Sword', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', reach: BALANCE.reach.longsword, min: 14, max: 20, value: 160 }),
-  I({ id: 'sword3', name: 'Blade of Dawn', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', reach: BALANCE.reach.longsword, min: 22, max: 30, value: 480 }),
+  I({ id: 'sword1', name: 'Short Sword', slot: 'weapon', tier: 1, level: 1, cls: ['warrior', 'darkknight'], reach: BALANCE.reach.shortsword, min: 10, max: 10, value: 40 }),
+  I({ id: 'sword2', name: 'Soldier\'s Sword', slot: 'weapon', tier: 2, level: 3, cls: ['warrior', 'darkknight'], reach: BALANCE.reach.longsword, min: 14, max: 20, value: 160 }),
+  I({ id: 'sword3', name: 'Blade of Dawn', slot: 'weapon', tier: 3, level: 5, cls: ['warrior', 'darkknight'], reach: BALANCE.reach.longsword, min: 22, max: 30, value: 480 }),
   I({ id: 'bow1', name: 'Short Bow', slot: 'weapon', tier: 1, level: 1, cls: 'hunter', bow: true, min: 10, max: 10, value: 40 }),
   I({ id: 'bow2', name: 'Hunting Bow', slot: 'weapon', tier: 2, level: 3, cls: 'hunter', bow: true, min: 14, max: 20, value: 160 }),
   I({ id: 'bow3', name: 'Elven Bow', slot: 'weapon', tier: 3, level: 5, cls: 'hunter', bow: true, min: 22, max: 30, value: 480 }),
@@ -173,7 +173,7 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
 ].map((d) => [d.id, d]));
 
 /** nazwa klasy w liczbie mnogiej (wymagania przedmiotów) */
-export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers' };
+export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers', darkknight: 'Dark Knights' };
 /** minotaur nosi tylko swój strój i topór: zwykłe hełmy, zbroje, spodnie, rękawice, buty, tarcze i broń wręcz
  *  nie pasują na rogi, kark i kopyta (łuki – tak) */
 const MINO_SLOTS: ItemKind[] = ['helm', 'armor', 'legs', 'gloves', 'boots', 'shield'];
@@ -223,7 +223,7 @@ export interface Inventory {
 
 export function startInventory(cls: ClassId, race: Race = 'human'): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
-  eq.weapon = race === 'minotaur' && cls === 'warrior' ? 'maxe1' : cls === 'warrior' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : 'staff1';
+  eq.weapon = race === 'minotaur' && cls === 'warrior' ? 'maxe1' : cls === 'warrior' || cls === 'darkknight' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : 'staff1';
   if (race === 'minotaur') eq.legs = 'mlegs1';      // przepaska – jak w paczce grafik
   return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: Object.fromEntries(MATERIALS.map((m) => [m, 0])) as Record<MaterialId, number> };
 }

@@ -18,7 +18,7 @@ interface Skill {
 }
 
 export type ChatChannel = 'general' | 'party' | 'trade' | 'guild' | 'whisper' | 'system';
-interface ChatLine { ch: ChatChannel; author?: string; color?: string; html: string }
+interface ChatLine { ch: ChatChannel; author?: string; color?: string; html: string; /** przykładowy wpis udawanego gracza */ fake?: boolean }
 
 const CHANNEL_LABEL: Record<ChatChannel, string> = {
   general: 'General', party: 'Party', trade: 'Trade', guild: 'Guild', whisper: 'Whisper', system: 'System',
@@ -247,13 +247,13 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   const demo: [ChatChannel, string, string][] = [
     ['party', 'Eryk', 'waiting by the tower'], ['trade', 'Thrain', 'selling iron ore x40'], ['general', 'Lysa', 'anyone seen the kraken by the cliffs?'],
   ];
-  demo.forEach(([ch, a, t]) => addLine({ ch, author: a, html: t }));
+  demo.forEach(([ch, a, t]) => addLine({ ch, author: a, html: t, fake: true }));
   sys('Welcome to Glastemia. WSAD to walk, F to talk.');
   const NPCS: [ChatChannel, string, string][] = [
     ['general', 'Grom', 'where is the blacksmith?'], ['trade', 'Mira', 'buying wolf pelts'],
     ['party', 'Eryk', 'heading to the ruins, want to join?'], ['guild', 'Borin', 'raid at 8 pm'], ['general', 'Thrain', 'lovely weather by the water'],
   ];
-  let npcT = 0, npcI = 0;
+  let npcT = 0, npcI = 0, fakeChat = true;
   function setChatOpen(open: boolean) {
     chatOpen = open;
     chatBox.hidden = !open;
@@ -268,6 +268,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       const v = inp.value.trim();
       if (v) {
         addLine({ ch: 'general', author: st.name, color: '#f2d27a', html: esc(v) });
+        api.onChat?.(v);
         bubble.textContent = v;
         bubble.style.display = 'block';
         bubbleT = 4;
@@ -455,7 +456,14 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
 
   // ---------------- pętla HUD
   let restT = 0, resting = false;
-  return {
+  const api: HudApi = {
+    onChat: null,
+    chat(author, text) { addLine({ ch: 'general', author, html: esc(text) }); },
+    realChat() {
+      fakeChat = false;
+      for (let i = lines.length - 1; i >= 0; i--) if (lines[i].fake) lines.splice(i, 1);
+      renderChat();
+    },
     setInventory(v) {
       invWin.set(v);
       st.points = v.points;
@@ -549,7 +557,8 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
       stickT += dt;
       if (stickT > 0.3) { stickT = 0; if (stick && chatOpen && log.scrollTop + log.clientHeight < log.scrollHeight - 1) log.scrollTop = 1e9; }
       npcT += dt;
-      if (npcT > 14) { npcT = 0; const [ch, a, t] = NPCS[npcI++ % NPCS.length]; addLine({ ch, author: a, html: t }); }
+      if (fakeChat && npcT > 14) { npcT = 0; const [ch, a, t] = NPCS[npcI++ % NPCS.length]; addLine({ ch, author: a, html: t }); }
     },
   };
+  return api;
 }

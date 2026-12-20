@@ -5,15 +5,15 @@ export const BALANCE = {
   /** potwory: HP, obrażenia, doświadczenie, prędkość (teksele/s), zasięg zauważenia, odstęp ataków, zasięg ataku */
   mobs: {
     wolf: { name: 'Wolf', size: 'small', hp: 104, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
-    skeleton: { name: 'Skeleton', hp: 130, dmg: 50, exp: 200, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
-    zombie: { name: 'Zombie', hp: 300, dmg: 140, exp: 400, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
+    skeleton: { name: 'Skeleton', size: 'small', hp: 130, dmg: 50, exp: 200, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
+    zombie: { name: 'Zombie', size: 'small', hp: 300, dmg: 140, exp: 400, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
     /** pająki Spider Hollows (3 rodzaje wyglądu, te same statystyki): ugryzienie zatruwa (poison); atak – animacja atkAnim s,
      *  obrażenia w chwili ugryzienia hitAt s; odradzają się w swoim legowisku (fixed) */
     spider: { name: 'Spider', hp: 200, dmg: 60, exp: 350, speed: 58, aggro: 176, atkEvery: 1.6, range: 30, atkAnim: 0.72, hitAt: 0.34, poison: true },
     /** golem z posągu Przesmyku Cieni: bardzo wolny, pancerz def (obrażenia × 100 / (100 + def)), budzi się, gdy bohater
      *  podejdzie na wake tekseli (5 kafli) – po kolei, jeden naraz; zamach oburącz (pięści w ziemi po hitAt s); odrodzenie
      *  po respawn s (składa się z gruzu w posąg) */
-    golem: { name: 'Stone Golem', hp: 500, dmg: 100, exp: 900, speed: 14, aggro: 160, atkEvery: 2.6, range: 40, def: 50,
+    golem: { name: 'Stone Golem', size: 'heavy', hp: 500, dmg: 100, exp: 900, speed: 14, aggro: 160, atkEvery: 2.6, range: 40, def: 50,
       atkAnim: 1.08, hitAt: 0.54, respawn: 150, wake: 160 },
     /** bandyta z obozu (maczuga): siedzi przy ogniu, zauważa z 8 kafli, odchodzi od obozu najwyżej na camp tekseli (20 kafli),
      *  potem wraca do ognia; odradza się w obozie po 3 min. Łucznik – te same wartości z poprawkami banditArcher */
@@ -25,7 +25,7 @@ export const BALANCE = {
       atkAnim: 0.54, hitAt: 0.2, respawn: 300, leech: 0.05 },
     wraith: { name: 'Wraith', hp: 500, dmg: 100, exp: 700, speed: 48, aggro: 192, atkEvery: 1.9, range: 34, def: 0,
       atkAnim: 0.74, hitAt: 0.36, respawn: 150, manaDrain: 0.1 },
-    bat: { name: 'Cave Bat', size: 'small', hp: 100, dmg: 30, exp: 100, speed: 128, aggro: 224, atkEvery: 1.25, range: 26, def: 0,
+    bat: { name: 'Cave Bat', size: 'small', flying: true, hp: 100, dmg: 30, exp: 100, speed: 128, aggro: 224, atkEvery: 1.25, range: 26, def: 0,
       atkAnim: 0.4, hitAt: 0.2, respawn: 90 },
     goblin: { name: 'Goblin Warrior', hp: 250, dmg: 40, exp: 350, speed: 60, aggro: 208, atkEvery: 2.25, range: 28, def: 30,
       atkAnim: 0.54, hitAt: 0.16, respawn: 150 },
@@ -56,7 +56,7 @@ export const BALANCE = {
   /** łup z bandyty: szansa na każdy materiał osobno (Szczęście zwiększa jak przy przedmiotach) */
   banditLoot: { rope: 0.3, canvas: 0.3, tar: 0.25, iron_bar: 0.25, wicker: 0.25, oil: 0.2 },
   /** odporność potworów na rodzaj obrażeń (0.3 = −30%): szkielet – strzały i broń obuchowa (maczuga) */
-  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 } } as Partial<Record<string, Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth', number>>>>,
+  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 } } as Partial<Record<string, Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth' | 'water' | 'dark', number>>>>,
   mobsPerCell: 20,
   respawn: 30,
   /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
@@ -73,6 +73,11 @@ export const BALANCE = {
   attackSpeed: { base: 3, atAgi: 10, perAgi: 0.025, min: 0.5 },
   /** unik: % za punkt Zwinności, najwyżej max */
   dodge: { perAgi: 0.5, max: 25 },
+  /** wspólny świat (src/logic/online.ts): takty i pozy na sekundę; zasięg widzenia graczy i zapas przy znikaniu (teksele);
+   *  maxSpeed – najszybszy dozwolony ruch (teksele/s, z zapasem na skok i szarżę), lag – ile sekund zaległego ruchu przyjąć naraz;
+   *  passage – tolerancja miejsca przy portalach, fog – pas mgły na końcu morza; fixEvery – najczęstsze cofanie postaci (s) */
+  online: { tick: 10, sight: 1100, sightKeep: 150, maxSpeed: 190, lag: 3, passage: 170, fog: 260, fixEvery: 1, maxPlayers: 60,
+    chat: { max: 120, burst: 4, every: 2 } },
   /** szansa trafienia bronią (ciosy i strzały) w %: base + perDex za punkt Zręczności, najwyżej max; czary nie chybiają */
   hitChance: { base: 80, perDex: 0.5, max: 100 },
   /** rzucanie czarów: każde pełne 10 Zręczności ponad 10 skraca czas o 0,5 s (do min. 25% czasu) */
@@ -90,15 +95,19 @@ export const BALANCE = {
   bowRange: 180,
   /** zasięg laski czarodzieja (teksele), +1 kafel za 10 Energii ponad 25 */
   staffRange: 208,                 // 160 × 1,3 – zasięg czarów o 30% większy
-  knockback: 320,
+  /** Odpychająca strzała: 4 kafle, +1 kafel za każde pełne 10 Zręczności ponad 40 */
+  knockback: { tiles: 4, fromDex: 40, perDex: 10 },
+  /** pocisk magii: mana, odstęp 1,5 s przy 15 Zręczności, −0,025 s za punkt (min. 0,75 s) */
+  magicBolt: { mana: 5, every: 1.5, atDex: 15, perDex: 0.025, min: 0.75 },
   stunTime: 3,
   /** uzdrowiciel: Leczenie (HP = base × (1 + 2% za każdy punkt Inteligencji ponad 20); nieumarli – tyle samo obrażeń), Błogosławieństwo siły (+10% Siły) */
   heal: { base: 30, perInt: 0.02, fromInt: 20, mana: 15, cooldown: 3 },
   bless: { pct: 0.1, time: 60, mana: 20, cooldown: 60 },
-  /** Trzęsienie ziemi czarodzieja: 1 s rzucania, 3 kafle wokół, powala małe potwory na 2 s, 10 obrażeń od ziemi każdemu */
-  quake: { mana: 40, castTime: 1, radius: 96, stun: 2, dmg: 10, cooldown: 10 },
-  /** Firebolt czarodzieja: rzucanie 4 s (stoi w miejscu), 30 obrażeń + 50% od ognia, podpalenie 3 s po 10 obrażeń ogniem na sekundę */
-  firebolt: { range: 8, rangeStepInt: 15, rangeFromInt: 25, castTime: 4, dmg: 50, fireBonus: 0.5, burnTime: 3, burnDps: 10, mana: 25, cooldown: 5 },
+  /** Trzęsienie ziemi czarodzieja: 0,5 s rzucania, 3 kafle wokół, powala małe potwory na 2 s, 10 obrażeń od ziemi każdemu */
+  quake: { mana: 40, castTime: 0.5, radius: 96, stun: 2, dmg: 10, cooldown: 10 },
+  /** Firebolt czarodzieja: rzucanie 4 s (−0,5 s za 10 Zręczności ponad 10, min. castMin), obrażenia Inteligencja × intMul + 50% od ognia,
+   *  podpalenie burnTime s po Inteligencja × burnInt na sekundę */
+  firebolt: { range: 8, rangeStepInt: 15, rangeFromInt: 25, castTime: 4, castMin: 1, intMul: 1.5, fireBonus: 0.5, burnTime: 3, burnInt: 1 / 3, mana: 35, cooldown: 5 },
   /** szybki teleport czarodzieja (zamiast uniku): odległość (teksele), odnowienie (s) */
   teleport: { dist: 96, cooldown: 10, perTenInt: 0.02, fromInt: 20 },
   /** trafienie krytyczne: szansa % = Szczęście × perLuck (maks. max), obrażenia × mult */
@@ -112,6 +121,48 @@ export const BALANCE = {
   charge: { windup: 0.2, dist: 128, speed: 300, stun: 2, cooldown: 10, hitDist: 20 },
   /** Rotatoro minotaura: obrót z toporem – mult obrażeń wszystkim potworom w promieniu radius tekseli (2 kafle) */
   rotatoro: { mana: 50, cooldown: 10, radius: 64, mult: 1.5 },
+  /** umiejętności z arkusza „Rasy, klasy, umiejętności” (mana, odnowienie, rzucanie w s; promienie i odległości w tekselach).
+   *  Nazwy, opisy i miejsce w drzewku: src/data/skills.ts; każda ranga ponad pierwszą dodaje `rank` */
+  skills: {
+    power: { mana: 10, cooldown: 5, mult: 2, rank: 0.1 },
+    knockdown: { mana: 15, cooldown: 10, stun: 3, rank: 0.5 },
+    parry: { rank: 3 },
+    /** Wirujący atak (nie minotaur): trzy obroty jak Rotatoro */
+    whirl: { mana: 50, cooldown: 10, radius: 64, mult: 1.5, rank: 0.1 },
+    /** Rzut łańcuchem: przyciąganie pull s, potem cios rękojeścią i ogłuszenie stun s; zasięg range tekseli */
+    chain: { mana: 30, cooldown: 5, dmg: 30, pull: 1, stun: 2, range: 224, rank: 0.1 },
+    /** Piękna seria: mana na start i na minutę; cięcie co every części odstępu zwykłych ataków (min. minEvery s) */
+    flurry: { mana: 10, manaPerMin: 200, cooldown: 1, every: 0.5, minEvery: 0.3, rank: 0.1 },
+    double: { mana: 10, cooldown: 5, rank: 0.1 },
+    push: { mana: 30, cooldown: 5, rank: 1 },
+    /** Deszcz strzał: pole 3 × 3 kafle (half – połowa boku), strzały spadają po fall s */
+    shower: { mana: 45, cooldown: 3, atDex: 10, perDex: 0.025, min: 0.5, half: 48, mult: 1.2, fall: 0.7, arrows: 5, rank: 0.1 },
+    /** Paraliżująca strzała: kula leci speed razy wolniej od strzały; potwór stoi root s, ale nadal bije w swoim zasięgu */
+    paralyse: { mana: 40, cooldown: 10, atDex: 30, perDex: 0.025, min: 0.5, root: 10, speed: 0.5, rank: 1 },
+    pierce: { mana: 15, cooldown: 1, mult: 1, rank: 0.1 },
+    camouflage: { mana: 10, manaPerSec: 5, cooldown: 3, rank: 0.5 },
+    firebolt: { rank: 0.1 }, quake: { rank: 5 }, shield: { mana: 20, cooldown: 30, rank: 0.05 },
+    /** Ściana ognia: 1 × 3 kafle na time s (+timePerInt za Inteligencję ponad fromInt, najwyżej maxTime); od pass odporności da się przejść */
+    firewall: { mana: 60, cooldown: 4, cast: 2, atDex: 40, perDex: 0.025, range: 256, intMul: 0.25, time: 6, timePerInt: 0.025, fromInt: 40, maxTime: 10, push: 32, pass: 0.6, every: 0.8, rank: 0.1 },
+    waterwalk: { mana: 15, manaPerMin: 100, cooldown: 3, rank: 0.1 },
+    /** Lodowa strzała: zamrożenie freeze s; przy odporności na wodę 50% – 2 s (freezePerResist s za 100% odporności) */
+    icearrow: { mana: 40, cooldown: 1, cast: 5, intMul: 0.5, freeze: 10, freezePerResist: 16, rank: 0.1 },
+    /** Meteor: pełne obrażenia w promieniu hit, odłamki (shard części obrażeń) w promieniu radius */
+    meteor: { mana: 120, cooldown: 3, cast: 12, range: 320, mult: 5, intMul: 0.25, hit: 40, radius: 160, shard: 0.3, stun: 2, rank: 0.1 },
+    heal: { rank: 0.1 }, bless: { rank: 0.02 },
+    /** Ostrze cieni: mult obrażeń + strBonus za każde pełne 5 Siły; przez weakTime s odporność celu na mrok −weak */
+    shadowblade: { mana: 30, cooldown: 10, mult: 1.5, strBonus: 10, strStep: 5, weak: 0.3, weakTime: 3, rank: 0.1 },
+    darkshield: { mana: 40, cooldown: 90, cast: 5, time: 30, chance: 0.2, heal: 0.25, rank: 0.03 },
+    curse: { mana: 100, cooldown: 10, cast: 1, range: 224, cut: 0.2, time: 10, rank: 1 },
+  },
+  /** cechy ras: szał orka (poniżej rage.hp zdrowia), niziołka potwory zauważają dopiero z aggro tekseli, odporności */
+  races: {
+    orcRage: { hp: 0.3, dmg: 0.3, speed: 0.2 },
+    halflingAggro: 160,
+    resist: { undead: { dark: 0.1 }, halfgiant: { fire: 0.03, air: 0.03, earth: 0.03, water: 0.03, poison: 0.03, dark: 0.03 } },
+  },
+  /** punkty umiejętności: za poziom, najwyższa ranga */
+  skillPointsPerLevel: 1, maxRank: 5,
   /** regeneracja w siadzie: zdrowie i mana +20% maksimum na minutę (ponad zwykłą regenerację) */
   sitRegenPerMin: 0.2,
   vitRegenPerMin: 30,

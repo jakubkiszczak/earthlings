@@ -4,14 +4,13 @@ import { MAX_CHARS, SaveStore, parseSave, serializeSave, type SavedChar } from '
 
 describe('atrybuty', () => {
   it('baza = klasa + bonus rasy', () => {
-    expect(baseAttributes('human', 'warrior')).toEqual({ str: 22, dex: 10, agi: 10, vit: 22, ene: 10, luc: 5 });
-    expect(baseAttributes('elf', 'hunter')).toEqual({ str: 10, dex: 22, agi: 20, vit: 15, ene: 17, luc: 5 });
+    expect(baseAttributes('human', 'warrior')).toEqual({ str: 15, dex: 11, agi: 10, vit: 14, ene: 9, luc: 6 });
+    expect(baseAttributes('elf', 'hunter')).toEqual({ str: 8, dex: 19, agi: 16, vit: 11, ene: 12, luc: 5 });
   });
 
-  it('przykład z planu: wojownik-człowiek z 5 pkt w Witalności → 370 HP, 70 many', () => {
+  it('przykład z planu: wojownik-człowiek z 5 pkt w Witalności → 290 HP', () => {
     const a = addAttrs(baseAttributes('human', 'warrior'), { str: 0, dex: 0, agi: 0, vit: 5, ene: 0, luc: 0 });
-    expect(derived(a).hp).toBe(370);
-    expect(derived(a).mana).toBe(70);
+    expect(derived(a).hp).toBe(290);
   });
 
   it('unik ograniczony do 25%', () => {

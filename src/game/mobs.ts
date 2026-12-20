@@ -182,7 +182,10 @@ export class MobManager {
   }
 
   /** AI wszystkich aktywnych potworów; zdarzenia (ataki, odrodzenia) trafiają do out */
-  update(dt: number, player: { pos: Vec; alive: boolean; h?: number }, out: MobEvent[]) {
+  /** dodatkowa przeszkoda (Ściana ognia): czy potwór nie może przejść z from do to */
+  barrier: ((from: Vec, to: Vec, m: Mob) => boolean) | null = null;
+
+  update(dt: number, player: { pos: Vec; alive: boolean; h?: number; aggroCap?: number }, out: MobEvent[]) {
     this.lastT = this.t;
     this.t += dt;
     this.seedLoaded();
@@ -194,7 +197,8 @@ export class MobManager {
     const sense: PlayerSense = this.world.inDungeon ? { ...player, sees: (from) => clearLine(from, player.pos, this.world.sightGlobal, 0) } : player;
     for (const m of this.mobs.values()) {
       if (m.kind === 'shark' || !this.active(m)) continue;
-      updateMob(m, dt, sense, this.world.mobWalk, this.rng, out, this.world.heightGlobal, this.world.inDungeon ? undefined : calmZone, nav);
+      const walk = this.barrier ? (u: number, v: number) => this.world.mobWalk(u, v) && !this.barrier!(m.pos, [u, v], m) : this.world.mobWalk;
+      updateMob(m, dt, sense, walk, this.rng, out, this.world.heightGlobal, this.world.inDungeon ? undefined : calmZone, nav);
       this.sounds(m, dt);
     }
     const bandits = [...this.mobs.values()].filter((m) => m.kind === 'bandit' && this.active(m));
@@ -203,7 +207,7 @@ export class MobManager {
     // golemy Przesmyku: budzą się po kolei, jeden naraz, gdy bohater podejdzie do posągu
     const golems = [...this.mobs.values()].filter((m) => m.kind === 'golem' && this.active(m));
     if (golems.length) {
-      const w = wakeNextGolem(golems, player.pos, player.alive);
+      const w = wakeNextGolem(golems, player.pos, player.alive && player.aggroCap !== 0);
       if (w) sfx.sample('ts_budowa_kamien', 0.9, this.dist(w));
     }
     // odrodzenie po 30 s w losowym miejscu swojej komórki
@@ -366,7 +370,7 @@ export class MobManager {
         if (m.kind === 'skeleton' && /_walk[13]$/.test(name)) sfx.sample('szkielet_krok', 0.5, this.dist(m));
       }
       v.s.scale.x = flip ? -1 : 1;
-      if (m.stun > 0 && !dead) v.s.tint = 0xb0b0ff; else v.s.tint = this.world.tintAt(m.pos[0], m.pos[1]);
+      if ((m.frozen ?? 0) > 0 && !dead) v.s.tint = 0x8ad0ff; else if (m.stun > 0 && !dead) v.s.tint = 0xb0b0ff; else if ((m.curse ?? 0) > 0 && !dead) v.s.tint = 0xc8a0f0; else v.s.tint = this.world.tintAt(m.pos[0], m.pos[1]);
       this.glow(m, v, strip, name);
       // pasek HP i znacznik celu
       const def = MOBS[m.kind];

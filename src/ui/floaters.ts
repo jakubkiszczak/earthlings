@@ -22,18 +22,19 @@ export class Floaters {
     this.list.push({ el, x: x + (Math.random() - 0.5) * 6, y, t: 0 });
   }
 
-  private readonly bubbles: { el: HTMLElement; at: () => [number, number]; t: number; life: number }[] = [];
+  private readonly bubbles: { el: HTMLElement; at: () => [number, number]; t: number; life: number; key: string }[] = [];
 
   /** dymek z kwestią nad postacią (półprzezroczysty); at() – bieżący punkt nad głową w pikselach obrazu świata */
-  say(at: () => [number, number], who: string, text: string, life = 4.5) {
-    for (const b of this.bubbles.splice(0)) b.el.remove();          // jeden dymek naraz
+  say(at: () => [number, number], who: string, text: string, life = 4.5, key = '') {
+    // jeden dymek naraz (inni gracze mają własne – key)
+    for (let i = this.bubbles.length - 1; i >= 0; i--) if (this.bubbles[i].key === key) { this.bubbles[i].el.remove(); this.bubbles.splice(i, 1); }
     const el = document.createElement('div');
     el.className = 'wbubble';
     el.innerHTML = `<b></b><span></span>`;
     el.querySelector('b')!.textContent = who;
     el.querySelector('span')!.textContent = text;
     this.root.append(el);
-    this.bubbles.push({ el, at, t: 0, life });
+    this.bubbles.push({ el, at, t: 0, life, key });
   }
 
   /** przesunięcie przy zmianie komórki (płynne przejście) */

@@ -4,7 +4,7 @@ import {
   ITEMS, MATERIALS, POTION_PCT, isFood, isSuperPotion, isTownScroll, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
   type Inventory, type MaterialId, type Slot, type Stats,
 } from '../logic/items';
-import { TILE, meleeReach, bowRange, staffRange, damageRange, hpRegen, critChance, attackInterval, hitChance, PLAYER_ATTACK_EVERY } from '../logic/combat';
+import { TILE, meleeReach, bowRange, staffRange, damageRange, hpRegen, critChance, attackInterval, hitChance, boltInterval, raceResist } from '../logic/combat';
 import type { InvCell, InvView } from '../types';
 import { itemIcon } from '../ui/icons';
 
@@ -134,8 +134,8 @@ export class InventoryController {
     const stats: InvView['stats'] = {
       attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((this.cls === 'hunter' && st.bow ? bowRange(a.dex) : this.cls === 'wizard' && st.staff ? staffRange(a.ene) : meleeReach(st.weapon) - 2) / TILE) * 10) / 10,
       speed: Math.round(st.speed * 100), dodge: Math.round(st.dodge), hit: Math.round(hitChance(a.dex)), luck: st.luck, crit: critChance(st.luck),
-      aspd: Math.round(100 / (this.cls === 'wizard' && st.staff ? PLAYER_ATTACK_EVERY : attackInterval(a.agi))) / 100,
-      resist: { fire: 0, air: 0, earth: 0, water: 0, poison: 0, dark: 0 }, hpMax: st.hpMax, manaMax: st.manaMax,
+      aspd: Math.round(100 / (this.cls === 'wizard' && st.staff ? boltInterval(a.dex) : attackInterval(a.agi))) / 100,
+      resist: raceResist(this.o.race), hpMax: st.hpMax, manaMax: st.manaMax,
       hpRegen: Math.round(hpRegen(a.vit) * 60), manaRegen: Math.round(st.manaRegen * 60), race: RACES[this.o.race].name, cls: CLASSES[this.o.cls].name,
     };
     return { eq, eqNames, bag, stacks, stats, gold: this.gold, points: this.points };

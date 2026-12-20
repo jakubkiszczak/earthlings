@@ -136,6 +136,14 @@ export class Boat {
     return true;
   }
 
+  /** łódź innego gracza: klatki dla kierunku i fazy wiosła (−1 – w miejscu), kotwica i miejsce na ławce; null – brak grafik */
+  look(d: string, k: number): { back: Texture; front: Texture; anchor: [number, number]; seat: [number, number] } | null {
+    const m = this.meta;
+    if (!m || !this.back[d] || !this.front[d]) return null;
+    const f = k < 0 ? this.restFrame : m.animations.sail[k % m.animations.sail.length], s = m.crew_slots_px_per_frame[d]?.[f]?.[0] ?? [0, -4];
+    return { back: this.back[d][f], front: this.front[d][f], anchor: [m.anchor[0] / m.cell[0], m.anchor[1] / m.cell[1]], seat: [Math.round(s[0]), Math.round(s[1]) + BALANCE.boat.seatDrop] };
+  }
+
   private hide() { this.hero.boatBack.visible = this.hero.boatFront.visible = false; }
 
   /** klatka „wiosła w wodzie” (napęd – pióra zanurzone) */

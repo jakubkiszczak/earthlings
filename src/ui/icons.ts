@@ -533,3 +533,35 @@ export const ICON_CATAPULT = icon((px) => {
   for (let i = 0; i < 7; i++) { px(8 - i, 8 - Math.floor(i * 0.7), '#c08848'); }
   px(1, 3, '#b0b4bc'); px(2, 3, '#8a8e98'); px(1, 2, '#d0d4dc'); px(2, 2, '#b0b4bc'); px(3, 3, '#6a4420');
 });
+
+// ------------------------------------------------------------------ ikony umiejętności z drzewka
+type Px = (x: number, y: number, c: string) => void;
+const disc = (px: Px, cx: number, cy: number, r: number, pal: [number, string][]) => {
+  for (let y = -Math.ceil(r); y <= r; y++) for (let x = -Math.ceil(r); x <= r; x++) { const d = Math.hypot(x, y) / r; if (d <= 1) px(cx + x, cy + y, pal.find(([k]) => d <= k)![1]); }
+};
+const line = (px: Px, x0: number, y0: number, x1: number, y1: number, c: string) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) px(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), c); };
+const flame = (px: Px, x: number, y: number, h: number) => { for (let j = 0; j < h; j++) { const w = j < 2 ? 1 : j < h * 0.6 ? 1 : 0; for (let i = -w; i <= w; i++) px(x + i, y - j, j < h * 0.35 && !i ? '#fff6c0' : j < h * 0.65 ? '#ffb030' : '#e8502a'); } };
+const SKILL_ICONS: Record<string, string> = {
+  whirl: icon((px) => { for (let k = 0; k < 44; k++) { const a = k * 0.125, r = 3 + k * 0.07; px(Math.round(7 + Math.cos(a) * r), Math.round(7 + Math.sin(a) * r), k > 30 ? '#f4f8ff' : k > 16 ? '#a8b4c8' : '#6a7488'); } line(px, 5, 9, 9, 5, '#e8ecf4'); px(4, 10, '#8a5626'); }),
+  chain: icon((px) => { for (let k = 0; k < 4; k++) { const x = 2 + k * 2.6, y = 11 - k * 2.6; for (const [a, b] of [[0, 0], [1, -1], [2, 0], [1, 1]]) px(Math.round(x + a), Math.round(y + b), k & 1 ? '#8a92a4' : '#d0d6e2'); } line(px, 10, 1, 13, 1, '#e8ecf4'); line(px, 13, 1, 13, 4, '#e8ecf4'); }),
+  flurry: icon((px) => { line(px, 1, 11, 8, 1, '#f4f8ff'); line(px, 3, 13, 12, 3, '#ffd84a'); line(px, 5, 2, 13, 11, '#c8d0e0'); px(8, 1, '#ffffff'); px(12, 3, '#fff6c0'); }),
+  parry: icon((px) => { line(px, 2, 11, 11, 2, '#e8ecf4'); line(px, 3, 11, 12, 2, '#9aa4b8'); line(px, 2, 8, 5, 11, '#ecc460'); for (const [x, y] of [[8, 8], [10, 8], [9, 7], [9, 9], [12, 9], [7, 11]]) px(x, y, '#ffe27a'); }),
+  shower: icon((px) => { for (const [x, y] of [[2, 2], [6, 0], [10, 2], [4, 6], [8, 6], [12, 7]]) { for (let j = 0; j < 5; j++) px(x, y + j, '#e8dcc0'); px(x, y, '#e04a3a'); px(x, y + 5, '#a8b0bc'); } }),
+  paralyse: icon((px) => { disc(px, 7, 7, 4, [[0.4, '#ffffff'], [0.75, '#9ad0ff'], [1, '#3a6ae8']]); for (const [a, b, c, d] of [[7, 0, 5, 3], [13, 6, 10, 8], [1, 9, 4, 8], [9, 13, 8, 11]]) line(px, a, b, c, d, '#e8f4ff'); }),
+  pierce: icon((px) => { arrow(px, 1, 12, 11); for (const [x, y] of [[4, 5], [5, 6], [8, 9], [9, 10]]) px(x, y, '#d84a4a'); }),
+  camouflage: icon((px) => { disc(px, 4, 9, 3, [[0.5, '#5e9440'], [1, '#3e7034']]); disc(px, 10, 9, 3, [[0.5, '#5e9440'], [1, '#28502c']]); disc(px, 7, 6, 4, [[0.5, '#8ab850'], [1, '#4e8438']]); px(5, 7, '#fff6c0'); px(9, 7, '#fff6c0'); }),
+  quake: icon((px) => { for (let x = 1; x < 13; x++) for (let y = 9; y < 13; y++) px(x, y, y < 10 ? '#b08a5a' : '#7a5a3a'); line(px, 6, 13, 8, 10, '#1a1210'); line(px, 8, 10, 6, 8, '#1a1210'); for (const [x, y] of [[2, 5], [5, 3], [9, 4], [12, 6]]) { px(x, y, '#c8a878'); px(x + 1, y, '#8a6a48'); } }),
+  firewall: icon((px) => { flame(px, 3, 12, 9); flame(px, 7, 12, 12); flame(px, 11, 12, 8); }),
+  waterwalk: icon((px) => { for (const y of [9, 12]) for (let x = 0; x < 14; x++) px(x, y + (Math.floor(x / 2) & 1), '#4a9ae0'); for (let y = 2; y < 8; y++) { px(5, y, '#8a5230'); px(6, y, '#6a3c20'); } line(px, 5, 8, 10, 8, '#8a5230'); line(px, 7, 7, 9, 7, '#8a5230'); }),
+  icearrow: icon((px) => { line(px, 1, 12, 5, 7, '#4a9ae0'); line(px, 5, 7, 7, 8, '#a8e8ff'); line(px, 7, 8, 12, 2, '#ffffff'); line(px, 2, 12, 6, 8, '#a8e8ff'); for (const [x, y] of [[11, 2], [12, 3], [10, 2], [12, 4], [3, 4], [10, 10]]) px(x, y, '#a8e8ff'); }),
+  meteor: icon((px) => { for (let k = 0; k < 6; k++) { px(2 + k, 1 + k, '#e8602a'); px(4 + k, 1 + k, '#ffb030'); px(2 + k, 3 + k, '#ffb030'); } disc(px, 9, 9, 4, [[0.35, '#ffb040'], [0.7, '#8a6a58'], [1, '#4a3430']]); }),
+  shadowblade: icon((px) => { line(px, 2, 12, 12, 2, '#c89aff'); line(px, 3, 12, 12, 3, '#5a2a8a'); line(px, 1, 9, 5, 13, '#8a8e9a'); for (const [x, y] of [[5, 5], [7, 3], [9, 9], [11, 7], [4, 8]]) { px(x, y, '#3a1a5a'); px(x + 1, y, '#1c1028'); } }),
+  darkshield: icon((px) => { for (let y = 1; y < 13; y++) { const w = y < 8 ? 5 : 5 - Math.floor((y - 7) * 0.9); for (let x = -w; x <= w; x++) px(7 + x, y, Math.abs(x) === w || y === 1 ? '#8a4ad8' : x < 0 ? '#3a1a5a' : '#241038'); } line(px, 7, 4, 7, 9, '#c89aff'); line(px, 5, 6, 9, 6, '#c89aff'); }),
+  curse: icon((px) => { disc(px, 7, 6, 5, [[1, '#b8a8c8']]); for (const x of [5, 9]) { px(x, 6, '#5a1a8a'); px(x, 7, '#a84af0'); px(x - 1, 6, '#5a1a8a'); } for (const x of [5, 7, 9]) { px(x, 11, '#b8a8c8'); px(x, 12, '#8a7a9a'); } px(7, 9, '#3a1a5a'); }),
+  claws: icon((px) => { for (const x of [3, 7, 11]) line(px, x, 13, x - 1, 4, '#a0784a'); for (const x of [2, 6, 10]) px(x, 3, '#e0c8a0'); }),
+};
+/** ikona umiejętności: z zestawu HUD (legacy) albo rysowana */
+export function skillIcon(id: string, ic: Record<string, string>): string {
+  const old: Record<string, string> = { power: ic.icon_sword, knockdown: ic.icon_bash, double: ICONS.double, push: ICONS.push, rotatoro: ICON_ROTATORO, firebolt: ICONS.firebolt, shield: ICONS.mshield, heal: ic.icon_heal, bless: ic.icon_light };
+  return SKILL_ICONS[id] ?? old[id] ?? ICONS.push;
+}

@@ -38,6 +38,7 @@ test('sterowanie: WSAD, skok spacją (3 kafle), LPM – atak w stronę kursora, 
 
   // taca: LPM – zwykły atak; zmiana PPM w okienku na drugą umiejętność
   await expect(page.locator('.tray .skill[data-key="LMB"] .ic')).toBeVisible();
+  expect(await page.evaluate(() => { window.__game!.exp(20_000); window.__game!.learn('parry'); return window.__game!.learn('knockdown'); })).toBe(true);          // w okienku są tylko poznane umiejętności
   await page.locator('.tray .skill[data-key="RMB"]').click();
   await expect(page.locator('.picker')).toHaveClass(/open/);
   await page.locator('.picker .prow', { hasText: 'Knockdown' }).click();

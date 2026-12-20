@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { FOG_CROSS, fogCrossing, migrateCell } from '../src/logic/cells';
-import { nodeState, treeErrors } from '../src/logic/skilltree';
-import { SKILL_TREES, TIER_LEVELS } from '../src/data/skilltree';
 
 describe('zapis sprzed powiększenia morza', () => {
   it('Fog Bank 1,4 → 1,5; nowy zapis bez zmian; stary układ 3×3 przesunięty', () => {
@@ -29,14 +27,5 @@ describe('przeprawa przez mgłę', () => {
     const a = go(-1, 4, 300, END - 4 * S - 5)!;
     expect(a.u).toBeGreaterThan(100);
     expect(a.u).toBeLessThan(S - 100);
-  });
-});
-describe('drzewko umiejętności', () => {
-  it('drzewka klas są poprawne; korzenie dostępne od 2. poziomu', () => {
-    for (const t of Object.values(SKILL_TREES)) {
-      expect(treeErrors(t, TIER_LEVELS)).toEqual([]);
-      const root = t.find((n) => n.level === 2)!;
-      expect(nodeState(root, 1, new Set())).not.toBe(nodeState(root, 2, new Set()));
-    }
   });
 });

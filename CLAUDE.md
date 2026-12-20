@@ -32,6 +32,8 @@ Opis stanu gry jest w `docs/claude/`. Przed pracą w danym obszarze przeczytaj o
 - `docs/claude/miasto.md` – Stilden: domy, katedra, mur, bramy, fontanna, ławki, latarnie i sztandary, sklep i karczma (wnętrza, piętro), NPC i patrole, zadanie Liwii, Walle.
 - `docs/claude/postacie.md` – paper doll, kreator, wygląd z ekwipunku, rasy, minotaur, NPC z generatora, grafiki AI, menu i usuwanie postaci.
 - `docs/claude/walka.md` – sterowanie (WSAD, mysz, taca, skok, unik), walka, klasy i umiejętności, czary, atrybuty, potwory, śmierć, przedmioty.
+- `docs/claude/umiejetnosci.md` – rasy, klasy, umiejętności i drzewko z arkusza autora (gdzie co dopisać), postacie ork / nieumarły / niziołek / półolbrzym.
+- `docs/claude/online.md` – wspólny świat: serwer Colyseus (`npm run server`), protokół, widok innych graczy.
 - `docs/claude/rzemiosla.md` – łowienie, ścinanie, górnictwo, kowalstwo, stocznia, łódź, poziomy rzemiosł i trenerzy.
 - `docs/claude/ui_dzwiek.md` – HUD, minimapa, okno ekwipunku, skrzynia, sklep i okno handlu, muzyka i dźwięki, Tavern Siege.
 

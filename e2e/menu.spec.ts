@@ -36,7 +36,7 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
 
   // kreator: okno jak ekwipunek; 30 fryzur, 30 kolorów włosów i brody (przewijanie strzałkami), ciemna skóra, opis klasy
   await expect(page.locator('.iwtitle', { hasText: 'New character' })).toBeVisible();
-  await expect(page.getByText('Build')).toHaveCount(0);
+  await expect(page.getByText('Build')).toBeHidden();          // budowa – tylko półolbrzym
   await expect(page.locator('.carousel').first()).toContainText('1 / 30');
   await expect(page.locator('.carousel').nth(1)).toContainText('Brown 1 / 30');
   await expect(page.locator('.clsinfo')).toContainText('front-line fighter');
@@ -69,7 +69,7 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Intelligence plus' }).click();
   await expect(page.getByRole('button', { name: 'Strength plus' })).toBeDisabled();
   await expect(page.locator('.points b')).toHaveText('0');
-  await expect(page.locator('.csum')).toContainText('Health 250');   // elf łowca: Witalność 15 → 250 HP
+  await expect(page.locator('.csum')).toContainText('Health 210');   // elf łowca: Witalność 11 → 210 HP
   await page.screenshot({ path: 'test-results/menu_kreator.png' });
   await page.getByRole('button', { name: 'Create character' }).click();
 

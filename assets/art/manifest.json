@@ -19412,6 +19412,1510 @@
    },
    "status": "approved",
    "sha256": "d53c85185242cf20"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_barbarzynca.png",
+   "role": "hero_race",
+   "size": [
+    5032,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cdfa3f6ef1b04188"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_kolos.png",
+   "role": "hero_race",
+   "size": [
+    5032,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a3f4d3f7292f0dee"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_w_barbarzynca.png",
+   "role": "hero_race",
+   "size": [
+    5032,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dff0dfee088065dc"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_w_kolos.png",
+   "role": "hero_race",
+   "size": [
+    5032,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f640aceeedb94b17"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_w_wodz.png",
+   "role": "hero_race",
+   "size": [
+    5032,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "61b7a7cfc29772cb"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_wodz.png",
+   "role": "hero_race",
+   "size": [
+    5032,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "037866d330c04ca5"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_assassin_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b9bd3255b69959bf"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_assassin_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b50f7f1565b706fe"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_bard_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8317c48fbfe3a551"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_bard_f_shoot.png",
+   "role": "hero_race",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "570e77df4aeac44a"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_bard_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dcbb91330828ea28"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_bard_m_shoot.png",
+   "role": "hero_race",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "78aa4031c6ed69a8"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_healer_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "57ff2827609f5f27"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_healer_f_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "53598a5038aed72d"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_healer_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3435f4fa863b9347"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_healer_m_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "02f6d3eaf584218f"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_necromancer_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "571415889d92000f"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_necromancer_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "120209637de6ea60"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_crossbow_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "38ace13105950c0c"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_crossbow_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "77d4318cc9a1906f"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_dagger_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1825ed675e246be9"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_dagger_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ecc3fd1a6b05cca7"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_mace_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "05bdb4cb32a43976"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_mace_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "75d098faf5179bce"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_rod_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "58f1c37caa624d5c"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_rod_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4c71a14b757bb379"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_staff_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6ad8b73e83c9f6e8"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_w_staff_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "725801e1b4d4603b"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_wizard_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "02be8bf0793520bc"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_wizard_f_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "78f2a92399cc289a"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_wizard_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "84fa593f9f9d2a8d"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_wizard_m_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4fa537bf88e50795"
+  },
+  {
+   "path": "assets/art/hero_races/orc_assassin_f.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "507e9e2079fdb79d"
+  },
+  {
+   "path": "assets/art/hero_races/orc_assassin_m.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b5950e355fa48738"
+  },
+  {
+   "path": "assets/art/hero_races/orc_champion_f.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "408ed4b63c5b1947"
+  },
+  {
+   "path": "assets/art/hero_races/orc_champion_m.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0349653be5b50e1c"
+  },
+  {
+   "path": "assets/art/hero_races/orc_druid_f.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "085127a7cb5ced30"
+  },
+  {
+   "path": "assets/art/hero_races/orc_druid_m.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "370751df66493507"
+  },
+  {
+   "path": "assets/art/hero_races/orc_hunter_f.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5c5860f568a64fbb"
+  },
+  {
+   "path": "assets/art/hero_races/orc_hunter_f_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d7436a6013d46614"
+  },
+  {
+   "path": "assets/art/hero_races/orc_hunter_f_shoot.png",
+   "role": "hero_race",
+   "size": [
+    384,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6f92b649f062dfb4"
+  },
+  {
+   "path": "assets/art/hero_races/orc_hunter_m.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1f93015f55204018"
+  },
+  {
+   "path": "assets/art/hero_races/orc_hunter_m_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4ac97a06777b250f"
+  },
+  {
+   "path": "assets/art/hero_races/orc_hunter_m_shoot.png",
+   "role": "hero_race",
+   "size": [
+    384,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f7cf0b4ad1e17c52"
+  },
+  {
+   "path": "assets/art/hero_races/orc_shaman_f.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "294ffc05ee57966e"
+  },
+  {
+   "path": "assets/art/hero_races/orc_shaman_m.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e9679f3067d6fc9f"
+  },
+  {
+   "path": "assets/art/hero_races/orc_w_blade_f.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9d5e0deaa5c3ec5b"
+  },
+  {
+   "path": "assets/art/hero_races/orc_w_blade_m.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "158da8a9bf7168c4"
+  },
+  {
+   "path": "assets/art/hero_races/orc_w_bow_f.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "eb2d1862a462cdc0"
+  },
+  {
+   "path": "assets/art/hero_races/orc_w_bow_m.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "aa1fadac607b9c70"
+  },
+  {
+   "path": "assets/art/hero_races/orc_warrior_f.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "378e6fd2d1ec1c5e"
+  },
+  {
+   "path": "assets/art/hero_races/orc_warrior_f_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5ba2f32471f61b43"
+  },
+  {
+   "path": "assets/art/hero_races/orc_warrior_m.png",
+   "role": "hero_race",
+   "size": [
+    2016,
+    880
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "56513cd4d89bdc46"
+  },
+  {
+   "path": "assets/art/hero_races/orc_warrior_m_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4c0fe551ec0a704c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_assassin_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d94aa3b2b3a85728"
+  },
+  {
+   "path": "assets/art/hero_races/undead_assassin_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "105746c36c284ccd"
+  },
+  {
+   "path": "assets/art/hero_races/undead_darkknight_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "53d030246d2d208c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_darkknight_f_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8a46086e74f1a2c5"
+  },
+  {
+   "path": "assets/art/hero_races/undead_darkknight_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "fc928782c39fb511"
+  },
+  {
+   "path": "assets/art/hero_races/undead_darkknight_m_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9115b0c6d10fd300"
+  },
+  {
+   "path": "assets/art/hero_races/undead_necromancer_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8581ed53e2e39951"
+  },
+  {
+   "path": "assets/art/hero_races/undead_necromancer_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e513df376e1bd962"
+  },
+  {
+   "path": "assets/art/hero_races/undead_shaman_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bf4fc5da01d9d541"
+  },
+  {
+   "path": "assets/art/hero_races/undead_shaman_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c1e9435e1ff3553c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_w_blade_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "953fb74e416c9cb5"
+  },
+  {
+   "path": "assets/art/hero_races/undead_w_blade_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0f4a46f790673e19"
+  },
+  {
+   "path": "assets/art/hero_races/undead_w_staff_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3710694c31f1177c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_w_staff_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f3c193b6d435b11f"
+  },
+  {
+   "path": "assets/art/hero_races/undead_warrior_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ebec8098c5a11f71"
+  },
+  {
+   "path": "assets/art/hero_races/undead_warrior_f_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a62b37e7b345201a"
+  },
+  {
+   "path": "assets/art/hero_races/undead_warrior_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5709684d6441a62d"
+  },
+  {
+   "path": "assets/art/hero_races/undead_warrior_m_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9d8f84ebbfd78d25"
+  },
+  {
+   "path": "assets/art/hero_races/undead_wizard_f.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3c5ce31aed102ebb"
+  },
+  {
+   "path": "assets/art/hero_races/undead_wizard_f_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "797fdd875f355e9c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_wizard_m.png",
+   "role": "hero_race",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9459f64225528e9f"
+  },
+  {
+   "path": "assets/art/hero_races/undead_wizard_m_act.png",
+   "role": "hero_race",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e914a66695f936e9"
+  },
+  {
+   "path": "assets/art/hero_races/icons/halfgiant_halfgiant.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "90e3193b6acb8415"
+  },
+  {
+   "path": "assets/art/hero_races/icons/halfling_assassin.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0fad261fa61de230"
+  },
+  {
+   "path": "assets/art/hero_races/icons/halfling_bard.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5de7f388d0496f8f"
+  },
+  {
+   "path": "assets/art/hero_races/icons/halfling_healer.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1e55e42cb663cfe3"
+  },
+  {
+   "path": "assets/art/hero_races/icons/halfling_necromancer.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "83f0b578cdbe1d6c"
+  },
+  {
+   "path": "assets/art/hero_races/icons/halfling_wizard.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9797d8351645703d"
+  },
+  {
+   "path": "assets/art/hero_races/icons/orc_assassin.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "58f6d1eb1701c53b"
+  },
+  {
+   "path": "assets/art/hero_races/icons/orc_champion.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4dd2ca9dc9165596"
+  },
+  {
+   "path": "assets/art/hero_races/icons/orc_druid.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "eef2777056dfe266"
+  },
+  {
+   "path": "assets/art/hero_races/icons/orc_hunter.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "da60ab9efe88e034"
+  },
+  {
+   "path": "assets/art/hero_races/icons/orc_shaman.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "920082c31b1ddaa3"
+  },
+  {
+   "path": "assets/art/hero_races/icons/orc_warrior.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "be970c2d11a70e9a"
+  },
+  {
+   "path": "assets/art/hero_races/icons/undead_assassin.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "00bc2f48f8fe7750"
+  },
+  {
+   "path": "assets/art/hero_races/icons/undead_darkknight.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0b6aa521ef531062"
+  },
+  {
+   "path": "assets/art/hero_races/icons/undead_necromancer.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9e2a7af53669fb99"
+  },
+  {
+   "path": "assets/art/hero_races/icons/undead_shaman.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "66ee332346df3fa1"
+  },
+  {
+   "path": "assets/art/hero_races/icons/undead_warrior.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a778e48a98cc0139"
+  },
+  {
+   "path": "assets/art/hero_races/icons/undead_wizard.png",
+   "role": "class_icon",
+   "size": [
+    14,
+    14
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "eb2a6639d9094d9e"
   }
  ]
 }

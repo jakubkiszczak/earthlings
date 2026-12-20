@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enterGame } from './helpers';
+import { enterGame, keepAlive } from './helpers';
 
 test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu', async ({ page }) => {
   test.setTimeout(240_000);
@@ -44,12 +44,16 @@ test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu'
   // wilk albo szkielet (zombie ma teraz 300 HP – strażnik potrzebuje więcej czasu)
   const mob = await page.evaluate(() => { const l = window.__game!.mobs(); return l.find((m) => m.kind !== 'zombie') ?? l[0]; });
   const g = await page.evaluate(() => window.__game!.guards().sort((a, b) => b.u - a.u)[0]);
+  // bez peace(): w nim potwór po każdym ciosie wraca do pełnego zdrowia (calmMob) i ginie tylko od dwóch strażników naraz
+  await keepAlive(page);
+  await page.evaluate(() => window.__game!.peace(false));
   // potwór może odejść spod bramy (ucieczka, pościg) – co kilka sekund odprowadzamy go z powrotem
   await expect.poll(async () => {
     const st = await page.evaluate((id) => window.__game!.mobState(id), mob.id);
     if (st !== 'dead') await page.evaluate(([id, u, v]) => window.__game!.moveMob(id, u + 40, v), [mob.id, g.u, g.v]);
     return st;
   }, { timeout: 120_000, intervals: [4_000] }).toBe('dead');
+  await page.evaluate(() => window.__game!.peace(true));
   await page.screenshot({ path: 'test-results/straznik.png' });
 
   // wnętrze sklepu z wyposażeniem; wejście i wyjście bez ekranu wczytywania (krótkie wygaszenie)

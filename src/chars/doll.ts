@@ -111,7 +111,7 @@ export function playerSheet(look: DollLook & { cls: string; gear?: Gear }, gear?
     for (const [n, f] of buildActionFrames(assets, ap, eq, actions.meta, actions.img)) { fr.data.set(n, f); fr.names.push(n); }
   }
   // czarodziej: szybki teleport – 8 klatek rozpadu i składania z klatki stania (hero_<DIR>_tp0..7)
-  if (look.cls === 'wizard') {
+  if (look.cls === 'wizard' || look.cls === 'darkknight') {
     DIRS8.forEach((d, k) => teleportStrip(composeFrame(assets!, ap, eq, d, 0, 'anim', tool?.(d)), k + 7).forEach((im, i) => {
       const n = `hero_${d}_tp${i}`;
       fr.data.set(n, trim(im, FEET[0] + PAD, FEET[1] + PAD)); fr.names.push(n);

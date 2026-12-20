@@ -9,6 +9,7 @@ Plan prototypu: [`docs/PLAN_PROTOTYPU.md`](docs/PLAN_PROTOTYPU.md).
 | Folder | Zawartość |
 | --- | --- |
 | `src/` | klient gry (TypeScript + PixiJS 8): `main.ts` (start i pętla), `assets.ts`, `camera.ts`, `input.ts`, `world/` (siatka, teren), `render/` (atlas, woda, chmury, efekty), `entities/` (postacie), `logic/` (czysta logika gry, np. wyszukiwanie drogi), `ui/` (HUD) |
+| `server/` | serwer wspólnego świata (Colyseus), opis: `docs/claude/online.md` |
 | `tests/` | testy logiki (Vitest) |
 | `e2e/` | test w przeglądarce (Playwright) |
 | `tools/` | generatory grafiki w Pythonie: świat 3×3 (`worldgen.py` + renderer terenu `terrain.py`, sprite'y `props.py`, narzędzia `pixelkit.py`), postać (`hero9.py`), grafiki interfejsu (`ui2.py`) |
@@ -26,6 +27,7 @@ Plan prototypu: [`docs/PLAN_PROTOTYPU.md`](docs/PLAN_PROTOTYPU.md).
 ```bash
 npm install
 npm run dev          # gra na http://localhost:5173 z przeładowaniem na żywo
+npm run server       # serwer wspólnego świata (w drugim terminalu, przed wejściem do gry)
 npm test             # testy logiki
 npm run build        # gotowa strona w dist/
 npm run test:e2e     # test w przeglądarce (najpierw: npx playwright install chromium)

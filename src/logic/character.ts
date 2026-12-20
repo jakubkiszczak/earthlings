@@ -1,8 +1,10 @@
 // Postać: rasy, klasy, atrybuty i wartości pochodne (wg docs/PLAN_PROTOTYPU.md). Czysta logika, bez grafiki.
 import { BALANCE } from '../data/balance';
 
-export type Race = 'human' | 'elf' | 'dwarf' | 'minotaur';
-export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer';
+export type Race = 'human' | 'elf' | 'dwarf' | 'minotaur' | 'orc' | 'undead' | 'halfling' | 'halfgiant';
+export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer' | 'darkknight';
+/** klasy z opisem i atrybutami, ale jeszcze bez umiejętności – w kreatorze widoczne i zablokowane */
+export type LockedClassId = 'shaman' | 'champion' | 'bard' | 'assassin' | 'necromancer' | 'paladin' | 'druid' | 'halfgiant';
 /** kolor włosów i brody: 6 palet z assets/art/sprites/appearance/palettes.json + 24 liczone kodem (paperdoll EXTRA_COLORS) */
 export type HairColor = string;
 /** kolor skóry: tony ciała człowieka (warm), elfa (fair) albo ciemne (dark – zamiana tonów kodem) */
@@ -19,22 +21,37 @@ export interface Look {
   fur?: string; horns?: string; eyes?: string; loin?: string; scar?: string;
 }
 
-export const RACES: Record<Race, { name: string; bonus: Partial<Attributes> }> = {
-  human: { name: 'Human', bonus: { str: 2, vit: 2 } },
-  elf: { name: 'Elf', bonus: { dex: 2, ene: 2 } },
-  dwarf: { name: 'Dwarf', bonus: { str: 1, vit: 3 } },
+/** premie ras z arkusza autora (Zwinności arkusz nie ma – bez premii) */
+export const RACES: Record<Race, { name: string; bonus: Partial<Attributes>; trait?: string }> = {
+  human: { name: 'Human', bonus: { str: 1, dex: 1, vit: 1, ene: 1, luc: 1 } },
+  elf: { name: 'Elf', bonus: { dex: 3, ene: 2 } },
+  dwarf: { name: 'Dwarf', bonus: { str: 2, vit: 2, luc: 1 } },
   minotaur: { name: 'Minotaur', bonus: { str: 3, vit: 2 } },
+  orc: { name: 'Orc', bonus: { str: 2, vit: 3 }, trait: 'Battle rage: below 30% health an orc deals 30% more damage and attacks 20% faster.' },
+  undead: { name: 'Undead', bonus: { vit: 3, ene: 2 }, trait: 'Never drowns and resists 10% of dark magic, but a healer\'s Heal does not work on the undead.' },
+  halfling: { name: 'Halfling', bonus: { dex: 3, ene: 1, luc: 1 }, trait: 'Small and quiet: monsters notice a halfling only from 5 tiles away.' },
+  halfgiant: { name: 'Half-Giant', bonus: { str: 4, vit: 1 }, trait: 'Immune to stuns and resists 3% of all magic, but cannot swim and takes two seats in a boat.' },
 };
+/** rasy z gotowymi arkuszami klatek z paczki postaci (src/chars/racepack.ts): bez fryzur, brody i koloru skóry */
+export const isPackRace = (r: Race) => r === 'orc' || r === 'undead' || r === 'halfling' || r === 'halfgiant';
 
-/** klasy dostępne dla rasy (krasnolud: wojownik, czarodziej, uzdrowiciel) */
+/** klasy dostępne dla rasy (tabela „rasa × klasa” z arkusza; reszta w LOCKED_CLASSES) */
 export const RACE_CLASSES: Record<Race, ClassId[]> = {
   human: ['warrior', 'hunter', 'wizard', 'healer'],
-  elf: ['warrior', 'hunter', 'wizard', 'healer'],
+  elf: ['warrior', 'hunter', 'wizard', 'healer', 'darkknight'],
   dwarf: ['warrior', 'wizard', 'healer'],
   minotaur: ['warrior', 'hunter'],
+  orc: ['warrior', 'hunter'],
+  undead: ['warrior', 'wizard', 'darkknight'],
+  halfling: ['wizard', 'healer'],
+  halfgiant: [],
 };
 /** klasy zapowiedziane (w kreatorze widoczne, ale jeszcze niedostępne) */
-export const UPCOMING_CLASSES: Partial<Record<Race, string[]>> = { minotaur: ['Druid', 'Shaman'] };
+export const UPCOMING_CLASSES: Record<Race, LockedClassId[]> = {
+  human: ['paladin', 'champion', 'bard', 'assassin'], elf: ['bard', 'assassin', 'druid'], dwarf: ['paladin', 'champion', 'shaman'],
+  minotaur: ['shaman', 'druid', 'paladin'], orc: ['shaman', 'druid', 'assassin', 'champion'], undead: ['assassin', 'necromancer', 'shaman'],
+  halfling: ['assassin', 'bard', 'necromancer'], halfgiant: ['halfgiant'],
+};
 /** minotaur: kolory sierści i rodzaje rogów (arkusze i nakładki rogów – src/chars/minotaur.ts) */
 export const FURS: { id: string; name: string; swatch: string }[] = [
   { id: 'brown', name: 'Brown', swatch: '#98603e' }, { id: 'black', name: 'Black', swatch: '#3a3238' }, { id: 'white', name: 'White', swatch: '#f0ece2' },
@@ -65,11 +82,25 @@ export const SCARS: { id: string; name: string }[] = [
 ];
 export const classAllowed = (race: Race, cls: ClassId) => RACE_CLASSES[race].includes(cls);
 
+/** atrybuty bazowe klas z arkusza; Zwinność startowa = Zręczność klasy (arkusz ma tylko DEX) */
+const base = (str: number, dex: number, vit: number, ene: number, luc: number): Attributes => ({ str, dex, agi: dex, vit, ene, luc });
 export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
-  warrior: { name: 'Warrior', base: { str: 20, dex: 10, agi: 10, vit: 20, ene: 10, luc: 5 } },
-  hunter: { name: 'Hunter', base: { str: 10, dex: 20, agi: 20, vit: 15, ene: 15, luc: 5 } },
-  wizard: { name: 'Wizard', base: { str: 10, dex: 10, agi: 10, vit: 15, ene: 25, luc: 5 } },
-  healer: { name: 'Healer', base: { str: 15, dex: 10, agi: 10, vit: 20, ene: 20, luc: 5 } },
+  warrior: { name: 'Warrior', base: base(14, 10, 13, 8, 5) },
+  hunter: { name: 'Hunter', base: base(8, 16, 11, 10, 5) },
+  wizard: { name: 'Wizard', base: base(7, 9, 9, 20, 5) },
+  healer: { name: 'Healer', base: base(12, 6, 12, 15, 5) },
+  darkknight: { name: 'Dark Knight', base: base(14, 8, 14, 12, 2) },
+};
+/** klasy zapowiedziane: gdy arkusz dostanie ich umiejętności, wystarczy przenieść je do CLASSES i RACE_CLASSES */
+export const LOCKED_CLASSES: Record<LockedClassId, { name: string; base: Attributes; info: string }> = {
+  shaman: { name: 'Shaman', base: base(9, 11, 11, 14, 5), info: 'A master of many kinds of magic: heals and steals life, plants totems and bends monsters to their will. In danger, leaves behind a double that draws the enemies away.' },
+  champion: { name: 'Champion', base: base(12, 15, 11, 8, 4), info: 'Trained for close combat. Fast and powerful blows with knuckles or maces, also with a weapon in each hand.' },
+  bard: { name: 'Bard', base: base(8, 13, 12, 10, 7), info: 'Fights with a bow or a crossbow, but the real weapon is music: songs that strengthen allies and melodies that hypnotize enemies.' },
+  assassin: { name: 'Assassin', base: base(9, 16, 10, 9, 6), info: 'Gets close unseen – monsters notice an assassin only from 4 tiles – and strikes very fast with daggers or katars. Can vanish for a moment.' },
+  necromancer: { name: 'Necromancer', base: base(7, 8, 14, 20, 1), info: 'A wielder of black magic who raises an army of dark minions and throws deadly curses.' },
+  paladin: { name: 'Paladin', base: base(14, 5, 14, 12, 5), info: 'A holy knight, slow but very hard to kill. Gives up their own health for a higher cause and charges behind a raised shield.' },
+  druid: { name: 'Druid', base: base(7, 9, 13, 16, 5), info: 'One with nature: calls a treant to fight at their side and turns into a werewolf.' },
+  halfgiant: { name: 'Half-Giant', base: base(30, 8, 30, 1, 1), info: 'A strongman, not a thinker. Tears trees out of the ground and throws them – and rocks – at enemies and walls. Knows no magic and sinks like a stone.' },
 };
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
@@ -120,14 +151,15 @@ export const HAIR_COLORS: { id: HairColor; name: string; swatch: string }[] = [
 ];
 /** opis klasy w kreatorze: jak się nią gra i czego się spodziewać */
 export const CLASS_INFO: Record<ClassId, string> = {
-  warrior: 'A sturdy front-line fighter with sword and shield. Walk up to your enemies and cut through up to three of them with each swing; Power Strike doubles the damage and Knockdown stuns. Parry blocks blows and arrows on its own. Lots of health – the easiest class to start with.',
-  hunter: 'A ranged archer who keeps monsters at a distance. Aim with the cursor, shoot from afar and dodge away when they get close; Double Shot and the pushing arrow control the fight. Arrows run out – buy more in the shop. Rewards good movement.',
-  wizard: 'A spellcaster with a staff and little health. Magic bolts hit from afar, Firebolt falls from the sky where you aim, Earthquake knocks small monsters down and Magic Shield absorbs damage. You stand still while casting and a hit interrupts the spell – keep your distance.',
+  warrior: 'A sturdy front-line fighter with sword and shield. Walk up to your enemies and cut through up to three of them with each swing; Power Strike doubles the damage. Learn to knock enemies down, pull them in with a chain, whirl through a crowd and parry blows. Lots of health – the easiest class to start with.',
+  hunter: 'A ranged archer who keeps monsters at a distance. Aim with the cursor, shoot from afar and dodge away when they get close; Double Shot comes first; later learn to push enemies away, rain arrows, paralyse and hide in plain sight. Arrows run out – buy more in the shop. Rewards good movement.',
+  wizard: 'A spellcaster with a staff and little health. Magic bolts hit from afar, Firebolt falls from the sky where you aim; later learn Earthquake, Magic Shield, walls of fire, ice and meteors. You stand still while casting and a hit interrupts the spell – keep your distance.',
+  darkknight: 'A heavy fighter who lives for the attack, not the defence. No shield – only a heavy blade and dark magic: Shadow Blade cuts deep and weakens the victim, Dark Shield turns some blows into health and Curse saps the strength of an enemy. Slips through the shadows with a dark Teleport.',
   healer: 'A support fighter with a mace (or a staff). Heal yourself, burn the undead with the same spell and bless yourself with extra Strength. Tough enough to fight up close, strongest against skeletons and zombies.',
 };
 /** opis klasy w kreatorze: minotaur-wojownik walczy toporem dwuręcznym i szarżuje zamiast parować */
 export const classInfo = (race: Race, cls: ClassId) => (race === 'minotaur' && cls === 'warrior'
-  ? 'A huge brawler with a two-handed battle axe. Each swing cuts through up to three enemies; Power Strike doubles the damage, Knockdown stuns and Rotatoro spins you three times, hitting everything within 2 tiles on every turn. Charge rams into monsters and knocks them down. Lots of health and Strength.'
+  ? 'A huge brawler with a two-handed battle axe. Each swing cuts through up to three enemies; Power Strike doubles the damage, and Rotatoro (from level 10) spins you three times, hitting everything within 2 tiles on every turn. Charge rams into monsters and knocks them down. Lots of health and Strength.'
   : race === 'minotaur' && cls === 'hunter'
     ? `${CLASS_INFO.hunter} Minotaurs wear their own gear – no human armour.`
     : CLASS_INFO[cls]);
@@ -186,7 +218,7 @@ export function nameError(name: string, taken: string[] = []): string | null {
 
 const OLD_COLOR: Record<string, HairColor> = { black: 'black', white: 'platinum', blond: 'blond', brown: 'brown', bald: 'brown' };
 const OLD_BEARD: Record<string, string> = { short: 'medium', long: 'long', mustache: 'mustache', none: 'none' };
-export const canHaveBeard = (race: Race, gender: Gender) => race !== 'elf' && race !== 'minotaur' && gender === 'male';
+export const canHaveBeard = (race: Race, gender: Gender) => race !== 'elf' && race !== 'minotaur' && !isPackRace(race) && gender === 'male';
 export const defaultLook = (race: Race, gender: Gender = 'male'): Look =>
   ({ gender, skin: race === 'elf' ? 'fair' : 'warm', hair: HAIR_STYLES[gender][0].id, hairColor: 'brown', beard: race === 'dwarf' && gender === 'male' ? 'long' : 'none', beardColor: 'brown' });
 

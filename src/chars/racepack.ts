@@ -1,0 +1,120 @@
+// Rasy z gotowych arkuszy (ork, nieumarły, niziołek, półolbrzym): strój klasy wrysowany w postać, broń jako osobna nakładka.
+// Pliki assets/art/hero_races/ składa tools/racepack/build.py (8 kierunków w wierszach). Lepsza broń – zmiana barwy stali.
+import { assetUrl, loadImage, readPixels } from '../assets';
+import type { ClassId, LockedClassId, Race } from '../logic/character';
+import type { Gear } from './chargen';
+import { PlayerSheet } from './doll';
+import { DIRS8, FEET, PAD, teleportStrip, trim, type Img } from './paperdoll';
+
+const DIR = 'art/hero_races/';
+const ROWS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] as const;
+type Box = [number, number, number, number];
+interface RaceDef { cell: [number, number]; feet: [number, number]; crop: Box; markY: number; face: { chin: number; crop: number } }
+const DEFS: Partial<Record<Race, RaceDef>> = {
+  undead: { cell: [82, 93], feet: [41, 82], crop: [4, 8, 74, 84], markY: -66, face: { chin: 32, crop: 15 } },
+  orc: { cell: [96, 110], feet: [48, 94], crop: [4, 8, 74, 84], markY: -74, face: { chin: 34, crop: 15 } },
+  halfling: { cell: [82, 93], feet: [41, 82], crop: [4, 8, 74, 84], markY: -56, face: { chin: 23, crop: 15 } },
+  halfgiant: { cell: [136, 176], feet: [68, 148], crop: [4, 10, 74, 86], markY: -74, face: { chin: 34, crop: 15 } },
+};
+const NAMES = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'atk0', 'atk1', 'sit0', 'sit1', 'pow0', 'pow1', 'pow2', 'pow3', 'dead', 'jump0', 'jump1', 'jump2', 'jump3', 'jump4', 'jump5'];
+const ACT: [number, number] = [192, 144], ACT_FEET: [number, number] = [96, 100];
+
+export interface PackLook { race: Race; cls: ClassId | LockedClassId; gender: string; /** wersja półolbrzyma */ kind?: string }
+/** wersje półolbrzyma (jeden strój na wersję, bez podziału na płeć) */
+export const GIANT_KINDS = [{ id: 'barbarzynca', name: 'Barbarian' }, { id: 'kolos', name: 'Stone Colossus' }, { id: 'wodz', name: 'Northern Chief' }];
+/** klasy z klatkami łowienia i ścinania (grywalne) */
+const PLAY: Partial<Record<Race, string[]>> = { undead: ['warrior', 'wizard', 'darkknight'], orc: ['warrior', 'hunter'], halfling: ['wizard', 'healer'] };
+
+/** rodzaj nakładki broni: z przedmiotu w dłoni, null – puste ręce */
+function weaponOf(l: PackLook, gear: Partial<Gear>): string | null {
+  if (l.race === 'halfgiant') return l.kind ?? GIANT_KINDS[0].id;
+  if (!(Number(gear.weapon) > 0)) return null;
+  if (l.race === 'halfling') return l.cls === 'wizard' || gear.wkind === 'staff' ? 'staff' : l.cls === 'assassin' ? 'dagger' : l.cls === 'bard' ? 'crossbow' : l.cls === 'necromancer' ? 'rod' : 'mace';
+  if (l.race === 'undead') return l.cls === 'wizard' ? 'staff' : 'blade';
+  return l.cls === 'hunter' ? 'bow' : 'blade';
+}
+
+const files = new Map<string, Promise<Img>>();
+const ready = new Map<string, Img>();
+function file(name: string): Promise<Img> {
+  let p = files.get(name);
+  if (!p) {
+    p = loadImage(assetUrl(`${DIR}${name}.png`)).then((im) => { const r = { w: im.width, h: im.height, px: new Uint8ClampedArray(readPixels(im)) }; ready.set(name, r); return r; });
+    files.set(name, p);
+    p.catch(() => files.delete(name));
+  }
+  return p;
+}
+const g = (l: PackLook) => (l.gender === 'female' ? 'f' : 'm');
+const bodyFile = (l: PackLook) => (l.race === 'halfgiant' ? `halfgiant_${l.kind ?? GIANT_KINDS[0].id}` : `${l.race}_${l.cls}_${g(l)}`);
+const weaponFile = (l: PackLook, k: string) => (l.race === 'halfgiant' ? `halfgiant_w_${k}` : `${l.race}_w_${k}_${g(l)}`);
+/** pliki potrzebne postaci; preview – tylko podgląd (bez strzału, łowienia i ścinania) */
+function need(l: PackLook, preview: boolean): string[] {
+  const out = [bodyFile(l)], kinds = new Set([weaponOf(l, { weapon: 1 }), l.cls === 'healer' ? weaponOf(l, { weapon: 1, wkind: 'staff' }) : null]);
+  for (const k of kinds) if (k) out.push(weaponFile(l, k));
+  if (!preview && PLAY[l.race]?.includes(l.cls)) { out.push(`${bodyFile(l)}_act`); if (l.cls === 'hunter') out.push(`${bodyFile(l)}_shoot`); }
+  return out;
+}
+export const loadPack = (l: PackLook, preview = false): Promise<void> => Promise.all(need(l, preview).map(file)).then(() => undefined);
+export const packLoaded = (l: PackLook, preview = false) => need(l, preview).every((n) => ready.has(n));
+
+/** barwa stali broni wg poziomu przedmiotu: 1 – z paczki, 2 – niebieskawa, 3 – złota (drewno i rzemienie bez zmian) */
+const GOLD: [number, [number, number, number]][] = [[0, [60, 40, 18]], [90, [122, 86, 30]], [140, [184, 134, 46]], [190, [232, 186, 74]], [255, [255, 238, 168]]];
+export function steel(r: number, gr: number, b: number, tier: number): [number, number, number] {
+  const hi = Math.max(r, gr, b), lo = Math.min(r, gr, b);
+  if (tier < 2 || hi - lo > 34 || hi < 60) return [r, gr, b];
+  if (tier === 2) return [Math.round(r * 0.72), Math.round(gr * 0.88), Math.min(255, Math.round(b * 1.08) + 6)];
+  const l = (r + gr + b) / 3, i = GOLD.findIndex(([v]) => v >= l), [v1, c1] = GOLD[Math.max(1, i)], [v0, c0] = GOLD[Math.max(1, i) - 1], t = (l - v0) / (v1 - v0);
+  return [0, 1, 2].map((k) => Math.round(c0[k] + (c1[k] - c0[k]) * t)) as [number, number, number];
+}
+
+function cut(im: Img, cw: number, ch: number, col: number, row: number): Img {
+  const px = new Uint8ClampedArray(cw * ch * 4);
+  for (let y = 0; y < ch; y++) { const s = ((row * ch + y) * im.w + col * cw) * 4; px.set(im.px.subarray(s, s + cw * 4), y * cw * 4); }
+  return { w: cw, h: ch, px };
+}
+
+/** klatka na płótnie ze stopami tam, gdzie mają je klatki paper doll (tak liczy teleportStrip) */
+const TP: [number, number] = [FEET[0] + PAD, FEET[1] + PAD];
+function onDoll(im: Img, f: [number, number]): Img {
+  const dx = Math.max(0, TP[0] - f[0]), dy = Math.max(0, TP[1] - f[1]), cx = Math.max(0, f[0] - TP[0]), cy = Math.max(0, f[1] - TP[1]);
+  const w = im.w + dx - cx, h = im.h + dy - cy, px = new Uint8ClampedArray(w * h * 4);
+  for (let y = cy; y < im.h; y++) { const s = (y * im.w + cx) * 4; px.set(im.px.subarray(s, s + (im.w - cx) * 4), ((y - cy + dy) * w + dx) * 4); }
+  return { w, h, px };
+}
+
+export class PackSheet extends PlayerSheet {
+  markY = -66;
+  crop: Box = [4, 8, 74, 84];
+  face = { chin: 31, crop: 15 };
+  readonly swing = ['atk0', 'atk0', 'atk1', 'atk1'];
+}
+
+/** arkusz postaci (pliki muszą być wczytane – loadPack) */
+export function packSheet(l: PackLook, gear: Partial<Gear>): PackSheet {
+  const D = DEFS[l.race], body = ready.get(bodyFile(l));
+  if (!D || !body) throw new Error('Race assets not loaded');
+  const k = weaponOf(l, gear), weap = k ? ready.get(weaponFile(l, k)) : undefined, tier = Number(gear.weapon) || 0;
+  const [cw, ch] = D.cell, data = new Map<string, ReturnType<typeof trim>>();
+  const put = (n: string, im: Img, f: [number, number]) => data.set(n, trim(im, f[0], f[1]));
+  const act = ready.get(`${bodyFile(l)}_act`), shoot = ready.get(`${bodyFile(l)}_shoot`);
+  // półolbrzym: w podglądzie wystarczą pierwsze klatki (stanie, chód, cios)
+  const names = l.race === 'halfgiant' ? NAMES.slice(0, 8) : NAMES;
+  ROWS.forEach((d, row) => {
+    names.forEach((n, i) => {
+      const im = cut(body, cw, ch, i, row);
+      if (weap) {
+        const w = cut(weap, cw, ch, i, row).px;
+        for (let p = 0; p < w.length; p += 4) if (w[p + 3]) { const c = steel(w[p], w[p + 1], w[p + 2], tier); im.px[p] = c[0]; im.px[p + 1] = c[1]; im.px[p + 2] = c[2]; im.px[p + 3] = w[p + 3]; }
+      }
+      put(`hero_${d}_${n}`, im, D.feet);
+      // teleport (czarodziej, mroczny rycerz): rozpad i składanie z klatki stania
+      if (!i && (l.cls === 'wizard' || l.cls === 'darkknight')) teleportStrip(onDoll(im, D.feet), DIRS8.indexOf(d) + 7).forEach((t, j) => put(`hero_${d}_tp${j}`, t, TP));
+    });
+    if (act) for (let i = 0; i < 26; i++) put(`hero_${d}_${i < 19 ? `fish${i}` : `chop${i - 19}`}`, cut(act, ...ACT, i, row), ACT_FEET);
+    if (shoot) for (let i = 0; i < 4; i++) put(`hero_${d}_shoot${i}`, cut(shoot, cw, ch, i, row), D.feet);
+  });
+  const sh = new PackSheet({ names: [...data.keys()], data });
+  sh.crop = D.crop; sh.markY = D.markY; sh.face = D.face;
+  return sh;
+}

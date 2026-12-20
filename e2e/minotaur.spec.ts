@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { enterGame } from './helpers';
 
-test('minotaur w kreatorze: sierść, rogi, klasy wojownik i łowca, druid i szaman wkrótce', async ({ page }) => {
+test('minotaur w kreatorze: sierść, rogi, klasy wojownik i łowca, druid i szaman wkrótce (do obejrzenia)', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -14,8 +14,10 @@ test('minotaur w kreatorze: sierść, rogi, klasy wojownik i łowca, druid i sza
   await page.getByRole('button', { name: 'Minotaur' }).click();
   await expect(page.getByRole('button', { name: 'Warrior' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Hunter' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: /Druid/ })).toBeDisabled();
-  await expect(page.getByRole('button', { name: /Shaman/ })).toBeDisabled();
+  await page.getByRole('button', { name: /Druid/ }).click();
+  await expect(page.getByRole('button', { name: 'Coming soon', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Warrior' }).click();
+  await expect(page.getByRole('button', { name: 'Create character' })).toBeEnabled();
   await page.getByRole('button', { name: 'Spotted' }).click();
   await expect(page.getByRole('button', { name: 'Spotted' })).toHaveClass(/on/);
   await page.getByRole('button', { name: 'Horns: next' }).click();
@@ -34,8 +36,8 @@ for (const cls of ['warrior', 'hunter'] as const) {
     await enterGame(page, cls === 'warrior' ? 'Byk' : 'Strzelec', 'minotaur', cls);
     expect(await page.evaluate(() => window.__game!.heroFrame())).toMatch(/^hero_(S|SE|E|NE|N|NW|W|SW)_/);
     const binds = await page.evaluate(() => Object.values(window.__game!.binds()));
-    if (cls === 'warrior') expect(binds).toContain('rotatoro');
-    else expect(binds).not.toContain('rotatoro');
+    expect(binds).toContain(cls === 'warrior' ? 'power' : 'double');
+    expect(binds).not.toContain('rotatoro');                    // dopiero po nauce w drzewku
     await page.screenshot({ path: `test-results/minotaur_${cls}.png` });
     expect(errors).toEqual([]);
   });

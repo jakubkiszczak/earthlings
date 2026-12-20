@@ -165,12 +165,12 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   await page.screenshot({ path: 'test-results/czarodziej_firebolt.png' });
   // do końca rzucania wilk stoi w miejscu, kursor nad nim
   while (await page.evaluate(() => window.__game!.casting())) { await hold(); await aimAt(); await page.waitForTimeout(150); }
-  // trafienie 45 (krytyk – więcej) i podpalenie
+  // trafienie 47 (krytyk – więcej) i podpalenie
   await page.waitForFunction((i) => window.__game!.mobs().find((m) => m.id === i)!.hp < 104, id, { timeout: 30_000 });
   expect(await page.evaluate((i) => window.__game!.mobBurn(i), id)).toBeGreaterThan(0);
   await page.waitForFunction((i) => window.__game!.mobBurn(i) <= 0, id, { timeout: 30_000 });
   const hp = await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)?.hp ?? 0, id);
-  expect(hp).toBeLessThanOrEqual(104 - 45 - 30);
+  expect(hp).toBeLessThanOrEqual(104 - 47 - 3 * 7);          // Inteligencja 21: 21 × 1,5 × 1,5 i 3 s po 21/3
   // teleport (środkowy przycisk): przeskok, potem odnowienie
   await page.waitForFunction(() => !window.__game!.casting(), null, { timeout: 10_000 });
   const t0 = await page.evaluate(() => window.__game!.hero());
@@ -201,7 +201,9 @@ test('krasnolud-uzdrowiciel: maczuga, Leczenie siebie, Błogosławieństwo, bije
   const hs = await page.evaluate(() => window.__game!.heroScreen());
   await page.mouse.click(hs[0], hs[1]);
   await expect.poll(async () => (await page.evaluate(() => window.__game!.vitals())).hp).toBeGreaterThan(hurt + 25);          // Leczenie 30 przy 20 Inteligencji
-  const mana0 = (await page.evaluate(() => window.__game!.vitals())).mana;
+  let mana0 = 0;
+  await page.evaluate(() => { window.__game!.exp(20_000); window.__game!.learn('bless'); });
+  mana0 = (await page.evaluate(() => window.__game!.vitals())).mana;
   await page.evaluate(() => window.__game!.skill(1));          // Błogosławieństwo siły (20 many)
   expect(mana0 - (await page.evaluate(() => window.__game!.vitals())).mana).toBeGreaterThanOrEqual(19);
   await page.evaluate(() => window.__game!.peace(false));

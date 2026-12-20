@@ -1,6 +1,7 @@
 // Walka: potwory (statystyki, AI), obrażenia, umiejętności, doświadczenie. Czysta logika bez grafiki –
 // współrzędne globalne w tekselach świata (gu, gv), czas w sekundach. Do przeniesienia na serwer.
 import { BALANCE } from '../data/balance';
+import { SKILL_DEFS, treeOf, type SkillDef, type SkillId } from '../data/skills';
 import { clearLine } from './nav';
 import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
@@ -10,8 +11,10 @@ export type Vec = [number, number];
 
 export interface MobDef {
   name: string; hp: number; dmg: number; exp: number;
-  /** kategoria wielkości: małe (wilk) przewraca Trzęsienie ziemi */
+  /** kategoria wielkości: małe (wilk, zombie, szkielet) przewraca Trzęsienie ziemi, ciężkich (heavy) nie ruszy łańcuch */
   size?: string;
+  /** lata – wstrząs ziemi go nie przewraca */
+  flying?: boolean;
   /** tekseli na sekundę */
   speed: number;
   /** promień zauważenia gracza */
@@ -50,12 +53,17 @@ const BANDIT_ARCHER: MobDef = { ...BALANCE.mobs.bandit, ...BALANCE.banditArcher 
 export const mobDef = (m: { kind: MobKind; variant?: string }): MobDef => (m.kind === 'bandit' && m.variant === 'archer' ? BANDIT_ARCHER : MOBS[m.kind]);
 
 /** rodzaj obrażeń: cięcie (miecz), obuch (maczuga), strzała, magia, ogień */
-export type DmgType = 'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth';
+export type DmgType = 'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth' | 'water' | 'dark';
+/** osłabienia celu: klątwa (pancerz, obrażenia i odporności × (1 − cut)), Ostrze cieni (odporność na mrok − weak) */
+export interface MobMods { curse?: number; darkWeak?: number }
+/** odporność potwora na rodzaj obrażeń (0.3 = 30%, ujemna – podatność) */
+export const mobResist = (kind: MobKind, type: DmgType, mods: MobMods = {}): number =>
+  (BALANCE.mobResist[kind]?.[type] ?? 0) * (mods.curse ? 1 - BALANCE.skills.curse.cut : 1) - (type === 'dark' && mods.darkWeak ? BALANCE.skills.shadowblade.weak : 0);
 /** obrażenia po odporności potwora na dany rodzaj (co najmniej 1) */
-export function resisted(kind: MobKind, dmg: number, type: DmgType): number {
-  const r = BALANCE.mobResist[kind]?.[type] ?? 0;
+export function resisted(kind: MobKind, dmg: number, type: DmgType, mods: MobMods = {}): number {
+  const r = mobResist(kind, type, mods);
   if (r) dmg = Math.max(1, Math.round(dmg * (1 - r)));
-  const d = MOBS[kind].def ?? 0;
+  const d = (MOBS[kind].def ?? 0) * (mods.curse ? 1 - BALANCE.skills.curse.cut : 1);
   return d ? afterArmor(dmg, d) : dmg;
 }
 
@@ -95,7 +103,15 @@ export const castCut = (dex: number) => Math.floor(Math.max(0, dex - BALANCE.cas
 export const castTime = (t: number, dex: number) => Math.max(t * BALANCE.castDex.minPart, t - castCut(dex));
 /** potwór przestaje gonić bohatera dalej niż tyle tekseli */
 export const MOB_LEASH = BALANCE.mobLeash;
-export const KNOCKBACK = BALANCE.knockback;       // 10 kafli
+/** odrzut Odpychającej strzały (teksele): 4 kafle, +1 za każde 10 Zręczności ponad 40 i za rangę */
+export const knockback = (dex: number, extra = 0) => {
+  const K = BALANCE.knockback;
+  return (K.tiles + Math.floor(Math.max(0, dex - K.fromDex) / K.perDex) + extra) * TILE;
+};
+/** czas (odnowienie, odstęp) skracany Zręcznością: t przy at punktach, −per za każdy następny, najmniej min */
+export const dexTime = (t: number, dex: number, at: number, per: number, min: number) => Math.max(min, Math.round((t - per * Math.max(0, dex - at)) * 1000) / 1000);
+/** odstęp pocisków magii czarodzieja */
+export const boltInterval = (dex: number) => { const B = BALANCE.magicBolt; return dexTime(B.every, dex, B.atDex, B.perDex, B.min); };
 export const STUN_TIME = BALANCE.stunTime;
 /** odskok (prawy przycisk myszy) */
 export const DASH_DIST = BALANCE.dash.dist;        // 2 kafle
@@ -138,6 +154,15 @@ export interface Mob {
   /** podpalenie: pozostałe sekundy i licznik do następnego „tyknięcia” obrażeń */
   burn?: number;
   burnAcc?: number;
+  burnDps?: number;
+  /** unieruchomienie (Paraliżująca strzała): nie chodzi, ale atakuje w swoim zasięgu; zamrożenie (Lodowa strzała): nic nie robi (s) */
+  root?: number;
+  frozen?: number;
+  /** klątwa i podatność na mrok po Ostrzu cieni (pozostałe s) */
+  curse?: number;
+  darkWeak?: number;
+  /** ciągnięty łańcuchem – AI stoi, pozycją steruje umiejętność gracza */
+  dragged?: boolean;
   /** po śmierci gracza: potwór zostaje tam, gdzie stał, i krąży wokół tego miejsca (bez powrotu do domu) */
   rest?: Vec | null;
   knock: { dir: Vec; left: number } | null;
@@ -251,12 +276,17 @@ export interface PlayerSense {
   h?: number;
   /** podziemia: czy z punktu widać bohatera (ściany zasłaniają); bez tego – zawsze widać */
   sees?: (from: Vec) => boolean;
+  /** najdalsza odległość zauważenia (niziołek – 5 kafli; 0 – Kamuflaż: potwory nie widzą i przestają gonić) */
+  aggroCap?: number;
 }
 
 /** jeden krok AI potwora */
 export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: number, gv: number) => boolean, rng: Rng, out: MobEvent[],
   heightAt?: (gu: number, gv: number) => number, avoid?: (gu: number, gv: number) => boolean, nav?: Nav) {
-  const def = mobDef(m);
+  let def = mobDef(m);
+  if (m.curse && m.curse > 0) { m.curse = Math.max(0, m.curse - dt); def = { ...def, dmg: Math.round(def.dmg * (1 - BALANCE.skills.curse.cut)) }; }
+  if (m.darkWeak && m.darkWeak > 0) m.darkWeak = Math.max(0, m.darkWeak - dt);
+  const aggro = Math.min(def.aggro, player.aggroCap ?? Infinity);
   m.moving = false;
   if (m.atkT >= 0) {
     m.atkT += dt;
@@ -293,7 +323,11 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     else { m.pos[0] = target[0]; m.pos[1] = target[1]; m.knock.left -= step; if (m.knock.left <= 0) m.knock = null; }
     return;
   }
+  if (m.dragged) return;
+  if (m.frozen && m.frozen > 0) { m.frozen = Math.max(0, m.frozen - dt); return; }
   if (m.stun > 0) { m.stun = Math.max(0, m.stun - dt); return; }
+  const rooted = !!m.root && m.root > 0;
+  if (rooted) { m.root = Math.max(0, m.root! - dt); walk = () => false; nav = undefined; }
   m.atkCd = Math.max(0, m.atkCd - dt);
   const dp = dist(m.pos, player.pos), dh = dist(m.pos, m.home);
   // gracz na murze / skarpie: potwór na dole go nie dosięgnie
@@ -309,12 +343,13 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     if (dh < 8) { m.state = 'idle'; m.hp = def.hp; if (def.wake) { m.dormant = true; m.face = [0, 1]; m.pos = [m.home[0], m.home[1]]; } return; }
     m.moving = pursue(m, m.home, def.speed * 1.3 * dt, dt, walk, rng, nav);
     if (!m.path) faceTo(m, m.home);
-    m.stuckT = m.moving ? 0 : (m.stuckT ?? 0) + dt;
+    m.stuckT = m.moving || rooted ? 0 : (m.stuckT ?? 0) + dt;
     if (m.stuckT > (nav ? 1.5 : 0)) { m.pos[0] = m.home[0]; m.pos[1] = m.home[1]; m.stuckT = 0; m.path = undefined; }
     return;
   }
   if (m.state === 'chase') {
     if (!player.alive) { calmMob(m); return; }              // po śmierci gracza zostaje na miejscu
+    if (player.aggroCap === 0) { m.state = 'return'; m.unreachT = 0; m.detour = undefined; return; }   // Kamuflaż: zgubił bohatera
     // bandyta najpierw wstaje od ogniska
     if (m.seated) { m.seated = false; m.riseT = 0; faceTo(m, player.pos); }
     if (m.riseT != null && m.riseT >= 0) { m.riseT += dt; if (m.riseT >= RISE_TIME) m.riseT = -1; return; }
@@ -342,10 +377,10 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   // golem po walce (wraca) – nie krąży; zauważa gracza tylko jako posąg (wakeNextGolem)
   if (def.wake) { m.state = 'return'; return; }
   // bandyta siedzi przy ogniu, aż zauważy bohatera
-  if (m.seatFace) { if (player.alive && dp < def.aggro && reachable) m.state = 'chase'; return; }
+  if (m.seatFace) { if (player.alive && dp < aggro && reachable) m.state = 'chase'; return; }
   // pająk: krąży w swoim legowisku (mniejszy promień)
   // idle: zauważa gracza albo krąży przy domu
-  if (player.alive && dp < def.aggro && reachable && (!player.sees || player.sees(m.pos))) { m.state = 'chase'; return; }
+  if (player.alive && dp < aggro && reachable && (!player.sees || player.sees(m.pos))) { m.state = 'chase'; return; }
   m.wanderT -= dt;
   if (m.wander) {
     m.moving = stepToward(m.pos, m.wander, def.speed * 0.4 * dt, walk);
@@ -476,14 +511,28 @@ export const teleportDist = (int: number) => {
 export const expShare = (exp: number, heroDmg: number, maxHp: number) => Math.round(exp * Math.min(1, Math.max(0, heroDmg) / maxHp));
 
 /** małe potwory (Trzęsienie ziemi je przewraca) */
-export const isSmall = (k: MobKind) => MOBS[k].size === 'small';
+export const isSmall = (k: MobKind) => MOBS[k].size === 'small' && !MOBS[k].flying;
+/** ciężkie potwory (golem) – łańcuch ich nie przyciągnie */
+export const isHeavy = (k: MobKind) => MOBS[k].size === 'heavy';
 /** zasięg Firebolta (teksele): 8 kafli, +1 kafel za każde kolejne 15 Inteligencji ponad 25 */
 export const fireboltRange = (int: number) => {
   const F = BALANCE.firebolt;
   return (F.range + Math.floor(Math.max(0, int - F.rangeFromInt) / F.rangeStepInt)) * TILE;
 };
 
-export const fireboltDamage = () => Math.round(BALANCE.firebolt.dmg * (1 + BALANCE.firebolt.fireBonus));
+/** Firebolt: Inteligencja × 1,5 + 50% od ognia; potem pali – trzecia część Inteligencji na sekundę */
+export const fireboltDamage = (int: number) => Math.round(int * BALANCE.firebolt.intMul * (1 + BALANCE.firebolt.fireBonus));
+export const burnDps = (int: number) => Math.max(1, Math.round(int * BALANCE.firebolt.burnInt));
+export const fireboltCast = (dex: number) => Math.max(BALANCE.firebolt.castMin, BALANCE.firebolt.castTime - castCut(dex));
+/** Ściana ognia: czas stania i rzucania */
+export const firewallTime = (int: number) => { const F = BALANCE.skills.firewall; return Math.min(F.maxTime, F.time + F.timePerInt * Math.max(0, int - F.fromInt)); };
+export const firewallCast = (dex: number) => { const F = BALANCE.skills.firewall; return dexTime(F.cast, dex, F.atDex, F.perDex, 0.5); };
+/** zamrożenie Lodową strzałą: 10 s, przy odporności na wodę 50% – 2 s */
+export const freezeTime = (waterResist: number) => { const I = BALANCE.skills.icearrow; return Math.max(0, I.freeze - I.freezePerResist * Math.max(0, waterResist)); };
+/** Ostrze cieni: 150% obrażeń + 10 za każde pełne 5 Siły */
+export const shadowBladeDamage = (dmg: number, str: number) => { const B = BALANCE.skills.shadowblade; return Math.round(dmg * B.mult) + Math.floor(str / B.strStep) * B.strBonus; };
+/** szał orka: poniżej 30% zdrowia */
+export const orcRage = (race: Race, hp: number, hpMax: number) => race === 'orc' && hp > 0 && hp <= hpMax * BALANCE.races.orcRage.hp;
 /** szansa (%) na trafienie krytyczne ze Szczęścia */
 export const critChance = (luck: number) => Math.min(BALANCE.crit.max, Math.round(luck * BALANCE.crit.perLuck * 10) / 10);
 
@@ -501,7 +550,7 @@ export function damageMob(m: Mob, dmg: number): boolean {
   m.hp -= dmg;
   provoke(m);
   if (m.hp <= 0) {
-    m.hp = 0; m.state = 'dead'; m.deadT = 0; m.knock = null; m.stun = 0; m.atkT = -1; m.burn = 0; m.hitDue = false; m.wakeT = -1;
+    m.hp = 0; m.state = 'dead'; m.deadT = 0; m.knock = null; m.stun = 0; m.atkT = -1; m.burn = 0; m.root = 0; m.frozen = 0; m.curse = 0; m.darkWeak = 0; m.dragged = false; m.hitDue = false; m.wakeT = -1;
     return true;
   }
   return false;
@@ -514,13 +563,14 @@ export const START_WEAPON: Record<ClassId, Weapon> = {
   hunter: { name: 'Short Bow', min: 10, max: 10 },
   wizard: { name: 'Apprentice Staff', min: 10, max: 10 },
   healer: { name: 'Iron Mace', min: 10, max: 10, blunt: true },
+  darkknight: { name: 'Short Sword', min: 10, max: 10 },
 };
 
 /** atrybut obrażeń: bez broni (pięści) każda klasa bije Siłą; z bronią – Siła (wojownik, uzdrowiciel – wręcz), Zręczność (łowca – łuk),
  *  Energia (czarodziej – magia); mnożnik atrybutu z BALANCE.attrDamage */
 const dmgBonus = (cls: ClassId, a: Attributes, w?: Weapon) => {
   const k = BALANCE.attrDamage;
-  const v = w?.fists || cls === 'warrior' || cls === 'healer' ? a.str * k.melee : cls === 'hunter' ? a.dex * k.ranged : a.ene * k.magic;
+  const v = w?.fists || cls === 'warrior' || cls === 'healer' || cls === 'darkknight' ? a.str * k.melee : cls === 'hunter' ? a.dex * k.ranged : a.ene * k.magic;
   return Math.floor(v);
 };
 
@@ -539,49 +589,15 @@ export const damageRange = (cls: ClassId, a: Attributes, w: Weapon): [number, nu
 export const MAGIC_SHIELD_TIME = 30;
 export const MAGIC_SHIELD_ABSORB = 0.5;
 /** obrażenia po Tarczy magii (pochłania połowę, co najmniej 1 zostaje) */
-export const afterShield = (dmg: number) => Math.max(1, Math.round(dmg * (1 - MAGIC_SHIELD_ABSORB)));
+export const afterShield = (dmg: number, absorb: number = MAGIC_SHIELD_ABSORB) => Math.max(1, Math.round(dmg * (1 - absorb)));
 
 /** obrażenia po pancerzu: dmg × 100 / (100 + pancerz) */
 export const afterArmor = (dmg: number, armor: number) => Math.max(1, Math.round((dmg * 100) / (100 + armor)));
 
-export type SkillId = 'power' | 'knockdown' | 'double' | 'push' | 'firebolt' | 'shield' | 'quake' | 'heal' | 'bless' | 'rotatoro';
-export interface SkillDef { id: SkillId; name: string; mana: number; cd: number; desc: string }
-
-const SKILLS_BASE: Record<ClassId, SkillDef[]> = {
-  warrior: [
-    { id: 'power', name: 'Power Strike', mana: 10, cd: 5, desc: 'A blow that deals double damage.' },
-    { id: 'knockdown', name: 'Knockdown', mana: 15, cd: 10, desc: 'Knocks the target down for 3 s.' },
-  ],
-  hunter: [
-    { id: 'double', name: 'Double Shot', mana: 10, cd: 5, desc: 'Two arrows at once (uses 2 arrows).' },
-    { id: 'push', name: 'Repelling Arrow', mana: 15, cd: 10, desc: 'Knocks the target back 10 tiles.' },
-  ],
-  wizard: [
-    { id: 'firebolt', name: 'Firebolt', mana: BALANCE.firebolt.mana, cd: BALANCE.firebolt.cooldown,
-      desc: `Cast for ${BALANCE.firebolt.castTime} s (you stand still; every 10 Dexterity above 10 makes it ${BALANCE.castDex.perTen} s shorter): ${BALANCE.firebolt.dmg} damage + ${BALANCE.firebolt.fireBonus * 100}% fire damage, sets the target on fire for ${BALANCE.firebolt.burnTime} s (${BALANCE.firebolt.burnDps} fire damage per second).` },
-    { id: 'shield', name: 'Magic Shield', mana: 20, cd: 30, desc: 'Absorbs 50% of the damage you take for 30 s.' },
-    { id: 'quake', name: 'Earthquake', mana: BALANCE.quake.mana, cd: BALANCE.quake.cooldown,
-      desc: `Cast for ${BALANCE.quake.castTime} s (shorter with Dexterity): the ground shakes ${BALANCE.quake.radius / 32} tiles around you – ${BALANCE.quake.dmg} earth damage to every monster nearby, small monsters (wolves) are knocked down for ${BALANCE.quake.stun} s.` },
-  ],
-  healer: [
-    { id: 'heal', name: 'Heal', mana: BALANCE.heal.mana, cd: BALANCE.heal.cooldown,
-      desc: `Heals you (${BALANCE.heal.base} health, +${BALANCE.heal.perInt * 100}% for every point of Intelligence above ${BALANCE.heal.fromInt}). Cast on an undead monster under the cursor (skeleton, zombie, wraith, vampire), it deals that much damage instead. Living monsters are never healed.` },
-    { id: 'bless', name: 'Blessing of Strength', mana: BALANCE.bless.mana, cd: BALANCE.bless.cooldown,
-      desc: `+${BALANCE.bless.pct * 100}% Strength for ${BALANCE.bless.time} s.` },
-  ],
-};
-/** minotaur-wojownik: Silny cios, Powalenie i Rotatoro (szarża zamiast obrony – PlayerCombat.dodge) */
-export const MINO_SKILLS: Record<ClassId, SkillDef[]> = {
-  warrior: [
-    ...SKILLS_BASE.warrior,
-    { id: 'rotatoro', name: 'Rotatoro', mana: BALANCE.rotatoro.mana, cd: BALANCE.rotatoro.cooldown,
-      desc: `Spin three times with your axe: every turn deals ${BALANCE.rotatoro.mult * 100}% damage to every monster within ${BALANCE.rotatoro.radius / 32} tiles of you. You stand still while spinning.` },
-  ],
-  hunter: SKILLS_BASE.hunter, wizard: SKILLS_BASE.wizard, healer: SKILLS_BASE.healer,
-};
-export const SKILLS = SKILLS_BASE;
-/** umiejętności postaci (klasa i rasa) */
-export const skillsOf = (cls: ClassId, race: Race = 'human'): SkillDef[] => (race === 'minotaur' ? MINO_SKILLS : SKILLS_BASE)[cls];
+export type { SkillDef, SkillId } from '../data/skills';
+/** umiejętności czynne postaci (klasa i rasa) w kolejności drzewka – także jeszcze niepoznane; startowa pierwsza */
+export const skillsOf = (cls: ClassId, race: Race = 'human'): SkillDef[] =>
+  treeOf(cls, race).filter((n) => n.id in SKILL_DEFS).map((n) => SKILL_DEFS[n.id as SkillId]);
 /** minotaur-wojownik: topór, szarża, Rotatoro */
 export const isMinoWarrior = (cls: ClassId, race: Race | undefined) => race === 'minotaur' && cls === 'warrior';
 
@@ -649,4 +665,10 @@ export function seeded(seed: number): Rng {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** odporności rasy w % (okno ekwipunku); potwory na razie ranią fizycznie, więc liczą się dopiero przy czarach przeciw graczom */
+export function raceResist(race: Race): Record<'fire' | 'air' | 'earth' | 'water' | 'poison' | 'dark', number> {
+  const r = (BALANCE.races.resist as Partial<Record<Race, Partial<Record<string, number>>>>)[race] ?? {}, v = (k: string) => Math.round((r[k] ?? 0) * 100);
+  return { fire: v('fire'), air: v('air'), earth: v('earth'), water: v('water'), poison: v('poison'), dark: v('dark') };
 }

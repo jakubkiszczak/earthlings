@@ -32,7 +32,7 @@ describe('drugi pierścień', () => {
     expect(inv.eq.ring).toBe('ring1');
     expect(inv.eq.ring2).toBe('ring2');
     const s = computeStats(baseAttributes('human', 'warrior'), inv);
-    expect(s.luck).toBe(5 + ITEMS.ring1.luck! + ITEMS.ring2.luck!);
+    expect(s.luck).toBe(6 + ITEMS.ring1.luck! + ITEMS.ring2.luck!);
     const back = sanitizeInventory(JSON.parse(JSON.stringify(inv)), 'warrior');
     expect(back.eq.ring2).toBe('ring2');
     expect(sanitizeInventory({ eq: { ring2: 'sword1' } }, 'warrior').eq.ring2).toBeNull();

@@ -24,6 +24,8 @@ export interface SavedChar {
   map?: number;
   /** nierozdzielone punkty atrybutów (z awansów) */
   points?: number;
+  /** drzewko umiejętności: rangi i wolne punkty (sanitizeSkills); brak – postać sprzed drzewka */
+  skills?: unknown;
   /** strzały łowcy */
   arrows?: number;
   /** ekwipunek (sprawdzany przy wczytaniu przez sanitizeInventory) */

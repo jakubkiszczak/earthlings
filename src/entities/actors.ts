@@ -1,5 +1,5 @@
 // Bohater (ruch po ścieżce, 8 kierunków z odbiciem lustrzanym) i pies idący jego śladem.
-import { Container, Graphics, Sprite, type Text } from 'pixi.js';
+import { Container, Graphics, Sprite, type Text, type Texture } from 'pixi.js';
 import type { Atlas } from '../render/atlas';
 import { CharSheet, type FrameSource } from '../chars/sheet';
 import { nameLabel } from '../ui/worldlabel';
@@ -140,6 +140,8 @@ export class Hero {
     this.a.c.addChildAt(this.boatBack, 1);
     this.a.c.addChildAt(this.boatFront, this.a.c.getChildIndex(this.a.s) + 1);
     this.boatBack.visible = this.boatFront.visible = false;
+    this.mask.anchor.set(0.5, 0.95); this.mask.visible = false;
+    this.a.c.addChild(this.mask);
   }
 
   /** start animacji zdobycia poziomu (ok. 1,9 s); bez paczki – nic */
@@ -206,6 +208,7 @@ export class Hero {
   faceTo(u: number, v: number) {
     const du = u - this.u, dv = v - this.v, [sdx, sdy] = screenDir(du, dv);
     if (Math.hypot(sdx, sdy) < 0.2) return;
+    this.faceVec = [du, dv];
     this.faceScreen(sdx, sdy);
   }
 
@@ -231,6 +234,11 @@ export class Hero {
   private swing = false;
   /** czar czarodzieja: klatka z osi czasu paczki (np. 'atk0', 'pow3'); null – zwykła animacja */
   castFrame: string | null = null;
+  /** Kamuflaż łowcy: zamiast postaci widać element otoczenia */
+  disguise: Texture | null = null;
+  private readonly mask = new Sprite();
+  /** kierunek patrzenia w układzie świata */
+  faceVec: [number, number] = [1, 0];
   /** teleport czarodzieja: klatka 0–7 (hero_<DIR>_tp<k>), −1 – brak */
   tpFrame = -1;
   /** obrona mieczem (parowanie): krótka poza z ostrzem uniesionym przed sobą */
@@ -255,6 +263,8 @@ export class Hero {
     this.faceTo(to[0], to[1]);
   }
   private jumpZ = 0;
+  /** uniesienie nad podstawę (px): skok albo siedzisko – dla innych graczy */
+  get lift() { return this.jumpZ + (this.seat && this.sitting ? this.seat.lift : 0); }
   /** schodzenie z tarasu bez skoku: ile px nad ziemią jeszcze jest postać i prędkość spadania */
   private dropZ = 0;
   private dropV = 0;
@@ -482,6 +492,10 @@ export class Hero {
     // znacznik nad głową: na siedzisku razem z uniesieniem postaci, nad niższą (siedzącą) głową
     const seatUp = this.seat && this.sitting ? this.seat.lift - 16 : 0;
     this.headMark.position.set(0, ((this.sheet as { markY?: number }).markY ?? -74) - seatUp + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
+    this.mask.visible = !!this.disguise && !this.dead;
+    if (this.disguise) this.mask.texture = this.disguise;
+    this.a.s.visible = !this.mask.visible;
+    if (this.mask.visible) this.headMark.visible = false;
     this.updateRoll(has);
     this.updateLevelUp(dt);
   }

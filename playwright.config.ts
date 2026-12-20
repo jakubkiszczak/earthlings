@@ -8,9 +8,13 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   // muzyka wioski: w testach bez wymogu kliknięcia przed odtworzeniem dźwięku
   use: { baseURL: 'http://localhost:4174', viewport: { width: 1280, height: 800 }, launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } },
-  webServer: {
-    command: 'npx vite preview --port 4174 --strictPort',
-    port: 4174,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: 'npx vite preview --port 4174 --strictPort',
+      port: 4174,
+      reuseExistingServer: !process.env.CI,
+    },
+    // serwer wspólnego świata (e2e/online.spec.ts); osobny port, żeby testy nie wchodziły na serwer do gry
+    { command: 'npm run server', port: 2568, env: { PORT: '2568' }, reuseExistingServer: false },
+  ],
 });

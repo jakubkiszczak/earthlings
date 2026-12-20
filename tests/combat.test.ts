@@ -187,16 +187,16 @@ describe('czarodziej', () => {
     const inv = startInventory('wizard');
     expect(inv.eq.weapon).toBe('staff1');
     const a = baseAttributes('elf', 'wizard');
-    expect(a.ene).toBe(27);
+    expect(a.ene).toBe(22);
     const st = computeStats(a, inv);
     expect(st.staff).toBe(true);
-    expect(L.damageRange('wizard', a, st.weapon)).toEqual([10 + 13, 10 + 13]);
+    expect(L.damageRange('wizard', a, st.weapon)).toEqual([10 + 11, 10 + 11]);
     expect(L.staffRange(25)).toBe(L.STAFF_RANGE);
     expect(L.STAFF_RANGE).toBe(208);                                 // 160 × 1,3
     expect(L.staffRange(35)).toBe(L.STAFF_RANGE + Math.round(L.TILE * 1.3));
     expect(L.afterShield(100)).toBe(50);
     expect(L.afterShield(1)).toBe(1);
-    expect(L.SKILLS.wizard.map((s) => s.id)).toEqual(['firebolt', 'shield', 'quake']);
+    expect(L.skillsOf('wizard', 'human').map((s) => s.id)).toEqual(expect.arrayContaining(['firebolt', 'shield', 'quake', 'firewall', 'meteor', 'waterwalk', 'icearrow']));
     expect(L.MAGIC_SHIELD_TIME).toBe(30);
   });
 });

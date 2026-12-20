@@ -213,6 +213,18 @@ Wszystko generowane kodem w `tools/` (rozszerzenie `hero9.py` i `ui2.py`).
 
 **Kryterium ukończenia v0.1:** nowy tester otwiera link, tworzy postać, dochodzi do poziomu 5 dowolną klasą, kupuje buty i strzały, ginie i odradza się, a po odświeżeniu strony postać jest zapisana. Brak błędów w konsoli w Chrome, Firefox, Safari i Edge.
 
+### Etap 2: prototyp online
+
+| # | Krok | Wynik | Stan |
+| --- | --- | --- | --- |
+| 1 | Wspólny świat | Serwer Colyseus na własnym komputerze; gracze widzą się nawzajem, ruch, wygląd, czat (`docs/claude/online.md`). | gotowe lokalnie |
+| 2 | Wspólne potwory i walka | Potwory, obrażenia, exp i łup liczone na serwerze z `src/logic/`. | do zrobienia |
+| 3 | Konta i zapis | Rejestracja, logowanie, postacie w PostgreSQL zamiast w przeglądarce. | do zrobienia |
+| 4 | Drużyna | Zaproszenia, wspólny exp, podział łupu, czat drużyny. | do zrobienia |
+| 5 | Serwer w internecie | Hosting, domena, pierwsi testerzy. | do zrobienia |
+
+Osobno, z plików Excel autora: rasy, klasy, umiejętności i drzewko – wprowadzone w wersji z 19.12.2026 (`docs/claude/umiejetnosci.md`; arkusz będzie uzupełniany), wyposażenie – czeka na plik.
+
 ---
 
 ## 10. Ustalenia (odpowiedzi na pytania otwarte)

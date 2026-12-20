@@ -39,3 +39,18 @@ export function screenDir(du: number, dv: number): [number, number] {
   const [p, q] = rotVec(du, dv);
   return [p - q, (p + q) / 2];
 }
+
+/** kierunki arkusza postaci wg oktantu ekranu (0 = E, dalej zgodnie z ruchem wskazówek zegara) */
+const DIR8 = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
+/** kierunek ekranu → wektor widoku (p, q): SE = +p, SW = +q */
+const DIR_PQ: Record<string, [number, number]> = { SE: [1, 0], S: [1, 1], SW: [0, 1], W: [-1, 1], NW: [-1, 0], N: [-1, -1], NE: [0, -1], E: [1, -1] };
+/** kierunek ekranu → oktant świata 0–7 (0 = +u, 2 = +v), niezależny od obrotu widoku */
+export function worldOct(dir: string, r = VIEW.r): number {
+  const [p, q] = DIR_PQ[dir] ?? [1, 1], [du, dv] = unrotVec(p, q, r);
+  return (Math.round(Math.atan2(dv, du) / (Math.PI / 4)) + 8) % 8;
+}
+/** oktant świata → kierunek ekranu w bieżącym widoku */
+export function dirOfOct(f: number, r = VIEW.r): string {
+  const a = f * Math.PI / 4, [p, q] = rotVec(Math.cos(a), Math.sin(a), r);
+  return DIR8[(Math.round(Math.atan2((p + q) / 2, p - q) / (Math.PI / 4)) + 8) % 8];
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { classAllowed, RACE_CLASSES, baseAttributes, defaultLook } from '../src/logic/character';
-import { healAmount, isUndead, SKILLS } from '../src/logic/combat';
+import { CLASSES, classAllowed, RACE_CLASSES, baseAttributes, defaultLook } from '../src/logic/character';
+import { healAmount, isUndead, skillsOf } from '../src/logic/combat';
 import { equipError, ITEMS, startInventory } from '../src/logic/items';
 import { classActions } from '../src/logic/actions';
 
@@ -9,7 +9,7 @@ describe('krasnolud', () => {
     expect(RACE_CLASSES.dwarf).toEqual(['warrior', 'wizard', 'healer']);
     expect(classAllowed('dwarf', 'hunter')).toBe(false);
     expect(classAllowed('elf', 'healer')).toBe(true);
-    expect(baseAttributes('dwarf', 'warrior').vit).toBe(23);
+    expect(baseAttributes('dwarf', 'warrior').vit).toBe(CLASSES.warrior.base.vit + 2);
   });
   it('mężczyzna domyślnie z długą brodą', () => {
     expect(defaultLook('dwarf', 'male').beard).toBe('long');
@@ -19,7 +19,7 @@ describe('krasnolud', () => {
 
 describe('uzdrowiciel', () => {
   it('umiejętności: Leczenie i Błogosławieństwo siły; unik na kółku', () => {
-    expect(SKILLS.healer.map((s) => s.id)).toEqual(['heal', 'bless']);
+    expect(skillsOf('healer', 'human').map((s) => s.id)).toEqual(['heal', 'bless']);
     expect(classActions('healer')).toContain('dash');
   });
   it('Leczenie: 30, +2% za każdy punkt Inteligencji ponad 20; nieumarli to szkielet i zombie', () => {
@@ -57,6 +57,6 @@ describe('broń dwuręczna', () => {
 
 describe('Leczenie – opis', () => {
   it('nie leczy żywych potworów', () => {
-    expect(SKILLS.healer[0].desc).toMatch(/never healed/);
+    expect(skillsOf('healer', 'human')[0].desc).toMatch(/never healed/);
   });
 });

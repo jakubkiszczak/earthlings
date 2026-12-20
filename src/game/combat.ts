@@ -1,24 +1,28 @@
 // Walka gracza: cel i auto-atak (wręcz / łuk), umiejętności, pociski, obrażenia od potworów, exp, śmierć.
 import { BALANCE } from '../data/balance';
+import { nodeInfo, type NodeId } from '../data/skills';
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { casterEnd, casterFrameAt, FRAME_NAME, projectileRow, QUAKE_DEF, type SpellDef, type SpellFx, type SpellId } from './spells';
 import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
-import { ATTR_NAMES, EXP_TO_NEXT, MAX_LEVEL, type AttrId, type ClassId } from '../logic/character';
+import { ATTR_NAMES, EXP_TO_NEXT, MAX_LEVEL, type AttrId, type ClassId, type Race } from '../logic/character';
 import {
-  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, sitRegen, KNOCKBACK, meleeReach, MOBS, PLAYER_ATTACK_EVERY, SKILLS, skillsOf, isMinoWarrior, STUN_TIME, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
+  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, sitRegen, knockback, boltInterval, burnDps, fireboltCast, orcRage, MAGIC_SHIELD_ABSORB, meleeReach, MOBS, PLAYER_ATTACK_EVERY, skillsOf, isMinoWarrior, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
   afterArmor, attackInterval, hitChance, provoke, leech, mobDef, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
+import { extraRanks, learn, rankOf, sanitizeSkills, type SkillState } from '../logic/skilltree';
 import type { Effects } from '../render/effects';
 import type { HudApi, SlotDef } from '../types';
 import type { Floaters } from '../ui/floaters';
-import { ICONS, ICONS2, ICON_CHARGE, ICON_LABRYS, ICON_ROTATORO, ICON_SIT } from '../ui/icons';
+import { ICONS, ICONS2, ICON_CHARGE, ICON_LABRYS, ICON_SIT, skillIcon } from '../ui/icons';
 import type { World } from '../world/world';
+import { DIRS8 } from '../chars/paperdoll';
 import { depthOf, screenDir } from '../world/view';
 import type { ActionId } from '../logic/actions';
 import type { MobManager } from './mobs';
 import type { InventoryController } from './inventory';
+import { NewSkills } from './newskills';
 import { isSuperPotion, type MaterialId } from '../logic/items';
 import { FISH_BY_ID } from '../logic/crafting';
 
@@ -74,6 +78,11 @@ export class PlayerCombat {
   /** minotaur-wojownik: topór, szarża zamiast obrony, Rotatoro */
   readonly mino: boolean;
   readonly skills: SkillDef[];
+  readonly race: Race;
+  /** drzewko: rangi i wolne punkty */
+  readonly tree: SkillState;
+  /** nowsze umiejętności (src/game/newskills.ts) */
+  readonly more: NewSkills;
   hp: number;
   mana: number;
   arrows: number;
@@ -89,7 +98,7 @@ export class PlayerCombat {
   private atkCd = 0;
   /** pełny czas bieżącego odnowienia ciosu (do kółka przy kursorze) */
   private atkMax = 1;
-  private readonly cds: number[] = [0, 0, 0];
+  readonly cds: number[];
   /** siedzenie: szybsza regeneracja, bez ataku */
   sitting = false;
   /** Tarcza magii czarodzieja: pozostałe sekundy */
@@ -103,7 +112,7 @@ export class PlayerCombat {
   /** szarża minotaura (zamiast uniku): rozbieg, bieg po prostej from → to, taranowanie pierwszego potwora na drodze */
   private charge: { from: Vec; to: Vec; t: number; run: number; hit: number } | null = null;
   /** Rotatoro minotaura: czas od początku obrotu; hits – trafienia już zadane (jedno na obrót) */
-  private spin: { t: number; hits: number } | null = null;
+  private spin: { t: number; hits: number; /** kierunek na początku (indeks DIRS8) */ dir: number } | null = null;
   private readonly shots: Projectile[] = [];
   /** czar czarodzieja w trakcie rzucania */
   private cast: Cast | null = null;
@@ -120,16 +129,44 @@ export class PlayerCombat {
   private readonly rng = seeded(Date.now() & 0xffffff);
   kills = 0;
 
-  constructor(char: SavedChar, private readonly d: CombatDeps, readonly inv: InventoryController) {
+  constructor(char: SavedChar, readonly d: CombatDeps, readonly inv: InventoryController) {
     this.cls = char.cls;
     this.mino = isMinoWarrior(char.cls, char.race);
+    this.race = char.race;
     this.skills = skillsOf(char.cls, char.race);
+    this.cds = this.skills.map(() => 0);
+    this.tree = sanitizeSkills(char.skills, char.cls, char.race, char.level);
     this.hp = inv.stats.hpMax;
     this.mana = inv.stats.manaMax;
     this.arrows = char.arrows ?? START_ARROWS;
     this.progress = { level: char.level, exp: char.exp, points: 0 };
     d.hud.setExp(this.progress.exp, this.expMax());
+    this.more = new NewSkills(this);
   }
+
+  // ---------------------------------------------------------------- drzewko, rangi i cechy rasy
+  /** umiejętność poznana (ranga ≥ 1); nie-umiejętności (atak, unik, mikstury) – zawsze */
+  known(a: ActionId): boolean { return !this.skills.some((s) => s.id === a) || rankOf(this.tree.ranks, a as NodeId) > 0; }
+  extra(id: NodeId) { return extraRanks(this.tree.ranks, id); }
+  /** mnożnik z rang: +per za każdą ponad pierwszą */
+  rankMul(id: NodeId, per: number) { return 1 + per * this.extra(id); }
+  /** nauka albo kolejna ranga za punkt */
+  learnSkill(id: NodeId): boolean {
+    if (!learn(id, this.progress.level, this.tree, this.cls, this.race)) return false;
+    sfx.play('skill');
+    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 90, `${nodeInfo(id).name} – rank ${rankOf(this.tree.ranks, id)}`, '#ffe27a', true);
+    return true;
+  }
+  /** z jakiej odległości widzą go potwory: Kamuflaż – wcale, niziołek – 5 kafli */
+  get aggroCap(): number | undefined { return this.more.camo ? 0 : this.race === 'halfling' ? BALANCE.races.halflingAggro : undefined; }
+  get raging() { return orcRage(this.race, this.hp, this.hpMax); }
+  /** obrażenia broni z atrybutem (zwykły cios), z szałem orka */
+  roll() { return Math.round(playerDamage(this.cls, this.dmgAttrs, this.inv.stats.weapon, this.rng) * (this.raging ? 1 + BALANCE.races.orcRage.dmg : 1)); }
+  /** same obrażenia broni (czary z własnym wzorem) */
+  weaponRoll() { const w = this.inv.stats.weapon; return w.min + Math.floor(this.rng() * (w.max - w.min + 1)); }
+  mobName(m: Mob) { return mobDef(m).name; }
+  spendArrows(n: number) { this.arrows = Math.max(0, this.arrows - n); }
+  startCooldown(id: SkillId) { const i = this.skills.findIndex((s) => s.id === id); if (i >= 0) this.cds[i] = this.more.cooldown(this.skills[i]); }
 
   get hpMax() { return this.inv.stats.hpMax; }
   get manaMax() { return this.inv.stats.manaMax; }
@@ -145,19 +182,21 @@ export class PlayerCombat {
   actionDef(a: ActionId): SlotDef | null {
     const ic = this.d.icons;
     if (a === 'attack') {
+      const dk = this.cls === 'darkknight';
       const staffHealer = this.cls === 'healer' && this.inv.stats.staff;
       if (this.mino) return { key: '', icon: ICON_LABRYS, name: 'Axe Strike', cd: this.attackEvery,
         desc: 'Swing your two-handed axe towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.' };
-      const name = this.cls === 'warrior' ? 'Sword Strike' : this.cls === 'hunter' ? 'Shoot' : this.cls === 'healer' ? (staffHealer ? 'Staff Strike' : 'Mace Strike') : 'Magic Bolt';
-      const icon = this.cls === 'warrior' ? ic.icon_sword : this.cls === 'hunter' ? ICONS2.bow : this.cls === 'healer' ? (staffHealer ? ICONS.staff : ic.icon_bash) : ICONS.staff;
+      const name = this.cls === 'warrior' || dk ? (this.inv.stats.weapon.fists ? 'Punch' : 'Sword Strike') : this.cls === 'hunter' ? 'Shoot' : this.cls === 'healer' ? (staffHealer ? 'Staff Strike' : 'Mace Strike') : 'Magic Bolt';
+      const icon = this.cls === 'warrior' || dk ? ic.icon_sword : this.cls === 'hunter' ? ICONS2.bow : this.cls === 'healer' ? (staffHealer ? ICONS.staff : ic.icon_bash) : ICONS.staff;
       const desc = this.cls === 'healer' ? 'Strike with your mace or staff towards the cursor (blunt damage). Hits up to 3 monsters next to you; the damage is split randomly between them.'
-        : this.cls === 'warrior' ? 'Swing your weapon towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.'
+        : this.cls === 'warrior' || dk ? 'Swing your weapon towards the cursor. Hits up to 3 monsters next to you; the damage is split randomly between them.'
         : this.cls === 'hunter' ? 'Shoot an arrow towards the cursor (1 arrow). Aims at the monster closest to the cursor line.'
           : 'Cast a magic bolt towards the cursor (you stand still while casting). Aims at the monster closest to the cursor line. No ammo needed.';
-      return { key: '', icon, name, desc, cd: this.attackEvery };
+      return { key: '', icon, name, desc, cd: this.attackEvery, ...(this.magic ? { mana: BALANCE.magicBolt.mana } : {}) };
     }
-    if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${parryChance(this.inv.stats.attrs.dex)}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
+    if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${this.parryPct}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
     if (a === 'dash' && this.cls === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: `Middle mouse button: blink ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles in a flash of light (+2% per 10 Intelligence from 20). Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
+    if (a === 'dash' && this.cls === 'darkknight') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dark Teleport', desc: `Middle mouse button: step ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles through the shadows. Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
     if (a === 'dash' && this.mino) return { key: '', icon: ICON_CHARGE, name: 'Charge', cd: BALANCE.charge.cooldown,
       desc: `Middle mouse button: lower your horns and charge up to ${BALANCE.charge.dist / 32} tiles. The first monster in your way takes full damage and is knocked down for ${BALANCE.charge.stun} s. You take no damage while running.` };
     if (a === 'dash' && this.cls === 'warrior') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Roll', desc: `Middle mouse button: roll ${(BALANCE.roll.dist / 32).toFixed(1)} tiles. You take no damage while rolling. Parry stays passive.`, cd: BALANCE.roll.cooldown };
@@ -167,10 +206,9 @@ export class PlayerCombat {
     if (a === 'pot:mp') return { key: '', icon: ic.icon_mp, hud: 'potion_sp', name: 'Mana Potion', desc: 'Restores 15% mana. Dropped by monsters.', count: this.inv.inv.mpPot };
     const s = this.skills.find((x) => x.id === a);
     if (!s) return null;
-    const icon = s.id === 'power' ? ic.icon_sword : s.id === 'knockdown' ? ic.icon_bash : s.id === 'double' ? ICONS.double
-      : s.id === 'rotatoro' ? ICON_ROTATORO : s.id === 'firebolt' ? ICONS.firebolt : s.id === 'shield' ? ICONS.mshield : s.id === 'heal' ? ic.icon_heal : s.id === 'bless' ? ic.icon_light : ICONS.push;
+    const icon = skillIcon(s.id, ic);
     const hud = s.id === 'power' ? 'slash' : s.id === 'knockdown' ? 'shield_bash' : undefined;
-    return { key: '', icon, hud, name: s.name, desc: s.desc, mana: s.mana, cd: s.cd };
+    return { key: '', icon, hud, name: s.name, desc: s.desc, mana: s.mana, cd: this.more.cooldown(s) };
   }
 
   /** stan akcji na tacy: [pozostałe odnowienie, pełny czas, liczba, wyszarzenie] */
@@ -180,13 +218,13 @@ export class PlayerCombat {
     if (a === 'pot:mp') return [left, cd, this.inv.inv.mpPot, this.inv.inv.mpPot <= 0 || this.dead];
     if (a === 'attack') {
       const bow = this.cls === 'hunter' && this.ranged;
-      return [left, cd, bow ? this.arrows : undefined, this.dead || (bow && this.arrows <= 0)];
+      return [left, cd, bow ? this.arrows : undefined, this.dead || (bow && this.arrows <= 0) || (this.magic && this.mana < BALANCE.magicBolt.mana)];
     }
     const s = this.skills.find((x) => x.id === a);
-    return [left, cd, undefined, this.dead || (!!s && this.mana < s.mana)];
+    return [left, cd, undefined, this.dead || !this.known(a) || (!!s && this.mana < s.mana)];
   }
 
-  private heroPos(): Vec {
+  heroPos(): Vec {
     const C = this.d.world.size;
     return [this.d.world.cx * C + this.d.hero.u, this.d.world.cy * C + this.d.hero.v];
   }
@@ -211,7 +249,8 @@ export class PlayerCombat {
   toggleSit() { if (this.sitting) this.stand(); else this.sit(); }
 
   sit() {
-    if (this.dead || this.dash || this.charge || this.spin || this.sitting) return;
+    if (this.dead || this.dash || this.charge || this.spin || this.sitting || this.more.busy) return;
+    this.more.reveal();
     this.setTarget(null);
     this.sitting = true;
     this.d.hero.sitting = true;
@@ -235,10 +274,10 @@ export class PlayerCombat {
 
   /** Tarcza magii: 15 s, pochłania połowę obrażeń */
   private castShield(): boolean {
-    const s = SKILLS.wizard[1];
+    const i = this.skills.findIndex((x) => x.id === 'shield'), s = this.skills[i];
     if (this.mana < s.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return false; }
     this.mana -= s.mana;
-    this.cds[1] = s.cd;
+    this.cds[i] = s.cd;
     this.shieldT = MAGIC_SHIELD_TIME;
     this.d.hero.attack();
     this.d.hero.glow();
@@ -278,6 +317,7 @@ export class PlayerCombat {
   /** mikstura zdrowia albo many */
   drink(kind: 'hp' | 'mp') {
     if (this.dead || this.potCd > 0) return;
+    if (this.more.comboing) { this.d.hud.float('Not during Beautiful Combo', '#c8bca4'); return; }
     const n = this.inv.drink(kind);
     if (!n) { this.d.hud.float('No potions', '#c8bca4'); return; }
     this.potCd = 1;
@@ -295,6 +335,8 @@ export class PlayerCombat {
       const end = c.off + (c.sp.projectile?.spawn ?? c.sp.shield?.activate.t ?? 1);
       if (end > 0.25) return { kind: 'cast', p: Math.min(1, c.t / end) };
     }
+    const ch = this.more.progress;
+    if (ch !== null) return { kind: 'cast', p: ch };
     if (this.atkCd > 0) return { kind: 'cooldown', p: 1 - this.atkCd / this.atkMax };
     return null;
   }
@@ -302,17 +344,17 @@ export class PlayerCombat {
   /** odnowienie akcji (s) i pełny czas – do tacy */
   cooldownOf(a: ActionId): [number, number] {
     if (a === 'attack') return [this.atkCd, this.attackEvery];
-    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' ? BALANCE.teleport.cooldown : this.mino ? BALANCE.charge.cooldown : this.cls === 'warrior' ? BALANCE.roll.cooldown : DASH_CD];
+    if (a === 'dash') return [this.dashCd, this.cls === 'wizard' || this.cls === 'darkknight' ? BALANCE.teleport.cooldown : this.mino ? BALANCE.charge.cooldown : this.cls === 'warrior' ? BALANCE.roll.cooldown : DASH_CD];
     if (a === 'parry') return [this.parryCd, PARRY_CD];
     if (a === 'pot:hp' || a === 'pot:mp') return [this.potCd, 1];
     const i = this.skills.findIndex((s) => s.id === a);
-    return i >= 0 ? [this.cds[i], this.skills[i].cd] : [0, 0];
+    return i >= 0 ? [this.cds[i], this.more.cooldown(this.skills[i])] : [0, 0];
   }
 
   /** potwór wskazany kursorem: wręcz – najbliższy w łuku przed postacią; z dystansu – najbliższy linii kursora w stożku */
-  aimMob(aim: Vec, melee: boolean): Mob | null {
+  aimMob(aim: Vec, melee: boolean, reach?: number): Mob | null {
     const p = this.heroPos(), ax = aim[0] - p[0], ay = aim[1] - p[1], al = Math.hypot(ax, ay) || 1;
-    const range = melee ? this.meleeRange + 10 : this.range;
+    const range = reach ?? (melee ? this.meleeRange + 10 : this.range);
     let best: Mob | null = null, bs = 1e9;
     for (const m of this.d.mobs.alive()) {
       const dx = m.pos[0] - p[0], dy = m.pos[1] - p[1], d = Math.hypot(dx, dy);
@@ -330,7 +372,7 @@ export class PlayerCombat {
     return best;
   }
 
-  private faceAim(aim: Vec) {
+  faceAim(aim: Vec) {
     const C = this.d.world.size;
     this.d.hero.faceTo(aim[0] - this.d.world.cx * C, aim[1] - this.d.world.cy * C);
   }
@@ -350,11 +392,14 @@ export class PlayerCombat {
 
   /** zwykły atak w stronę kursora: cios wręcz w łuku albo strzał / pocisk magii z pomocą celowania */
   private basicAttack(aim: Vec) {
-    if (this.atkCd > 0 || this.cast || this.charge || this.spin) return;
+    if (this.atkCd > 0 || this.cast || this.charge || this.spin || this.more.busy) return;
     const ranged = this.ranged;
+    if (this.magic && this.mana < BALANCE.magicBolt.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); this.setAtk(0.5); return; }
     if (ranged && !this.magic && this.arrows <= 0) { this.d.hud.float('No arrows', '#ffb08a'); this.setAtk(0.5); return; }
-    const st = this.inv.stats, dmg = playerDamage(this.cls, this.dmgAttrs, st.weapon, this.rng);
-    if (this.magic && this.d.spells?.ready) { this.startCast('magic_bolt', aim, dmg); this.setAtk(PLAYER_ATTACK_EVERY); return; }
+    this.more.reveal();
+    const dmg = this.roll();
+    if (this.magic) this.mana -= BALANCE.magicBolt.mana;
+    if (this.magic && this.d.spells?.ready) { this.startCast('magic_bolt', aim, dmg); this.setAtk(this.attackEvery); return; }
     this.faceAim(aim);
     this.d.hero.attack(!ranged, this.bowShot);
     this.setAtk(this.attackEvery);
@@ -363,19 +408,34 @@ export class PlayerCombat {
   }
 
   /** odstęp zwykłych ataków: łuk i broń ręczna ze Zwinności, pocisk magii – stały */
-  get attackEvery() { return this.magic ? PLAYER_ATTACK_EVERY : attackInterval(this.inv.stats.attrs.agi); }
+  get attackEvery() { const a = this.inv.stats.attrs, t = this.magic ? boltInterval(a.dex) : attackInterval(a.agi); return this.raging ? t / (1 + BALANCE.races.orcRage.speed) : t; }
 
   /** umiejętność klasy w stronę kursora (Tarcza magii – na siebie) */
   private castSkill(id: SkillId, aim: Vec) {
     const idx = this.skills.findIndex((s) => s.id === id);
     if (idx < 0) return;
     const s = this.skills[idx];
-    if (this.cds[idx] > 0 || this.cast || this.charge || this.spin) return;
+    if (!this.known(id)) { this.d.hud.float(`Learn ${s.name} first (skill tree, N)`, '#c8bca4'); return; }
+    if (this.more.toggleOff(id)) return;
+    if (this.cds[idx] > 0 || this.cast || this.charge || this.spin || this.more.busy) return;
     if (this.mana < s.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return; }
-    if (id === 'rotatoro') {
+    if (this.cls === 'wizard' && id !== 'shield' && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
+    if (this.cls === 'hunter' && id !== 'camouflage' && !this.ranged) { this.d.hud.float('Equip a bow', '#ffb08a'); return; }
+    this.more.reveal();                                            // każda inna umiejętność zdradza ukrytego łowcę
+    this.stand();
+    const started = this.more.use(s, aim);
+    if (started !== undefined) {
+      if (!started) return;
+      this.mana -= s.mana;
+      // umiejętności ciągłe odnawiają się dopiero po zakończeniu
+      if (id !== 'flurry' && id !== 'camouflage') this.cds[idx] = this.more.cooldown(s);
+      this.setAtk(Math.min(PLAYER_ATTACK_EVERY, this.attackEvery));
+      return;
+    }
+    if (id === 'rotatoro' || id === 'whirl') {
       this.mana -= s.mana; this.cds[idx] = s.cd; this.setAtk(PLAYER_ATTACK_EVERY);
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#fff1c4');
-      this.spin = { t: 0, hits: 0 };
+      this.spin = { t: 0, hits: 0, dir: Math.max(0, DIRS8.indexOf(this.d.hero.dir as (typeof DIRS8)[number])) };
       this.d.hero.path = [];
       sfx.play('skill');
       return;
@@ -410,13 +470,13 @@ export class PlayerCombat {
       this.mana -= s.mana; this.cds[idx] = s.cd;
       this.setAtk(PLAYER_ATTACK_EVERY);
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '…', '#ffb060');
-      this.startCast('firebolt', aim, fireboltDamage());
+      this.startCast('firebolt', aim, this.fireboltHit());
       return;
     }
     if (this.cls === 'hunter' && !this.ranged) { this.d.hud.float('Equip a bow', '#ffb08a'); return; }
     if (this.cls === 'wizard' && !this.magic) { this.d.hud.float('Equip a staff', '#ffb08a'); return; }
     if (this.cls === 'hunter' && this.arrows < (id === 'double' ? 2 : 1)) { this.d.hud.float('No arrows', '#ffb08a'); return; }
-    const st = this.inv.stats, roll = () => playerDamage(this.cls, this.dmgAttrs, st.weapon, this.rng);
+    const roll = () => Math.round(this.roll() * (id === 'power' ? this.rankMul('power', BALANCE.skills.power.rank) : id === 'double' ? this.rankMul('double', BALANCE.skills.double.rank) : 1));
     const hero = this.d.hero;
     this.mana -= s.mana;
     this.cds[idx] = s.cd;
@@ -436,8 +496,10 @@ export class PlayerCombat {
       }
     } else if (id === 'double') { this.fire(aim, roll(), false); this.fire(aim, roll(), false, 0.12); }
     else if (id === 'push') this.fire(aim, roll(), true);
-    else if (id === 'firebolt') this.fire(aim, fireboltDamage(), false, 0, 'fire');
+    else if (id === 'firebolt') this.fire(aim, this.fireboltHit(), false, 0, 'fire');
   }
+
+  private fireboltHit() { return Math.round(fireboltDamage(this.inv.stats.attrs.ene) * this.rankMul('firebolt', BALANCE.skills.firebolt.rank)); }
 
   // ---------------------------------------------------------------- czary z paczki (oś czasu spells.json)
   /** rozpoczęcie czaru: czarodziej stoi w miejscu do końca animacji; firebolt ładuje się BALANCE.firebolt.castTime s */
@@ -453,7 +515,8 @@ export class PlayerCombat {
     const charge = ch ? fx.sprite(1e9 - 3) : null;
     // Zręczność skraca rzucanie: cała oś czasu biegnie szybciej (czas do wystrzału / aktywacji / uderzenia)
     const base = off + (sp.projectile?.spawn ?? sp.shield?.activate.t ?? sp.quake?.t ?? 1);
-    const k = base / castTime(base, this.inv.stats.attrs.dex);
+    const dex = this.inv.stats.attrs.dex;
+    const k = base / (id === 'firebolt' ? fireboltCast(dex) : castTime(id === 'earthquake' ? BALANCE.quake.castTime : base, dex));
     this.cast = { id, sp, t: 0, off, aim, target: m ? m.id : null, dmg, released: false, sound: false, activated: false, charge, chargeFrames: ch ? fx.frames(ch.sheet, 24, 24) : [], k };
     if (id === 'magic_shield') this.shieldAnim = { kind: 'form', t: 0 };
     this.d.hero.path = [];
@@ -462,6 +525,7 @@ export class PlayerCombat {
 
   /** przerwanie czaru (śmierć, teleport) */
   cancelCast() {
+    this.more.interrupt();
     const c = this.cast;
     if (!c) return;
     this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'interrupted', '#c8bca4');
@@ -472,12 +536,12 @@ export class PlayerCombat {
     if (this.shieldAnim?.kind === 'form') this.shieldAnim = null;
   }
 
-  get casting() { return !!this.cast; }
+  get casting() { return !!this.cast || this.more.casting; }
 
   /** kula laski względem stóp dla bieżącego kierunku i klatki paczki */
   private tip(frame: number): Vec {
-    const tips = (this.d.hero.sheet as { tips?: Record<string, [number, number]> | null }).tips;
-    return tips?.[`${this.d.hero.dir}_${frame}`] ?? [8, -56];
+    const sh = this.d.hero.sheet as { tips?: Record<string, [number, number]> | null; markY?: number }, tips = sh.tips;
+    return tips?.[`${this.d.hero.dir}_${frame}`] ?? [8, sh.markY ? sh.markY + 12 : -56];
   }
 
   private updateCast(dt: number) {
@@ -529,7 +593,7 @@ export class PlayerCombat {
   }
 
   /** punkt celowania ograniczony do zasięgu (wzdłuż kierunku od bohatera) */
-  private clampAim(a: Vec, range: number): Vec {
+  clampAim(a: Vec, range: number): Vec {
     const p = this.heroPos(), dx = a[0] - p[0], dy = a[1] - p[1], d = Math.hypot(dx, dy);
     return d <= range ? [a[0], a[1]] : [p[0] + (dx / d) * range, p[1] + (dy / d) * range];
   }
@@ -547,7 +611,7 @@ export class PlayerCombat {
         const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
         this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff');
       }
-      this.hit(m, Q.dmg, { type: 'earth', quiet: true });
+      this.hit(m, Q.dmg + this.extra('quake') * BALANCE.skills.quake.rank, { type: 'earth', quiet: true });
     }
   }
   /** fala trzęsienia: pękające pierścienie kurzu i odłamki wokół bohatera */
@@ -665,14 +729,14 @@ export class PlayerCombat {
     });
   }
 
-  /** podpalenie po Fireboltcie: BALANCE.firebolt.burnDps obrażeń ogniem na sekundę przez burnTime s */
+  /** podpalenie po Fireboltcie i Meteorze: burnDps (z Inteligencji) obrażeń ogniem na sekundę przez burnTime s */
   private updateBurns(dt: number) {
     for (const m of this.d.mobs.mobs.values()) {
       const fl = this.flames.get(m.id);
       if (m.state === 'dead' || !(m.burn && m.burn > 0)) { if (fl) { fl.destroy(); this.flames.delete(m.id); } continue; }
       // burn – pozostałe „tyknięcia” (po 1 s): dokładnie burnTime × burnDps obrażeń niezależnie od długości klatek
       m.burnAcc = (m.burnAcc ?? 0) + dt;
-      while (m.burnAcc >= 1 && m.burn > 0 && m.hp > 0) { m.burnAcc -= 1; m.burn -= 1; this.hit(m, BAL_FB.burnDps, { type: 'fire', quiet: true, burn: true }); }
+      while (m.burnAcc >= 1 && m.burn > 0 && m.hp > 0) { m.burnAcc -= 1; m.burn -= 1; this.hit(m, m.burnDps ?? 1, { type: 'fire', quiet: true, burn: true }); }
       if (m.burn <= 0 || m.hp <= 0) { m.burn = 0; fl?.destroy(); this.flames.delete(m.id); continue; }
       // płomyk nad potworem (klatki ładowania firebolta)
       const fx = this.d.spells;
@@ -763,7 +827,17 @@ export class PlayerCombat {
     }
     // trafienie przerywa rzucanie czaru (przed wystrzałem / aktywacją)
     if (this.cast && !this.cast.released && !this.cast.activated) this.cancelCast();
-    this.takeDamage(afterArmor(e.dmg, this.inv.stats.armor));
+    this.more.interrupt();
+    const dmg = afterArmor(e.dmg, this.inv.stats.armor), DS = BALANCE.skills.darkshield;
+    // Mroczna tarcza: część ciosów zamiast ranić – leczy
+    if (this.more.darkT > 0 && this.rng() < DS.chance + this.extra('darkshield') * DS.rank) {
+      const n = Math.max(1, Math.round(dmg * DS.heal));
+      this.hp = Math.min(this.hpMax, this.hp + n);
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 44, `dark shield +${n}`, '#c89aff');
+      sfx.play('absorb');
+      return;
+    }
+    this.takeDamage(dmg);
     // wampir: trafienie leczy go; upiór: trafienie zabiera część many
     const healed = leech(e.mob);
     if (healed) { const [x, y] = this.d.world.toScreenGlobal(e.mob.pos[0], e.mob.pos[1]); this.d.floaters.add(x, y - 66, `+${healed}`, '#ff6a7a'); }
@@ -795,22 +869,23 @@ export class PlayerCombat {
 
   /** obrona wojownika mieczem: szansa z Zręczności, raz na PARRY_CD s; nie działa na magię; zwraca czy zablokował */
   tryParry(type?: DmgType): boolean {
-    if (this.cls !== 'warrior' || this.mino || this.parryCd > 0 || this.dead || this.sitting || this.swimming || !canParry(type)) return false;
-    if (this.rng() * 100 >= parryChance(this.inv.stats.attrs.dex)) return false;
+    if (this.cls !== 'warrior' || this.mino || rankOf(this.tree.ranks, 'parry') < 1 || this.inv.stats.weapon.fists || this.more.busy || this.parryCd > 0 || this.dead || this.sitting || this.swimming || !canParry(type)) return false;
+    if (this.rng() * 100 >= this.parryPct) return false;
     this.parryCd = PARRY_CD;
     this.d.hero.parry();
     this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 44, 'parry!', '#e8e8ff');
     sfx.play('parry');
     return true;
   }
-  get parryReady() { return this.cls === 'warrior' && !this.mino && this.parryCd <= 0; }
+  private get parryPct() { return Math.min(BALANCE.parry.max, parryChance(this.inv.stats.attrs.dex) + this.extra('parry') * BALANCE.skills.parry.rank); }
+  get parryReady() { return this.cls === 'warrior' && !this.mino && rankOf(this.tree.ranks, 'parry') > 0 && this.parryCd <= 0; }
 
   /** obrażenia dla gracza (po pancerzu i uniku) */
   takeDamage(dmg: number, opts: { drown?: boolean } = {}) {
     if (this.dead) return;
     this.stand();
     if (this.shieldT > 0 && !opts.drown) {
-      const left = afterShield(dmg);
+      const left = afterShield(dmg, MAGIC_SHIELD_ABSORB + this.extra('shield') * BALANCE.skills.shield.rank);
       if (left < dmg) {
         this.d.floaters.add(this.d.hero.sx + 14, this.d.hero.sy - 52, `absorbed ${dmg - left}`, '#9ad0ff'); sfx.play('absorb');
         if (this.shieldAnim && (this.shieldAnim.kind === 'loop' || this.shieldAnim.kind === 'hit')) this.shieldAnim = { kind: 'hit', t: 0 };
@@ -849,7 +924,8 @@ export class PlayerCombat {
   }
 
   /** awans: zdrowie i mana odnowione do 100% */
-  private levelUpGain() {
+  private levelUpGain(ups: number) {
+    this.tree.points += ups * BALANCE.skillPointsPerLevel;
     this.hp = this.hpMax;
     this.mana = this.manaMax;
   }
@@ -860,7 +936,7 @@ export class PlayerCombat {
     this.inv.points += this.progress.points;
     this.progress.points = 0;
     this.d.hud.setExp(this.progress.exp, this.expMax());
-    if (ups) { this.levelUpGain(); sfx.play('levelup'); this.d.onLevelUp(); }
+    if (ups) { this.levelUpGain(ups); sfx.play('levelup'); this.d.onLevelUp(); }
   }
 
   private kill(m: Mob) {
@@ -892,11 +968,11 @@ export class PlayerCombat {
     if (before < MAX_LEVEL) this.d.floaters.add(x, y - 30, `+${exp} XP`, '#ffe48a');
     this.d.hud.setExp(this.progress.exp, this.expMax());
     if (ups) {
-      this.levelUpGain();
+      this.levelUpGain(ups);
       this.d.effects.ring(0xffe27a);
       sfx.play('levelup');
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, `Level ${this.progress.level}!`, '#ffe27a', true);
-      this.d.hud.say(`Level up! You reached level <span style="color:#ffe27a">${this.progress.level}</span>. Attribute points to spend: ${this.inv.points} (inventory, key I).`);
+      this.d.hud.say(`Level up! You reached level <span style="color:#ffe27a">${this.progress.level}</span>. Attribute points to spend: ${this.inv.points} (inventory, key I). Skill points: ${this.tree.points} (skill tree, key N).`);
       this.d.onLevelUp();
     }
   }
@@ -921,6 +997,7 @@ export class PlayerCombat {
   /** zjedzenie jedzenia z plecaka: +HP / +mana; ryby z łowienia od 3 poziomu i ryba z targu – premia do atrybutów na czas
    *  (nowy posiłek zastępuje poprzednią premię) */
   eat(id: MaterialId) {
+    if (this.more.comboing && isSuperPotion(id)) { this.d.hud.float('Not during Beautiful Combo', '#c8bca4'); return; }
     if (isSuperPotion(id)) {
       if (this.dead || !this.inv.takeFood(id)) return;
       const hp = Math.round(this.hpMax * BALANCE.superPotion), mana = Math.round(this.manaMax * BALANCE.superPotion);
@@ -947,16 +1024,18 @@ export class PlayerCombat {
     if (mana) { this.mana = Math.min(this.manaMax, this.mana + mana); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${mana}`, '#8ab0ff'); }
   }
 
+  private get blessPct() { return BALANCE.bless.pct + this.extra('bless') * BALANCE.skills.bless.rank; }
   /** atrybuty do obrażeń (z Błogosławieństwem: +10% Siły) */
-  private get dmgAttrs() {
+  get dmgAttrs() {
     const a = this.inv.stats.attrs;
-    return this.blessT > 0 ? { ...a, str: Math.round(a.str * (1 + BALANCE.bless.pct)) } : a;
+    return this.blessT > 0 ? { ...a, str: Math.round(a.str * (1 + this.blessPct)) } : a;
   }
 
   /** czy umiejętność można teraz użyć (odnowienie, mana) – z komunikatem */
   skillReady(id: SkillId): boolean {
     const idx = this.skills.findIndex((s) => s.id === id);
     if (idx < 0 || this.dead) return false;
+    if (!this.known(id)) { this.d.hud.float(`Learn ${this.skills[idx].name} first (skill tree, N)`, '#c8bca4'); return false; }
     if (this.d.world.indoors) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return false; }
     if (this.cds[idx] > 0) { this.d.hud.float(`${this.skills[idx].name} ready in ${Math.ceil(this.cds[idx])} s`, '#c8bca4'); return false; }
     if (this.mana < this.skills[idx].mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); return false; }
@@ -973,7 +1052,7 @@ export class PlayerCombat {
 
   /** Leczenie: nieumarły pod kursorem dostaje obrażenia; poza tym zawsze leczy uzdrowiciela (żywych potworów nie leczy) */
   private castHeal(aim: Vec) {
-    const amt = healAmount(this.inv.stats.attrs.ene), hero = this.d.hero, p = this.heroPos();
+    const amt = Math.round(healAmount(this.inv.stats.attrs.ene) * this.rankMul('heal', BALANCE.skills.heal.rank)), hero = this.d.hero, p = this.heroPos();
     let m: Mob | null = null, best = 14;
     for (const mm of this.d.mobs.alive()) {
       if (!isUndead(mm.kind)) continue;
@@ -996,7 +1075,7 @@ export class PlayerCombat {
   }
 
   /** cios wręcz: cel pod kursorem + do 2 innych potworów przy bohaterze; obrażenia dzielone losowo (razem 100%) */
-  private cleave(aim: Vec, dmg: number): boolean {
+  cleave(aim: Vec, dmg: number): boolean {
     const first = this.aimMob(aim, true);
     if (!first) return false;
     const p = this.heroPos(), r = this.meleeRange + 10;
@@ -1009,7 +1088,7 @@ export class PlayerCombat {
     return true;
   }
 
-  private hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean; burn?: boolean; ignite?: boolean; /** bez rzutu na trafienie (szarża) */ sure?: boolean } = {}) {
+  hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean; burn?: boolean; ignite?: boolean; /** bez rzutu na trafienie (szarża) */ sure?: boolean } = {}) {
     if (m.state === 'dead') return;
     // cios i strzała mogą chybić (szansa trafienia ze Zręczności); czary trafiają zawsze
     if (!opts.sure && (opts.melee || opts.type === 'arrow') && this.rng() * 100 >= hitChance(this.inv.stats.attrs.dex)) {
@@ -1019,24 +1098,24 @@ export class PlayerCombat {
       provoke(m);
       return;
     }
-    dmg = resisted(m.kind, dmg, opts.type ?? (opts.melee ? 'slash' : 'arrow'));
+    dmg = resisted(m.kind, dmg, opts.type ?? (opts.melee ? 'slash' : 'arrow'), m);
     // trafienie krytyczne (Szczęście); podpalenie nie trafia krytycznie
     const crit = !opts.burn && this.rng() * 100 < critChance(this.inv.stats.luck);
     if (crit) dmg = Math.round(dmg * BALANCE.crit.mult);
-    if (opts.ignite) { m.burn = BAL_FB.burnTime; m.burnAcc = 0; }
+    if (opts.ignite) { m.burn = BAL_FB.burnTime; m.burnAcc = 0; m.burnDps = burnDps(this.inv.stats.attrs.ene); }
     if (!opts.quiet && this.target !== m.id) { this.target = m.id; this.d.mobs.target = m.id; }
     const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
     // cios wręcz: nagranie „zamach + trafienie” (miecz); strzała – krótkie trafienie
     if (opts.quiet) { /* kolejny cel tego samego ciosu – bez drugiego dźwięku */ } else if (opts.melee && sfx.sample('miecz_cios', 0.9)) { /* zagrane */ } else sfx.play('hit');
     this.d.floaters.add(x, y - (m.kind === 'wolf' || m.kind === 'shark' ? 26 : 53), crit ? `${dmg}!` : String(dmg),
-      opts.burn || opts.type === 'fire' ? '#ff9a4a' : crit ? '#ffcf3a' : opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30 || crit);
+      opts.burn || opts.type === 'fire' ? '#ff9a4a' : opts.type === 'dark' ? '#c89aff' : opts.type === 'water' ? '#a8e8ff' : crit ? '#ffcf3a' : opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30 || crit);
     if (crit && !opts.quiet) this.d.floaters.add(x, y - 70, 'critical!', '#ffcf3a');
     m.heroDmg = (m.heroDmg ?? 0) + Math.min(dmg, Math.max(0, m.hp));
     if (damageMob(m, dmg)) { this.kill(m); return; }
-    if (opts.stun) { m.stun = STUN_TIME; this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
+    if (opts.stun) { m.stun = BALANCE.skills.knockdown.stun + this.extra('knockdown') * BALANCE.skills.knockdown.rank; this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
     if (opts.push) {
       const p = this.heroPos(), dx = m.pos[0] - p[0], dy = m.pos[1] - p[1], l = Math.hypot(dx, dy) || 1;
-      m.knock = { dir: [dx / l, dy / l], left: KNOCKBACK };
+      m.knock = { dir: [dx / l, dy / l], left: knockback(this.inv.stats.attrs.dex, this.extra('push')) };
     }
   }
 
@@ -1104,15 +1183,16 @@ export class PlayerCombat {
     this.drawShield(dt);
     this.updateCharge(dt);
     this.updateSpin(dt);
+    this.more.update(dt);
     if (this.dead) {
       this.deadT += dt;
       if (this.deadT > DEATH_DELAY) { this.deadT = -1e9; this.d.onDeath(); }
       return;
     }
-    // pływanie: po SWIM_SAFE sekundach w wodzie bohater opada z sił – 1% zdrowia na sekundę
+    // pływanie (nieumarli nie toną): po SWIM_SAFE sekundach w wodzie bohater opada z sił – 1% zdrowia na sekundę
     if (this.swimming) {
       const t0 = this.swimT;
-      this.swimT += dt;
+      if (this.race !== 'undead') this.swimT += dt;
       if (t0 < SWIM_SAFE - 5 && this.swimT >= SWIM_SAFE - 5) this.d.hud.float('You are getting tired…', '#9ad0ff');
       if (t0 < SWIM_SAFE && this.swimT >= SWIM_SAFE) this.d.hud.float('You are drowning! Swim to the shore', '#ff8a7a');
       if (this.swimT >= SWIM_SAFE) {
@@ -1259,8 +1339,9 @@ export class PlayerCombat {
     const l = Math.hypot(du, dv);
     if (l < 0.01) return false;
     const h = this.d.hero, from: Vec = [h.u, h.v];
-    if (this.charge || this.spin) return false;
-    const wiz = this.cls === 'wizard', mino = this.mino;
+    if (this.charge || this.spin || (this.more.busy && !this.more.casting)) return false;
+    this.more.reveal();
+    const wiz = this.cls === 'wizard' || this.cls === 'darkknight', mino = this.mino;
     const roll = this.cls === 'warrior' && !mino;                      // wojownik (nie minotaur): przewrót
     const D = wiz ? teleportDist(this.inv.stats.attrs.ene) : mino ? BALANCE.charge.dist : roll ? BALANCE.roll.dist : DASH_DIST;
     let to: Vec = from;
@@ -1358,7 +1439,7 @@ export class PlayerCombat {
     if (m) {
       D.hit = D.t;
       const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
-      this.hit(m, playerDamage(this.cls, this.dmgAttrs, this.inv.stats.weapon, this.rng), { melee: true, type: this.meleeType, sure: true });
+      this.hit(m, this.roll(), { melee: true, type: this.meleeType, sure: true });
       if (m.state !== 'dead') { m.stun = Math.max(m.stun, C.stun); this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
       this.d.shake?.(0.25, 2);
       return;
@@ -1376,13 +1457,16 @@ export class PlayerCombat {
     S.t += dt;
     h.rooted = true;
     h.path = [];
-    h.castFrame = S.t < WIND ? 'spin0' : S.t < END ? `spin${1 + (Math.floor((S.t - WIND) / TURN) % 8)}` : 'spin9';
+    // minotaur ma klatki obrotu; pozostali obracają się z wyciągniętą bronią przez 8 kierunków
+    const turn = Math.floor((S.t - WIND) / TURN) % 8;
+    if (this.mino) h.castFrame = S.t < WIND ? 'spin0' : S.t < END ? `spin${1 + turn}` : 'spin9';
+    else { h.castFrame = S.t < WIND ? 'atk0' : 'atk1'; if (S.t >= WIND && S.t < END) h.dir = DIRS8[(S.dir + turn + 1) % 8]; }
     while (S.hits < TURNS && S.t >= WIND + (S.hits * 8 + 4) * TURN) {
       S.hits++;
-      const R = BALANCE.rotatoro, p = this.heroPos();
+      const id = this.mino ? 'rotatoro' : 'whirl', R = this.mino ? BALANCE.rotatoro : BALANCE.skills.whirl, p = this.heroPos();
       this.d.effects.ring(0xd8b878);
       const hitMobs = [...this.d.mobs.alive()].filter((m) => m.state !== 'dead' && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= R.radius);
-      hitMobs.forEach((m, i) => this.hit(m, Math.round(playerDamage(this.cls, this.dmgAttrs, this.inv.stats.weapon, this.rng) * R.mult), { melee: true, type: this.meleeType, quiet: i > 0 }));
+      hitMobs.forEach((m, i) => this.hit(m, Math.round(this.roll() * R.mult * this.rankMul(id, BALANCE.skills.whirl.rank)), { melee: true, type: this.meleeType, quiet: i > 0 }));
       if (!hitMobs.length) sfx.play('swing');
     }
     if (S.t >= END + REC) { this.spin = null; h.castFrame = null; h.rooted = false; }
@@ -1443,9 +1527,14 @@ export class PlayerCombat {
     h.setResting(this.sitting);
     const bon = Object.entries(this.inv.bonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${ATTR_NAMES[k as AttrId]}`).join(', ');
     h.setBuff('food', this.foodT > 0 ? { icon: 'regen', name: `${this.foodName}: ${bon}`, time: String(Math.ceil(this.foodT)) } : null);
-    h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${BALANCE.bless.pct * 100}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
+    h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${Math.round(this.blessPct * 100)}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
     h.setBuff('poison', this.poisonT > 0 ? { icon: 'curse', name: `Poisoned: ${BALANCE.poison.dps} damage per second`, time: String(Math.ceil(this.poisonT)), debuff: true } : null);
     h.setBuff('burn', this.burnT > 0 ? { icon: 'curse', name: `Burning: ${BALANCE.shamanFire.burnDps} damage per second`, time: String(Math.ceil(this.burnT)), debuff: true } : null);
-    h.setBuff('mshield', this.shieldT > 0 ? { icon: 'mana', name: 'Magic Shield: absorbs 50% of damage', time: String(Math.ceil(this.shieldT)) } : null);
+    const M = this.more;
+    h.setBuff('darkshield', M.darkT > 0 ? { icon: 'curse', name: 'Dark Shield: some blows heal you', time: String(Math.ceil(M.darkT)) } : null);
+    h.setBuff('camo', M.camo ? { icon: 'regen', name: 'Camouflage: monsters cannot see you', time: '' } : null);
+    h.setBuff('waterwalk', M.waterWalk ? { icon: 'mana', name: 'Walk on Water', time: '' } : null);
+    h.setBuff('rage', this.raging ? { icon: 'strength', name: 'Battle rage: +30% damage, +20% attack speed', time: '' } : null);
+    h.setBuff('mshield', this.shieldT > 0 ? { icon: 'mana', name: `Magic Shield: absorbs ${Math.round((MAGIC_SHIELD_ABSORB + this.extra('shield') * BALANCE.skills.shield.rank) * 100)}% of damage`, time: String(Math.ceil(this.shieldT)) } : null);
   }
 }

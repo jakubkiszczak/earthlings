@@ -10,10 +10,12 @@ import { CH, CW, type CharLook, type Gear } from '../chars/chargen';
 import { portraitArt } from './art';
 import { dollReady, lookLoaded, playerSheet, prepareLook } from '../chars/doll';
 import { loadMinotaur, minotaurLoaded, minotaurSheet } from '../chars/minotaur';
+import { GIANT_KINDS, loadPack, packLoaded, packSheet } from '../chars/racepack';
+import { startSkills } from '../logic/skilltree';
 import {
-  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, LOINS, MINO_EYES, SCARS, RACE_CLASSES, UPCOMING_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
+  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, isPackRace, LOCKED_CLASSES, LOINS, MINO_EYES, SCARS, RACE_CLASSES, UPCOMING_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
-  type AttrId, type Attributes, type ClassId, type Look, type Race,
+  type AttrId, type Attributes, type ClassId, type LockedClassId, type Look, type Race,
 } from '../logic/character';
 import { MAX_CHARS, newId, type SaveStore, type SavedChar } from '../logic/save';
 import { checkPassword, forgetPassword, formatLeft, hasPassword, rememberPassword } from '../logic/account';
@@ -38,7 +40,7 @@ export const legacyLook = (c: Pick<SavedChar, 'race' | 'cls' | 'look'>): CharLoo
   hair: ({ black: 'black', platinum: 'white', gray: 'white', blond: 'blond' } as const)[c.look.hairColor as 'black'] ?? 'brown',
   beard: ({ stubble: 'short', medium: 'short', long: 'long', mustache: 'mustache' } as const)[c.look.beard as 'long'] ?? 'none',
 });
-type PreviewLook = ReturnType<typeof lookOf> & { gear?: Gear };
+type PreviewLook = Omit<ReturnType<typeof lookOf>, 'cls'> & { cls: ClassId | LockedClassId; gear?: Gear; /** wersja półolbrzyma */ kind?: string };
 export const titleOf = (c: Pick<SavedChar, 'race' | 'cls'>) => `${RACES[c.race].name} · ${CLASSES[c.cls].name}`;
 
 
@@ -70,7 +72,14 @@ class Preview {
       void loadMinotaur(female, ml).then(() => { if (this.want === look) this.show(minotaurSheet(female, gear, ml)); });
       return;
     }
-    if (!dollReady()) { this.show(new CharSheet(legacyLook({ race: look.race, cls: look.cls, look }))); return; }
+    if (isPackRace(look.race)) {
+      const gear = look.gear ?? { weapon: 1, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0, legs: 0 };
+      if (packLoaded(look, true)) { this.show(packSheet(look, gear)); return; }
+      void loadPack(look, true).then(() => { if (this.want === look) this.show(packSheet(look, gear)); });
+      return;
+    }
+    const cls = look.cls as ClassId;              // pozostałe rasy – tylko klasy grywalne
+    if (!dollReady()) { this.show(new CharSheet(legacyLook({ race: look.race, cls, look }))); return; }
     // warstwy wyglądu doczytywane w tle; podgląd zmienia się, gdy są gotowe (i gdy to nadal wybrany wygląd)
     if (lookLoaded(look)) { this.show(playerSheet(look)); return; }
     void prepareLook(look).then(() => { if (this.want === look) this.show(playerSheet(look)); });
@@ -425,6 +434,8 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     root.className = 'menu m-sub';
     const taken = store.list().map((c) => c.name);
     let race: Race = 'human', cls: ClassId = 'warrior';
+    /** oglądana klasa, której jeszcze nie ma w grze (null – wybrana grywalna) */
+    let locked: LockedClassId | null = null, kind = GIANT_KINDS[0].id;
     let look: Look = defaultLook('human');
     let alloc: Attributes = { str: 0, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0 };
     const box = invWindow('New character', 'iwcreate');
@@ -503,10 +514,13 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     // zmiana rasy ustawia kolor skóry tej rasy (potem można go zmienić)
     const cRace = choice((Object.keys(RACES) as Race[]).map((id) => ({ id, name: RACES[id].name })), () => race, (v) => {
       if (v !== race) look = { ...look, skin: v === 'elf' ? 'fair' : look.skin === 'fair' ? 'warm' : look.skin, beard: v === 'dwarf' && look.gender === 'male' && look.beard === 'none' ? 'long' : look.beard };
+      if (v !== race) locked = null;
       race = v;
-      if (!classAllowed(race, cls)) cls = RACE_CLASSES[race][0];         // krasnolud: wojownik, czarodziej, uzdrowiciel
+      if (!RACE_CLASSES[race].length) locked = UPCOMING_CLASSES[race][0];      // półolbrzym: jeszcze bez grywalnej klasy
+      else if (!classAllowed(race, cls)) cls = RACE_CLASSES[race][0];         // krasnolud: wojownik, czarodziej, uzdrowiciel
     });
-    const cCls = choice(() => RACE_CLASSES[race].map((id) => ({ id, name: CLASSES[id].name })), () => cls, (v) => { cls = v; });
+    const cCls = choice(() => RACE_CLASSES[race].map((id) => ({ id, name: CLASSES[id].name })), () => locked ?? cls, (v) => { cls = v as ClassId; locked = null; });
+    const cKind = choice(GIANT_KINDS, () => kind, (v) => { kind = v; });
     const cGender = choice(GENDERS, () => look.gender, (v) => {
       // minotaur: domyślne oczy płci (samiec czerwone, samica różowe), gdy nie wybrano innych
       const eyes = look.eyes === (look.gender === 'female' ? 'pink' : 'red') ? (v === 'female' ? 'pink' : 'red') : look.eyes;
@@ -527,7 +541,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     const cScar = carousel(() => SCARS, () => look.scar ?? 'none', (v) => { look = { ...look, scar: v }; }, 'Scars');
     const furGrp = group('Fur', cFur.w), hornGrp = group('Horns', cHorns.w), eyeGrp = group('Eyes', cEyes.w), loinGrp = group('Loincloth', cLoin.w), scarGrp = group('Scars', cScar.w);
     const minoGrps = [furGrp, hornGrp, eyeGrp, loinGrp, scarGrp];
-    // klasy w przygotowaniu (nieaktywne)
+    // klasy w przygotowaniu (do obejrzenia, bez tworzenia postaci)
     const soon = el('div', 'choice soon');
     // atrybuty
     const attrBox = el('div', 'attrs');
@@ -548,8 +562,9 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     const createBtn = el('button', 'iwbtn main', 'Create character');
     const back = el('button', 'iwbtn', 'Back');
     back.addEventListener('click', selectScreen);
+    const genderGrp = group('Gender', cGender.w), kindGrp = group('Build', cKind.w);
     const clsGrp = el('div'); clsGrp.append(cCls.w, soon);
-    mid.append(group('Name', nameIn), group('Race', cRace.w), group('Class', clsGrp), group('Gender', cGender.w));
+    mid.append(group('Name', nameIn), group('Race', cRace.w), group('Class', clsGrp), genderGrp, kindGrp);
     const look_ = ipanel('parch', 'Appearance');
     const humanoid = [
       group('Skin', cSkin.w),
@@ -558,7 +573,9 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       group('Beard', (() => { const d = el('div'); d.append(cBeard.w, beardNote); return d; })()),
       group('Beard colour', cBeardColor.w),
     ];
-    look_.append(...humanoid, ...minoGrps);
+    // rasy z gotowych arkuszy: wygląd zależy od klasy i płci
+    const lookNote = el('div', 'hint', 'This race has one look for every class – choose a class and gender to see it.');
+    look_.append(...humanoid, ...minoGrps, lookNote);
     const attrs = ipanel('parch', 'Attributes');
     attrs.append(pointsEl, attrBox);
     // układ: postać i atrybuty | podgląd na środku | wygląd – kolumny tej samej wysokości
@@ -572,23 +589,29 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
 
     function update() {
       look = normalizeLook(race, look);
-      const beardOk = canHaveBeard(race, look.gender), mino = race === 'minotaur';
+      const beardOk = canHaveBeard(race, look.gender), mino = race === 'minotaur', pack = isPackRace(race), giant = race === 'halfgiant';
       // minotaur: zamiast skóry, włosów i brody – sierść i rogi
-      cRace.sync(); cCls.sync(); cGender.sync(); cSkin.sync(mino); cHair.sync(mino); cHairColor.sync(mino); cBeard.sync(!beardOk || mino); cBeardColor.sync(!beardOk || mino || look.beard === 'none');
+      cRace.sync(); cCls.sync(); cGender.sync(); cKind.sync();
+      genderGrp.style.display = giant ? 'none' : ''; kindGrp.style.display = giant ? '' : 'none';
+      cSkin.sync(mino); cHair.sync(mino); cHairColor.sync(mino); cBeard.sync(!beardOk || mino); cBeardColor.sync(!beardOk || mino || look.beard === 'none');
       cFur.sync(!mino); cHorns.sync(!mino); cEyes.sync(!mino); cLoin.sync(!mino); cScar.sync(!mino);
       for (const g of minoGrps) g.style.display = mino ? '' : 'none';
-      for (const g of humanoid) g.style.display = mino ? 'none' : '';
+      for (const g of humanoid) g.style.display = mino || pack ? 'none' : '';
+      lookNote.style.display = pack ? '' : 'none';
       // klasy rasy, które dopiero będą (np. minotaur: druid, szaman) – wyszarzone
       soon.innerHTML = '';
-      for (const n of UPCOMING_CLASSES[race] ?? []) {
-        const b = el('button', 'opt', `${n} <small>soon</small>`) as HTMLButtonElement;
-        b.disabled = true; b.title = `${n} – coming soon`;
+      for (const id of UPCOMING_CLASSES[race]) {
+        const n = LOCKED_CLASSES[id].name, b = el('button', 'opt lock' + (locked === id ? ' on' : ''), `${n} <small>soon</small>`) as HTMLButtonElement;
+        b.title = `${n} – coming soon`; b.dataset.v = id;
+        b.addEventListener('click', () => { locked = id; update(); });
         soon.append(b);
       }
       soon.style.display = soon.childElementCount ? '' : 'none';
-      clsInfo.textContent = classInfo(race, cls);
+      clsInfo.textContent = locked ? `Coming soon. ${LOCKED_CLASSES[locked].info}` : classInfo(race, cls);
+      createBtn.disabled = !!locked;
+      createBtn.textContent = locked ? 'Coming soon' : 'Create character';
       beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
-      const base = baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total);
+      const base = locked ? addAttrs(LOCKED_CLASSES[locked].base, { str: 0, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0, ...RACES[race].bonus }) : baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total);
       for (const r of attrRows) {
         r.val.textContent = String(total[r.id]);
         r.val.classList.toggle('up', alloc[r.id] > 0);
@@ -596,17 +619,18 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
         r.plus.disabled = left_() <= 0;
       }
       pointsEl.innerHTML = `Points to spend: <b>${left_()}</b> of ${START_POINTS}`;
-      summary.innerHTML = `<b>${RACES[race].name} · ${CLASSES[cls].name}</b><br>Health <b>${dv.hp}</b> · Mana <b>${dv.mana}</b>`;
-      pv.set({ race, cls, ...look });
+      summary.innerHTML = `<b>${[...new Set([RACES[race].name, locked ? LOCKED_CLASSES[locked].name : CLASSES[cls].name])].join(' · ')}</b><br>${RACES[race].trait ? `<span class="ctrait">${RACES[race].trait}</span><br>` : ''}Health <b>${dv.hp}</b> · Mana <b>${dv.mana}</b>`;
+      pv.set({ race, cls: locked ?? cls, ...look, kind });
       err.textContent = '';
     }
     createBtn.addEventListener('click', () => {
+      if (locked) return;
       const name = nameIn.value.trim();
       const e = nameError(name, taken);
       if (e) { err.textContent = e; nameIn.focus(); return; }
       if (left_() > 0) { err.textContent = `Spend all attribute points (${left_()} left).`; return; }
       const now = Date.now();
-      const c: SavedChar = { id: newId(), name, race, cls, look, alloc, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now };
+      const c: SavedChar = { id: newId(), name, race, cls, look, alloc, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now, skills: startSkills(cls, race) };
       if (!store.upsert(c)) { err.textContent = 'Could not save the character (browser storage is unavailable or full).'; return; }
       onPlay(c);
     });
@@ -623,7 +647,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       const now = Date.now();
       const c: SavedChar = existing ?? {
         id: newId(), name, race, cls, look: defaultLook(race),
-        alloc: { str: 4, dex: 2, agi: 0, vit: 4, ene: 0, luc: 0 }, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now,
+        alloc: { str: 4, dex: 2, agi: 0, vit: 4, ene: 0, luc: 0 }, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now, skills: startSkills(cls, race),
       };
       if (!existing) store.upsert(c);
       onPlay(c);

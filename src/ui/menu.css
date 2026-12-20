@@ -162,6 +162,9 @@
 .iwcreate .clabel { color: #6a3a1a; font-weight: 600; padding: 0; }
 .iwcreate .opt { background: #ead8b0; color: #4a2e1a; font-family: inherit; font-weight: 500; padding: 0 calc(var(--s) * 3px); box-shadow: inset 0 0 0 calc(var(--s) * 1px) #b8975e; }
 .iwcreate .opt.on { background: #285c3a; color: #fff1c4; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #fce282; }
+.iwcreate .opt.lock { color: #7a6a50; background: #d8cdb4; font-style: italic; }
+.iwcreate .opt.lock.on { background: #5a5a5a; color: #fff1c4; }
+.iwcreate .ctrait { color: #d8c8a0; }
 .iwcreate .opt:disabled { opacity: .4; }
 .clsinfo { font-size: .82em; line-height: 1.25; color: #4a2e1a; background: #ead8b0; padding: calc(var(--s) * 2px) calc(var(--s) * 3px); box-shadow: inset 0 0 0 calc(var(--s) * 1px) #c8a870; }
 .carousel { display: grid; grid-template-columns: auto 1fr auto; gap: calc(var(--s) * 2px); align-items: center; }

@@ -274,6 +274,12 @@ export interface HudApi {
   float(text: string, color: string): void;
   /** komunikat na czacie: systemowy albo (author) wypowiedź postaci */
   say(msg: string, author?: string): void;
+  /** czat innego gracza (zwykły tekst, kanał ogólny) */
+  chat(author: string, text: string): void;
+  /** co zrobić z wiadomością wpisaną przez gracza (wspólny świat) */
+  onChat: ((text: string) => void) | null;
+  /** wspólny świat: znikają przykładowe wpisy i rozmowy udawanych graczy */
+  realChat(): void;
   /** dane wybranej postaci (nazwa, poziom, HP/mana, portret) */
   setCharacter(c: HudCharacter): void;
   /** komunikat o wejściu do strefy (komórki świata) */

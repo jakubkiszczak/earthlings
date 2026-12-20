@@ -5,6 +5,7 @@ import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
 import { CharSheet } from '../chars/sheet';
 import { npcSheet, OCT8 } from '../chars/npcpack';
+import { BALANCE } from '../data/balance';
 import { damageMob, dist, type Vec } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
 import type { Floaters } from '../ui/floaters';
@@ -13,12 +14,12 @@ import type { MobManager } from './mobs';
 import { HERO_SPEED } from '../entities/actors';
 
 export const GUARD_LEVEL = 10;
-const GUARD_RANGE = 230;      // potwór bliżej niż tyle od posterunku → atak
-const GUARD_SPEED = 70;
+const GUARD_RANGE = BALANCE.guards.range;      // potwór bliżej niż tyle od posterunku → atak
+const GUARD_SPEED = BALANCE.guards.speed;
 /** patrol po ulicach: ćwierć prędkości chodu bohatera (dawna połowa, zwolniona o 50%) */
 export const PATROL_SPEED = HERO_SPEED * 0.25;
-const GUARD_HIT = 80;            // poziom 10: połowa dawnych obrażeń (poziom 20 – 160)
-const GUARD_EVERY = 0.8;
+const GUARD_HIT = BALANCE.guards.hit;            // poziom 10: połowa dawnych obrażeń (poziom 20 – 160)
+const GUARD_EVERY = BALANCE.guards.every;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 
 interface Patrol { cx: number; cy: number; route: Vec[]; ri: number; path: Vec[]; wait: number }
@@ -113,7 +114,7 @@ export class GuardManager {
       if (!m || m.state === 'dead' || dist(m.pos, g.post) > GUARD_RANGE * 1.3) {
         m = undefined;
         g.target = null;
-        let best = GUARD_RANGE;
+        let best: number = GUARD_RANGE;
         for (const x of this.mobs.alive()) { if (x.kind === 'shark') continue; const d = dist(x.pos, g.post); if (d < best) { best = d; m = x; } }
         if (m) g.target = m.id;
       }
@@ -135,7 +136,8 @@ export class GuardManager {
           g.atkT = 0;
           const [x, y] = this.world.toScreenGlobal(m.pos[0], m.pos[1]);
           this.floaters.add(x, y - (m.kind === 'wolf' ? 22 : 44), String(GUARD_HIT), '#b8f0a0', true);
-          if (damageMob(m, GUARD_HIT)) { g.target = null; this.onKill?.(m); }
+          if (!this.mobs.net && damageMob(m, GUARD_HIT)) {      // online obrażenia strażników liczy serwer
+            g.target = null; this.onKill?.(m); }
         }
       }
       this.render(g);

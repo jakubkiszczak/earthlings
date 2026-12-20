@@ -27,13 +27,14 @@ test('wojownik zabija wilka: obrażenia, exp, odrodzenie po śmierci w mieście'
   await enterGame(page, 'Wojak');
   await keepAlive(page);
   const id = await nearWolf(page);
+  const wolfExp = await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.exp, id);      // zależy od poziomu wilka
   await page.evaluate((i) => window.__game!.attack(i), id);
   await page.evaluate(() => window.__game!.skill(0));      // super uderzenie
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'test-results/walka_wojownik.png' });
   await page.waitForFunction(() => window.__game!.player().kills >= 1, null, { timeout: 90_000 });
   const p = await page.evaluate(() => window.__game!.player());
-  expect(p.exp).toBe(50);
+  expect(p.exp).toBe(wolfExp);
   expect(p.mana).toBeLessThan(80);
 
   // śmierć → okienko „Respawn” (bez automatycznego odrodzenia) → odrodzenie przy drzwiach katedry z pełnym zdrowiem
@@ -166,11 +167,11 @@ test('czarodziej: Firebolt (4 s rzucania w miejscu, podpalenie), teleport zamias
   // do końca rzucania wilk stoi w miejscu, kursor nad nim
   while (await page.evaluate(() => window.__game!.casting())) { await hold(); await aimAt(); await page.waitForTimeout(150); }
   // trafienie 47 (krytyk – więcej) i podpalenie
-  await page.waitForFunction((i) => window.__game!.mobs().find((m) => m.id === i)!.hp < 104, id, { timeout: 30_000 });
+  await page.waitForFunction(([i, h]) => window.__game!.mobs().find((m) => m.id === i)!.hp < h, [id, hp0], { timeout: 30_000 });
   expect(await page.evaluate((i) => window.__game!.mobBurn(i), id)).toBeGreaterThan(0);
   await page.waitForFunction((i) => window.__game!.mobBurn(i) <= 0, id, { timeout: 30_000 });
   const hp = await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)?.hp ?? 0, id);
-  expect(hp).toBeLessThanOrEqual(104 - 47 - 3 * 7);          // Inteligencja 21: 21 × 1,5 × 1,5 i 3 s po 21/3
+  expect(hp).toBeLessThanOrEqual(hp0 - 47 - 3 * 7);          // Inteligencja 21: 21 × 1,5 × 1,5 i 3 s po 21/3
   // teleport (środkowy przycisk): przeskok, potem odnowienie
   await page.waitForFunction(() => !window.__game!.casting(), null, { timeout: 10_000 });
   const t0 = await page.evaluate(() => window.__game!.hero());

@@ -1,4 +1,4 @@
-// Menu: logowanie (na razie bez kont) → menu główne (Join and play / Ustawienia gry / Wesprzyj / Ustawienia konta) →
+// Menu: logowanie (konto na serwerze, gdy gra go ma, albo gra bez konta) → menu główne (Join and play / Ustawienia gry / Wesprzyj / Ustawienia konta) →
 // wybór postaci (jeden przewijany rząd, podgląd jak w grze) → kreator (nazwa, rasa, klasa, wygląd, atrybuty).
 // DOM nad tłem z ilustracją ekranu wczytywania; grafiki ramek z HUD, tekst fontem Jersey 15, skala całkowita (--s).
 import { sfx } from '../audio/sfx';
@@ -17,7 +17,8 @@ import {
   defaultLook, derived, nameError, normalizeLook,
   type AttrId, type Attributes, type ClassId, type LockedClassId, type Look, type Race,
 } from '../logic/character';
-import { MAX_CHARS, newId, type SaveStore, type SavedChar } from '../logic/save';
+import { MAX_CHARS, newId, type SavedChar } from '../logic/save';
+import { errText, type GameStore } from '../net/account';
 import { checkPassword, forgetPassword, formatLeft, hasPassword, rememberPassword } from '../logic/account';
 import './menu.css';
 
@@ -130,7 +131,7 @@ export interface MenuApi {
   quickPlay(name?: string, race?: Race, cls?: ClassId): void;
 }
 
-export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gearOf?: (c: SavedChar) => Gear): MenuApi {
+export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gearOf?: (c: SavedChar) => Gear): MenuApi {
   const root = el('div', 'menu');
   document.body.append(root);
   const previews: Preview[] = [];
@@ -175,37 +176,90 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     return box;
   }
 
-  function loginScreen() {
+  const A = store.account;
+  const button = (cls: string, text: string, fn?: () => void) => { const b = el('button', cls, text); b.type = fn ? 'button' : 'submit'; if (fn) b.addEventListener('click', fn); return b; };
+  /** formularz: w trakcie wysyłania przycisk wyłączony, błąd pod polami */
+  function onSubmit(form: HTMLFormElement, go: HTMLButtonElement, msg: HTMLElement, f: () => Promise<void>) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (go.disabled) return;
+      sfx.play('click');
+      go.disabled = true; msg.textContent = '';
+      void f().catch((x) => { msg.textContent = errText(x); }).finally(() => { go.disabled = false; });
+    });
+  }
+  const errLine = () => { const m = el('div', 'note merr', ''); m.setAttribute('role', 'alert'); return m; };
+
+  function loginScreen(note = '') {
+    if (A) { accountLogin(A, note); return; }
     const panel = el('form', 'mpanel panel9 mlogin');
     const user = field('Username or e-mail', 'text', 'username'), pass = field('Password', 'password', 'current-password');
-    const go = el('button', 'mbtn big', 'Log in');
-    go.type = 'submit';
-    const forgot = el('button', 'mlink', 'Forgot your password?');
-    forgot.type = 'button';
-    forgot.addEventListener('click', forgotScreen);
-    panel.append(user.l, pass.l, go, forgot, el('div', 'note', 'Accounts are not available yet – just click “Log in” to play. Characters are saved in this browser.'));
-    // nic nie wysyłamy ani nie zapisujemy (hasło znika razem z formularzem)
+    panel.append(user.l, pass.l, button('mbtn big', 'Log in'), button('mlink', 'Forgot your password?', forgotScreen), el('div', 'note', 'Accounts are not available yet – just click “Log in” to play. Characters are saved in this browser.'));
     // hasło: tylko skrót PBKDF2 w sessionStorage (potwierdzenie usunięcia postaci – logic/account.ts), nic nie jest wysyłane
     panel.addEventListener('submit', (e) => { e.preventDefault(); const pw = pass.i.value; pass.i.value = ''; sfx.play('click'); void rememberPassword(pw).finally(mainMenu); });
     screen('m-login', panel);
     user.i.focus();
   }
 
+  /** logowanie na konto; gra bez konta – zapis w przeglądarce, bez wspólnego świata */
+  function accountLogin(acc: NonNullable<typeof A>, note: string) {
+    const panel = el('form', 'mpanel panel9 mlogin');
+    const user = field('Username or e-mail', 'text', 'username'), pass = field('Password', 'password', 'current-password');
+    const go = button('mbtn big', 'Log in'), msg = errLine();
+    msg.textContent = note;
+    const row = el('div', 'mrow');
+    row.append(button('mbtn', 'Create account', registerScreen), button('mbtn ghost', 'Play without an account', () => { sfx.play('click'); void rememberPassword('').finally(mainMenu); }));
+    panel.append(user.l, pass.l, go, msg, button('mlink', 'Forgot your password?', forgotScreen), row,
+      el('div', 'note', 'Without an account you play alone and your characters are saved only in this browser.'));
+    onSubmit(panel, go, msg, async () => { const pw = pass.i.value; pass.i.value = ''; await acc.signIn(user.i.value.trim(), pw); mainMenu(); });
+    screen('m-login', panel);
+    user.i.focus();
+  }
+
+  function registerScreen() {
+    const acc = A!, panel = el('form', 'mpanel panel9 mlogin');
+    const user = field('Username', 'text', 'username'), mail = field('E-mail', 'email', 'email'), pw = field('Password', 'password', 'new-password'), rep = field('Repeat password', 'password', 'new-password');
+    const go = button('mbtn', 'Create account'), msg = errLine(), row = el('div', 'mrow');
+    row.append(button('mbtn ghost', 'Back', () => loginScreen()), go);
+    panel.append(el('h2', '', 'Create account'), user.l, mail.l, pw.l, rep.l, msg, row, el('div', 'note', 'The password needs at least 10 characters. The e-mail is only used to recover your account.'));
+    onSubmit(panel, go, msg, async () => {
+      if (pw.i.value !== rep.i.value) throw new Error('The passwords do not match.');
+      await acc.signUp(user.i.value.trim(), mail.i.value.trim(), pw.i.value);
+      mainMenu();
+    });
+    screen('m-login', panel);
+    user.i.focus();
+  }
+
   function forgotScreen() {
     const panel = el('form', 'mpanel panel9 mlogin');
-    panel.append(el('h2', '', 'Reset password'));
-    const mail = field('E-mail', 'email', 'email');
-    const send = el('button', 'mbtn', 'Send link');
-    send.type = 'submit';
-    const msg = el('div', 'note', '');
-    const back = el('button', 'mbtn ghost', 'Back');
-    back.type = 'button';
-    back.addEventListener('click', loginScreen);
-    panel.addEventListener('submit', (e) => { e.preventDefault(); msg.textContent = 'Password reset will work once accounts are launched. For now, just click “Log in”.'; });
-    const row = el('div', 'mrow'); row.append(back, send);
-    panel.append(mail.l, row, msg);
+    const mail = field('E-mail', 'email', 'email'), send = button('mbtn', A ? 'Send code' : 'Send link'), msg = errLine();
+    const row = el('div', 'mrow'); row.append(button('mbtn ghost', 'Back', () => loginScreen()), send);
+    panel.append(el('h2', '', 'Reset password'), mail.l, row, msg);
+    onSubmit(panel, send, msg, async () => {
+      if (!A) { msg.textContent = 'Password reset will work once accounts are launched. For now, just click “Log in”.'; return; }
+      const to = mail.i.value.trim();
+      await A.askReset(to);
+      codeScreen(to);
+    });
     screen('m-login', panel);
     mail.i.focus();
+  }
+
+  /** kod z e-maila i nowe hasło */
+  function codeScreen(mail: string) {
+    const panel = el('form', 'mpanel panel9 mlogin');
+    const code = field('Code from the e-mail', 'text', 'one-time-code'), pw = field('New password', 'password', 'new-password'), rep = field('Repeat new password', 'password', 'new-password');
+    const go = button('mbtn', 'Set password'), msg = errLine(), row = el('div', 'mrow');
+    row.append(button('mbtn ghost', 'Back', () => loginScreen()), go);
+    panel.append(el('h2', '', 'Reset password'), el('div', 'note', 'If an account with this e-mail exists, we have sent it a code. It works for 30 minutes.'), code.l, pw.l, rep.l, msg, row);
+    onSubmit(panel, go, msg, async () => {
+      if (pw.i.value !== rep.i.value) throw new Error('The passwords do not match.');
+      await A!.doReset(mail, code.i.value, pw.i.value);
+      loginScreen('Your password has been changed. Log in with the new one.');
+    });
+    screen('m-login', panel);
+    code.i.focus();
   }
 
   function mainMenu() {
@@ -216,7 +270,8 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     support.href = 'https://www.patreon.com/cw/glastemia';
     support.target = '_blank';
     support.rel = 'noopener noreferrer';
-    box.append(play, btn('Game settings', settingsScreen), support, btn('Account settings', accountScreen), btn('Log out', () => { forgetPassword(); loginScreen(); }, 'mbtn ghost'));
+    box.append(play, btn('Game settings', settingsScreen), support, btn('Account settings', accountScreen), btn('Log out', () => { forgetPassword(); if (store.online) void A!.signOut().finally(() => loginScreen()); else loginScreen(); }, 'mbtn ghost'));
+    if (store.online) { const who = el('div', 'note'); who.textContent = `Logged in as ${A!.login}`; box.prepend(who); }
     screen('m-main', box);
     play.focus();
   }
@@ -263,16 +318,14 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     const box = el('form', 'mpanel panel9 mlogin');
     box.append(el('h2', '', 'Account settings'), el('div', 'clabel', 'Change password'));
     const cur = field('Current password', 'password', 'current-password'), nw = field('New password', 'password', 'new-password'), rep = field('Repeat new password', 'password', 'new-password');
-    const msg = el('div', 'note', '');
-    const save = el('button', 'mbtn', 'Change password');
-    save.type = 'submit';
-    const back = el('button', 'mbtn ghost', 'Back');
-    back.type = 'button';
-    back.addEventListener('click', mainMenu);
-    box.addEventListener('submit', (e) => {
-      e.preventDefault();
-      msg.textContent = nw.i.value !== rep.i.value ? 'The new passwords do not match.' : 'Accounts are not available yet – you will be able to change your password once they launch.';
+    const msg = errLine(), save = button('mbtn', 'Change password'), back = button('mbtn ghost', 'Back', mainMenu);
+    onSubmit(box, save, msg, async () => {
+      const a = cur.i.value, b = nw.i.value, same = b === rep.i.value;
       cur.i.value = nw.i.value = rep.i.value = '';
+      if (!same) throw new Error('The new passwords do not match.');
+      if (!store.online) throw new Error(A ? 'You are playing without an account.' : 'Accounts are not available yet – you will be able to change your password once they launch.');
+      await A!.changePassword(a, b);
+      msg.textContent = 'Your password has been changed. Other devices were logged out.';
     });
     const row = el('div', 'mrow'); row.append(back, save);
     box.append(cur.l, nw.l, rep.l, row, msg);
@@ -295,7 +348,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
   function selectScreen() {
     clearPreviews();
     stopTicker();
-    const purged = store.purge();
+    const purged = store.online ? [] : store.purge();
     root.innerHTML = '';
     root.className = 'menu m-sub';
     const chars = store.list();
@@ -339,7 +392,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     const tick = () => {
       const now = Date.now();
       for (const t of timers) t.el.innerHTML = `Deleting in<br><b>${formatLeft(t.c.deleteAt! - now)}</b>`;
-      if (timers.some((t) => t.c.deleteAt! <= now)) selectScreen();
+      if (timers.some((t) => t.c.deleteAt! <= now)) { if (store.online) { stopTicker(); void A!.load().catch(() => undefined).finally(selectScreen); } else selectScreen(); }
     };
     tick();
     if (timers.length) ticker = window.setInterval(tick, 1000);
@@ -350,7 +403,12 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     del.addEventListener('click', () => {
       const c = chars.find((x) => x.id === sel);
       if (!c) return;
-      if (c.deleteAt !== undefined) { store.cancelDelete(c.id); sfx.play('click'); selectScreen(); return; }
+      if (c.deleteAt !== undefined) {
+        sfx.play('click');
+        if (store.online) void A!.restore(c.id).then(selectScreen).catch((e) => { info.textContent = errText(e); });
+        else { store.cancelDelete(c.id); selectScreen(); }
+        return;
+      }
       deleteDialog(c);
     });
     const back = el('button', 'iwbtn', 'Back');
@@ -375,6 +433,17 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     pan.append(sbox);
     box.append(pan, info, row);
     if (!chars.length) box.append(el('div', 'iwnote', 'You have no characters yet – create your first one.'));
+    // postacie z tej przeglądarki: przeniesienie na konto (zostają też w przeglądarce)
+    const mine = store.online && A!.canImport ? store.localChars().filter((c) => c.deleteAt === undefined && !chars.some((x) => x.name.toLowerCase() === c.name.toLowerCase())) : [];
+    if (mine.length && chars.length < MAX_CHARS) {
+      const move = el('button', 'iwbtn', `Copy ${mine.length} character${mine.length > 1 ? 's' : ''} from this browser`);
+      move.addEventListener('click', () => {
+        move.disabled = true;
+        void A!.importAll(mine, store.localStash()).then((r) => { selectScreen(); root.querySelector('.iwinfo')!.textContent = [r.added.length ? `Copied: ${r.added.join(', ')}.` : '', r.taken.length ? `Not copied (name taken or no free slot): ${r.taken.join(', ')}.` : ''].join(' '); })
+          .catch((e) => { move.disabled = false; info.textContent = errText(e); });
+      });
+      const mv = el('div', 'iwrow'); mv.append(move); box.append(mv);
+    }
     root.append(box);
     render();
     // szerokość rzędu: tyle pełnych miejsc, ile się mieści (najwyżej 5) – bez uciętego slotu na brzegu
@@ -403,15 +472,21 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
     pw.type = 'password'; pw.autocomplete = 'current-password'; pw.className = 'iwinput'; pw.setAttribute('aria-label', 'Account password');
     pw.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') close(); });
     f.append(pw);
-    const msg = el('div', 'iwred', hasPassword() ? '' : 'You logged in without a password – log out and log in with your account password to delete characters.');
+    const msg = el('div', 'iwred', store.online || hasPassword() ? '' : 'You logged in without a password – log out and log in with your account password to delete characters.');
     pan.append(f, msg);
     const ok = el('button', 'iwbtn danger', 'Delete forever'), cancel = el('button', 'iwbtn', 'Cancel');
     const close = () => shade.remove();
     cancel.addEventListener('click', close);
     ok.addEventListener('click', async () => {
       ok.disabled = true;
-      const good = await checkPassword(pw.value);
+      const p = pw.value;
       pw.value = '';
+      if (store.online) {
+        sfx.play('click');
+        try { await A!.remove(c.id, p); close(); selectScreen(); } catch (e) { msg.textContent = errText(e); ok.disabled = false; }
+        return;
+      }
+      const good = await checkPassword(p);
       ok.disabled = false;
       if (!good) { msg.textContent = hasPassword() ? 'Wrong password.' : 'You logged in without a password – log out and log in with your account password to delete characters.'; sfx.play('click'); return; }
       store.scheduleDelete(c.id);
@@ -611,7 +686,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       createBtn.disabled = !!locked;
       createBtn.textContent = locked ? 'Coming soon' : 'Create character';
       beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
-      const base = locked ? addAttrs(LOCKED_CLASSES[locked].base, { str: 0, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0, ...RACES[race].bonus }) : baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total);
+      const base = locked ? addAttrs(LOCKED_CLASSES[locked].base, { str: 0, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0, ...RACES[race].bonus }) : baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total, locked ?? cls);
       for (const r of attrRows) {
         r.val.textContent = String(total[r.id]);
         r.val.classList.toggle('up', alloc[r.id] > 0);
@@ -631,6 +706,11 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
       if (left_() > 0) { err.textContent = `Spend all attribute points (${left_()} left).`; return; }
       const now = Date.now();
       const c: SavedChar = { id: newId(), name, race, cls, look, alloc, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now, skills: startSkills(cls, race) };
+      if (store.online) {
+        createBtn.disabled = true;
+        void A!.create(c).then(onPlay).catch((x) => { err.textContent = errText(x); createBtn.disabled = false; });
+        return;
+      }
       if (!store.upsert(c)) { err.textContent = 'Could not save the character (browser storage is unavailable or full).'; return; }
       onPlay(c);
     });
@@ -640,7 +720,7 @@ export function createMenu(store: SaveStore, onPlay: (c: SavedChar) => void, gea
   }
 
   return {
-    show(toSelect = false) { root.style.display = ''; if (toSelect) selectScreen(); else loginScreen(); if (!raf) raf = requestAnimationFrame(loop); },
+    show(toSelect = false) { root.style.display = ''; if (toSelect) selectScreen(); else if (store.online) mainMenu(); else loginScreen(); if (!raf) raf = requestAnimationFrame(loop); },
     hide() { root.style.display = 'none'; clearPreviews(); stopTicker(); cancelAnimationFrame(raf); raf = 0; root.innerHTML = ''; },
     quickPlay(name = 'Tester', race: Race = 'human', cls: ClassId = 'warrior') {
       const existing = store.list().find((c) => c.name === name);

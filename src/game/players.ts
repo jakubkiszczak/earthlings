@@ -5,6 +5,7 @@ import type { Atlas } from '../render/atlas';
 import type { Xray, XrayTarget } from '../render/xray';
 import type { World } from '../world/world';
 import type { Boat } from './boat';
+import { loadSiege, SiegeView } from './catapult';
 import { CharSheet } from '../chars/sheet';
 import { dollReady, playerSheet, prepareLook } from '../chars/doll';
 import { loadMinotaur, minotaurSheet } from '../chars/minotaur';
@@ -28,8 +29,8 @@ const GATE_TOP = 1e9 - 1;
 interface Shot { t: number; g: [number, number]; p: Pose }
 interface Other {
   info: PlayerInfo; key: string; sheet: CharSheet | null; shots: Shot[]; /** ostatni czas nadania i różnica zegarów (nasz − nadawcy) przy najszybszej dostawie */ sent: number; off: number;
-  c: Container; s: Sprite; shadow: Sprite; back: Sprite; front: Sprite; bar: Graphics; label: Text; tg: XrayTarget | null; outlined: boolean;
-  frame: string; dist: number; at: [number, number]; hp: number;
+  c: Container; s: Sprite; shadow: Sprite; back: Sprite; front: Sprite; bar: Graphics; label: Text; /** katapulta tego gracza */ siege?: SiegeView; tg: XrayTarget | null; outlined: boolean;
+  frame: string; dist: number; at: [number, number]; hp: number; moving: boolean;
 }
 
 const sheetKey = (i: PlayerInfo) => JSON.stringify([i.race, i.cls, i.look, i.gear]);
@@ -86,7 +87,7 @@ export class OtherPlayers {
       bar.addChild(fill);
       c.addChild(shadow, back, s, front, bar, label);
       c.visible = back.visible = front.visible = bar.visible = false;
-      o = { info, key: '', sheet: null, shots: [], sent: -1, off: Infinity, c, s, shadow, back, front, bar, label, tg: null, outlined: false, frame: '', dist: 0, at: [0, 0], hp: -1 };
+      o = { info, key: '', sheet: null, shots: [], sent: -1, off: Infinity, c, s, shadow, back, front, bar, label, tg: null, outlined: false, frame: '', dist: 0, at: [0, 0], hp: -1, moving: false };
       this.all.set(info.id, o);
     }
     o.info = info;
@@ -133,9 +134,19 @@ export class OtherPlayers {
     if (!o) return;
     this.all.delete(id);
     this.outline(o, false);
+    o.siege?.destroy();
     o.c.destroy({ children: true });
     this.drop(o.key);
   }
+
+  /** gracz pod punktem obrazu świata (Leczenie, Błogosławieństwo na innych) */
+  under(wx: number, wy: number): Other | null {
+    let best: Other | null = null;
+    for (const o of this.all.values()) if (o.c.visible && Math.abs(wx - o.c.x) <= 16 && wy <= o.c.y + 4 && wy >= o.c.y - 66 && (!best || o.c.zIndex > best.c.zIndex)) best = o;
+    return best;
+  }
+  /** ostatnia poza gracza (katapulta, pomoc przy maszynie) */
+  pose(o: Other): Pose | undefined { return o.shots.at(-1)?.p; }
 
   /** punkt nad głową (piksele obrazu świata) do dymka czatu; null – gracza nie widać */
   head(id: string): [number, number] | null {
@@ -158,12 +169,15 @@ export class OtherPlayers {
     this.t += dt;
     const W = this.world;
     for (const o of this.all.values()) {
-      const q = this.sample(o), sheet = o.sheet;
+      const q = this.sample(o), sheet = o.sheet, sg = q?.p.sg;
+      if (sg && !o.siege) { void loadSiege(); o.siege = new SiegeView(W); }
+      o.siege?.draw(sg ? { g: [sg[0], sg[1]], a: sg[2], k: sg[3] } : null);
       o.c.visible = !!q && !!sheet;
       if (!q || !sheet) continue;
       if (o.c.parent !== W.layer) W.layer.addChild(o.c);
       const { p, g } = q, step = Math.hypot(g[0] - o.at[0], g[1] - o.at[1]);
       const moving = step > 0.01;
+      o.moving = moving;
       if (step < SNAP) o.dist += step;
       o.at = g;
       const [x, y] = W.toScreenGlobalH(g[0], g[1], q.h);

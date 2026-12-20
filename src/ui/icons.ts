@@ -303,6 +303,16 @@ const ICON_TOWN_SCROLL = icon((px) => {
   for (let y = 6; y <= 9; y++) for (let x = 5; x <= 8; x++) px(x, y, '#3a6ae8');
   px(5, 5, '#3a6ae8'); px(8, 5, '#3a6ae8'); px(5, 6, '#9ad0ff'); px(6, 9, '#1c3a8a'); px(7, 9, '#1c3a8a'); px(7, 8, '#1c3a8a'); px(6, 8, '#1c3a8a');
 });
+/** Flying Powder: lniany woreczek przewiązany sznurkiem, nad nim unosi się błękitny pył */
+const ICON_POWDER = icon((px) => {
+  for (let y = 7; y <= 13; y++) for (let x = 2; x <= 11; x++) {
+    const d = ((x - 6.5) / 4.6) ** 2 + ((y - 10.2) / 3.6) ** 2;
+    if (d <= 1) px(x, y, x + y < 14 ? '#f0dcb0' : d > 0.6 ? '#8a6a3c' : '#c8a870');
+  }
+  for (let x = 5; x <= 8; x++) { px(x, 6, '#a8443c'); px(x, 5, x < 7 ? '#f0dcb0' : '#b8945c'); }
+  px(6, 10, '#3a8ae8'); px(7, 10, '#3a8ae8'); px(6, 11, '#1c4a9a'); px(7, 11, '#1c4a9a'); px(5, 10, '#9ad0ff');
+  for (const [x, y, c] of [[6, 3, '#9ad0ff'], [8, 2, '#e8f8ff'], [4, 1, '#9ad0ff'], [10, 4, '#5aa8f0'], [3, 4, '#e8f8ff'], [7, 0, '#5aa8f0'], [11, 1, '#9ad0ff']] as const) px(x, y, c);
+});
 /** lutnia: gruszkowate pudło, otwór, gryf i główka z kołkami */
 const ICON_LUTE = icon((px) => {
   for (let y = 6; y <= 13; y++) for (let x = 0; x <= 8; x++) {
@@ -374,7 +384,7 @@ const ICON_OIL = icon((px) => {
   px(11, 8, '#ffe07a'); px(11, 9, '#f0b030'); px(12, 10, '#c88420'); px(11, 10, '#ffd25a'); px(11, 11, '#c88420');
 });
 const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS,
-  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, super_potion: ICON_SUPER, town_scroll: ICON_TOWN_SCROLL, lute: ICON_LUTE,
+  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, super_potion: ICON_SUPER, town_scroll: ICON_TOWN_SCROLL, flying_powder: ICON_POWDER, lute: ICON_LUTE,
   iron_ore: ICON_IRON_ORE, iron_bar: ICON_IRON_BAR, nails: ICON_NAILS, tar: ICON_TAR, rope: ICON_ROPE, canvas: ICON_CANVAS, wicker: ICON_WICKER, oil: ICON_OIL };
 
 // drewno: ten sam rysunek w kolorach rodzaju; ryby – osobna ikona dla każdego gatunku (fishIcon)

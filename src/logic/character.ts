@@ -188,15 +188,26 @@ export const addAttrs = (a: Attributes, b: Attributes): Attributes =>
 
 export const sumAttrs = (a: Attributes) => a.str + a.dex + a.agi + a.vit + a.ene + a.luc;
 
-export interface Derived { hp: number; mana: number; manaRegen: number; dodge: number }
+export interface Derived { hp: number; mana: number; manaRegen: number }
+export const ATTR_MAX = BALANCE.attrMax;
 
-/** wartości pochodne z atrybutów (formuły z planu) */
-export function derived(a: Attributes): Derived {
+/** część krzywej poziomu 0–1 (1. poziom – 0, 99. – 1) */
+export const levelCurve = (level: number, pow: number) => (Math.max(0, Math.min(MAX_LEVEL, level) - 1) / (MAX_LEVEL - 1)) ** pow;
+
+/** zdrowie: klasa, poziom i Witalność (BALANCE.hp) */
+export function maxHp(cls: ClassId | LockedClassId, level: number, vit: number): number {
+  const H = BALANCE.hp, [lo, hi] = H.at99[cls], v0 = (cls in CLASSES ? CLASSES[cls as ClassId] : LOCKED_CLASSES[cls as LockedClassId]).base.vit;
+  // na poziomie 99: start + A + B·Wit = lo przy Witalności klasy i hi przy ATTR_MAX
+  const perVit = (hi - lo) / (ATTR_MAX - v0) - H.perVit, flat = lo - H.base - (H.perVit + perVit) * v0;
+  return Math.round(H.base + H.perVit * vit + levelCurve(level, H.pow) * (flat + perVit * vit));
+}
+
+/** wartości pochodne z atrybutów, klasy i poziomu */
+export function derived(a: Attributes, cls: ClassId | LockedClassId, level = 1): Derived {
   return {
-    hp: 100 + 10 * a.vit,
+    hp: maxHp(cls, level, a.vit),
     mana: 20 + 5 * a.ene,
     manaRegen: 1 + a.ene / 20,
-    dodge: Math.min(BALANCE.dodge.max, a.agi * BALANCE.dodge.perAgi),
   };
 }
 
@@ -204,6 +215,14 @@ export function derived(a: Attributes): Derived {
 export function validAllocation(alloc: Attributes, available: number): boolean {
   const v = [alloc.str, alloc.dex, alloc.agi, alloc.vit, alloc.ene, alloc.luc];
   return v.every((x) => Number.isInteger(x) && x >= 0) && sumAttrs(alloc) <= available;
+}
+
+/** rozdzielone punkty ponad limit atrybutu wracają do wolnych (zapisy sprzed limitu 99) */
+export function capAllocation(race: Race, cls: ClassId, alloc: Attributes): { alloc: Attributes; refund: number } {
+  const b = baseAttributes(race, cls), out = { ...alloc };
+  let refund = 0;
+  for (const k of Object.keys(out) as AttrId[]) { const over = b[k] + out[k] - ATTR_MAX; if (over > 0) { const n = Math.min(over, out[k]); out[k] -= n; refund += n; } }
+  return { alloc: out, refund };
 }
 
 /** nazwa: 3–16 znaków, litery (także polskie), cyfry i pojedyncze spacje; zwraca błąd albo null */

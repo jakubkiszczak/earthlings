@@ -275,9 +275,13 @@ export interface HudApi {
   /** komunikat na czacie: systemowy albo (author) wypowiedź postaci */
   say(msg: string, author?: string): void;
   /** czat innego gracza (zwykły tekst, kanał ogólny) */
-  chat(author: string, text: string): void;
+  chat(author: string, text: string, party?: boolean): void;
+  /** przycisk i klawisz P – okno party */
+  onParty: (() => void) | null;
   /** co zrobić z wiadomością wpisaną przez gracza (wspólny świat) */
-  onChat: ((text: string) => void) | null;
+  onChat: ((text: string, party: boolean) => void) | null;
+  /** otwarcie czatu z kursorem w polu (rozmowa z Dagastusem); hint – podpowiedź w pustym polu, null – zwykła */
+  askChat(hint: string | null): void;
   /** wspólny świat: znikają przykładowe wpisy i rozmowy udawanych graczy */
   realChat(): void;
   /** dane wybranej postaci (nazwa, poziom, HP/mana, portret) */

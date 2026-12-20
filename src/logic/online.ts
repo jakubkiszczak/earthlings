@@ -23,6 +23,8 @@ export interface Pose extends Place {
   boat: boolean; up: boolean;
   /** zdrowie 0–1 */
   hp: number;
+  /** katapulta gracza: u, v (globalnie), kąt (rad), klatka; pomaga przy maszynie innego gracza (id) */
+  sg?: [number, number, number, number]; help?: string;
 }
 export interface GearTiers { weapon: number; shield: number; armor: number; legs: number; helm: number; boots: number; gloves: number; wkind?: 'staff' | 'mace' | 'bow' | 'sword' }
 export interface PlayerInfo { id: string; name: string; race: Race; cls: ClassId; look: Look; gear: GearTiers; level: number }
@@ -44,7 +46,12 @@ export function cleanPose(raw: unknown, size: number): Pose | null {
   const h = num(o.h, -200, 1000), z = num(o.z, -50, 400), f = num(o.f, 0, 7), k = num(o.k, 0, 99), hp = num(o.hp, 0, 1), t = num(o.t, 0, 1e9);
   if (cx === null || cy === null || u === null || v === null || h === null || z === null || f === null || k === null || hp === null || t === null) return null;
   if (![cx, cy, f, k].every(Number.isInteger) || typeof o.a !== 'string' || !/^[a-z]{2,10}$/.test(o.a)) return null;
-  return { t: Math.round(t * 1000) / 1000, cx, cy, u: r1(u), v: r1(v), h: Math.round(h), z: Math.round(z), f, a: o.a, k, boat: o.boat === true, up: o.up === true, hp: Math.round(hp * 100) / 100 };
+  const s = Array.isArray(o.sg) && o.sg.length === 4 && o.sg.every((x) => num(x, -1e5, 1e6) !== null) ? (o.sg as number[]) : null;
+  // maszyna tylko blisko właściciela, klatka z paczki
+  const sg = s && Math.hypot(s[0] - cx * size - u, s[1] - cy * size - v) < 900 && num(s[3], 0, 14) !== null ? s : null;
+  const more = { ...(sg ? { sg: [Math.round(sg[0]), Math.round(sg[1]), Math.round(sg[2] * 100) / 100, Math.round(sg[3])] as [number, number, number, number] } : {}),
+    ...(typeof o.help === 'string' && o.help.length <= 32 ? { help: o.help } : {}) };
+  return { ...more, t: Math.round(t * 1000) / 1000, cx, cy, u: r1(u), v: r1(v), h: Math.round(h), z: Math.round(z), f, a: o.a, k, boat: o.boat === true, up: o.up === true, hp: Math.round(hp * 100) / 100 };
 }
 
 export function cleanGear(raw: unknown): GearTiers {
@@ -54,6 +61,28 @@ export function cleanGear(raw: unknown): GearTiers {
   return { weapon: t('weapon'), shield: t('shield'), armor: t('armor'), legs: t('legs'), helm: t('helm'), boots: t('boots'), gloves: t('gloves'),
     wkind: w === 'staff' || w === 'mace' || w === 'bow' || w === 'sword' ? w : undefined };
 }
+/** to, czego serwer nie wie: najdalsze zauważenie (Kamuflaż – 0), Szczęście, zdrowie maksymalne – na słowo gracza do kroku 3 */
+export interface Sense { cap?: number; luck: number; hpMax: number }
+export function cleanSense(raw: unknown): Sense {
+  const o = obj(raw) ?? {}, cap = num(o.cap, 0, 2000);
+  return { ...(cap !== null ? { cap } : {}), luck: num(o.luck, 0, 300) ?? 0, hpMax: num(o.hpMax, 1, 60000) ?? 100 };
+}
+/** czyny wobec potworów zebrane z kilku klatek: [id, obrażenia] i [id, efekt] */
+export interface Acts { hits: [number, number][]; fx: [number, import('./mobworld').Fx][] }
+export function cleanActs(raw: unknown): Acts {
+  const o = obj(raw) ?? {}, list = (x: unknown) => (Array.isArray(x) ? x.slice(0, 60).filter((e): e is [number, unknown] => Array.isArray(e) && Number.isInteger(e[0])) : []);
+  return {
+    hits: list(o.hits).filter((e): e is [number, number] => num(e[1], 0, 1e6) !== null),
+    fx: list(o.fx).filter((e) => obj(e[1]) !== null) as Acts['fx'],
+  };
+}
+/** nagroda za potwora: exp tego gracza i dane do zadań (rodzaj, miejsce) */
+export interface Reward { mob: number; kind: import('./combat').MobKind; g: [number, number]; exp: number }
+/** łup: rzut z serwera; shared – leży dla całego party, bierze pierwszy (wiadomości take / took) */
+export interface LootMsg { id: number; g: [number, number]; roll: import('./items').LootRoll; shared: boolean }
+export interface PartyMember { id: string; name: string; level: number; cls: ClassId; hp: number }
+export interface PartyMsg { leader: string; exp: 'equal' | 'share'; loot: 'free' | 'random' | 'share'; members: PartyMember[]; /** za duża różnica poziomów do równego podziału */ gap: boolean }
+
 export const cleanLevel = (x: unknown): number => { const n = num(x, 1, MAX_LEVEL); return n !== null ? Math.floor(n) : 1; };
 
 /** dane wejścia do świata albo powód odmowy (tekst dla gracza – po angielsku) */
@@ -130,7 +159,9 @@ export function passageOk(m: OnlineMap, a: Place, b: Place): boolean {
 }
 
 // ------------------------------------------------------------------ obecni gracze
-interface Player { info: PlayerInfo; key: string; pose: Pose; moved: number; budget: number; sees: Map<string, number>; ver: number; chat: number; chatT: number; fixT: number }
+interface Player { info: PlayerInfo; key: string; pose: Pose; moved: number; budget: number; sees: Map<string, number>; ver: number; chat: number; chatT: number; fixT: number;
+  /** Flying Powder: do kiedy wolno jeden skok w obrębie komórki i kiedy był ostatni */
+  powder: number; powderT: number }
 export type MoveResult = 'ok' | 'ignored' | Place;
 
 export class Presence {
@@ -153,7 +184,7 @@ export class Presence {
 
   join(id: string, o: JoinOptions, now: number) {
     const { key, pose, ...rest } = o;
-    this.players.set(id, { info: { id, ...rest }, key, pose, moved: now, budget: O.maxSpeed, sees: new Map(), ver: 0, chat: O.chat.burst, chatT: now, fixT: -1e9 });
+    this.players.set(id, { info: { id, ...rest }, key, pose, moved: now, budget: O.maxSpeed, sees: new Map(), ver: 0, chat: O.chat.burst, chatT: now, fixT: -1e9, powder: -1e9, powderT: -1e9 });
   }
   leave(id: string) { this.players.delete(id); }
 
@@ -164,8 +195,10 @@ export class Presence {
     p.budget = Math.min(O.maxSpeed * O.lag, p.budget + O.maxSpeed * Math.max(0, now - p.moved));
     p.moved = now;
     const d = dist(p.pose, pose, this.map.size), walk = sameSpace(this.map, p.pose, pose) && d <= p.budget;
-    if (this.exists(pose) && (walk || passageOk(this.map, p.pose, pose))) {
+    const powder = !walk && now <= p.powder && p.pose.cx === pose.cx && p.pose.cy === pose.cy;
+    if (this.exists(pose) && (walk || powder || passageOk(this.map, p.pose, pose))) {
       if (walk) p.budget -= d;
+      if (powder) p.powder = -1e9;
       p.pose = pose;
       return 'ok';
     }
@@ -175,6 +208,14 @@ export class Presence {
     return { cx, cy, u, v };
   }
 
+  /** gracz użył Flying Powder: jeden skok w obrębie tej samej komórki, nie częściej niż co przerwę (ilość proszku – na wiarę do kroku 3) */
+  usePowder(id: string, now: number) {
+    const p = this.players.get(id);
+    if (!p || now - p.powderT < BALANCE.flyingPowder.cooldown * 0.8) return;
+    p.powderT = now;
+    p.powder = now + 2;
+  }
+
   /** zmiana wyposażenia albo poziomu – widzący gracza dostaną nowy opis */
   update(id: string, gear: GearTiers, level: number) {
     const p = this.players.get(id);
@@ -182,6 +223,9 @@ export class Presence {
     p.info = { ...p.info, gear, level };
     p.ver++;
   }
+
+  /** stały klucz postaci (nie połączenia) */
+  keyOf(id: string): string | null { return this.players.get(id)?.key ?? null; }
 
   /** limit czatu: seria `burst` wiadomości, potem jedna co `every` s */
   mayChat(id: string, now: number): boolean {

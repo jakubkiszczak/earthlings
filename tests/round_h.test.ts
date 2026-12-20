@@ -4,11 +4,12 @@ import { ITEMS, equipFromBag, sanitizeInventory, startInventory, computeStats } 
 import { baseAttributes } from '../src/logic/character';
 
 describe('szybkość ataku ze Zwinności', () => {
-  it('10 Zwinności – 1 atak na 3 s, każdy kolejny punkt −0,025 s, min. 0,5 s', () => {
+  it('10 Zwinności – 1 atak na 3 s, 99 – 3 ataki na sekundę i szybciej się nie da', () => {
     expect(attackInterval(10)).toBe(3);
-    expect(attackInterval(20)).toBe(2.75);
-    expect(attackInterval(50)).toBe(2);
-    expect(attackInterval(500)).toBe(0.5);
+    expect(attackInterval(20)).toBeCloseTo(2.7, 2);
+    expect(attackInterval(50)).toBeCloseTo(1.8, 2);
+    expect(1 / attackInterval(99)).toBeCloseTo(3, 1);
+    expect(1 / attackInterval(500)).toBeCloseTo(3, 1);
   });
 });
 

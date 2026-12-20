@@ -25,13 +25,17 @@ export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 
   // rzadki łup z wampira
   'super_potion',
   // sklep: zwój powrotu do miasta
-  'town_scroll'];
+  'town_scroll',
+  // sklep i Amara: proszek przenoszący w losowe miejsce mapy
+  'flying_powder'];
 /** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
 export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID || isSuperPotion(id);
 /** mikstura z wampira: 20% zdrowia i many naraz (leży wśród mikstur, klik – wypij) */
 export const isSuperPotion = (id: string) => id === 'super_potion';
 /** zwój powrotu do miasta (licznik; klik w ekwipunku – czytaj) */
 export const isTownScroll = (id: string) => id === 'town_scroll';
+/** proszek: od razu przenosi w losowe miejsce bieżącej mapy (licznik; klik w ekwipunku – użyj) */
+export const isFlyingPowder = (id: string) => id === 'flying_powder';
 export type MaterialId = string;
 export const isMaterial = (id: string): id is MaterialId => (MATERIALS as readonly string[]).includes(id);
 export const isEquip = (d: ItemDef): d is ItemDef & { slot: Slot } => (SLOTS as string[]).includes(d.slot);
@@ -124,6 +128,7 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   // materiały z obozów bandytów
   I({ id: 'super_potion', name: 'Super Potion', slot: 'material', tier: 3, level: 1, value: 1000, special: true, desc: `Restores ${BALANCE.superPotion * 100}% of your health and mana at once. A vampire's rarest treasure.`, quest: true }),
   I({ id: 'town_scroll', name: 'Town Scroll', slot: 'material', tier: 2, level: 1, value: BALANCE.townScroll.price, desc: `Unroll it for ${BALANCE.townScroll.time} s and it takes you back to the nearest town. Moving or taking damage interrupts it.`, quest: true }),
+  I({ id: 'flying_powder', name: 'Flying Powder', slot: 'material', tier: 2, level: 1, value: BALANCE.flyingPowder.price, desc: 'A pinch over your head carries you at once to a random place in the region you are in.', quest: true }),
   I({ id: 'canvas', name: 'Canvas', slot: 'material', tier: 1, level: 1, value: 12, desc: 'A roll of sturdy tent cloth taken from bandits.', quest: true }),
   I({ id: 'wicker', name: 'Wicker', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A bundle of willow rods for weaving.', quest: true }),
   I({ id: 'oil', name: 'Lamp Oil', slot: 'material', tier: 1, level: 1, value: 14, desc: 'A jar of oil. Burns long and hot.', quest: true }),
@@ -132,7 +137,7 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
     desc: `A rowboat rolled up as a scroll (durability ${Math.round(b.durability * 100)}%). Use it at the water's edge to launch it (10 s).`, quest: true })),
   // katapulta z warsztatu oblężniczego (4 klasy jakości)
   ...SIEGE_CLASSES.map((b, i) => I({ id: `catapult${i + 1}`, name: `${b.name} Catapult`, slot: 'tool', tier: i < 2 ? 1 : i < 3 ? 2 : 3, level: 1, value: 800 + i * 400,
-    desc: `A catapult from the siege workshop, taken apart for transport (durability ${Math.round(b.durability * 100)}%). Keep it for the coming sieges.`, quest: true })),
+    desc: `A catapult from the siege workshop, taken apart for transport (durability ${Math.round(b.durability * 100)}%). Set it up on open ground outside town, push it (WSAD), aim and fire stones. A second player makes it load and roll faster.`, quest: true })),
   // skrzynia na wraku statku-widma
   I({ id: 'spyglass', name: 'Spyglass', slot: 'tool', tier: 2, level: 1, value: 300, desc: 'A brass spyglass from a ghost ship. The lenses are still clear.', quest: true }),
   I({ id: 'sea_map', name: 'Unreadable Map', slot: 'tool', tier: 3, level: 1, value: 1, desc: 'A sea-stained map with strange symbols. Maybe Mitrandus can read it.', quest: true, special: true }),
@@ -194,7 +199,7 @@ export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 
 
 /** opis przedmiotu do podpowiedzi (HTML) */
 export function describe(d: ItemDef, level: number, cls: ClassId, race: Race = 'human'): string {
-  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : isSuperPotion(d.id) ? 'Potion' : isTownScroll(d.id) ? 'Scroll' : isFood(d.id) ? 'Food' : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
+  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : isSuperPotion(d.id) ? 'Potion' : isTownScroll(d.id) ? 'Scroll' : isFlyingPowder(d.id) ? 'Powder' : isFood(d.id) ? 'Food' : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.slot === 'weapon' && twoHanded(d)) lines.push('<span class="t-dim">Two-handed (no shield)</span>');
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
@@ -306,7 +311,6 @@ export interface Stats {
   hpMax: number;
   manaMax: number;
   manaRegen: number;
-  dodge: number;
   speed: number;
 }
 
@@ -316,11 +320,11 @@ const FISTS: Weapon = { name: 'Fists', min: 0, max: 0, blunt: true, reach: BALAN
 /** szybkość ruchu ze Zręczności: do 30 bez zmian, potem +3% za każde pełne 10 punktów */
 export const dexSpeed = (dex: number) => Math.floor(Math.max(0, dex - 30) / 10) * 0.03;
 
-export function computeStats(base: Attributes, inv: Inventory): Stats {
+export function computeStats(base: Attributes, inv: Inventory, cls: ClassId = 'warrior', level = 1): Stats {
   const items = SLOTS.map((s) => inv.eq[s]).filter((x): x is string => !!x).map((id) => ITEMS[id]);
   // Szczęście z przedmiotów (pierścienie) dodaje się do atrybutu
   const attrs = { ...base, dex: base.dex + items.reduce((a, d) => a + (d.dex ?? 0), 0), luc: (base.luc ?? 0) + items.reduce((a, d) => a + (d.luck ?? 0), 0) };
-  const dv = derived(attrs);
+  const dv = derived(attrs, cls, level);
   const w = inv.eq.weapon ? ITEMS[inv.eq.weapon] : null;
   return {
     attrs,
@@ -332,7 +336,6 @@ export function computeStats(base: Attributes, inv: Inventory): Stats {
     hpMax: Math.round(dv.hp * (1 + items.reduce((a, d) => a + (d.hpPct ?? 0), 0))),
     manaMax: dv.mana,
     manaRegen: dv.manaRegen,
-    dodge: dv.dodge,
     speed: 1 + items.reduce((a, d) => a + (d.speed ?? 0), 0) + dexSpeed(attrs.dex),
   };
 }

@@ -51,7 +51,7 @@ test('wspólny świat: dwoje graczy widzi się nawzajem, ruch i czat; wyjście u
 
 test('wspólny świat: po awarii serwera gra trwa solo i sama wraca', async ({ browser }) => {
   test.setTimeout(240_000);
-  const port = 2570, start = () => spawn('node', ['--import', 'tsx', 'server/index.ts'], { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const port = 2570, start = () => spawn('node', ['--import', 'tsx', 'server/index.ts'], { env: { ...process.env, PORT: String(port), GUESTS: 'on', DATA_DIR: ':memory:', DAGASTUS_AI: 'off' }, stdio: ['ignore', 'pipe', 'inherit'] });
   const ready = (p: ReturnType<typeof start>) => new Promise<void>((ok) => p.stdout!.once('data', () => ok()));
   let srv = start();
   try {
@@ -65,4 +65,40 @@ test('wspólny świat: po awarii serwera gra trwa solo i sama wraca', async ({ b
     await expect.poll(() => a.page.evaluate(() => window.__game!.online().connected), { timeout: 60_000 }).toBe(true);
     await a.ctx.close();
   } finally { srv.kill('SIGKILL'); }
+});
+
+test('wspólne potwory i party: ten sam potwór u obojga, zaproszenie w oknie, czat party', async ({ browser }) => {
+  test.setTimeout(300_000);
+  type On = { id: string; shared: boolean; party: { members: unknown[]; exp: string; loot: string } | null };
+  const on = (p: Page) => p.evaluate(() => window.__game!.online() as unknown as On);
+  const a = await player(browser, 'Alicja', 'human', 'warrior'), b = await player(browser, 'Borys', 'elf', 'hunter');
+  await expect.poll(async () => !!(await sees(a.page, 'Borys')) && !!(await sees(b.page, 'Alicja')), { timeout: 60_000 }).toBe(true);
+  expect((await on(a.page)).shared).toBe(true);
+
+  // ustawienia przy zakładaniu, zaproszenie, dołączenie
+  await a.page.keyboard.press('p');
+  await a.page.locator('.partywin label', { hasText: 'Random' }).click();
+  await a.page.locator('.partywin button', { hasText: 'Create party' }).click();
+  await a.page.locator('.partywin button', { hasText: 'Invite' }).click({ timeout: 30_000 });
+  await expect(b.page.locator('.partyask')).toContainText('Alicja invites you', { timeout: 30_000 });
+  await expect(b.page.locator('.partyask')).toContainText('Loot: Random');
+  await b.page.screenshot({ path: 'test-results/party_invite.png' });
+  await b.page.locator('.partyask button', { hasText: 'Join' }).click();
+  await expect.poll(async () => (await on(b.page)).party?.members.length, { timeout: 30_000 }).toBe(2);
+  expect((await on(b.page)).party).toMatchObject({ exp: 'equal', loot: 'random' });
+  await expect(a.page.locator('.partybar')).toContainText('Borys', { timeout: 30_000 });
+  await a.page.screenshot({ path: 'test-results/party.png' });
+
+  // te same potwory (numery z serwera) u obojga
+  const ids = (p: Page) => p.evaluate(() => window.__game!.mobs().map((m) => m.id));
+  await expect.poll(async () => { const x = await ids(a.page), y = new Set(await ids(b.page)); return x.filter((i) => i >= 1000 && y.has(i)).length; }, { timeout: 60_000 }).toBeGreaterThan(0);
+  expect((await ids(a.page)).filter((i) => i >= 500 && i < 1000)).toEqual([]);
+
+  // lider zmienia podział, drużyna go widzi; wyjście rozwiązuje
+  await a.page.locator('.partywin label', { hasText: 'By contribution' }).first().click();
+  await expect.poll(async () => (await on(b.page)).party?.exp, { timeout: 30_000 }).toBe('share');
+  await a.page.locator('.partywin button', { hasText: 'Leave party' }).click();
+  await expect.poll(async () => (await on(a.page)).party, { timeout: 30_000 }).toBe(null);
+  expect([...a.errors, ...b.errors]).toEqual([]);
+  await a.ctx.close(); await b.ctx.close();
 });

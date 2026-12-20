@@ -34,7 +34,7 @@ type ShortcutId = 'inventory' | 'attributes' | 'skilltree' | 'skills' | 'map' | 
 const SHORTCUTS: { id: ShortcutId; key: string; name: string }[] = [
   { id: 'inventory', key: 'I', name: 'Inventory' }, { id: 'attributes', key: 'C', name: 'Attributes' },
   { id: 'skilltree', key: 'N', name: 'Skill tree' }, { id: 'skills', key: 'K', name: 'Crafting skills' },
-  { id: 'map', key: 'M', name: 'World map' }, { id: 'friends', key: 'F', name: 'Friends' },
+  { id: 'map', key: 'M', name: 'World map' }, { id: 'friends', key: 'P', name: 'Party' },
   { id: 'chat', key: 'H', name: 'Chat' }, { id: 'settings', key: 'Esc', name: 'Settings' },
 ];
 
@@ -207,7 +207,8 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   const log = at(el('div', 'clog hit'), 7, cy(-60), 159, 45);
   const inp = at(el('input', 'chatin hit'), 6, cy(-13), 160, 9) as HTMLInputElement;
   inp.maxLength = 120;
-  inp.placeholder = 'Type a message… (Enter)';
+  const CHAT_HINT = 'Type a message… (Enter)';
+  inp.placeholder = CHAT_HINT;
   inp.setAttribute('aria-label', 'Chat message');
   chatBox.append(cPlate, tabsEl, collapse, sep, log, inp);
   gBL.append(chatBox);
@@ -267,8 +268,9 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     if (e.key === 'Enter') {
       const v = inp.value.trim();
       if (v) {
-        addLine({ ch: 'general', author: st.name, color: '#f2d27a', html: esc(v) });
-        api.onChat?.(v);
+        const party = !fakeChat && TABS[tab].label === 'Party';
+        addLine({ ch: party ? 'party' : 'general', author: st.name, color: '#f2d27a', html: esc(v) });
+        api.onChat?.(v, party);
         bubble.textContent = v;
         bubble.style.display = 'block';
         bubbleT = 4;
@@ -400,7 +402,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     else if (id === 'skills') game.openCrafting();
     else if (id === 'skilltree') game.openSkillTree();
     else if (id === 'map') game.openMap();
-    else if (id === 'friends') { setChatOpen(true); sys('Friends list – coming soon.'); }
+    else if (id === 'friends') api.onParty?.();
   }
 
   hud.append(tipEl);
@@ -451,6 +453,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     if (k === 'k') { shortcut('skills'); return; }
     if (k === 'n') { shortcut('skilltree'); return; }
     if (k === 'm') { shortcut('map'); return; }
+    if (k === 'p') { shortcut('friends'); return; }
     // klawisze tacy, ruch (WSAD), skok, interakcja (F) – obsługuje gra
   });
 
@@ -458,7 +461,12 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   let restT = 0, resting = false;
   const api: HudApi = {
     onChat: null,
-    chat(author, text) { addLine({ ch: 'general', author, html: esc(text) }); },
+    onParty: null,
+    chat(author, text, party) { addLine({ ch: party ? 'party' : 'general', author, html: esc(text) }); },
+    askChat(hint) {
+      inp.placeholder = hint ?? CHAT_HINT;
+      if (hint) { setChatOpen(true); inp.focus(); }
+    },
     realChat() {
       fakeChat = false;
       for (let i = lines.length - 1; i >= 0; i--) if (lines[i].fake) lines.splice(i, 1);

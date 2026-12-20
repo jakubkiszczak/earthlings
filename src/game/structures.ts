@@ -6,12 +6,12 @@ import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
 import { assetUrl } from '../assets';
 import { dirFromVector } from '../chars/paperdoll';
 import { GHOST, rotModel, STRUCTS, structAt, type StructDef } from '../data/structures';
+import { structPatch } from '../logic/structcells';
 import type { WorldGrid } from '../world/grid';
 import { depthOf, screenDir, VIEW } from '../world/view';
 import type { World } from '../world/world';
 
 const BASE = 48;
-const LAND = BASE + 1;
 /** podłoga (część 0) cięta na poziome paski tej wysokości (px): pasek ma głębię swojego górnego wiersza (płaska podłoga –
  *  wiersz ekranu = stała głębia u + v), więc leży nad pasmami terenu (brzeg, trawa przy uskoku), a pod postaciami na nim */
 const FLOOR_SLICE = 4;
@@ -100,8 +100,6 @@ const SMOKE_EVERY = 0.45, SMOKE_RISE = 13;
 export class StructureManager {
   private readonly built: Built[] = [];
   private ghost: { meta: GhostMeta; s: Sprite; frames: Partial<Record<string, Texture[]>>; loading: Set<string> } | null = null;
-  /** pola siatki zmienione przez budowle: komórka świata → [ci, cj, wartość] */
-  private readonly cells = new Map<string, [number, number, number][]>();
   private puffTex: Texture[] = [];
   private flameTex: Texture[] = [];
   private last = performance.now();
@@ -177,61 +175,31 @@ export class StructureManager {
     return undefined;
   }
 
-  /** pola siatki do zmiany (globalnie, pola 4×4 teksele) i prostokąty bez obiektów generatora */
+  /** pola siatki do zmiany (src/logic/structcells.ts) i prostokąty bez obiektów generatora */
   private prepare() {
-    const C = this.world.size;
-    const put = (gu: number, gv: number, h: number) => {
-      const cx = Math.floor(gu / C), cy = Math.floor(gv / C), k = `${cx},${cy}`;
-      // pole siatki komórki: (u + OFF) / CELL; OFF = 128, CELL = 4 we wszystkich komórkach świata
-      const ci = Math.floor((gu - cx * C + 128) / 4), cj = Math.floor((gv - cy * C + 128) / 4);
-      if (!this.cells.has(k)) this.cells.set(k, []);
-      this.cells.get(k)!.push([ci, cj, h]);
-    };
     for (const b of this.built) {
       const [gu, gv] = b.def.g;
-      // pole (x, y) modelu = [x, x + 1) × [y, y + 1) wokseli; po obrocie – środek pola (x + 0,5, y + 0,5)
-      const cell = (x: number, y: number): [number, number] => { const [du, dv] = rotModel(x + 0.5, y + 0.5, b.def.side); return [gu + du, gv + dv]; };
-      let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
-      for (const [x, y] of b.meta.block) {
-        const [u, v] = cell(x, y);
-        put(u - 1, v - 1, 0);
-        u0 = Math.min(u0, u - 2); u1 = Math.max(u1, u + 2); v0 = Math.min(v0, v - 2); v1 = Math.max(v1, v + 2);
-      }
-      for (const [x, y] of b.meta.deck) { const [u, v] = cell(x, y); put(u - 1, v - 1, LAND + (b.def.lift ?? 0)); }
       if (b.def.clear) {
         const r = b.def.clear;
         // okrągła polana z pasków po 20 tekseli
         for (let a = -r; a < r; a += 20) { const w = Math.sqrt(Math.max(0, r * r - (a + 10) ** 2)); this.world.hideRects.push([gu + a, gu + a + 20, gv - w, gv + w]); }
-        this.clears.push([gu, gv, r]);
-      } else this.world.hideRects.push([u0 - 12, u1 + 12, v0 - 12, v1 + 12]);
+        continue;
+      }
+      let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+      for (const [x, y] of b.meta.block) {
+        const [du, dv] = rotModel(x + 0.5, y + 0.5, b.def.side), u = gu + du, v = gv + dv;
+        u0 = Math.min(u0, u - 2); u1 = Math.max(u1, u + 2); v0 = Math.min(v0, v - 2); v1 = Math.max(v1, v + 2);
+      }
+      this.world.hideRects.push([u0 - 12, u1 + 12, v0 - 12, v1 + 12]);
     }
-    // statek: elipsa kadłuba nie do przepłynięcia
-    const [hu, hv] = GHOST.half;
-    for (let a = -hu; a <= hu; a += 4) for (let b = -hv; b <= hv; b += 4) {
-      if ((a / hu) ** 2 + (b / hv) ** 2 <= 1) put(GHOST.g[0] + a, GHOST.g[1] + b, 0);
-    }
+    this.patch = structPatch(this.built, this.world.size);
     this.world.applyHide();
     this.world.gridPatch = (cx, cy, g) => this.patch(cx, cy, g);
     // komórki już wczytane (bieżąca i sąsiedzi) – siatki mogły powstać przed wczytaniem budowli
     for (const c of this.world.loadedCells()) { const g = this.world.gridAt(c.cx, c.cy); if (g) this.patch(c.cx, c.cy, g); }
   }
 
-  /** place obozów [gu, gv, r]: pola zajęte przez ukryte drzewa i kamienie znów przechodnie */
-  private readonly clears: [number, number, number][] = [];
-
-  private patch(cx: number, cy: number, g: WorldGrid) {
-    const C = this.world.size;
-    for (const [gu, gv, r] of this.clears) {
-      const u = gu - cx * C, v = gv - cy * C;
-      if (u + r < 0 || v + r < 0 || u - r > C || v - r > C) continue;
-      for (let a = -r; a < r; a += 4) for (let b = -r; b < r; b += 4) {
-        if (a * a + b * b > r * r) continue;
-        const ci = Math.floor((u + a + 128) / 4), cj = Math.floor((v + b + 128) / 4);
-        if (g.cellH(ci, cj) === 0) g.setCell(ci, cj, LAND);
-      }
-    }
-    for (const [ci, cj, h] of this.cells.get(`${cx},${cy}`) ?? []) g.setCell(ci, cj, h);
-  }
+  private patch: (cx: number, cy: number, g: WorldGrid) => void = () => undefined;
 
   update() {
     const C = this.world.size, r = VIEW.r;

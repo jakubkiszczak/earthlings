@@ -3,7 +3,7 @@
 import { BALANCE } from '../data/balance';
 import { SKILL_DEFS, treeOf, type SkillDef, type SkillId } from '../data/skills';
 import { clearLine } from './nav';
-import { EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
+import { EXP_TO_NEXT, levelCurve, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
 export type MobKind = 'shark' | 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
   | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman';
@@ -11,6 +11,8 @@ export type Vec = [number, number];
 
 export interface MobDef {
   name: string; hp: number; dmg: number; exp: number;
+  /** poziom, którego dotyczą statystyki (inne poziomy – mobDef) */
+  level: number;
   /** kategoria wielkości: małe (wilk, zombie, szkielet) przewraca Trzęsienie ziemi, ciężkich (heavy) nie ruszy łańcuch */
   size?: string;
   /** lata – wstrząs ziemi go nie przewraca */
@@ -50,7 +52,33 @@ export interface MobDef {
 export const MOBS: Record<MobKind, MobDef> = BALANCE.mobs;
 const BANDIT_ARCHER: MobDef = { ...BALANCE.mobs.bandit, ...BALANCE.banditArcher };
 /** statystyki potwora z uwzględnieniem odmiany (bandyta-łucznik) */
-export const mobDef = (m: { kind: MobKind; variant?: string }): MobDef => (m.kind === 'bandit' && m.variant === 'archer' ? BANDIT_ARCHER : MOBS[m.kind]);
+const baseDef = (m: { kind: MobKind; variant?: string }): MobDef => (m.kind === 'bandit' && m.variant === 'archer' ? BANDIT_ARCHER : MOBS[m.kind]);
+const ML = BALANCE.mobLevels, defCache = new Map<string, MobDef>();
+const grow = (k: { mul: number; pow: number }, level: number) => 1 + k.mul * levelCurve(level, k.pow);
+/** ile razy mocniej bije potwór na swoim poziomie niż na poziomie ze statystyk (trucizna, podpalenie) */
+export const mobPower = (m: { kind: MobKind; level?: number }) => grow(ML.dmg, m.level ?? MOBS[m.kind].level) / grow(ML.dmg, MOBS[m.kind].level);
+/** statystyki potwora na jego poziomie (zdrowie, obrażenia i exp rosną z poziomem) */
+export function mobDef(m: { kind: MobKind; variant?: string; level?: number }): MobDef {
+  const b = baseDef(m), L = m.level ?? b.level;
+  if (L === b.level) return b;
+  const key = `${m.kind}|${b === BANDIT_ARCHER}|${L}`;
+  let d = defCache.get(key);
+  if (!d) {
+    const k = (g: { mul: number; pow: number }) => grow(g, L) / grow(g, b.level);
+    d = { ...b, level: L, hp: Math.round(b.hp * k(ML.hp)), dmg: Math.round(b.dmg * k(ML.dmg)), exp: Math.round(b.exp * k(ML.exp)) };
+    defCache.set(key, d);
+  }
+  return d;
+}
+/** Zręczność i Zwinność potwora (szansa trafienia w obie strony) */
+export const mobDex = (m: { kind: MobKind; level?: number }) => Math.max(1, Math.round(ML.dex.base + ML.dex.per * (m.level ?? MOBS[m.kind].level) + (ML.dex.kind[m.kind] ?? 0)));
+export const mobAgi = (m: { kind: MobKind; level?: number }) => Math.max(1, Math.round(ML.agi.base + ML.agi.per * (m.level ?? MOBS[m.kind].level) + (ML.agi.kind[m.kind] ?? 0)));
+/** typowy przeciwnik na poziomie bohatera – do okna ekwipunku */
+export const typicalDex = (level: number) => Math.round(ML.dex.base + ML.dex.per * level);
+export const typicalAgi = (level: number) => Math.round(ML.agi.base + ML.agi.per * level);
+/** zakres poziomów potworów krainy (komórka mapy albo poziom podziemi, np. crypt2) */
+export const zoneLevels = (biome: string, cx?: number, cy?: number): [number, number] => ML.cells[`${cx},${cy}`] ?? ML.zones[biome] ?? [1, 3];
+export const rollLevel = ([lo, hi]: [number, number], rng: () => number) => lo + Math.floor(rng() * (hi - lo + 1));
 
 /** rodzaj obrażeń: cięcie (miecz), obuch (maczuga), strzała, magia, ogień */
 export type DmgType = 'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth' | 'water' | 'dark';
@@ -95,8 +123,13 @@ export const attackInterval = (agi: number) => {
   const a = BALANCE.attackSpeed;
   return Math.max(a.min, Math.round((a.base - a.perAgi * (agi - a.atAgi)) * 1000) / 1000);
 };
-/** szansa (%) trafienia ciosem albo strzałą ze Zręczności */
-export const hitChance = (dex: number) => Math.min(BALANCE.hitChance.max, BALANCE.hitChance.base + BALANCE.hitChance.perDex * dex);
+/** szansa (%) trafienia ciosem albo strzałą: Zręczność atakującego przeciw Zwinności celu (BALANCE.hitCurve) */
+export function hitChance(dex: number, agi: number): number {
+  const P = BALANCE.hitCurve, d = dex - agi;
+  if (d <= P[0][0]) return P[0][1];
+  for (let i = 1; i < P.length; i++) if (d <= P[i][0]) return P[i - 1][1] + ((P[i][1] - P[i - 1][1]) * (d - P[i - 1][0])) / (P[i][0] - P[i - 1][0]);
+  return P[P.length - 1][1];
+}
 /** o ile sekund Zręczność skraca rzucanie czarów */
 export const castCut = (dex: number) => Math.floor(Math.max(0, dex - BALANCE.castDex.fromDex) / 10) * BALANCE.castDex.perTen;
 /** czas rzucania czaru o bazowym czasie t przy danej Zręczności */
@@ -135,6 +168,7 @@ export const hpRegen = (vit: number) => (Math.floor(vit / 10) * BALANCE.vitRegen
 export type Rng = () => number;
 
 export interface Mob {
+  level: number;
   id: number;
   kind: MobKind;
   cell: [number, number];
@@ -208,9 +242,9 @@ const MOB_GIVE_UP = BALANCE.mobGiveUp;
 
 export const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function makeMob(id: number, kind: MobKind, cell: [number, number], home: Vec): Mob {
+export function makeMob(id: number, kind: MobKind, cell: [number, number], home: Vec, level: number = MOBS[kind].level): Mob {
   return {
-    id, kind, cell, home: [home[0], home[1]], pos: [home[0], home[1]], hp: MOBS[kind].hp, state: 'idle',
+    id, kind, level, cell, home: [home[0], home[1]], pos: [home[0], home[1]], hp: mobDef({ kind, level }).hp, state: 'idle',
     stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, burn: 0, burnAcc: 0, heroDmg: 0, knock: null, face: [1, 0], moving: false, unreachT: 0,
     ...(MOBS[kind].wake ? { dormant: true, wakeT: -1, fixed: true, face: [0, 1] as Vec } : {}),
   };
@@ -220,8 +254,8 @@ export function makeMob(id: number, kind: MobKind, cell: [number, number], home:
 export const SIT_TIME = 0.28;
 export const RISE_TIME = 0.3;
 /** bandyta na swoim miejscu w obozie (seat), twarzą do ognia (fire) */
-export function makeBandit(id: number, cell: [number, number], seat: Vec, fire: Vec, campId: number, archer: boolean): Mob {
-  const m = makeMob(id, 'bandit', cell, seat);
+export function makeBandit(id: number, cell: [number, number], seat: Vec, fire: Vec, campId: number, archer: boolean, level?: number): Mob {
+  const m = makeMob(id, 'bandit', cell, seat, level);
   const face: Vec = [fire[0] - seat[0], fire[1] - seat[1]];
   return Object.assign(m, { variant: archer ? 'archer' : 'club', fixed: true, campId, seatFace: face, face: [face[0], face[1]], seated: true, sitT: SIT_TIME, riseT: -1 });
 }
@@ -303,7 +337,7 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     if (m.deadT >= (def.respawn ?? RESPAWN)) {
       const keep = { variant: m.variant, order: m.order, fixed: m.fixed,
         ...(m.seatFace ? { campId: m.campId, seatFace: m.seatFace, face: [m.seatFace[0], m.seatFace[1]] as Vec, seated: true, sitT: 0, riseT: -1, detour: undefined } : {}) };
-      Object.assign(m, makeMob(m.id, m.kind, m.cell, m.home), keep);
+      Object.assign(m, makeMob(m.id, m.kind, m.cell, m.home, m.level), keep);
       out.push({ type: 'respawn', mob: m });
     }
     return;
@@ -492,7 +526,7 @@ export function calmMob(m: Mob) {
   if (m.seatFace && m.state === 'chase') { m.state = 'return'; m.atkT = -1; m.hitDue = false; m.unreachT = 0; m.heroDmg = 0; m.riseT = -1; m.seated = false; m.detour = undefined; return; }   // bandyta wraca do ognia
   if (m.seatFace) return;
   if (m.state !== 'chase' && m.state !== 'return') return;
-  m.state = 'idle'; m.hp = MOBS[m.kind].hp; m.atkT = -1; m.unreachT = 0; m.heroDmg = 0;
+  m.state = 'idle'; m.hp = mobDef(m).hp; m.atkT = -1; m.unreachT = 0; m.heroDmg = 0;
   m.rest = [m.pos[0], m.pos[1]]; m.wander = null; m.wanderT = 4;
 }
 
@@ -500,7 +534,8 @@ export function calmMob(m: Mob) {
 /** nieumarli – Leczenie zadaje im obrażenia */
 export const isUndead = (k: MobKind) => k === 'skeleton' || k === 'zombie' || k === 'vampire' || k === 'wraith';
 /** siła Leczenia uzdrowiciela */
-export const healAmount = (ene: number) => Math.round(BALANCE.heal.base * (1 + BALANCE.heal.perInt * Math.max(0, ene - BALANCE.heal.fromInt)));
+/** rośnie też z poziomem – jak zdrowie postaci */
+export const healAmount = (ene: number, level = 1) => Math.round(BALANCE.heal.base * (1 + BALANCE.heal.perInt * Math.max(0, ene - BALANCE.heal.fromInt)) * (1 + BALANCE.heal.levelMul * levelCurve(level, BALANCE.hp.pow)));
 
 /** teleport czarodzieja: +2% odległości za każde 10 Inteligencji, od 20 (20 → +2%, 30 → +4%…) */
 export const teleportDist = (int: number) => {

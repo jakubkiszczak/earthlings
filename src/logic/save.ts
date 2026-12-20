@@ -1,6 +1,6 @@
 // Zapis postaci w przeglądarce (localStorage): format wersjonowany, walidacja przy odczycie, maks. 3 postacie.
 import {
-  CLASSES, classAllowed, MAX_LEVEL, RACES, normalizeLook, type Attributes, type ClassId, type Look, type Race,
+  capAllocation, CLASSES, classAllowed, MAX_LEVEL, RACES, normalizeLook, type Attributes, type ClassId, type Look, type Race,
 } from './character';
 import type { CellPos } from '../types';
 
@@ -64,7 +64,7 @@ function validChar(c: unknown): c is SavedChar {
     && classAllowed(o.race as Race, o.cls as ClassId)
     && !!look && typeof look === 'object'
     && !!alloc && ['str', 'dex', 'vit', 'ene'].every((k) => isNum(alloc[k]))
-    && isNum(o.level) && o.level >= 1 && o.level <= MAX_LEVEL && isNum(o.exp) && isNum(o.gold)
+    && isNum(o.level) && o.level >= 1 && o.level <= 100 && isNum(o.exp) && isNum(o.gold)
     && (o.points === undefined || isNum(o.points)) && (o.arrows === undefined || isNum(o.arrows)) && (o.deleteAt === undefined || isNum(o.deleteAt));
 }
 
@@ -78,7 +78,9 @@ export function parseSave(text: string | null): SaveFile {
     // Szczęście (atrybut od wersji z 5 atrybutami): starsze zapisy – 0 rozdzielonych punktów
     // Zwinność (wydzielona ze Zręczności): starsze zapisy dostają tyle punktów, ile miały w Zręczności – szybkość ataku i unik bez zmian
     const chars = raw.chars.filter(validChar).slice(0, MAX_CHARS)
-      .map((c) => ({ ...c, look: normalizeLook(c.race, c.look), alloc: { ...c.alloc, agi: isNum(c.alloc.agi) ? c.alloc.agi : c.alloc.dex, luc: isNum(c.alloc.luc) ? c.alloc.luc : 0 } }));
+      .map((c) => ({ ...c, look: normalizeLook(c.race, c.look), alloc: { ...c.alloc, agi: isNum(c.alloc.agi) ? c.alloc.agi : c.alloc.dex, luc: isNum(c.alloc.luc) ? c.alloc.luc : 0 } }))
+      // limit atrybutu z punktów (99): nadmiar wraca do rozdania; dawny najwyższy poziom 100 → 99
+      .map((c) => { const r = capAllocation(c.race, c.cls, c.alloc); return { ...c, level: Math.min(c.level, MAX_LEVEL), ...(r.refund ? { alloc: r.alloc, points: (c.points ?? 0) + r.refund } : {}) }; });
     return { version: SAVE_VERSION, chars };
   } catch {
     return { version: SAVE_VERSION, chars: [] };

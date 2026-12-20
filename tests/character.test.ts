@@ -10,11 +10,7 @@ describe('atrybuty', () => {
 
   it('przykład z planu: wojownik-człowiek z 5 pkt w Witalności → 290 HP', () => {
     const a = addAttrs(baseAttributes('human', 'warrior'), { str: 0, dex: 0, agi: 0, vit: 5, ene: 0, luc: 0 });
-    expect(derived(a).hp).toBe(290);
-  });
-
-  it('unik ograniczony do 25%', () => {
-    expect(derived({ str: 0, dex: 0, agi: 100, vit: 0, ene: 0, luc: 0 }).dodge).toBe(25);
+    expect(derived(a, 'warrior').hp).toBe(290);
   });
 
   it('rozdział punktów', () => {

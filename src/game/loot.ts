@@ -7,7 +7,7 @@ import type { World } from '../world/world';
 import { depthOf } from '../world/view';
 
 export type DropKind = 'gold' | 'hp' | 'mp' | 'item' | 'quest';
-export interface Drop { id: number; kind: DropKind; amount: number; item: string | null; pos: Vec; from: Vec; pop: number; t: number; view: Container; icon: Sprite; glow: Graphics }
+export interface Drop { /** wspólny łup: numer i część; asked – wysłano prośbę o podniesienie */ net?: [number, number]; asked?: boolean; mine?: boolean; id: number; kind: DropKind; amount: number; item: string | null; pos: Vec; from: Vec; pop: number; t: number; view: Container; icon: Sprite; glow: Graphics }
 
 const POP_TIME = 0.45;   // s – łup wylatuje z potwora łukiem
 
@@ -46,7 +46,8 @@ export class LootManager {
   }
 
   /** rozrzuć łup z potwora wokół punktu; roll.quest – nazwa przedmiotu z zadania (podnosi się sam, nie znika) */
-  spawn(at: Vec, roll: LootRoll & { quest?: string }) {
+  /** net – łup wspólny dla party: podniesienie rozstrzyga serwer (numer łupu) */
+  spawn(at: Vec, roll: LootRoll & { quest?: string }, net?: number) {
     const parts: [DropKind, number, string | null][] = roll.gold > 0 ? [['gold', roll.gold, null]] : [];
     if (roll.hpPot) parts.push(['hp', 1, null]);
     if (roll.mpPot) parts.push(['mp', 1, null]);
@@ -79,7 +80,7 @@ export class LootManager {
         view.addChild(label);
       }
       this.layer.addChild(view);
-      this.drops.push({ id: this.nextId++, kind, amount, item, pos, from: [at[0], at[1]], pop: 0, t: Math.random() * 6, view, icon, glow });
+      this.drops.push({ id: this.nextId++, kind, amount, item, pos, ...(net !== undefined ? { net: [net, i] as [number, number] } : {}), from: [at[0], at[1]], pop: 0, t: Math.random() * 6, view, icon, glow });
     });
   }
 
@@ -128,6 +129,8 @@ export class LootManager {
     for (const id of this.skip) if (!near.some((d) => d.id === id)) this.skip.delete(id);
     return near.filter((d) => !this.skip.has(d.id));
   }
+
+  byNet(id: number, part: number) { return this.drops.find((d) => d.net && d.net[0] === id && d.net[1] === part); }
 
   take(d: Drop) {
     const i = this.drops.indexOf(d);

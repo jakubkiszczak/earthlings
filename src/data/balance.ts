@@ -4,37 +4,37 @@
 export const BALANCE = {
   /** potwory: HP, obrażenia, doświadczenie, prędkość (teksele/s), zasięg zauważenia, odstęp ataków, zasięg ataku */
   mobs: {
-    wolf: { name: 'Wolf', size: 'small', hp: 104, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
-    skeleton: { name: 'Skeleton', size: 'small', hp: 130, dmg: 50, exp: 200, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
-    zombie: { name: 'Zombie', size: 'small', hp: 300, dmg: 140, exp: 400, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
+    wolf: { name: 'Wolf', level: 2, size: 'small', hp: 104, dmg: 30, exp: 50, speed: 66, aggro: 192, atkEvery: 1.2, range: 26 },
+    skeleton: { name: 'Skeleton', level: 5, size: 'small', hp: 130, dmg: 50, exp: 200, speed: 31, aggro: 160, atkEvery: 1.8, range: 28 },
+    zombie: { name: 'Zombie', level: 12, size: 'small', hp: 300, dmg: 140, exp: 400, speed: 21, aggro: 128, atkEvery: 2.2, range: 28 },
     /** pająki Spider Hollows (3 rodzaje wyglądu, te same statystyki): ugryzienie zatruwa (poison); atak – animacja atkAnim s,
      *  obrażenia w chwili ugryzienia hitAt s; odradzają się w swoim legowisku (fixed) */
-    spider: { name: 'Spider', hp: 200, dmg: 60, exp: 350, speed: 58, aggro: 176, atkEvery: 1.6, range: 30, atkAnim: 0.72, hitAt: 0.34, poison: true },
+    spider: { name: 'Spider', level: 22, hp: 200, dmg: 60, exp: 350, speed: 58, aggro: 176, atkEvery: 1.6, range: 30, atkAnim: 0.72, hitAt: 0.34, poison: true },
     /** golem z posągu Przesmyku Cieni: bardzo wolny, pancerz def (obrażenia × 100 / (100 + def)), budzi się, gdy bohater
      *  podejdzie na wake tekseli (5 kafli) – po kolei, jeden naraz; zamach oburącz (pięści w ziemi po hitAt s); odrodzenie
      *  po respawn s (składa się z gruzu w posąg) */
-    golem: { name: 'Stone Golem', size: 'heavy', hp: 500, dmg: 100, exp: 900, speed: 14, aggro: 160, atkEvery: 2.6, range: 40, def: 50,
+    golem: { name: 'Stone Golem', level: 30, size: 'heavy', hp: 500, dmg: 100, exp: 900, speed: 14, aggro: 160, atkEvery: 2.6, range: 40, def: 50,
       atkAnim: 1.08, hitAt: 0.54, respawn: 150, wake: 160 },
     /** bandyta z obozu (maczuga): siedzi przy ogniu, zauważa z 8 kafli, odchodzi od obozu najwyżej na camp tekseli (20 kafli),
      *  potem wraca do ognia; odradza się w obozie po 3 min. Łucznik – te same wartości z poprawkami banditArcher */
-    bandit: { name: 'Bandit', hp: 300, dmg: 70, exp: 300, speed: 52, aggro: 256, atkEvery: 1.7, range: 30, def: 5,
+    bandit: { name: 'Bandit', level: 10, hp: 300, dmg: 70, exp: 300, speed: 52, aggro: 256, atkEvery: 1.7, range: 30, def: 5,
       atkAnim: 0.77, hitAt: 0.29, respawn: 180, camp: 640 },
     /** podziemia. Odstęp ataków ze Zwinności jak u bohatera (attackInterval): nietoperz 80 → 1,25 s, kusznik 50 → 2 s, wojownik 40 → 2,25 s.
      *  Wampir: każde trafienie przywraca mu leech maksymalnego zdrowia; upiór: każde trafienie zabiera manaDrain maksymalnej many */
-    vampire: { name: 'Vampire', hp: 1000, dmg: 150, exp: 1500, speed: 74, aggro: 208, atkEvery: 1.8, range: 32, def: 30,
+    vampire: { name: 'Vampire', level: 30, hp: 1000, dmg: 150, exp: 1500, speed: 74, aggro: 208, atkEvery: 1.8, range: 32, def: 30,
       atkAnim: 0.54, hitAt: 0.2, respawn: 300, leech: 0.05 },
-    wraith: { name: 'Wraith', hp: 500, dmg: 100, exp: 700, speed: 48, aggro: 192, atkEvery: 1.9, range: 34, def: 0,
+    wraith: { name: 'Wraith', level: 25, hp: 500, dmg: 100, exp: 700, speed: 48, aggro: 192, atkEvery: 1.9, range: 34, def: 0,
       atkAnim: 0.74, hitAt: 0.36, respawn: 150, manaDrain: 0.1 },
-    bat: { name: 'Cave Bat', size: 'small', flying: true, hp: 100, dmg: 30, exp: 100, speed: 128, aggro: 224, atkEvery: 1.25, range: 26, def: 0,
+    bat: { name: 'Cave Bat', level: 8, size: 'small', flying: true, hp: 100, dmg: 30, exp: 100, speed: 128, aggro: 224, atkEvery: 1.25, range: 26, def: 0,
       atkAnim: 0.4, hitAt: 0.2, respawn: 90 },
-    goblin: { name: 'Goblin Warrior', hp: 250, dmg: 40, exp: 350, speed: 60, aggro: 208, atkEvery: 2.25, range: 28, def: 30,
+    goblin: { name: 'Goblin Warrior', level: 15, hp: 250, dmg: 40, exp: 350, speed: 60, aggro: 208, atkEvery: 2.25, range: 28, def: 30,
       atkAnim: 0.54, hitAt: 0.16, respawn: 150 },
-    goblin_sniper: { name: 'Goblin Sniper', hp: 180, dmg: 70, exp: 300, speed: 50, aggro: 256, atkEvery: 2, range: 200, def: 20,
+    goblin_sniper: { name: 'Goblin Sniper', level: 15, hp: 180, dmg: 70, exp: 300, speed: 50, aggro: 256, atkEvery: 2, range: 200, def: 20,
       atkAnim: 0.73, hitAt: 0.25, respawn: 150, ranged: true, missile: 'bolt' },
-    goblin_shaman: { name: 'Goblin Shaman', hp: 150, dmg: 50, exp: 300, speed: 46, aggro: 240, atkEvery: 2.6, range: 176, def: 0,
+    goblin_shaman: { name: 'Goblin Shaman', level: 15, hp: 150, dmg: 50, exp: 300, speed: 46, aggro: 240, atkEvery: 2.6, range: 176, def: 0,
       atkAnim: 0.7, hitAt: 0.36, respawn: 150, ranged: true, missile: 'fireball', heals: true },
     /** rekin (src/logic/sharks.ts): w wodzie nie da się z nim walczyć – tylko z lądu (łuk, czary); ugryzienie co atkEvery s */
-    shark: { name: 'Shark', hp: 300, dmg: 50, exp: 300, speed: 46, aggro: 0, atkEvery: 5, range: 0, def: 10, respawn: 180 },
+    shark: { name: 'Shark', level: 10, hp: 300, dmg: 50, exp: 300, speed: 46, aggro: 0, atkEvery: 5, range: 0, def: 10, respawn: 180 },
   },
   /** rekiny: ile na całym morzu; po ilu sekundach pływania wpław podpływa jeden (losowo od–do), jak szybko; dalszy niż far
    *  wypływa z głębiny w odległości from; zasięg ugryzienia i promień krążenia (teksele) */
@@ -69,17 +69,27 @@ export const BALANCE = {
 
   /** walka gracza: odstęp czarów / umiejętności (s) */
   playerAttackEvery: 1.0,
-  /** szybkość ataku łukiem i bronią ręczną (Zwinność): przy 10 punktach 1 atak na 3 s, każdy kolejny punkt −0,025 s (min. 0,5 s) */
-  attackSpeed: { base: 3, atAgi: 10, perAgi: 0.025, min: 0.5 },
-  /** unik: % za punkt Zwinności, najwyżej max */
-  dodge: { perAgi: 0.5, max: 25 },
+  /** szybkość ataku łukiem i bronią ręczną (Zwinność): przy 10 punktach 1 atak na 3 s, przy 99 – 3 ataki na sekundę */
+  attackSpeed: { base: 3, atAgi: 10, perAgi: (3 - 1 / 3) / 89, min: 1 / 3 },
+  /** szansa trafienia ciosem i strzałą (bohatera i potworów) w % z różnicy „Zręczność atakującego − Zwinność celu”: punkty
+   *  [różnica, szansa], między nimi po prostej. Przy Zwinności 99: Zręczność 40 → 15%, 70 → 60%, 99 → 90%. Czary nie chybiają */
+  hitCurve: [[-70, 5], [-59, 15], [-29, 60], [0, 90], [16, 98]] as [number, number][],
   /** wspólny świat (src/logic/online.ts): takty i pozy na sekundę; zasięg widzenia graczy i zapas przy znikaniu (teksele);
    *  maxSpeed – najszybszy dozwolony ruch (teksele/s, z zapasem na skok i szarżę), lag – ile sekund zaległego ruchu przyjąć naraz;
    *  passage – tolerancja miejsca przy portalach, fog – pas mgły na końcu morza; fixEvery – najczęstsze cofanie postaci (s) */
   online: { tick: 10, sight: 1100, sightKeep: 150, maxSpeed: 190, lag: 3, passage: 170, fog: 260, fixEvery: 1, maxPlayers: 60,
-    chat: { max: 120, burst: 4, every: 2 } },
-  /** szansa trafienia bronią (ciosy i strzały) w %: base + perDex za punkt Zręczności, najwyżej max; czary nie chybiają */
-  hitChance: { base: 80, perDex: 0.5, max: 100 },
+    chat: { max: 120, burst: 4, every: 2 },
+    /** potwory na serwerze: liczone, gdy gracz jest bliżej niż active; najwięcej obrażeń naraz = base + perLevel × poziom,
+     *  a na sekundę rate × tyle (poziom i broń na słowo gracza do kroku 3); reach – najdalszy cel (teksele) */
+    mobs: { active: 1300, hit: { base: 500, perLevel: 60, rate: 6 }, reach: 900, /** najdłuższe efekty (s) i odrzut (teksele) */ fx: { stun: 8, root: 20, frozen: 12, curse: 60, darkWeak: 60, knock: 260, pull: 420 } },
+    /** pomoc innym (Leczenie, Błogosławieństwo): zasięg i najkrótszy odstęp (s) */
+    aid: { range: 420, every: 0.8 } },
+  /** strażnicy miasta: promień od posterunku, prędkość, obrażenia, odstęp ciosów (s) */
+  guards: { range: 230, speed: 70, hit: 80, every: 0.8 },
+  /** party: najwięcej osób, zasięg podziału (teksele), największa różnica poziomów przy równym podziale expa, ważność zaproszenia (s);
+   *  punkty wsparcia: za wyleczone zdrowie, część obrażeń osoby pod Błogosławieństwem, część zdrowia potwora za sekundę osłabienia,
+   *  najwięcej punktów wsparcia za jednego potwora (część jego zdrowia) */
+  party: { max: 5, range: 1100, levelGap: 15, invite: 60, heal: 1, buff: 0.2, weaken: 0.01, supportMax: 0.5 },
   /** rzucanie czarów: każde pełne 10 Zręczności ponad 10 skraca czas o 0,5 s (do min. 25% czasu) */
   castDex: { fromDex: 10, perTen: 0.5, minPart: 0.25 },
   meleeRange: 34,
@@ -101,7 +111,7 @@ export const BALANCE = {
   magicBolt: { mana: 5, every: 1.5, atDex: 15, perDex: 0.025, min: 0.75 },
   stunTime: 3,
   /** uzdrowiciel: Leczenie (HP = base × (1 + 2% za każdy punkt Inteligencji ponad 20); nieumarli – tyle samo obrażeń), Błogosławieństwo siły (+10% Siły) */
-  heal: { base: 30, perInt: 0.02, fromInt: 20, mana: 15, cooldown: 3 },
+  heal: { base: 30, perInt: 0.02, fromInt: 20, mana: 15, cooldown: 3, levelMul: 14 },
   bless: { pct: 0.1, time: 60, mana: 20, cooldown: 60 },
   /** Trzęsienie ziemi czarodzieja: 0,5 s rzucania, 3 kafle wokół, powala małe potwory na 2 s, 10 obrażeń od ziemi każdemu */
   quake: { mana: 40, castTime: 0.5, radius: 96, stun: 2, dmg: 10, cooldown: 10 },
@@ -173,7 +183,27 @@ export const BALANCE = {
   pointsPerLevel: 5,
   /** obrażenia gracza = broń + atrybut × mnożnik: wręcz (i pięści) Siła, na odległość (łuk) Zręczność, magia Energia */
   attrDamage: { melee: 1, ranged: 1, magic: 0.5 },
-  maxLevel: 100,
+  maxLevel: 99,
+  /** najwyższa wartość atrybutu z punktów (klasa + rasa + rozdzielone); przedmioty i posiłki dodają ponad to */
+  attrMax: 99,
+  /** zdrowie: 100 + 10 za punkt Witalności, a z poziomem dochodzi część klasowa. Tabela: zdrowie na poziomie 99
+   *  [z samą Witalnością klasy, z Witalnością 99]; kształt krzywej ((poziom − 1) / 98)^pow – pierwsze poziomy prawie bez zmian */
+  hp: { base: 100, perVit: 10, pow: 1.3, at99: {
+    warrior: [11500, 17000], hunter: [6500, 9500], wizard: [5000, 8000], healer: [7500, 11500], darkknight: [9500, 14500],
+    paladin: [13500, 20000], champion: [9500, 14500], halfgiant: [14000, 19000], druid: [7500, 11500], shaman: [6500, 10000],
+    bard: [6500, 9500], assassin: [6000, 9000], necromancer: [5500, 8500],
+  } as Record<string, [number, number]> },
+  /** poziomy potworów. Statystyki w `mobs` są na poziomie `level` potwora; na innym poziomie mnożone przez 1 + mul·((L − 1)/98)^pow.
+   *  Zręczność i Zwinność: base + per × poziom (+ poprawka rodzaju). zones – zakresy poziomów krain (biom), cells – wyjątki */
+  mobLevels: {
+    hp: { mul: 45, pow: 1.3 }, dmg: { mul: 30, pow: 1.3 }, exp: { mul: 16, pow: 1.1 },
+    dex: { base: 10, per: 0.8, kind: { bat: 8, golem: -12, zombie: -6, goblin_sniper: 8 } as Record<string, number> },
+    agi: { base: 5, per: 0.55, kind: { bat: 20, vampire: 12, wraith: 8, wolf: 2, zombie: -6, golem: -16 } as Record<string, number> },
+    zones: { meadow: [1, 3], forest: [2, 6], river: [4, 8], hills: [6, 10], ruins: [8, 12], cemetery: [12, 16], darkforest: [14, 20],
+      crags: [18, 26], hollows: [24, 30], pass: [32, 38], camp: [10, 14], sea: [10, 14],
+      crypt1: [40, 46], crypt2: [50, 58], cave1: [44, 50], cave2: [56, 64], cave3: [68, 76], ship1: [84, 92] } as Record<string, [number, number]>,
+    cells: { '1,5': [78, 84] } as Record<string, [number, number]>,
+  },
   /** exp potrzebny na poziomie L, żeby awansować (indeks = poziom; po awansie licznik od zera).
    *  Poziomy 1–5 ustalone ręcznie, dalej ≈ 3500·(L/5)^1,6·1,01^(L−5), zaokrąglone, przyrosty niemalejące. */
   expToNext: [
@@ -187,7 +217,7 @@ export const BALANCE = {
     335000, 347000, 359000, 372000, 385000, 399000, 413000, 427000, 441000, 456000,  // 61–70
     471000, 486000, 502000, 518000, 535000, 552000, 569000, 587000, 605000, 623000,  // 71–80
     642000, 662000, 682000, 702000, 722000, 743000, 764000, 786000, 809000, 832000,  // 81–90
-    855000, 878000, 903000, 928000, 953000, 979000, 1005000, 1032000, 1059000,  // 91–99
+    855000, 878000, 903000, 928000, 953000, 979000, 1005000, 1032000,  // 91–98
   ],
 
   /** łup */
@@ -210,6 +240,8 @@ export const BALANCE = {
   /** port (kapitan Borro): smoła i liny */
   /** zwój powrotu do miasta: cena, czas otwierania (s) */
   townScroll: { price: 50, time: 5 },
+  /** Flying Powder: cena, przerwa między użyciami (s), najmniejsza odległość skoku (teksele) */
+  flyingPowder: { price: 100, cooldown: 3, minDist: 320 },
   port: { tar: 15, rope: 8 },
   /** rzemiosło (łowienie, ścinanie): PD do nauki poziomów 2–10 (indeks = poziom − 1), opłata u trenera = poziom × feePerLevel,
    *  PD za czynność; minigierka: zielone pole od arcMin° (poziom 1) do arcMax° (poziom 10), obrót znacznika (s), maks. obrotów */
@@ -217,7 +249,7 @@ export const BALANCE = {
     /** ścinanie i górnictwo: o tyle szybciej za każdy poziom umiejętności powyżej poziomu drzewa / złoża (0.15 = +15%) */
     speedPerLevel: 0.15 },
   /** straganiarka na targu: ceny jedzenia i kwiatów */
-  market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6, bottle: 5 },
+  market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6, bottle: 5, flying_powder: 100 },
   /** łowienie ryb wędką: czas (s), szansa % = base + perLuck × (Szczęście − fromLuck), min / max; łowisko w zasięgu range tekseli */
   fishing: { time: 6, base: 20, perLuck: 1, fromLuck: 5, min: 5, max: 95, range: 130,
     /** trafiona minigierka: +10 pkt % do szansy złowienia */
@@ -246,6 +278,13 @@ export const BALANCE = {
    *  napięcia na s, żółte i zielone pole (powyżej – lina pęka), najdalszy strzał próbny (px) */
   siegeworks: { catapult: { gold: 400, mats: { wood: 40, rope: 12, iron_bar: 8, nails: 40 }, exp: 1000 },
     snap: 14, tap: 0.12, decay: 0.2, yellow: 0.45, green: [0.62, 0.86], maxRange: 330 },
+  /** pas przy krawędzi komórki miasta, który leży już za murem (teksele) */
+  townMargin: 56,
+  /** katapulta w polu (src/logic/catapult.ts): rozstawianie (s), wytrzymałość × klasa, zużycie na strzał; ładowanie (s), prędkość pchania
+   *  (× chód), obrót (rad/s); z pomocnikiem ładowanie ×helpLoad, pchanie ×helpPush szybciej; zasięg, promień i prędkość kamienia
+   *  (teksele), chwila wyrzutu (s), rozrzut wg klasy jakości na pełnym zasięgu, kąt strzału od dziobu (rad); obrażenia z poziomem */
+  catapult: { setup: 4, hp: 400, shotWear: 4, load: 4, helpLoad: 1.8, push: 0.45, helpPush: 1.6, turn: 1.8, rear: 79, rears: [79, 66, 54, 42, 30], side: 16, slope: 14, crewSlope: 26,
+    range: { min: 130, max: 620 }, radius: 72, stoneSpeed: 420, delay: 0.1, spread: [64, 48, 34, 18], arc: 0.25, dmg: 90, dmgPerLevel: 14, reach: 110 },
   /** Tavern Knives: piwo przed rundą (mnożnik punktów, kołysanie celownika px), Zręczność zwęża kołysanie (na punkt ponad 5,
    *  najwyżej dexMax), zielone pole siły, o ile px niżej za słaby rzut (× brakująca siła), premie, rozrzut rywala (px) */
   knives: { ale: [{ mul: 1, sway: 16 }, { mul: 1.5, sway: 25 }, { mul: 2, sway: 35 }, { mul: 3, sway: 50 }], dexPer: 0.005, dexMax: 0.15,
@@ -254,5 +293,16 @@ export const BALANCE = {
   flowerRegrow: 20,
   /** quest „The Stone Face” (src/logic/stoneface.ts): handel u Ellie (tytoń fajkowy, lutnia), nagrody (paczka tytoniu dla Amary,
    *  uleczenie woźnicy), zbieractwo: muchomorów naraz na cmentarzysku i co ile s nowy, odrost jagód na krzaku (s) */
+  /** zadanie Mitrandusa (zwój Meremora, katakumby): doświadczenie, złoto, zwoje powrotu */
+  meremor: { exp: 3000, gold: 1000, scrolls: 10 },
+  /** Dagastus w katedrze: zasięg rozmowy (teksele), czas na odpowiedź (s), pytania do modelu na godzinę (postać) i na dobę (cały serwer) –
+   *  ponad limit odpowiadają gotowe wskazówki */
+  oracle: { range: 170, timeout: 20, perHour: 20, perDay: 300 },
   stoneface: { tobacco: 30, lute: 500, parcelGold: 40, parcelExp: 100, cureGold: 150, cureExp: 300, toadMax: 3, toadRespawn: 60, berryRegrow: 60 },
+  /** strażnik postępu na serwerze (src/logic/guard.ts): ile sekund gry kosztuje najwyżej jedna sztuka zbieractwa (z zapasem – szybciej
+   *  się nie da), rekin, partia w karczmie i czynność rzemieślnicza; zapas czasu na start i najwięcej na później (s) */
+  guard: { fish: 4, wood: 2.5, iron_ore: 1.5, lentil: 2.5, flowers: 0.5, berries: 0.5, toadstool: 0.5, shark: 20, game: 10, craft: 1.5, start: 60, bank: 1800 },
+  /** konta (server/accounts.ts): hasło, sesja (dni), kod zmiany hasła (minuty, próby), nieudane logowania na okno (minuty) z adresu i na login,
+   *  nowe konta z jednego adresu na godzinę */
+  account: { passMin: 10, passMax: 128, sessionDays: 30, codeMin: 30, codeTries: 5, failMax: 10, failMaxLogin: 60, failMin: 15, registerPerHour: 10 },
 } as const;

@@ -629,8 +629,9 @@ def build_workshop():
     M.box(X0, X1, Y0, Y1, 8, 13, STONEB)
     M.box(X0, X1, Y0, Y1, 14, 36, PLAS)
     M.box(X0 + 1, X1 - 1, Y0 + 1, Y1 - 1, 8, 36, 0)
-    M.box(X0 + 1, X1 - 1, Y0 + 1, Y1 - 1, 7, 7, B.PLANK)
-    M.box(X0 - 1, X1 + 1, Y0 - 1, Y1 + 1, 8, 8, STONEB)
+    # płyta cokołu tylko pod ścianami (w hali zostaje podłoga z desek)
+    for (a, b, c_, d) in ((X0 - 1, X1 + 1, Y0 - 1, Y0), (X0 - 1, X1 + 1, Y1, Y1 + 1), (X0 - 1, X0, Y0, Y1), (X1, X1 + 1, Y0, Y1)):
+        M.box(a, b, c_, d, 8, 8, STONEB)
     for (ax, fx, a0, a1) in (('x', X1, Y0, Y1), ('y', Y1, X0, X1), ('x', X0, Y0, Y1), ('y', Y0, X0, X1)):
         timber_frame(M, ax, fx, a0, a1, 14, 36, step=9)
     half, c = M.gable(X0 - 3, X1 + 3, Y0 - 2, Y1 + 3, 37, 'y', SHING, slope=0.72, ridge=B.WOOD)
@@ -643,7 +644,31 @@ def build_workshop():
     G0, G1 = 43, 68
     M.box(G0, G1, Y1 - 1, Y1 + 1, 8, 31, 0)
     M.box(G0, G1, Y1, Y1 + 1, 7, 7, B.PLANK)
-    M.shade(G0, G1, Y0 + 1, Y1, 7, 36, 0.5)
+    # wnętrze: podłoga z desek, ściany obite deskami ze słupami – bez surowego kamienia, który wyglądał jak mur miasta
+    for yy in range(Y0 + 1, Y1):
+        M.box(X0 + 1, X1 - 1, yy, yy, 7, 7, B.PLANK if (yy // 3) % 2 else B.WOOD)
+    M.box(X0 + 1, X0 + 1, Y0 + 1, Y1 - 1, 8, 36, B.PLANK)
+    M.box(X0 + 1, X1 - 1, Y0 + 1, Y0 + 1, 8, 36, B.PLANK)
+    for yy in range(Y0 + 2, Y1, 8):
+        M.box(X0 + 2, X0 + 2, yy, yy + 1, 8, 36, TIMB)
+    for xx in range(X0 + 2, X1, 8):
+        M.box(xx, xx + 1, Y0 + 2, Y0 + 2, 8, 36, TIMB)
+    M.box(X0 + 2, X0 + 2, Y0 + 2, Y1 - 1, 34, 35, TIMB); M.box(X0 + 2, X1 - 1, Y0 + 2, Y0 + 2, 34, 35, TIMB)
+    # stół warsztatowy i narzędzia na lewej ścianie, koła i skrzynie pod tylną, beczka, latarnia
+    M.box(X0 + 3, X0 + 7, 33, 47, 14, 14, B.PLANK)
+    for yy in (33, 46):
+        M.box(X0 + 3, X0 + 3, yy, yy + 1, 8, 13, B.WOOD); M.box(X0 + 7, X0 + 7, yy, yy + 1, 8, 13, B.WOOD)
+    M.box(X0 + 4, X0 + 6, 35, 38, 15, 15, B.IRON); M.box(X0 + 5, X0 + 5, 41, 45, 15, 16, B.WOOD)
+    for yy, h, m in ((32, 6, B.IRON), (36, 8, B.WOOD), (40, 5, B.IRON), (44, 7, B.WOOD)):
+        M.box(X0 + 2, X0 + 2, yy, yy, 28 - h, 28, m); M.box(X0 + 2, X0 + 2, yy - 1, yy + 1, 28 - h, 29 - h, B.IRON)
+    for xx in (47, 57):
+        wheel3(M, xx, Y0 + 3.5, 13.5, 5, 1.2)
+    M.box(64, 71, Y0 + 3, Y0 + 9, 8, 14, B.WOOD); M.box(64, 71, Y0 + 3, Y0 + 9, 11, 11, B.IRON)
+    barrel(M, 50.5, 37, 8, 7, 2.3, top=B.WOOD)
+    M.box(58, 59, Y0 + 3, Y0 + 4, 25, 28, B.GLOW); M.box(58, 59, Y0 + 3, Y0 + 4, 29, 29, B.IRON)
+    # półmrok: im głębiej, tym ciemniej
+    for k, yy in enumerate(range(Y0 + 1, Y1, 7)):
+        M.shade(X0 + 1, X1 - 1, yy, min(yy + 6, Y1), 7, 36, 0.62 + 0.06 * k)
     M.box(G0 - 2, G1 + 2, Y1, Y1 + 1, 32, 34, TIMB)
     for xx in (G0 - 2, G1 + 1):
         M.box(xx, xx + 1, Y1, Y1 + 1, 8, 31, TIMB)
@@ -695,6 +720,7 @@ def build_workshop():
     M.box(52, 57, 67, 69, 13, 13, B.PAPER)
     M.put(53, 68, 13, SHUTR); M.put(55, 68, 13, SHUTR); M.put(54, 67, 13, SHUTR)
     M.box(51, 51, 67, 67, 13, 14, B.IRON)
+    M.solid = [(X0, X1, Y0, Y1)]                                           # do hali się nie wchodzi; cała jest jedną częścią
     return M, dict(siege=(54.5, 73.5))
 
 
@@ -771,6 +797,10 @@ def main(name, fast=False):
     N, Z, C = M.N, M.Z, M.N // 2
     G, A = M.G, M.A
     block, deck = footprint(G, M.S)
+    for (a, b, c_, d) in getattr(M, 'solid', []):
+        (i0, i1), (j0, j1) = M.rng(a, b), M.rng(c_, d)
+        block[i0:i1 + 1, j0:j1 + 1] = True
+    deck &= ~block
     lab, cen = parts_of(G, block, C, M.S)
     ks = [0] if fast else range(4)
     RV, CP = [], []

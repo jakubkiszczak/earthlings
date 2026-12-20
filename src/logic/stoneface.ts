@@ -54,7 +54,9 @@ export type Effect =
   | { exp: number }
   | { set: Partial<SfState> }
   | { open: 'ellie' | 'market' | 'shop' }
-  | { enter: 'room' };
+  | { enter: 'room' }
+  /** zadania obok kamiennej twarzy (zwój Meremora, pytania do Dagastusa) – wykonuje gra */
+  | { run: 'meremorAccept' | 'meremorLater' | 'meremorDone' | 'askDagastus' };
 export interface Choice { label: string; fx?: Effect[]; next?: Dialog }
 export interface Dialog { who: string; text: string; note?: string; choices: Choice[] }
 

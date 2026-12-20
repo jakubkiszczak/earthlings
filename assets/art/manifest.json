@@ -19347,7 +19347,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "98bd357b22ab8bf7"
+   "sha256": "c8ab6c8f9a4798e3"
   },
   {
    "path": "assets/art/props/workshop/workshop_1.png",
@@ -19363,14 +19363,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "cd6250338b06b860"
+   "sha256": "a13a768a2d65e390"
   },
   {
    "path": "assets/art/props/workshop/workshop_2.png",
    "role": "prop",
    "size": [
     1024,
-    325
+    327
    ],
    "filter": "nearest",
    "source": {
@@ -19379,14 +19379,14 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "8b309de03173fb99"
+   "sha256": "e57b2392f90df5cb"
   },
   {
    "path": "assets/art/props/workshop/workshop_3.png",
    "role": "prop",
    "size": [
     1024,
-    325
+    327
    ],
    "filter": "nearest",
    "source": {
@@ -19395,7 +19395,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "8abc22aaac388af5"
+   "sha256": "45835f0187f90926"
   },
   {
    "path": "assets/art/props/workshop/workshop_4.png",
@@ -19411,7 +19411,7 @@
     "post": "original"
    },
    "status": "approved",
-   "sha256": "d53c85185242cf20"
+   "sha256": "99e552b85773cbcb"
   },
   {
    "path": "assets/art/hero_races/halfgiant_barbarzynca.png",
@@ -20916,6 +20916,134 @@
    },
    "status": "approved",
    "sha256": "eb2a6639d9094d9e"
+  },
+  {
+   "path": "assets/art/siege/mob_katapulta_E.png",
+   "role": "siege",
+   "size": [
+    3840,
+    192
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/04_maszyny_obleznicze (katapulta)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6b407c58c31ea048"
+  },
+  {
+   "path": "assets/art/siege/mob_katapulta_N.png",
+   "role": "siege",
+   "size": [
+    3840,
+    192
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/04_maszyny_obleznicze (katapulta)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b0ba9dce38a36209"
+  },
+  {
+   "path": "assets/art/siege/mob_katapulta_NE.png",
+   "role": "siege",
+   "size": [
+    3840,
+    192
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/04_maszyny_obleznicze (katapulta)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5b380a3b95c48239"
+  },
+  {
+   "path": "assets/art/siege/mob_katapulta_NW.png",
+   "role": "siege",
+   "size": [
+    3840,
+    192
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/04_maszyny_obleznicze (katapulta)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "06b6110afff709c8"
+  },
+  {
+   "path": "assets/art/siege/mob_katapulta_S.png",
+   "role": "siege",
+   "size": [
+    3840,
+    192
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/04_maszyny_obleznicze (katapulta)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4f230ab1a6070eb7"
+  },
+  {
+   "path": "assets/art/siege/mob_katapulta_SE.png",
+   "role": "siege",
+   "size": [
+    3840,
+    192
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/04_maszyny_obleznicze (katapulta)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cd3707c1bc100488"
+  },
+  {
+   "path": "assets/art/siege/mob_katapulta_SW.png",
+   "role": "siege",
+   "size": [
+    3840,
+    192
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/04_maszyny_obleznicze (katapulta)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3ce925cc6a238b58"
+  },
+  {
+   "path": "assets/art/siege/mob_katapulta_W.png",
+   "role": "siege",
+   "size": [
+    3840,
+    192
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "provided-by-author",
+    "tool": "paczka Glastemia_assety_komplet/04_maszyny_obleznicze (katapulta)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "23215f47bfe224b7"
   }
  ]
 }

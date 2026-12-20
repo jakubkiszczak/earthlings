@@ -2,13 +2,16 @@
 import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle, type TextureSource } from 'pixi.js';
 import { assetUrl, loadAssets, loadImage, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
-import { ITEMS, isTownScroll, sanitizeInventory, type MaterialId } from './logic/items';
+import { ITEMS, isFlyingPowder, isTownScroll, sanitizeInventory, type MaterialId } from './logic/items';
 import { CLASSES, EXP_TO_NEXT, isPackRace } from './logic/character';
-import { SaveStore, type SavedChar } from './logic/save';
+import type { SavedChar } from './logic/save';
+import { Account, GameStore } from './net/account';
 import { artUrl, loadArtManifest } from './ui/art';
 import { dollReady, heroActionsReady, loadDoll, loadHeroActions, playerSheet, prepareLook } from './chars/doll';
 import { loadMinotaur, minotaurSheet } from './chars/minotaur';
 import { loadPack, packSheet } from './chars/racepack';
+import { DAGASTUS_INTRO, localHint } from './data/oracle';
+import { cathedralOpen, MEREMOR_TITLE, meremorDialog, meremorFromSave, meremorGoal, SCROLL_LEVEL, type MeremorState } from './logic/meremor';
 import { TavernSiegeWindow } from './ui/tavernsiege';
 import type { TavernStats } from './logic/tavernsiege';
 import { loadNpcPack, loadWolfPack, npcSheet } from './chars/npcpack';
@@ -29,6 +32,8 @@ import { fishChance, rollFish } from './logic/fishing';
 import { CRAFT_NAMES, CRAFT_TRAINER, FISH, ORES, TREE_LEVEL, WOOD, canTrain, craftActionExp, gatherSpeed, gainCraftExp, sanitizeCrafting, toolReach, train as trainCraft, trainFee, type CraftId } from './logic/crafting';
 import { createMenu, legacyLook, lookOf, portraitOf, titleOf, type MenuApi } from './ui/menu';
 import { Camera } from './camera';
+import { powderSpot } from './logic/powder';
+import { nearestWalkable } from './logic/pathfinding';
 import { nearestTown, type Town } from './logic/townscroll';
 import { Hero, Npc, HERO_SPEED, BOAT_HULL } from './entities/actors';
 import { Controls } from './input';
@@ -56,7 +61,10 @@ import { MobManager } from './game/mobs';
 import { PlayerCombat } from './game/combat';
 import { InventoryController } from './game/inventory';
 import { LootManager } from './game/loot';
-import { rollChest, rollLoot } from './logic/items';
+import { rollChest, rollLoot, type LootRoll } from './logic/items';
+import { NetMobs } from './game/netmobs';
+import { PartyWindow } from './ui/party';
+import { StoneFx } from './game/catapult';
 import { ICON_BOOK, ICONS, ICONS2, skillIcon } from './ui/icons';
 import { nodeInfo, type NodeId, type SkillId } from './data/skills';
 import { QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
@@ -79,7 +87,7 @@ import { LoadingScreen } from './ui/loading';
 import { CART_MAX, CART_SLOTS, ELLIE, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
-import { skillsOf, damageMob, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec } from './logic/combat';
+import { skillsOf, damageMob, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec, mobDef } from './logic/combat';
 import { World, type Item, type PlanterRef } from './world/world';
 import { depthOf, unrotVec, worldOct } from './world/view';
 import { Online, serverUrl } from './net/online';
@@ -88,6 +96,8 @@ import type { Pose } from './logic/online';
 import { StructureManager } from './game/structures';
 import { OreManager, type OreRef } from './game/ores';
 import { Boat, isBoatItem } from './game/boat';
+import { loadSiege, Siege } from './game/catapult';
+import { helps, catapultClass, clampShot, crewSpot, facing, fits, isCatapult, newCatapult, pushSpeed, shoot as shootStone, stoneDamage, turned, wearOf, crewAt, rolls } from './logic/catapult';
 import { SmithingWindow } from './ui/smithing';
 import { ShipyardWindow } from './ui/shipyard';
 import { WorkshopWindow } from './ui/workshop';
@@ -123,7 +133,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number; h: number; upper: boolean }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; knives(cmd: 'open' | 'stake' | 'act' | 'throw' | 'state', a?: number, b?: number | string, c?: number): ReturnType<KnivesWindow['state']>; windows(): { map: boolean; tree: boolean }; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; learn(id: string, rank?: number): boolean; cast(id: string, mob?: number): void; refill(): void; skills(): { ranks: Record<string, number>; points: number; order: string[]; camo: boolean; waterWalk: boolean; dark: number; combo: boolean }; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
+      mobs(): { id: number; kind: string; hp: number; exp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; knives(cmd: 'open' | 'stake' | 'act' | 'throw' | 'state', a?: number, b?: number | string, c?: number): ReturnType<KnivesWindow['state']>; windows(): { map: boolean; tree: boolean }; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; learn(id: string, rank?: number): boolean; cast(id: string, mob?: number): void; refill(): void; skills(): { ranks: Record<string, number>; points: number; order: string[]; camo: boolean; waterWalk: boolean; dark: number; combo: boolean }; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
       /** quest „The Stone Face” (testy): state, liwiaDone, talkStaff (imię), forage, pickForage (indeks), coachBed, room, shop */
       sf(cmd: string, a?: unknown): unknown;
       /** północ: 'golems' – stan posągów/golemów, 'spiders' – pająki komórki, 'night' – siła nocy, 'poison' – trucizna (s) */
@@ -183,7 +193,9 @@ async function main() {
   app.ticker.add(menuTick);
   const assetsP = loadAssets();
   assetsP.catch(() => undefined);
-  const store = new SaveStore();
+  // konto na serwerze, gdy gra zna jego adres (src/net/online.ts); po przeładowaniu strony sesja karty wraca
+  const srv = serverUrl(), store = new GameStore(srv ? new Account(srv) : null);
+  const back = store.account?.hasToken ? store.account.load().catch(() => undefined) : null;
   document.body.classList.add('in-menu');
   loadingScreen = new LoadingScreen();
   let started = false;
@@ -215,10 +227,11 @@ async function main() {
   // „Exit to menu” w grze: zapis i przeładowanie strony z flagą – menu otwiera się od razu na wyborze postaci
   let toSelect = false;
   try { toSelect = sessionStorage.getItem(TO_MENU_KEY) === '1'; sessionStorage.removeItem(TO_MENU_KEY); } catch { /* brak pamięci sesji */ }
-  menu.show(toSelect);
+  await back;
+  menu.show(toSelect && (!store.account?.hasToken || store.online));
 }
 
-async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedChar, store: SaveStore) {
+async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedChar, store: GameStore) {
   const info = assets.world;
   const atlas = new Atlas(assets.sprites, info.frames);
   const world = new World(info, atlas);
@@ -344,6 +357,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       // przy otwartym sklepie klik w plecaku odkłada przedmiot do okna handlu
       if (shop.open && kind === 'bag') { tradeAdd(`bag:${key}`); return; }
       const bid = kind === 'bag' ? invc.inv.bag[Number(key)] : null;
+      if (bid && isCatapult(bid)) { catapultClick(bid); return; }             // katapulta: rozstaw / złóż
       if (bid && isBoatItem(bid)) { boatClick(bid); return; }                 // zwój łodzi: rozłóż / zwiń
       if (bid === 'sea_map') { hud.say(ghostState.map ? 'The map shows a sea route beyond the edge of the known world… The story continues soon.' : 'Strange signs and a coastline you do not know. Perhaps Mitrandus can read it.'); return; }
       if (bid === 'spyglass') { hud.float('You look out over the sea…', '#c8e0ff'); return; }
@@ -357,6 +371,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const [k, id] = key.split(':');
       if (k === 'pot') combat?.drink(id as 'hp' | 'mp');
       else if (k === 'mat' && isTownScroll(id)) readTownScroll();
+      else if (k === 'mat' && isFlyingPowder(id)) usePowder();
       else if (k === 'mat') combat?.eat(id as MaterialId);
     },
     addPoint(a) { invc.addPoint(a); },
@@ -364,7 +379,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     exitToMenu() {
       savePos();
       try { sessionStorage.setItem(TO_MENU_KEY, '1'); } catch { /* bez pamięci sesji – menu od logowania */ }
-      location.reload();
+      if (store.online) void store.account!.flush().finally(() => location.reload()); else location.reload();
     },
   };
   const hud = createHud(assets, bridge);
@@ -422,6 +437,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       else if ('give' in f) { invc.inv.mats[f.give] = (invc.inv.mats[f.give] ?? 0) + (f.n ?? 1); floaters.add(hero.sx, hero.sy - 44, `+${f.n ?? 1} ${ITEMS[f.give]?.name ?? f.give}`, '#c89aff'); }
       else if ('gold' in f) { invc.gold += f.gold; hud.setGold(invc.gold); floaters.add(hero.sx, hero.sy - 56, `+${f.gold} gold`, '#ffd84a'); sfx.play('coin'); }
       else if ('exp' in f) { combat!.addExp(f.exp); floaters.add(hero.sx, hero.sy - 68, `+${f.exp} exp`, '#9af07a'); }
+      else if ('run' in f) runQuest(f.run);
       else if ('set' in f) {
         const was = sfState.stage;
         Object.assign(sfState, f.set);
@@ -436,6 +452,52 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     invc.onChange(false);
     return null;
   }
+  // zadanie Mitrandusa „Meremor's Scroll” (src/logic/meremor.ts): zwój w katakumbach, nagroda i wejście do katedry
+  const mereState = meremorFromSave(char.quests);
+  /** odmowa – przy następnej rozmowie Mitrandus mówi o czym innym (i leczy), potem znów prosi */
+  let mereLater = false;
+  const mereTracker = document.createElement('div');
+  mereTracker.className = 'qtracker q2';
+  document.querySelector('#hud')!.append(mereTracker);
+  const renderMere = () => {
+    const goal = meremorGoal(mereState);
+    mereTracker.hidden = !goal;
+    mereTracker.innerHTML = goal ? `<b>${MEREMOR_TITLE}</b><br>${goal}` : '';
+  };
+  renderMere();
+  function runQuest(id: 'meremorAccept' | 'meremorLater' | 'meremorDone' | 'askDagastus') {
+    if (id === 'meremorLater') { mereLater = true; return; }
+    if (id === 'askDagastus') { askDagastus(); return; }
+    if (id === 'meremorAccept' && mereState.stage === 'none') {
+      mereState.stage = 'active';
+      sfx.play('click');
+      hud.say(`New quest: <span style="color:#ffde78">${MEREMOR_TITLE}</span>. Search the Sunken Halls, below the graveyard crypt.`);
+    } else if (id === 'meremorDone' && mereState.stage === 'scroll') {
+      const R = BALANCE.meremor;
+      mereState.stage = 'done';
+      invc.gold += R.gold;
+      hud.setGold(invc.gold);
+      invc.inv.mats.town_scroll = (invc.inv.mats.town_scroll ?? 0) + R.scrolls;
+      combat!.addExp(R.exp);
+      sfx.play('levelup');
+      floaters.add(hero.sx, hero.sy - 44, `+${R.gold} gold, +${R.exp} exp, +${R.scrolls} Town Scrolls`, '#ffd84a');
+      hud.say(`Quest completed: <span style="color:#ffde78">${MEREMOR_TITLE}</span>. You receive ${R.gold} gold, ${R.exp} experience and ${R.scrolls} Town Scrolls. The doors of the cathedral are open to you.`);
+    }
+    renderMere();
+    savePos();
+  }
+  /** zwój Meremora w skrzyni na końcu Sunken Halls (także gdy skrzynia była już otwarta) */
+  function takeMeremor(anim: number) {
+    if (mereState.stage !== 'active') return;
+    mereState.stage = 'scroll';
+    world.setAnim(anim, 1);
+    sfx.play('coin');
+    floaters.add(hero.sx, hero.sy - 60, "Meremor's Scroll", '#c89aff', true);
+    hud.say(`<span style="color:#c89aff">You found Meremor's scroll!</span> Bring it to Mitrandus in Stilden.`);
+    renderMere();
+    savePos();
+  }
+
   /** rozmowa w ramach questu; false – postać nie ma nic do powiedzenia o zadaniu */
   function sfTalk(who: SfWho): boolean {
     const dl = sfDialog(sfState, who, sfCtx(), fishIds);
@@ -459,15 +521,20 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     onLevelUp: () => { hero.levelUp(levelFx); showChar(); hud.setInventory(invc.view()); savePos(); online?.sendInfo(invc.gear(), combat!.progress.level); },
     onKill: (m) => {
       if (m.kind === 'shark') return;                                     // tonie – bez łupu
+      killed(m, rollLoot(m.kind, invc.stats.luck, lootRng));
+    },
+  }, invc);
+  /** zabity potwór: zadania i łup; roll null – łup rozdziela serwer (wspólny świat) */
+  function killed(m: { kind: Mob['kind']; pos: Vec }, roll: LootRoll | null) {
       // zadanie Liwii: zombie zabite na cmentarzysku; z 10. wypada księga (raz – dopóki leży na ziemi, nie wypada druga)
       const cem = info.cemetery;
       const onCem = !!cem && m.kind === 'zombie' && m.pos[0] > cem.u0 - 80 && m.pos[0] < cem.u1 + 80 && m.pos[1] > cem.v0 - 80 && m.pos[1] < cem.v1 + 80;
       const book = onCem && questKill(quest) && !loot.drops.some((d) => d.kind === 'quest');
       if (onCem) questUi.renderTracker();
-      loot.spawn(m.pos, { ...rollLoot(m.kind, invc.stats.luck, lootRng), quest: book ? "Liwia's Magic Book" : undefined });
+      const quest1 = book ? "Liwia's Magic Book" : undefined;
+      if (roll || quest1) loot.spawn(m.pos, { ...(roll ?? { gold: 0, hpPot: false, mpPot: false, item: null }), quest: quest1 });
       if (book) hud.say('<span style="color:#c89aff">The zombie dropped Liwia\'s Magic Book!</span>');
-    },
-  }, invc);
+  }
   function respawn() {
     if (!combat!.dead || respawning) return;
     respawning = true;
@@ -485,6 +552,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let respawning = false;
   /** wspólny świat: połączenie z serwerem (null – gra solo); tworzone na końcu, gdy świat już stoi */
   let online: Online | null = null;
+  let others: OtherPlayers | null = null;
   const respawnWin = new RespawnWindow(document.querySelector<HTMLElement>('#hud')!, () => respawn());
   // przypisania akcji do myszy i tacy (zapis postaci)
   const binds: Binds = sanitizeBinds(char.binds, char.cls, char.race);
@@ -679,7 +747,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let wantShop = false;
 
   // skrzynia przy fontannie (wspólna dla postaci z tej przeglądarki)
-  const stashStore = new StashStore();
+  const stashStore = new StashStore(store.stashStorage());
   let stashMsg = '';
   const stashState = (): StashState => {
     const s = stashStore.load();
@@ -734,6 +802,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let chopSwing = 0;
   /** minigierka przy ścinaniu trafiona – PD ×3 */
   let chopGreen = false;
+  /** kierunek WSAD w tej klatce (pchanie katapulty) */
+  let pushDir: [number, number] | null = null;
   let wasSwimming = false, splashT = 0, cullT = 0, skyT = 0;
   // siekiera z plecaka albo założony topór minotaura
   const axeReach = () => toolReach([...invc.inv.bag, invc.inv.eq.weapon], 'axe');
@@ -1071,6 +1141,44 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     scrollHp = combat!.hp;
     sfx.play('pickup');
   }
+  // ---------------------------------------------------------------- Flying Powder
+  /** chwila ostatniego użycia proszku (ms) */
+  let powderAt = -1e9;
+  /** od razu, bez ekranu wczytywania: losowe miejsce tej samej komórki świata albo poziomu podziemi */
+  function usePowder(): boolean {
+    if (busy || combat!.dead || !((invc.inv.mats.flying_powder ?? 0) > 0)) return false;
+    if (world.indoors) { hud.float('Not under a roof', '#c8bca4'); return false; }
+    if (boat.state === 'unpack') { hud.float('Your hands are full', '#c8bca4'); return false; }
+    const now = performance.now(), P = BALANCE.flyingPowder;
+    if (now - powderAt < P.cooldown * 1000) { hud.float('The dust has not settled yet', '#c8bca4'); return false; }
+    const g = world.grid, C = world.size, [si, sj] = g.cellOf(hero.u, hero.v);
+    const inCell = (i: number, j: number) => { const [u, v] = g.cellCenter(i, j); return u > 8 && v > 8 && u < C - 8 && v < C - 8; };
+    const dry = (i: number, j: number) => { const [u, v] = g.cellCenter(i, j); return inCell(i, j) && world.landAt(g, u, v); };
+    const o = { size: world.meta.NC, minDist: P.minDist / world.meta.CELL };
+    const start = nearestWalkable(g.cellH, si, sj);
+    const to = start && (powderSpot(g.cellH, start[0], start[1], Math.random, { ...o, ok: dry }) ?? powderSpot(g.cellH, start[0], start[1], Math.random, { ...o, ok: inCell }));
+    if (!to) { hud.float('The wind does not answer here', '#c8bca4'); return false; }
+    powderAt = now;
+    stopFishing(); stopChop(); stopMine(false); stopScroll(false);
+    const c = combat!;
+    c.cancelCast(); c.stand(); c.setTarget(null); c.clearShots();
+    invc.inv.mats.flying_powder--;
+    invc.onChange(false);
+    if (boat.state === 'on') boat.pack();                             // łódź wraca zwinięta do plecaka
+    hud.showInventory(false);
+    effects.ring(0x9ad0ff);
+    online?.sendPowder();                                             // przed nową pozą – serwer przyjmie skok
+    leaveSiege();
+    hero.teleport(g.cellCenter(to[0], to[1]));
+    effects.clearMark();
+    for (const d of doors) d.enter.armed = d.exit.armed = false;      // lądowanie przy drzwiach nie wprowadza do środka
+    snapCamera();
+    effects.ring(0x9ad0ff);
+    if (!sfx.sample('teleport_blink', 1, 0, true)) sfx.play('dash');
+    savePos();
+    hud.say('The powder flares up and the wind drops you somewhere else.');
+    return true;
+  }
   function scrollTick(dt: number, t: number) {
     const c = combat!;
     if (scrollT >= 0 && (c.dead || c.hp < scrollHp)) stopScroll(!c.dead);
@@ -1208,6 +1316,158 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hud.say(`${line} <a href="https://www.patreon.com/cw/glastemia" target="_blank" rel="noopener" style="color:#ffde78">patreon.com/cw/glastemia</a>`, person.def.name);
     savePos();
   }
+  // ---------------------------------------------------------------- katapulta w polu
+  const onager = new Siege(world);
+  /** zużycie maszyn z plecaka wg klasy (0 – nowa); zapisywane z postacią */
+  const siegeWear: Record<string, number> = {};
+  for (const [k, v] of Object.entries((char.quests as { siege?: Record<string, unknown> } | undefined)?.siege ?? {})) if (isCatapult(k) && typeof v === 'number' && v > 0 && v < 1) siegeWear[k] = v;
+  let siegeSetup: { id: string; t: number; hp: number; g: Vec; a: number } | null = null;
+  let siegeHp = 0;
+  const insideTown = (u: number, v: number) => { const C = world.size, m = BALANCE.townMargin; return u > C + m && v > C + m && u < 2 * C - m && v < 2 * C - m; };
+  const siegeGround = (u: number, v: number) => (world.landGlobal(u, v) && !insideTown(u, v) ? world.heightGlobal(u, v) : null);
+  /** pomoc przy katapulcie innego gracza: jego id */
+  let helping: string | null = null;
+  const atMachine = () => onager.manned || helping !== null;
+  const helperOf = () => (helping ? others?.list.find((o) => o.info.id === helping) : undefined);
+  function helpTick() {
+    const o = helperOf(), sg = o && others!.pose(o)?.sg;
+    if (!sg || combat!.dead || world.inInterior) { helping = null; return false; }
+    const c = { g: [sg[0], sg[1]] as Vec, a: sg[2] }, at = crewSpot(c, 1);
+    hero.u = at[0] - world.cx * world.size; hero.v = at[1] - world.cy * world.size;
+    hero.upper = false;
+    hero.crewing = { dir: [Math.cos(c.a), Math.sin(c.a)], speed: o.moving ? HERO_SPEED * pushSpeed(2) : 0 };
+    return true;
+  }
+  function cancelSetup(msg = true) { if (!siegeSetup) return; siegeSetup = null; if (msg) hud.float('You stop setting up the catapult', '#c8bca4'); }
+  function leaveSiege() {
+    if (!onager.manned) return;
+    onager.manned = false;
+    hero.crewing = null;
+  }
+  function packSiege() {
+    if (onager.cat) siegeWear[onager.cat.item] = wearOf(onager.cat);
+    leaveSiege();
+    onager.pack();
+  }
+  function catapultClick(id: string) {
+    if (onager.cat) {
+      const h = heroG(), c = onager.cat;
+      if (Math.hypot(c.g[0] - h[0], c.g[1] - h[1]) > 160) { hud.float('Your catapult is too far away to pack it', '#ffb08a'); return; }
+      packSiege();
+      invc.onChange(false);
+      sfx.play('pickup');
+      hud.float('You take the catapult apart and pack it', '#c8e0ff');
+      return;
+    }
+    if (siegeSetup) { cancelSetup(); return; }
+    if (busy || combat!.dead) return;
+    if (boat.busy || hero.swimming) { hud.float('You need dry ground for a catapult', '#ffb08a'); return; }
+    const h = heroG();
+    if (world.inInterior || world.isolated && !world.landGlobal(...h)) { hud.float('You need open ground for a catapult', '#ffb08a'); return; }
+    if (insideTown(...h)) { hud.float('No siege machines inside the town walls', '#ffb08a'); return; }
+    // miejsce przed bohaterem: najpierw tam, gdzie patrzy, potem dookoła
+    const a0 = Math.atan2(hero.faceVec[1], hero.faceVec[0]), K = BALANCE.catapult;
+    for (const k of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const a = a0 + (k * Math.PI) / 4, g: Vec = [h[0] + Math.cos(a) * K.rear, h[1] + Math.sin(a) * K.rear];
+      if (!fits(g, a, siegeGround)) continue;
+      stopFishing(); stopChop(); stopMine(false); stopScroll(false);
+      combat!.stand(); combat!.cancelCast(); hero.path = [];
+      hud.showInventory(false);
+      void loadSiege();
+      siegeSetup = { id, t: 0, hp: combat!.hp, g, a };
+      return;
+    }
+    hud.float('Not enough level ground here', '#ffb08a');
+  }
+  function manSiege() {
+    if (!onager.cat || hero.boating || hero.swimming) return;
+    combat!.stand(); combat!.cancelCast(); combat!.setTarget(null);
+    hero.path = [];
+    onager.manned = true;
+    siegeHp = combat!.hp;
+    hud.float('WSAD push · mouse aim · LMB fire · F leave', '#ffe8a0');
+  }
+  /** cel katapulty: potwór pod kursorem albo punkt ziemi pod kursorem, liczony od maszyny (kamera stoi na niej, więc cel nie ucieka przy obrocie) */
+  function siegeAim(): Vec {
+    const c = onager.cat!, wx = Math.floor((controls.x - stage.x) / camera.zoom), wy = Math.floor((controls.y - stage.y) / camera.zoom), m = mobs.at(wx, wy);
+    if (m) return [m.pos[0], m.pos[1]];
+    const [x, y] = world.toScreenGlobal(c.g[0], c.g[1]), [du, dv] = screenToWorld(wx - x, wy - y);
+    return [c.g[0] + du, c.g[1] + dv];
+  }
+  function fireSiege(first: boolean) {
+    const c = onager.cat!;
+    if (c.load < 1) { if (first) hud.float(`Loading… ${Math.ceil((1 - c.load) * BALANCE.catapult.load)} s`, '#c8bca4'); return; }
+    const aim = siegeAim(), s = shootStone(c, aim, Math.random);
+    if (!s) {
+      const room = crewAt(c.g, Math.atan2(aim[1] - c.g[1], aim[0] - c.g[0]), siegeGround);
+      if (first) hud.float(room ? 'Wait until it turns to the target' : 'No room to turn that way', '#c8bca4');
+      return;
+    }
+    sfx.play('bow'); sfx.play('dodge');
+    online?.sendStone([...s.from, ...s.to, s.time]);
+    onager.fire(s, (at) => {
+      sfx.play('quake');
+      camera.shake(0.35, 3);
+      for (const m of [...mobs.alive()]) {
+        const dmg = stoneDamage(combat!.progress.level, Math.hypot(m.pos[0] - at[0], m.pos[1] - at[1]));
+        if (dmg > 0) combat!.hit(m, dmg, { type: 'blunt', quiet: true, sure: true });
+      }
+    });
+    if (c.hp <= 0) wreckSiege();
+  }
+  function wreckSiege() {
+    const id = onager.cat!.item, bi = invc.inv.bag.indexOf(id);
+    if (bi >= 0) invc.inv.bag[bi] = null;
+    delete siegeWear[id];
+    leaveSiege();
+    onager.wreck();
+    invc.onChange(false);
+    sfx.play('quake');
+    hud.say('Your catapult falls to pieces.');
+    savePos();
+  }
+  /** co klatkę przed ruchem bohatera: rozstawianie, pchanie (md – kierunek z WSAD), obrót za kursorem, ładowanie, uszkodzenia */
+  function siegeTick(dt: number, t: number, md: [number, number] | null) {
+    const c = combat!, K = BALANCE.catapult;
+    if (siegeSetup) {
+      const S = siegeSetup;
+      if (c.dead || world.inInterior || c.hp < S.hp) cancelSetup(!c.dead);
+      else {
+        S.hp = c.hp;
+        S.t += dt;
+        showUnroll(Math.min(1, S.t / K.setup), K.setup - S.t, 'Setting up the catapult', t);
+        if (S.t >= K.setup) {
+          onager.cat = newCatapult(S.id, S.g, S.a, siegeWear[S.id] ?? 0);
+          siegeSetup = null;
+          sfx.play('pickup');
+          hud.float(`Your ${ITEMS[S.id].name} is ready! Press F next to it`, '#c8e0ff');
+        }
+      }
+    }
+    const m = onager.cat;
+    if (m && !invc.inv.bag.includes(m.item)) { leaveSiege(); onager.pack(); }      // sprzedana albo odłożona
+    if (onager.manned && (c.dead || world.inInterior || !onager.cat)) leaveSiege();
+    if (!onager.cat || !onager.manned) { if (!helping || !helpTick()) hero.crewing = null; onager.update(dt, false, null, false); return; }
+    onager.crew = others?.list.some((o) => { const q = others!.pose(o); return q?.help === online?.id && !!q?.help && helps(onager.cat!, [q.cx * world.size + q.u, q.cy * world.size + q.v]); }) ? 2 : 1;
+    const k = onager.cat, aim = siegeAim();
+    let push = 0;
+    const to = md ? Math.atan2(md[1], md[0]) : Math.atan2(aim[1] - k.g[1], aim[0] - k.g[0]);
+    // przeszkoda po drodze (drzewo, skarpa) nie blokuje obrotu, jeśli w kierunku docelowym jest miejsce
+    const a = turned(k.a, to, dt);
+    if (crewAt(k.g, a, siegeGround) || crewAt(k.g, to, siegeGround)) k.a = a;
+    if (md && Math.cos(to - k.a) > 0.9) {
+      const sp = HERO_SPEED * bridge.speed * pushSpeed(onager.crew), g: Vec = [k.g[0] + Math.cos(k.a) * sp * dt, k.g[1] + Math.sin(k.a) * sp * dt];
+      if (rolls(g, k.a, siegeGround)) { k.g = g; push = sp; }
+    }
+    if (!push) onager.reload(dt);                                          // w ruchu nikt nie ładuje
+    const at = crewAt(k.g, k.a, siegeGround) ?? crewSpot(k, 0, K.rears[K.rears.length - 1]);
+    hero.u = at[0] - world.cx * world.size; hero.v = at[1] - world.cy * world.size;
+    hero.upper = false;
+    hero.crewing = { dir: [Math.cos(k.a), Math.sin(k.a)], speed: push };
+    if (c.hp < siegeHp) { k.hp -= siegeHp - c.hp; if (k.hp <= 0) { k.hp = 0; wreckSiege(); } }
+    siegeHp = c.hp;
+    onager.update(dt, push > 0, md ? null : clampShot(k, aim), facing(k, aim));
+  }
   /** łódź: rozwijanie zwoju (przerwanie ciosem), wsiadanie / wysiadanie (F 3 s), cios w łodzi niszczy łódź, klatki */
   function boatTick(dt: number, t: number) {
     const c = combat!;
@@ -1224,8 +1484,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         }
       }
     }
-    if (boat.state !== 'unpack' && scrollT < 0 && scrollFx.parent) { scrollFx.clear(); scrollFx.removeFromParent(); }
-    if (boat.state !== 'unpack' && scrollT < 0 && unpackUi.parent) unpackUi.removeFromParent();
+    if (boat.state !== 'unpack' && scrollT < 0 && !siegeSetup && scrollFx.parent) { scrollFx.clear(); scrollFx.removeFromParent(); }
+    if (boat.state !== 'unpack' && scrollT < 0 && !siegeSetup && unpackUi.parent) unpackUi.removeFromParent();
     // przytrzymanie F: 3 s fioletowego kółka nad głową; puszczenie, ruch albo cios – przerwanie
     if (boardHold) {
       const h = heroG(), near = boat.state === 'moored' && Math.hypot(boat.g[0] - h[0], boat.g[1] - h[1]) <= 56;
@@ -1351,7 +1611,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const cd = curDoor();
     const p = combat?.dead ? respawnAt : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, binds, pos: p, map: MAP_VERSION, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState, chests: [...openedChests] }, crafting, tavern: tavernStats, skills: combat!.tree });
+    store.upsert({ ...char, binds, pos: p, map: MAP_VERSION, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState, meremor: mereState, chests: [...openedChests], siege: siegeWear }, crafting, tavern: tavernStats, skills: combat!.tree });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -1456,6 +1716,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const moved = cx !== world.cx || cy !== world.cy;
       await world.center(cx, cy);
       if (moved) hud.zone(world.name);
+      await Promise.all((curDoor()?.it.staff ?? []).flatMap((d) => (d.look ? [loadPack(d.look, true)] : [])));
+      leaveSiege();
       hero.teleport(pos);
       effects.clearMark();
       combat?.setTarget(null);
@@ -1517,7 +1779,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     // quest „The Stone Face”: Amara, Walle, Mitrandus (Mitrandus przy tym leczy)
     const sfWho = ({ Amara: 'amara', Walle: 'walle', Mitrandus: 'mitrandus' } as Record<string, SfWho>)[person.def.name];
-    if (sfWho && sfTalk(sfWho)) {
+    // zwój Meremora: oddanie i prośba przed innymi rozmowami (poza przepisem dla woźnicy), przypomnienie – gdy nie ma nic nowszego
+    const mere = person.def.name === 'Mitrandus' ? meremorDialog(mereState) : null, recipe = sfState.coach === 1 && !sfState.recipe, first = mere && !recipe && (mereState.stage === 'scroll' || (mereState.stage === 'none' && !mereLater));
+    const talkMere = () => { if (!mere) return false; combat!.stand(); hero.path = []; sfUi.show(mere); return true; };
+    if (mere && !first && mereState.stage === 'none') mereLater = false;
+    const told = first ? talkMere() : !!sfWho && sfTalk(sfWho) || (mereState.stage === 'active' && !invc.inv.bag.includes('sea_map') && talkMere());
+    if (told) {
       if (person.def.heal && !combat!.dead) { combat!.restore(); sfx.play('heal'); floaters.add(hero.sx, hero.sy - 40, 'full health and mana', '#8ae07a'); }
       return;
     }
@@ -1621,11 +1888,56 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   /** NPC wnętrza mówi kolejną kwestię (dymek nad głową i czat); quest „The Stone Face” – okno rozmowy */
   function sayNpc(n: Npc) {
+    if (n.name === 'Dagastus') {
+      combat?.stand();
+      hero.path = [];
+      hero.faceTo(n.u, n.v);
+      n.hold = true;
+      seer = n;
+      sfUi.show({ who: n.name, text: DAGASTUS_INTRO, note: 'Write your question in the chat.', choices: [{ label: 'Ask a question', fx: [{ run: 'askDagastus' }] }, { label: 'Goodbye' }] });
+      return;
+    }
     const sfWho = ({ Tyson: 'tyson', Ellie: 'ellie', Hanka: 'hanka', Coachman: 'coachman' } as Record<string, SfWho>)[n.name.replace(/^The /, '').split(' ')[0]];
     if (sfWho && sfTalk(sfWho)) { hero.faceTo(n.u, n.v); return; }
     const line = n.speak();
     floaters.say(npcAnchor(n), n.name, line);
     hud.say(line, n.name);
+  }
+
+  // Dagastus (jasnowidz w katedrze): po „Ask a question” wpisy na czacie są pytaniami do niego, dopóki gracz stoi blisko.
+  // Odpowiada serwer (model Claude albo gotowa wskazówka), bez połączenia – gotowa wskazówka z src/data/oracle.ts.
+  let seer: Npc | null = null, asking = false, askTurn = 0, askWait: { q: string; t: number } | null = null;
+  function askDagastus() {
+    if (!seer) return;
+    asking = true;
+    hud.askChat('Ask Dagastus a question… (Enter)');
+  }
+  function answerSeer(text: string) {
+    askWait = null;
+    if (!seer || seer.view.destroyed) return;
+    const t = text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    hud.say(t, seer.name);
+    floaters.say(npcAnchor(seer), seer.name, text, 9);
+  }
+  /** pytanie z czatu; false – gracz nie rozmawia z Dagastusem (zwykły czat) */
+  function askSeer(q: string): boolean {
+    if (!asking || !seer) return false;
+    if (askWait) { hud.say('Patience… I am still looking.', seer.name); return true; }
+    askWait = { q, t: online?.connected ? BALANCE.oracle.timeout + 5 : 1.2 };
+    floaters.say(npcAnchor(seer), seer.name, 'Hmm…', 3);
+    if (online?.connected) online.sendAsk(q);
+    return true;
+  }
+  function seerTick(dt: number) {
+    if (!seer) return;
+    const gone = seer.view.destroyed || Math.hypot(seer.u - hero.u, seer.v - hero.v) > BALANCE.oracle.range;
+    if (gone || (!asking && !sfUi.open)) {
+      if (asking) hud.askChat(null);
+      seer.hold = asking = false;
+      seer = askWait = null;
+      return;
+    }
+    if (askWait && (askWait.t -= dt) <= 0) answerSeer(localHint(askWait.q, askTurn++));
   }
 
   /** rozmowa z NPC wskazanym kursorem (LPM nad postacią): karczmarz, karczmarka, bard, kupiec, mieszkańcy */
@@ -1717,10 +2029,12 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (s) hud.float(s === 'heal' ? 'Heal: click a character (or an undead monster)' : 'Blessing: click a character', '#c8f0a0');
   };
   /** postać / potwór pod kursorem: 'self' – bohater, potwór, albo null */
-  function pickUnderCursor(): 'self' | Mob | null {
+  function pickUnderCursor(): 'self' | Mob | string | null {
     const wx = Math.floor((controls.x - stage.x) / camera.zoom), wy = Math.floor((controls.y - stage.y) / camera.zoom);
     const m = mobs.at(wx, wy);
     if (m) return m;
+    const o = others?.under(wx, wy);
+    if (o) return o.info.id;
     if (Math.abs(wx - hero.sx) <= 16 && wy <= hero.sy + 4 && wy >= hero.sy - 66) return 'self';
     return null;
   }
@@ -1729,7 +2043,9 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (!t) { hud.float('Choose a character', '#c8bca4'); return; }
     setPick(null);
     stopFishing();                                     // czar (leczenie, błogosławieństwo) przerywa łowienie
-    combat!.castOn(s, t === 'self' ? null : t);
+    const o = typeof t === 'string' && t !== 'self' ? others?.list.find((x) => x.info.id === t) : undefined;
+    if (o) { const n = combat!.aidOther(s, o.at); if (n !== null) online?.sendAid(o.info.id, s, n); return; }
+    combat!.castOn(s, typeof t === 'string' ? null : t);
   }
   addEventListener('keydown', (e) => { if (pickSkill && e.key === 'Escape') { e.stopImmediatePropagation(); setPick(null); } }, true);
 
@@ -1739,6 +2055,11 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (pickSkill) { if (first && k === 'LMB') finishPick(); else if (first && k === 'RMB') setPick(null); return; }
     if (k === 'LMB' && first && talkHovered()) return;
     const a = binds[k];
+    if (atMachine() && !a?.startsWith('pot:')) {
+      if (k === 'LMB' && onager.manned) fireSiege(first);
+      else if (first) hud.float('Step away from the catapult first (F)', '#c8bca4');
+      return;
+    }
     if (!a) return;
     if (first) hud.flash(k);
     if ((a === 'heal' || a === 'bless') && first) {
@@ -1763,7 +2084,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   }
 
   function dash() {
-    if (busy || combat!.dead || hero.boating) return;
+    if (busy || combat!.dead || hero.boating || atMachine()) return;
     stopScroll();
     // wojownik (nie minotaur): przewrót; obrona mieczem zostaje pasywna
     // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
@@ -1776,7 +2097,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   /** odnowienie skoku (s) – raz na BALANCE.jumpCooldown */
   let jumpCd = 0;
   function jumpNow() {
-    if (busy || combat!.dead || hero.jumping || combat!.dashing) return;
+    if (busy || combat!.dead || hero.jumping || combat!.dashing || atMachine()) return;
     if (jumpCd > 0) { hud.float(`Jump ready in ${Math.ceil(jumpCd)} s`, '#c8bca4'); return; }
     if (hero.swimming) { hud.float("You can't jump while swimming", '#9ad0ff'); return; }
     if (combat!.sitting) combat!.stand();
@@ -1832,6 +2153,15 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       add(sy[0], sy[1], 56, 'Build a boat', () => { combat!.stand(); hero.path = []; shipWin.openYard(); });
       add(ws[0], ws[1], 60, 'Build a siege machine', () => { combat!.stand(); hero.path = []; siegeWin.openWorkshop(); });
     }
+    if (helping) return { label: 'Stop helping', at: h, run: () => { helping = null; hero.crewing = null; } };
+    if (!hero.boating && !hero.swimming && !onager.manned) for (const o of others?.list ?? []) {
+      const sg = others!.pose(o)?.sg;
+      if (sg) add(sg[0], sg[1], BALANCE.catapult.reach, `Help ${o.info.name} with the catapult`, () => { combat!.stand(); combat!.cancelCast(); combat!.setTarget(null); hero.path = []; helping = o.info.id; });
+    }
+    if (onager.cat && !hero.boating) {
+      if (onager.manned) return { label: 'Leave the catapult', at: h, run: leaveSiege };
+      add(onager.cat.g[0], onager.cat.g[1], BALANCE.catapult.reach, 'Man the catapult', manSiege);
+    }
     // łódź: wsiadanie przy pustej łodzi (z brzegu albo z wody), wysiadanie w łodzi – przytrzymanie F
     if (!world.inInterior && boat.state === 'moored') add(boat.g[0], boat.g[1], 56, 'Get into the boat (hold F)', () => startBoardHold('board'));
     if (hero.boating && boat.state === 'on') cands.push({ d: 0, label: 'Get out of the boat (hold F)', at: h, run: () => startBoardHold('leave') });
@@ -1845,7 +2175,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       add(world.cx * C + ch[0], world.cy * C + ch[1], 50, ghostState.chest ? 'The chest is empty' : "Open the captain's chest", () => openGhostChest());
     }
     const dg = world.inDungeon ? world.dungeonAt(world.cx, world.cy) : null;
-    for (const c of dg?.chests ?? []) add(world.cx * C + c.u, world.cy * C + c.v, 50, openedChests.has(c.id) ? 'The chest is empty' : 'Open the chest', () => openDungeonChest(c, dg!.level));
+    for (const c of dg?.chests ?? []) if (mereState.stage === 'active' && curDoor()?.key === SCROLL_LEVEL) add(world.cx * C + c.u, world.cy * C + c.v, 50, 'Search the chest', () => takeMeremor(c.anim)); else add(world.cx * C + c.u, world.cy * C + c.v, 50, openedChests.has(c.id) ? 'The chest is empty' : 'Open the chest', () => openDungeonChest(c, dg!.level));
     if (!world.inInterior && !hero.swimming && !fishing.active && !ores.mining) {
       const sp = fishing.near(h[0], h[1]);
       // łowisko ma pierwszeństwo przed drzewami nad brzegiem (liczy się jak bardzo bliski obiekt)
@@ -1895,7 +2225,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   });
 
   // ---------------- wspólny świat (etap 2): inni gracze i czat; bez serwera gra solo jak dotąd
-  const others = new OtherPlayers(world, atlas, xray, boat);
+  others = new OtherPlayers(world, atlas, xray, boat);
+  const stones = new StoneFx(world);
   /** to, co inni gracze widzą z bohatera */
   const heroPose = (): Pose => {
     const g = heroG(), m = /^hero_(?:[A-Z]{1,2}_)?([a-z]+)(\d*)$/.exec(hero.frameName);
@@ -1903,34 +2234,62 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     return {
       t: 0, cx: world.cx, cy: world.cy, u: Math.round(hero.u * 10) / 10, v: Math.round(hero.v * 10) / 10,
       h: Math.round(world.toScreenGlobalH(g[0], g[1], 0)[1] - hero.sy), z: lift, f: worldOct(hero.dir),
-      a: m?.[1] ?? 'idle', k: Number(m?.[2] || 0), boat: hero.boating, up: hero.upper, hp: Math.max(0, Math.min(1, Math.round((combat!.hp / combat!.hpMax) * 100) / 100)),
+      a: m?.[1] ?? 'idle', k: Number(m?.[2] || 0), boat: hero.boating, up: hero.upper, hp: combat!.dead ? 0 : Math.max(0.01, Math.min(1, Math.round((combat!.hp / combat!.hpMax) * 100) / 100)),
+      ...(onager.look ? { sg: [Math.round(onager.look.g[0]), Math.round(onager.look.g[1]), Math.round(onager.look.a * 100) / 100, onager.look.k] as [number, number, number, number] } : {}),
+      ...(helping ? { help: helping } : {}),
     };
   };
+  const partyWin = new PartyWindow(document.querySelector<HTMLElement>('#hud')!, {
+    online: () => !!online?.connected, myId: () => online?.id ?? '',
+    nearby: () => others!.list.filter((o) => o.c.visible).map((o) => ({ id: o.info.id, name: o.info.name, level: o.info.level })),
+    send: (op) => online?.sendParty(op),
+  });
+  hud.onParty = () => partyWin.toggle();
+  mobs.onNetDeath = (m) => { sfx.play(`die_${m.kind}`); if (combat!.target === m.id) combat!.setTarget(null); };
   const plain = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  if (store.account) store.account.onNotice = (t) => hud.say(plain(t));
   const url = serverUrl();
   if (url) {
     online = new Online(url, {
-      join: () => ({ key: char.id, name: char.name, race: char.race, cls: char.cls, look: char.look, gear: invc.gear(), level: combat!.progress.level, pose: heroPose() }),
+      join: () => ({ ...store.account?.ticket(char.id), key: char.id, name: char.name, race: char.race, cls: char.cls, look: char.look, gear: invc.gear(), level: combat!.progress.level, pose: heroPose() }),
       pose: () => (busy || !world.hasCurrent ? null : heroPose()),
-      snap: (d) => others.apply(d),
-      chat: (id, name, text) => {
-        hud.chat(name, text);
-        let last = others.head(id);
-        if (last) floaters.say(() => (last = others.head(id) ?? last!), name, text, 5, id);
+      snap: (d) => others!.apply(d),
+      sense: () => ({ cap: peaceful ? 0 : combat!.aggroCap, luck: Math.round(invc.stats.luck), hpMax: combat!.hpMax }),
+      mobs: (v) => mobs.net?.apply(v),
+      mobev: (e) => {
+        const m = mobs.mobs.get(e.id), target = e.target !== undefined ? mobs.mobs.get(e.target) : undefined;
+        if (!m || busy) return;
+        if (e.t === 'heal') { if (target) combat!.onMobEvent({ type: 'heal', mob: m, target, amount: e.dmg }); }
+        else combat!.onMobEvent(e.t === 'shoot' ? { type: 'shoot', mob: m, dmg: e.dmg } : { type: 'attack', mob: m, dmg: e.dmg, dmgType: e.dt, poison: e.poison });
       },
+      reward: (r) => { if (combat!.dead) return; combat!.reward(r.exp, r.g); killed({ kind: r.kind, pos: r.g }, null); },
+      loot: (l) => loot.spawn(l.g, l.roll, l.shared ? l.id : undefined),
+      took: (k) => { const d = loot.byNet(k.id, k.part); if (!d) return; if (k.by === online!.id) d.mine = true; else loot.take(d); },
+      aid: (a) => { combat!.aided(a.kind, a.n); hud.say(a.kind === 'heal' ? `${plain(a.from)} heals you.` : `${plain(a.from)} blesses you.`); },
+      stone: (q) => stones.add({ from: [q[0], q[1]], to: [q[2], q[3]], t: 0, time: q[4] }, () => sfx.play('quake')),
+      party: (p) => partyWin.set(p),
+      invite: (i) => partyWin.invited(i),
+      chat: (id, name, text, party) => {
+        hud.chat(name, text, party);
+        let last = others!.head(id);
+        if (last) floaters.say(() => (last = others!.head(id) ?? last!), name, text, 5, id);
+      },
+      oracle: (t) => { if (askWait) answerSeer(t); },
       sys: (t) => hud.say(plain(t)),
       fix: (p) => { if (!busy) { hero.path = []; void jump(p.cx, p.cy, [p.u, p.v]); } },
-      status: (on, n) => {
-        if (!on) { others.clear(); return; }
+      status: (on, n, shared) => {
+        mobs.setNet(shared ? new NetMobs(mobs.mobs, (a) => online!.sendActs(a)) : null);
+        combat!.setTarget(null);
+        if (!on) { others!.clear(); helping = null; partyWin.set(null); return; }
         hud.realChat();
         hud.say(n > 1 ? `You are in the shared world. Players online: ${n}.` : 'You are in the shared world. Nobody else is here yet.');
       },
     });
-    hud.onChat = (t) => online!.sendChat(t);
   }
+  hud.onChat = (t, party) => { if (party || !askSeer(t)) online?.sendChat(t, party); };
 
   window.__game = {
-    online: () => ({ connected: !!online?.connected, players: others.list.map((o) => ({ name: o.info.name, level: o.info.level, u: o.at[0], v: o.at[1], frame: o.frame, shown: o.c.visible, boat: o.back.visible })) }),
+    online: () => ({ connected: !!online?.connected, id: online?.id ?? '', shared: !!mobs.net, party: partyWin.party, kills: combat!.kills, exp: combat!.progress.exp, level: combat!.progress.level, players: others.list.map((o) => ({ name: o.info.name, level: o.info.level, u: o.at[0], v: o.at[1], frame: o.frame, shown: o.c.visible, boat: o.back.visible })) }),
     cell: () => ({ cx: world.cx, cy: world.cy, name: world.name }),
     siege: (cmd, i, discard) => {
       if (cmd === 'open') { siege.challenge(); return true; }
@@ -1954,7 +2313,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     mobScreen: (id) => { const m = mobs.mobs.get(id); if (!m) return null; const [x, y] = world.toScreenGlobal(m.pos[0], m.pos[1]); return [stage.x + x * camera.zoom, stage.y + y * camera.zoom]; },
     rot: () => world.rot,
     rotate: (dir) => rotateView(dir),
-    mobs: () => mobs.alive().map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, state: m.state, u: m.pos[0] - world.cx * world.size, v: m.pos[1] - world.cy * world.size })),
+    mobs: () => mobs.alive().map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, exp: mobDef(m).exp, state: m.state, u: m.pos[0] - world.cx * world.size, v: m.pos[1] - world.cy * world.size })),
     attack: (id) => { if (mobs.mobs.get(id)) combat!.autoTarget = id; },
     player: () => ({ hp: combat!.hp, hpMax: combat!.hpMax, mana: combat!.mana, level: combat!.progress.level, exp: combat!.progress.exp, kills: combat!.kills, dead: combat!.dead, arrows: combat!.arrows, gold: combat!.gold }),
     skill: (i) => {
@@ -2091,6 +2450,15 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         case 'boatHold': fHeld = true; boardHold = { mode: a === 'leave' ? 'leave' : 'board', t: BALANCE.boat.hold - 0.05 }; return true;
         case 'boatDamage': return boat.damage(Number(a));
         case 'townScroll': if (a === 'time') { scrollT = BALANCE.townScroll.time - 0.05; return true; } if (a === 'give') { addMats('town_scroll', 1); return true; } if (a === 'read') readTownScroll(); return { t: scrollT, left: invc.inv.mats.town_scroll ?? 0 };
+        case 'catapult': {
+          const id = invc.inv.bag.find((x): x is string => isCatapult(x));
+          if (a === 'click') { if (id) catapultClick(id); return !!id; }
+          if (a === 'ready' && siegeSetup) siegeSetup.t = 99;
+          if (a === 'load' && onager.cat) onager.cat.load = 1;
+          if (a === 'hp' && onager.cat) onager.cat.hp = 1;
+          return { setup: !!siegeSetup, manned: onager.manned, flying: onager.stones.flying, aimed: !!onager.cat && onager.manned && facing(onager.cat, siegeAim()), wear: { ...siegeWear }, cls: id ? catapultClass(id) : -1, cat: onager.cat && { ...onager.cat } };
+        }
+        case 'powder': if (a === 'give') { addMats('flying_powder', 1); return true; } if (a === 'use') { powderAt = -1e9; return usePowder(); } return invc.inv.mats.flying_powder ?? 0;
         case 'sharks': {
           const P = mobs.sharks;
           if (a === 'hunt') P.wait = 0.01;
@@ -2098,6 +2466,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         }
         case 'ghostChest': openGhostChest(); return { ...ghostState };
         case 'ghost': return { ...ghostState };
+        case 'meremor': if (a) { mereState.stage = a as MeremorState['stage']; renderMere(); } return { ...mereState, asking, waiting: !!askWait, seer: staff.find((x) => x.n.name === 'Dagastus') ? { ...(({ u, v }) => ({ u, v }))(staff.find((x) => x.n.name === 'Dagastus')!.n) } : null };
         case 'bag': return [...invc.inv.bag];
         default: return null;
       }
@@ -2126,10 +2495,11 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const md = combat.dashing ? null : moveDir();
       if (md && combat.sitting) combat.stand();
       if (md) combat.more.stopFlurry();
-      if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); stopMine(); stopScroll(); if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unpacking the boat', '#c8bca4'); } if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
+      if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); stopMine(); stopScroll(); cancelSetup(); if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unpacking the boat', '#c8bca4'); } if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
       hero.move = md;
+      pushDir = md;
       for (const k of ['LMB', 'RMB'] as const) if (controls.held(k)) doAction(k, false);
-    } else hero.move = null;
+    } else { hero.move = null; pushDir = null; }
     cursorRing.update(busy || combat.dead || world.indoors ? null : combat.readiness());
     if (!busy) {
       const grid = world.grid;
@@ -2160,6 +2530,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const biter = mobs.updateSharks(dt, ppos, hero.swimming && !hero.boating && !combat.dead && !peaceful && world.seaGlobal(...heroG()));
       if (mobs.sharks.hunter && !prey) hud.float('A shark is coming for you – get out of the water!', '#ff8a7a');
       if (biter) combat.sharkBite(biter);
+      siegeTick(dt, t, pushDir);
+      mobs.net?.flush(dt);
       hero.update(grid, t, at, dt, bridge.speed * (hero.boating ? BALANCE.boat.speed : hero.swimming ? 0.6 : 1));
       hero.canDrop = !world.indoors;
       if (hero.landed) {
@@ -2175,6 +2547,11 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       }
       // podnoszenie łupu
       if (!combat.dead) for (const d of loot.inReach([world.cx * C + hero.u, world.cy * C + hero.v])) {
+        // łup wspólny dla party: bierze ten, komu przyzna go serwer (wiadomość took)
+        if (d.net && !d.mine) {
+          if (!d.asked && online?.connected && !(d.item && !isMaterial(d.item) && invc.inv.bag.every((x) => x))) { d.asked = true; online.sendTake(d.net[0], d.net[1]); }
+          continue;
+        }
         sfx.play(d.kind === 'gold' ? 'coin' : 'pickup');
         if (d.kind === 'gold') { invc.gold += d.amount; floaters.add(hero.sx, hero.sy - 44, `+${d.amount} gold`, '#ffd84a'); invc.onChange(false); }
         else if (d.kind === 'hp' || d.kind === 'mp') { invc.addPotion(d.kind); floaters.add(hero.sx, hero.sy - 44, d.kind === 'hp' ? '+ health potion' : '+ mana potion', d.kind === 'hp' ? '#ff8a8a' : '#8ab0ff'); }
@@ -2207,10 +2584,11 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const { x, y } = p.view.position;
       p.setOccluded(world.occluders(x - 14, y - 30, x + 14, y + 8, p.view.zIndex, occBuf).length > 0, t);
     };
+    seerTick(dt);
     const inside = curDoor();
     for (const d of doors) {
       if (!d.enter.ghost.parent) xray.overlay.addChild(d.enter.ghost, d.exit.ghost);
-      const inTown = world.cx === d.door.cx && world.cy === d.door.cy;           // w mieście albo we wnętrzu nadrzędnym
+      const inTown = world.cx === d.door.cx && world.cy === d.door.cy && !(d.key === 'cathedral' && !cathedralOpen(mereState));           // w mieście albo we wnętrzu nadrzędnym
       d.enter.view.visible = inTown;
       if (!inTown) d.enter.ghost.visible = false;
       if (inTown) {
@@ -2404,6 +2782,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     }
     mobs.render(world.layer);
     others.update(dt);
+    stones.update(dt);
+    partyWin.update(dt);
     online?.update(dt);
     // obszar filtra w układzie świata (piksele obrazu komórki) = ekran – filtr nie liczy całego świata
     const nightK = world.inInterior ? 0 : nightAmount(world.info, world.cx * world.size + hero.u, world.cy * world.size + hero.v);
@@ -2445,7 +2825,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     floaters.update(stage.x, stage.y, camera.zoom, dt);
     effects.update(dt, hero.sx, hero.sy);
     // kamera na środku postaci (nie na stopach) – przybliżenie kieruje na postać, także na ławce / krześle (uniesienie)
-    camera.update(stage, app.screen, hero.sx, hero.sy - HERO_MID - seatLift(), dt);
+    if (onager.manned && onager.cat) { const [x, y] = world.toScreenGlobal(onager.cat.g[0], onager.cat.g[1]); camera.update(stage, app.screen, x, y - HERO_MID, dt); }
+    else camera.update(stage, app.screen, hero.sx, hero.sy - HERO_MID - seatLift(), dt);
     // rysowanie tylko obiektów blisko ekranu (10× na sekundę – kamera nie ucieka dalej niż margines)
     cullT -= dt;
     if (cullT <= 0) {

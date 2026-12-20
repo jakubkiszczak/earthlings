@@ -127,19 +127,19 @@ describe('gracz', () => {
     expect(afterArmor(100, 100)).toBe(50);
   });
 
-  it('exp i awans wg tabeli, maks. poziom 100', () => {
+  it('exp i awans wg tabeli, maks. poziom 99', () => {
     const p = { level: 1, exp: 0, points: 0 };
     expect(gainExp(p, 399)).toBe(0);
     expect(gainExp(p, 1)).toBe(1);
     expect(p).toEqual({ level: 2, exp: 0, points: 5 });
     expect(gainExp(p, 1000 + 1600 + 2500)).toBe(3);
     expect(p.level).toBe(5);
-    expect(EXP_TO_NEXT.length).toBe(MAX_LEVEL);                         // indeksy 1–99, poziom 100 bez progu
+    expect(EXP_TO_NEXT.length).toBe(MAX_LEVEL);                         // indeksy 1–98, poziom 99 bez progu
     for (let l = 2; l < MAX_LEVEL; l++) expect(EXP_TO_NEXT[l]).toBeGreaterThan(EXP_TO_NEXT[l - 1]);
     for (let l = 3; l < MAX_LEVEL; l++) expect(EXP_TO_NEXT[l] - EXP_TO_NEXT[l - 1]).toBeGreaterThanOrEqual(EXP_TO_NEXT[l - 1] - EXP_TO_NEXT[l - 2]);
     const rest = EXP_TO_NEXT.slice(5).reduce((a, b) => a + b, 0);
-    expect(gainExp(p, rest + 50000)).toBe(95);
-    expect(p.level).toBe(100);
+    expect(gainExp(p, rest + 50000)).toBe(94);
+    expect(p.level).toBe(99);
     expect(p.exp).toBe(0);
     expect(gainExp(p, 100)).toBe(0);
   });

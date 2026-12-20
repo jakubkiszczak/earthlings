@@ -93,7 +93,7 @@ export class SharkPack {
   private roam(m: Mob, dt: number, e: SharkEnv) {
     if (m.state === 'dead') {
       m.deadT += dt;
-      if (m.deadT > (MOBS.shark.respawn ?? CORPSE_TIME)) { Object.assign(m, makeMob(m.id, 'shark', m.cell, m.pos)); this.place(m, e); }
+      if (m.deadT > (MOBS.shark.respawn ?? CORPSE_TIME)) { Object.assign(m, makeMob(m.id, 'shark', m.cell, m.pos, m.level)); this.place(m, e); }
       return;
     }
     m.state = 'idle';

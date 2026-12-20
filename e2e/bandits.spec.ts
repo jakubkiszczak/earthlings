@@ -33,9 +33,11 @@ test('obóz bandytów: siedzą przy ogniu, wstają i walczą, 300 exp, łup z ma
 
   // zabity bandyta: pełne doświadczenie
   const club = camp.find((b) => b.variant === 'club')!.id;
+  const full = await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.exp, club);      // zależy od poziomu bandyty
   await page.evaluate((i) => { window.__game!.north('weaken', i); window.__game!.attack(i); }, club);
   await page.waitForFunction(() => window.__game!.player().kills >= 1, null, { timeout: 150_000 });
-  expect((await page.evaluate(() => window.__game!.player())).exp % 300).toBe(0);
+  const won = await page.evaluate(() => window.__game!.player());
+  expect(won.level > 1 || won.exp >= full).toBe(true);
 
   // łup z obozu trafia do materiałów
   await page.evaluate(() => { window.__game!.peace(true); window.__game!.north('campLoot'); });

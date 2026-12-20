@@ -1,14 +1,29 @@
-# Wspólny świat (etap 2: prototyp online)
+# Wspólny świat, konta i zapis (etap 2: prototyp online)
 
 ## Uruchomienie
 - `npm run server` – serwer Colyseus (`server/index.ts`) na `ws://127.0.0.1:2567`; `HOST` i `PORT` w zmiennych środowiska. Słucha tylko na tym komputerze.
 - `npm run dev` łączy się z nim sam. Bez serwera gra działa solo, jak dotąd. Serwer trzeba uruchomić przed wejściem do gry (gdy go nie było na starcie, gra nie ponawia prób).
 - Adres (`serverUrl` w `src/net/online.ts`): `VITE_SERVER_URL` przy budowaniu; `?server=<port>` – inny port na tym komputerze (testy); `?server=off` – solo. Pełnego adresu w linku celowo nie przyjmujemy (obcy serwer podsunięty linkiem).
 - Wersja na GitHub Pages nie ma adresu serwera, więc jest solo.
+- Dagastus (katedra): z `ANTHROPIC_API_KEY` w środowisku serwera odpowiada model Claude (`DAGASTUS_MODEL` zmienia model, `DAGASTUS_AI=off` wyłącza), bez klucza – gotowe wskazówki. Klucza nie wolno wpisać do repozytorium ani do zmiennych `VITE_*` (trafiłby do publicznej strony).
 
-## Co jest wspólne, a co nie (krok 1)
+## Co jest wspólne, a co nie (kroki 1 i 2)
+- Wspólne od kroku 2: potwory (ruch, atak, zdrowie, odradzanie), ich obrażenia, exp, łup, party, strażnicy (jako zasada dla potworów), strzał z katapulty i pomoc przy niej.
 - Wspólne: obecność, ruch, wygląd i wyposażenie, poziom, pasek zdrowia (gdy ranny), łódź, czat ogólny z dymkami, gracze na minimapie.
-- Nadal u każdego osobno: potwory, łup, obrażenia, exp, złoto, skrzynie, NPC, drzewa i złoża. Postać żyje w `localStorage`, więc poziom i wyposażenie serwer bierze od gracza na słowo. Walka na serwerze – krok 2, konta i baza – krok 3.
+- Nadal u każdego osobno (w zapisie postaci, nie we wspólnym świecie): złoto, skrzynie, zadania, NPC, drzewa i złoża, rekiny, ściany ognia (zadają obrażenia przez `act`, ale potwór z serwera ich nie omija). Postać żyje w `localStorage`, więc poziom, wyposażenie, Szczęście i zdrowie maksymalne serwer bierze od gracza na słowo do kroku 3 (konta i baza); obrażenia przycina do możliwych (`BALANCE.online.mobs.hit`).
+
+## Konta i zapis (krok 3)
+- Gra z adresem serwera pokazuje prawdziwe logowanie (`src/ui/menu.ts`): konto, nowe konto, zmiana hasła kodem z e-maila albo „Play without an account” (solo, zapis w przeglądarce). Wersja www bez adresu serwera działa jak dawniej.
+- Serwer: `server/db.ts` (baza i migracje – wykonanych nie zmieniać, tylko dopisywać), `server/accounts.ts` (konta, postacie, zapis, wejście do świata), `server/api.ts` (adresy `/api/…`). Gra: `src/net/account.ts` (`Account` – sesja i zapis w tle, `GameStore` – konto albo `localStorage`, reszta gry nie rozróżnia).
+- Baza: `DATABASE_URL` → PostgreSQL; bez niego PGlite (PostgreSQL w procesie serwera) w `DATA_DIR` (`.data/`, poza repozytorium; `:memory:` – tylko w pamięci, testy). Jeden proces serwera na jeden katalog.
+- Zmienne: `ALLOWED_ORIGINS` (strony z grą, po przecinku; ten komputer zawsze wolno), `TRUST_PROXY=1` (adres gracza z `X-Forwarded-For`, tylko za własnym serwerem pośredniczącym), `GUESTS=on` (wejście bez konta – testy), `IMPORT=on|off` (przenoszenie postaci z przeglądarki; domyślnie tylko na serwerze lokalnym).
+- Hasła: Argon2id, 10–128 znaków, lista najprostszych odrzucana. Token sesji: w bazie tylko skrót, w grze `sessionStorage` karty. Limity (`BALANCE.account`): na 15 min 10 nieudanych logowań z adresu i 60 na jeden login, 10 nowych kont na godzinę z adresu. Zmiana hasła zamyka pozostałe sesje. Odpowiedzi nie zdradzają, czy konto istnieje (poza zajętą nazwą przy rejestracji).
+- Poczta: dostawca jeszcze niewybrany – serwer lokalny zapisuje wiadomości do `.data/mail/`, na innym adresie zmiana hasła e-mailem odpowiada, że jest niedostępna.
+- Zapis: cała postać (`SavedChar`) jako JSON + kolumny do wyszukiwania; skrzynia przy fontannie na koncie. Zapisuje tylko karta, która ostatnio otworzyła konto (`writer`), starsze zapisy odpadają (`seq`).
+- Strażnik postępu (`src/logic/guard.ts`, `audit`): serwer porównuje kolejne zapisy i obcina to, czego nie da się wyjaśnić łupem i doświadczeniem rozdanymi w pokoju (`Grants`), sklepem, rzemiosłem, jednorazową nagrodą albo zbieractwem w możliwym tempie (`BALANCE.guard`). Odrzucone rzeczy trafiają do tabeli `denials`, gracz dostaje komunikat. **Każde nowe źródło złota, doświadczenia albo przedmiotów trzeba dopisać w `guard.ts`**, inaczej konto straci nagrodę.
+- Czego strażnik nie sprawdza: samych wyników minigier, liczby zabitych zombie w zadaniu Liwii, odwiedzenia skrzyń i obrażeń zgłaszanych przez gracza. Postęp zdobyty po zerwaniu połączenia (potwory lokalne) nie wchodzi do zapisu konta.
+- Do świata wchodzi się z `token` i `char`: imię, rasa, klasa i wygląd są z bazy, poziom najwyżej taki, jaki wynika z zapisu. Odmowa 4003 – brak konta albo sesji.
+- Testy: `tests/guard.test.ts`, `tests/accounts.test.ts` (HTTP, pokój, baza w pamięci), `e2e/account.spec.ts`.
 
 ## Podział kodu
 - `src/logic/online.ts` – typy wiadomości, sprawdzanie danych (`cleanJoin`, `cleanPose`, `cleanGear`, `cleanChat`), mapa przejść z `world.json` (`onlineMap`, `passageOk`) i `Presence` (gracze, ruch, widoczność, limit czatu). Bez grafiki i sieci.
@@ -16,9 +31,15 @@
 - `src/net/online.ts` – połączenie, ponawianie po zerwaniu (4–6 s), wysyłanie pozy. `src/game/players.ts` (`OtherPlayers`) – rysowanie innych graczy.
 - Liczby: `BALANCE.online` (takt 10/s, zasięg, najszybszy ruch, tolerancje, czat, 60 graczy).
 
+## Potwory, walka i party (krok 2)
+- `server/world.ts` wczytuje siatki chodzenia z `assets/generated/world` (`server/png.ts` – odczyt PNG bez bibliotek), z budowlami stawianymi kodem (`src/logic/structcells.ts`). `src/logic/mobmap.ts` – teren dla potworów, `src/logic/mobspawn.ts` – rozmieszczenie (to samo co w grze solo), `src/logic/mobworld.ts` (`MobWorld`) – takt potworów, trafienia, efekty, punkty wkładu.
+- W grze: `src/game/netmobs.ts` (`NetMobs`) nakłada stan z serwera na `MobManager` (`setNet`); bez serwera działa dotychczasowa symulacja.
+- Party (`src/logic/party.ts`, okno `src/ui/party.ts`, klawisz P, `BALANCE.party`): do 5 osób, ustawia zakładający. Exp: po równo (różnica poziomów do 15) albo wg wkładu. Łup: kto podniesie / losowo / wg wkładu. Dzielą osoby żywe w zasięgu 1100 tekseli.
+- Wkład = obrażenia + wsparcie: leczenie osoby walczącej z potworem (1 pkt za 1 zdrowia), 20% obrażeń osoby pod Błogosławieństwem, 1% zdrowia potwora za sekundę ogłuszenia, unieruchomienia, zamrożenia, klątwy i osłabienia. Wsparcie – najwyżej połowa zdrowia potwora.
+
 ## Wiadomości
-- Gra → serwer: wejście (`JoinOptions`), `pose`, `info` (wyposażenie, poziom), `chat`.
-- Serwer → gra: `hello` (liczba graczy), `snap` (`enter`, `leave`, `poses`), `chat`, `sys`, `fix` (cofnięcie postaci).
+- Gra → serwer: wejście (`JoinOptions`), `pose`, `info` (wyposażenie, poziom), `chat` (tekst albo `{ party, text }`), `sense`, `act` (trafienia i efekty), `aid`, `stone`, `take`, `party`, `powder`, `ask` (pytanie do Dagastusa, tylko z wnętrza katedry).
+- Serwer → gra: `hello` (liczba graczy), `snap` (`enter`, `leave`, `poses`), `chat`, `sys`, `fix` (cofnięcie postaci), `mobs`, `mobev`, `reward`, `loot`, `took`, `aid`, `stone`, `party`, `invite`, `oracle`.
 - Odmowy: 4001 – złe dane, 4002 – imię zajęte; zamknięcie 4100 – ta sama postać weszła z innej karty (stara karta gra dalej solo). `key` (id postaci z zapisu) jest tajny, nie trafia do innych.
 
 ## Zasady, o których łatwo zapomnieć

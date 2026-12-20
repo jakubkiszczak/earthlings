@@ -1,0 +1,266 @@
+// Strażnik postępu (czysta logika, używa go serwer): porównuje poprzedni zapis postaci z nowym i przyznaje tylko to, co da się
+// wyjaśnić – łup i doświadczenie rozdane przez serwer, zakupy, sprzedaż, rzemiosło, nagrody za zadania i skrzynie (raz na postać),
+// zbieractwo i gry w karczmie w tempie możliwym do osiągnięcia. Nadwyżka jest obcinana, reszta zapisu wchodzi bez zmian.
+// To górna granica, nie symulacja: uczciwa gra zawsze się w niej mieści.
+import { BALANCE } from '../data/balance';
+import { capAllocation, EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes } from './character';
+import { gainExp } from './combat';
+import { CRAFT_EXP, CRAFTS, craftActionExp, CRAFT_MAX, FISH_BY_ID, sanitizeCrafting, trainFee, WOOD } from './crafting';
+import { addToBag, equipError, isEquip, isMaterial, ITEMS, MATERIALS, sanitizeInventory, SLOTS, type Inventory, type LootRoll } from './items';
+import { meremorFromSave } from './meremor';
+import type { SavedChar } from './save';
+import { BOATS } from './shipyard';
+import { ELLIE, MARKET, OFFERS, PORT, potionSellPrice, sellPrice } from './shop';
+import { MACHINES } from './siegeworks';
+import { sanitizeSkills } from './skilltree';
+import { SMITH_RECIPES } from './smithing';
+import type { Stash } from './stash';
+import { DRAUGHT, stoneFaceFromSave } from './stoneface';
+import { maxStake, payout } from './tavernsiege';
+
+const G = BALANCE.guard;
+
+/** to, co serwer rozdał postaci i czego jeszcze nie było w zapisie */
+export interface Grants {
+  exp: number; gold: number; hp: number; mp: number;
+  items: Record<string, number>;
+  /** materiały wydane wcześniej (zapłata za budowę idzie w osobnym zapisie niż gotowa łódź) */
+  spent: Record<string, number>;
+  /** złoto wydane bez towaru (stawka w karczmie) */
+  staked: number;
+  /** niewykorzystany czas gry (s): zbieractwo, rekiny, karczma, rzemiosło */
+  gather: number; hunt: number; play: number; craft: number;
+}
+export const newGrants = (): Grants => ({ exp: 0, gold: 0, hp: 0, mp: 0, items: {}, spent: {}, staked: 0, gather: G.start, hunt: 0, play: G.start, craft: G.start });
+
+/** upływ czasu gry (postać w świecie) */
+export function addTime(g: Grants, dt: number) {
+  for (const k of ['gather', 'hunt', 'play', 'craft'] as const) g[k] = Math.min(G.bank, g[k] + dt);
+}
+/** część łupu z potwora w kolejności z ziemi (src/game/loot.ts): złoto, mikstury, przedmiot, materiały; null – cały łup */
+export function addLoot(g: Grants, r: LootRoll, part: number | null = null) {
+  const parts: (() => void)[] = [() => { g.gold += r.gold; }];
+  const item = (id: string) => () => { g.items[id] = (g.items[id] ?? 0) + 1; };
+  if (r.hpPot) parts.push(() => { g.hp++; });
+  if (r.mpPot) parts.push(() => { g.mp++; });
+  if (r.item) parts.push(item(r.item));
+  for (const id of r.mats ?? []) parts.push(item(id));
+  if (part === null) for (const f of parts) f(); else parts[part]?.();
+}
+
+/** całe doświadczenie postaci od poziomu 1 */
+export function totalExp(level: number, exp: number): number {
+  let n = exp;
+  for (let l = 1; l < Math.min(level, MAX_LEVEL); l++) n += EXP_TO_NEXT[l];
+  return n;
+}
+/** najwyższy poziom, jaki postać może teraz mieć (zapis + rozdane doświadczenie) – widzą go inni gracze i party */
+export function reachable(c: Pick<SavedChar, 'level' | 'exp'>, g: Grants): number {
+  const p = { level: c.level, exp: c.exp, points: 0 };
+  gainExp(p, g.exp + Math.floor(g.hunt / G.shark) * BALANCE.mobs.shark.exp);
+  return p.level;
+}
+
+const PRICE: Record<string, number> = {};
+for (const o of [...OFFERS, ...PORT, ...MARKET, ...ELLIE]) {
+  const id = o.arrows ? 'arrows' : o.item ?? o.mat;
+  if (id) PRICE[id] = Math.min(PRICE[id] ?? Infinity, o.arrows ? o.price / o.arrows : o.price);
+}
+const GATHER: Record<string, number> = { iron_ore: G.iron_ore, lentil: G.lentil, flowers: G.flowers, berries: G.berries, toadstool: G.toadstool,
+  ...Object.fromEntries(WOOD.map((w) => [w.id, G.wood])), ...Object.fromEntries(Object.keys(FISH_BY_ID).map((id) => [id, G.fish])) };
+const WOOD_LVL = Object.fromEntries(WOOD.map((w) => [w.id, w.lvl]));
+
+/** przepisy: co z czego powstaje (od najbardziej złożonych) */
+const RECIPES: { out: string; n: number; from: Record<string, number>; exp?: number }[] = [
+  ...BOATS.flatMap((b) => [0, 1, 2, 3].map((k) => ({ out: b.out(k), n: 1, from: b.mats, exp: b.exp * 1.5 }))),
+  ...MACHINES.flatMap((b) => [0, 1, 2, 3].map((k) => ({ out: b.out(k), n: 1, from: b.mats, exp: b.exp * 1.5 }))),
+  { out: 'calm_draught', n: 1, from: Object.fromEntries(DRAUGHT.map((id) => [id, 1])) },
+  ...SMITH_RECIPES.map((r) => ({ out: r.out, n: r.qty('masterwork'), from: { iron_bar: r.bars } })),
+  { out: 'iron_bar', n: 1, from: { iron_ore: BALANCE.mining.orePerBar } },
+];
+const ORDER = RECIPES.map((r) => r.out);
+type Count = Record<string, number>;
+const add = (c: Count, id: string, n: number) => { c[id] = (c[id] ?? 0) + n; };
+function count(inv: Inventory, stash: Stash, arrows: number): Count {
+  const c: Count = { hpPot: inv.hpPot, mpPot: inv.mpPot, arrows };
+  for (const id of [...Object.values(inv.eq), ...inv.bag, ...stash.items]) if (id) add(c, id, 1);
+  for (const m of MATERIALS) add(c, m, inv.mats[m]);
+  return c;
+}
+const worth = (id: string) => (id === 'arrows' ? 0 : id === 'hpPot' || id === 'mpPot' ? potionSellPrice() : sellPrice(id));
+
+const QUEST = { liwia: { gold: 100, item: 'ring2', exp: 300 } };
+const STAGES = { liwia: ['none', 'active', 'book', 'done'], stoneface: ['none', 'active', 'town'], meremor: ['none', 'active', 'scroll', 'done'] };
+interface Reward { exp: number; gold: number; items: Count; /** skrzynie: dowolny przedmiot poziomu 2–3 */ wild: number }
+
+/** zadania: skończonych nie da się cofnąć (ani oddać drugi raz); nagroda za to, co właśnie się skończyło */
+function quests(prev: unknown, next: unknown, cls: SavedChar['cls'], race: SavedChar['race'], chests: Record<string, number>): { q: Record<string, unknown>; r: Reward } {
+  const P = (prev && typeof prev === 'object' ? prev : {}) as Record<string, any>, N = (next && typeof next === 'object' ? next : {}) as Record<string, any>;
+  const r: Reward = { exp: 0, gold: 0, items: {}, wild: 0 };
+  const rank = (k: keyof typeof STAGES, o: unknown) => Math.max(0, STAGES[k].indexOf((o as { stage?: string } | undefined)?.stage ?? 'none'));
+  const later = (k: keyof typeof STAGES) => (rank(k, N[k]) >= rank(k, P[k]) ? N[k] : P[k]);
+  const q: Record<string, unknown> = { siege: N.siege };
+  const kills = Number.isFinite(N.liwia?.kills) ? Math.max(0, Math.floor(N.liwia.kills)) : 0;
+  q.liwia = rank('liwia', N.liwia) >= rank('liwia', P.liwia) ? { stage: STAGES.liwia[rank('liwia', N.liwia)], kills } : P.liwia;
+  if (rank('liwia', q.liwia) === 3 && rank('liwia', P.liwia) < 3) { r.exp += QUEST.liwia.exp; r.gold += QUEST.liwia.gold; add(r.items, QUEST.liwia.item, 1); }
+  q.meremor = meremorFromSave({ meremor: later('meremor') });
+  if (rank('meremor', q.meremor) === 3 && rank('meremor', P.meremor) < 3) { r.exp += BALANCE.meremor.exp; r.gold += BALANCE.meremor.gold; add(r.items, 'town_scroll', BALANCE.meremor.scrolls); }
+  const a = stoneFaceFromSave(P), b = stoneFaceFromSave({ stoneface: later('stoneface') }), S = BALANCE.stoneface;
+  b.parcel = Math.max(a.parcel, b.parcel) as typeof b.parcel;
+  b.coach = Math.max(a.coach, b.coach) as typeof b.coach;
+  if (b.parcel === 2 && a.parcel < 2) { r.gold += S.parcelGold; r.exp += S.parcelExp; }
+  if (b.coach === 2 && a.coach < 2) { r.gold += S.cureGold; r.exp += S.cureExp; }
+  q.stoneface = b;
+  q.ghost = { chest: !!P.ghost?.chest || !!N.ghost?.chest, map: !!P.ghost?.map || !!N.ghost?.map };
+  if (N.ghost?.chest && !P.ghost?.chest) {
+    r.gold += 1000;
+    for (const id of ['spyglass', 'sea_map']) add(r.items, id, 1);
+    const w = race === 'minotaur' && cls === 'warrior' ? 'maxe3' : { warrior: 'sword3', hunter: 'bow3', wizard: 'staff3', healer: 'mace3', darkknight: 'sword3' }[cls];
+    add(r.items, w, 1);
+  }
+  const had = new Set<string>(Array.isArray(P.chests) ? P.chests : []), now = new Set<string>(had);
+  for (const id of Array.isArray(N.chests) ? N.chests : []) {
+    if (typeof id !== 'string' || now.has(id) || !Object.hasOwn(chests, id)) continue;
+    now.add(id);
+    const C = BALANCE.dungeonChest, L = chests[id];
+    r.gold += C.gold * (L + 1);
+    r.wild++;
+    add(r.items, 'hpPot', C.potions + L);
+    add(r.items, 'mpPot', C.potions + L);
+  }
+  q.chests = [...now];
+  return { q, r };
+}
+
+export interface Audit { char: SavedChar; stash: Stash; grants: Grants; /** co obcięto (do dziennika i komunikatu) */ denied: string[] }
+
+/** chests – skrzynie w podziemiach: id → poziom podziemi; stashNext null – skrzynia przy fontannie bez zmian */
+export function audit(prev: SavedChar, next: SavedChar, stashPrev: Stash, stashNext: Stash | null, grants: Grants, chests: Record<string, number>): Audit {
+  const g: Grants = structuredClone(grants), denied: string[] = [], { race, cls } = prev;
+  const stash: Stash = { items: [...(stashNext ?? stashPrev).items] };
+  const pInv = sanitizeInventory(prev.inv, cls, race), inv = sanitizeInventory(next.inv ?? prev.inv, cls, race);
+  const arrows0 = prev.arrows ?? BALANCE.startArrows, int = (x: unknown) => (Number.isFinite(x) ? Math.max(0, Math.floor(x as number)) : 0);
+  let arrows = next.arrows === undefined ? arrows0 : int(next.arrows);
+  const { q, r } = quests(prev.quests, next.quests, cls, race, chests);
+
+  // ---------------------------------------------------------------- poziom, punkty atrybutów, umiejętności
+  const t0 = totalExp(prev.level, prev.exp), want = totalExp(next.level, int(next.exp));
+  const hunted = Math.floor(g.hunt / G.shark) * BALANCE.mobs.shark.exp;
+  const got = Math.max(0, Math.min(want - t0, r.exp + g.exp + hunted));
+  if (want - t0 > got) denied.push(`exp ${want - t0 - got}`);
+  const over = Math.max(0, got - r.exp), fromMobs = Math.min(g.exp, over);
+  g.exp -= fromMobs;
+  g.hunt -= Math.ceil((over - fromMobs) / BALANCE.mobs.shark.exp) * G.shark;
+  const p = { level: prev.level, exp: prev.exp, points: 0 };
+  gainExp(p, got);
+  const ups = p.level - prev.level, sum = (a: Attributes, n?: number) => Object.values(a).reduce((s, x) => s + x, 0) + (n ?? 0);
+  const keys = Object.keys(prev.alloc) as (keyof Attributes)[];
+  let alloc = Object.fromEntries(keys.map((k) => [k, int(next.alloc?.[k])])) as unknown as Attributes, points = int(next.points);
+  const limit = sum(prev.alloc, prev.points) + ups * POINTS_PER_LEVEL;
+  if (sum(alloc, points) > limit) {
+    if (sum(alloc) <= limit) points = limit - sum(alloc);
+    else { alloc = { ...prev.alloc }; points = limit - sum(alloc); }
+    denied.push('attribute points');
+  }
+  const cap = capAllocation(race, cls, alloc);
+  alloc = cap.alloc; points += cap.refund;
+  const skSum = (s: { ranks: object; points: number }) => Object.values(s.ranks).reduce((a: number, b) => a + (b as number), 0) + s.points;
+  const sk0 = sanitizeSkills(prev.skills, cls, race, prev.level), skLimit = skSum(sk0) + ups * BALANCE.skillPointsPerLevel;
+  let skills = sanitizeSkills(next.skills ?? prev.skills, cls, race, p.level);
+  if (skSum(skills) > skLimit) { skills = { ranks: sk0.ranks, points: sk0.points + ups * BALANCE.skillPointsPerLevel }; denied.push('skill points'); }
+
+  // ---------------------------------------------------------------- przedmioty: ile mogło przybyć i za co
+  const have = count(pInv, stashPrev, arrows0), wish = count(inv, stash, arrows);
+  for (const [id, n] of Object.entries(r.items)) add(have, id, n);
+  g.items.hpPot = g.hp; g.items.mpPot = g.mp;
+  let wild = r.wild, cost = 0;
+  const tv0 = (prev.tavern ?? {}) as Count, tv1 = (next.tavern ?? {}) as Count;
+  const games = Math.min(Math.max(0, int(tv1.games) - int(tv0.games)), Math.floor(g.play / G.game)), wins = Math.min(games, Math.max(0, int(tv1.wins) - int(tv0.wins)));
+  g.play -= games * G.game;
+  const won = Math.min(wins * payout(maxStake(p.level)), payout(g.staked));
+  const surplus = () => Object.keys(have).reduce((s, id) => s + Math.max(0, have[id] - (wish[id] ?? 0)) * worth(id), 0);
+  const pool = () => Object.entries(g.items).reduce((s, [id, n]) => s + n * worth(id), 0);
+  const purse = () => prev.gold + r.gold + g.gold + won + surplus() + pool() - cost;
+
+  const crafting = sanitizeCrafting(next.crafting ?? prev.crafting), craft0 = sanitizeCrafting(prev.crafting);
+  let craftBonus = 0;
+  const missing = Object.keys(wish).filter((id) => wish[id] > (have[id] ?? 0));
+  const ids = [...ORDER, ...missing.filter((id) => !ORDER.includes(id))];
+  for (const id of ids) {
+    let need = (wish[id] ?? 0) - (have[id] ?? 0);
+    if (!(need > 0)) continue;
+    const take = (n: number) => { add(have, id, n); need -= n; };
+    const free = Math.min(need, g.items[id] ?? 0);
+    if (free > 0) { g.items[id] -= free; take(free); }
+    const d = ITEMS[id];
+    if (need > 0 && wild > 0 && d && isEquip(d) && d.tier >= 2 && !d.quest) { const n = Math.min(need, wild); wild -= n; take(n); }
+    const rec = RECIPES.find((x) => x.out === id);
+    if (need > 0 && rec) {
+      const stock = (m: string) => (g.spent[m] ?? 0) + (have[m] ?? 0) + (g.items[m] ?? 0);
+      const times = Math.min(Math.ceil(need / rec.n), ...Object.entries(rec.from).map(([m, n]) => Math.floor(stock(m) / n)));
+      for (const [m, n] of Object.entries(rec.from)) {
+        let left = n * times;
+        for (const s of [g.spent, have, g.items]) { const k = Math.min(left, s[m] ?? 0); if (k > 0) { s[m] -= k; left -= k; } }
+      }
+      craftBonus += (rec.exp ?? 0) * times;
+      if (times > 0) take(Math.min(need, times * rec.n));
+    }
+    const sec = GATHER[id], lvl = FISH_BY_ID[id]?.lvl ?? WOOD_LVL[id] ?? 1, skill = FISH_BY_ID[id] ? craft0.fishing.lvl : WOOD_LVL[id] ? craft0.woodcutting.lvl : 1;
+    if (need > 0 && sec && skill >= lvl) { const n = Math.min(need, Math.floor(g.gather / sec)); g.gather -= n * sec; take(n); }
+    if (need > 0 && PRICE[id] !== undefined) { const n = Math.min(need, Math.max(0, Math.floor(purse() / PRICE[id] + 1e-6))); cost += n * PRICE[id]; take(n); }
+    if (need <= 0) continue;
+    denied.push(`${id} ×${need}`);
+    wish[id] -= need;
+    if (id === 'hpPot') inv.hpPot -= need;
+    else if (id === 'mpPot') inv.mpPot -= need;
+    else if (id === 'arrows') arrows -= need;
+    else if (isMaterial(id)) inv.mats[id] -= need;
+    else for (const list of [inv.bag, stash.items]) for (let i = list.length - 1; i >= 0 && need > 0; i--) if (list[i] === id) { list[i] = null; need--; }
+    if (d && !isMaterial(id)) for (const s of SLOTS) if (need > 0 && inv.eq[s] === id) { inv.eq[s] = null; need--; }
+  }
+
+  // ---------------------------------------------------------------- rzemiosło: nauka kosztuje, doświadczenie w tempie czynności
+  for (const id of CRAFTS) {
+    const a = craft0[id], b = crafting[id];
+    b.lvl = Math.max(a.lvl, b.lvl);
+    const build = id === 'shipbuilding' || id === 'siegecraft', per = craftActionExp(Math.min(CRAFT_MAX, a.lvl), true);
+    const max = build ? craftBonus : Math.floor(g.craft / G.craft) * per, gain = Math.max(0, Math.min(b.exp - a.exp, max));
+    if (b.exp - a.exp > gain) denied.push(`${id} exp`);
+    if (!build) g.craft -= Math.ceil(gain / per) * G.craft;
+    b.exp = a.exp + gain;
+    while (b.lvl > a.lvl && b.exp < CRAFT_EXP[b.lvl - 1]) { b.lvl--; denied.push(`${id} level`); }
+    for (let l = a.lvl + 1; l <= b.lvl; l++) cost += trainFee(l);
+  }
+
+  // ---------------------------------------------------------------- złoto
+  let gold = int(next.gold);
+  const most = Math.max(0, Math.floor(purse() + 1e-6));
+  if (gold > most) { denied.push(`gold ${gold - most}`); gold = most; }
+  let due = gold - (prev.gold + r.gold - cost);                   // ile trzeba wyjaśnić sprzedażą, łupem i wygraną
+  if (due > 0) {
+    const w = Math.min(due, won); due -= w; g.staked = Math.max(0, g.staked - w / 1.5);
+    due -= Math.min(due, surplus());
+    const l = Math.min(due, g.gold); due -= l; g.gold -= l;
+    for (const id of Object.keys(g.items).sort((a, b) => worth(b) - worth(a))) while (due > 0.5 && g.items[id] > 0) { g.items[id]--; due -= worth(id); }
+    if (due < 0) g.gold += Math.floor(-due);                      // reszta ze sprzedaży zostaje na łup leżący na ziemi
+  } else {
+    g.staked = Math.min(20_000, g.staked - due);
+    for (const id of Object.keys(have)) {
+      const rest = have[id] - (wish[id] ?? 0);
+      if (rest <= 0) continue;
+      if (isMaterial(id)) g.spent[id] = Math.min(500, (g.spent[id] ?? 0) + rest);
+    }
+  }
+  g.hp = g.items.hpPot; g.mp = g.items.mpPot;
+  delete g.items.hpPot; delete g.items.mpPot;
+  for (const m of [g.items, g.spent]) for (const k of Object.keys(m)) if (!(m[k] > 0)) delete m[k];
+
+  // założone rzeczy muszą pasować do klasy i poziomu
+  for (const s of SLOTS) { const id = inv.eq[s]; if (id && equipError(ITEMS[id], p.level, cls, race) && addToBag(inv, id)) { inv.eq[s] = null; denied.push(`equip ${id}`); } }
+
+  const pos = next.pos && [next.pos.cx, next.pos.cy, next.pos.u, next.pos.v].every(Number.isFinite) ? next.pos : prev.pos;
+  const char: SavedChar = { ...prev, pos, level: p.level, exp: p.exp, alloc, points, skills, gold, arrows, inv, quests: q as SavedChar['quests'], crafting,
+    tavern: { games: int(tv0.games) + games, wins: int(tv0.wins) + wins, losses: int(tv0.losses) + games - wins } as SavedChar['tavern'],
+    ...(next.map !== undefined ? { map: next.map } : {}), ...(next.binds ? { binds: next.binds } : {}) };
+  return { char, stash, grants: g, denied };
+}

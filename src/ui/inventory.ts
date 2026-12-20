@@ -236,7 +236,7 @@ export class InventoryWindow {
     head(c1, CL.detHead, 'DETAILS');
     row(c1, CL.det[0], 's_speed', 'Speed'); row(c1, CL.det[1], 's_dodge', 'Dodge'); row(c1, CL.det[2], 's_luck', 'Critical hit');
     this.tip(P.s_dmg, () => `Chance to hit with a weapon: ${this.view!.stats.hit}% (Dexterity).<br><span class="t-dim">Spells never miss.</span>`);
-    this.tip(P.s_dodge, () => 'Chance to avoid an attack (Agility).');
+    this.tip(P.s_dodge, () => 'Chance to avoid a blow or an arrow of a monster of your level: your Agility against its Dexterity. Spells always hit.');
     row(c1, CL.det[3], 's_hpmax', 'Max health'); row(c1, CL.det[4], 's_mpmax', 'Max mana');
     head(c0, CL.resHead, 'RESISTANCES');
     RESISTS.forEach(([k, n], i) => {
@@ -389,7 +389,7 @@ const ATTR_TIPS: Record<AttrId, (s: InvView['stats']) => string> = {
   str: () => 'Melee damage.',
   vit: () => 'Maximum health and health regeneration.',
   dex: (s) => `Bow damage and range, chance to hit (now ${s.hit}%), casting speed.<br><span class="t-dim">Also parrying, jump length and walking speed.</span>`,
-  agi: (s) => `Attack speed (now ${s.aspd.toFixed(2)}/s) and dodge (now ${s.dodge}%).`,
+  agi: (s) => `Attack speed (now ${s.aspd.toFixed(2)}/s) and dodge (now ${s.dodge}% against monsters of your level).`,
   ene: () => 'Mana, its regeneration and spell damage.',
   luc: () => 'Rare item drops, critical hits;<br>later also crafting and quests / NPC talks.',
 };

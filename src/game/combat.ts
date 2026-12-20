@@ -7,8 +7,8 @@ import { sfx } from '../audio/sfx';
 import type { Hero } from '../entities/actors';
 import { ATTR_NAMES, EXP_TO_NEXT, MAX_LEVEL, type AttrId, type ClassId, type Race } from '../logic/character';
 import {
-  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, sitRegen, knockback, boltInterval, burnDps, fireboltCast, orcRage, MAGIC_SHIELD_ABSORB, meleeReach, MOBS, PLAYER_ATTACK_EVERY, skillsOf, isMinoWarrior, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
-  afterArmor, attackInterval, hitChance, provoke, leech, mobDef, castTime, damageMob, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
+  DASH_CD, DASH_DIST, DASH_IFRAMES, DASH_TIME, sitRegen, knockback, boltInterval, burnDps, fireboltCast, orcRage, MAGIC_SHIELD_ABSORB, meleeReach, PLAYER_ATTACK_EVERY, skillsOf, isMinoWarrior, MAGIC_SHIELD_TIME, bowRange, staffRange, hpRegen, afterShield,
+  afterArmor, attackInterval, hitChance, mobAgi, mobDex, mobPower, provoke, leech, mobDef, castTime, gainExp, PARRY_CD, parryChance, canParry, critChance, fireboltDamage, fireboltRange, healAmount, isUndead, isSmall, expShare, teleportDist, resisted, splitDamage, CLEAVE_TARGETS, type DmgType, playerDamage, seeded, type Mob, type MobEvent, type Progress, type SkillDef, type SkillId, type Vec,
 } from '../logic/combat';
 import type { SavedChar } from '../logic/save';
 import { extraRanks, learn, rankOf, sanitizeSkills, type SkillState } from '../logic/skilltree';
@@ -452,7 +452,7 @@ export class PlayerCombat {
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#c8f0a0');
       if (id === 'heal') this.castHeal(aim);
       else {
-        this.blessT = BALANCE.bless.time;
+        this.blessT = BALANCE.bless.time; this.blessGift = 0;
         this.d.hero.attack(); this.d.hero.glow();
         this.d.effects.ring(0xffd84a);
         sfx.play('skill');
@@ -820,7 +820,7 @@ export class PlayerCombat {
     else sfx.sample('miecz_zamach', e.mob.kind === 'zombie' ? 0.8 : 0.7);     // szkielet (miecz) i zombie (tasak)
     if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'you stand up!', '#ffd84a'); }
     if (this.tryParry(e.dmgType)) return;
-    if (this.invuln > 0 || this.rng() * 100 < this.inv.stats.dodge) {
+    if (this.invuln > 0 || (e.dmgType !== 'fire' && this.rng() * 100 >= hitChance(mobDex(e.mob), this.inv.stats.attrs.agi))) {
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, 'dodge', '#c8f0ff');
       sfx.play('dodge');
       return;
@@ -840,6 +840,7 @@ export class PlayerCombat {
     this.takeDamage(dmg);
     // wampir: trafienie leczy go; upiór: trafienie zabiera część many
     const healed = leech(e.mob);
+    if (healed) this.d.mobs.net?.leech(e.mob);
     if (healed) { const [x, y] = this.d.world.toScreenGlobal(e.mob.pos[0], e.mob.pos[1]); this.d.floaters.add(x, y - 66, `+${healed}`, '#ff6a7a'); }
     const drain = mobDef(e.mob).manaDrain;
     if (drain && !this.dead) {
@@ -850,11 +851,13 @@ export class PlayerCombat {
     if (e.dmgType === 'fire' && !this.dead) {
       if (this.burnT <= 0) { this.burnAcc = 0; this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 60, 'burning!', '#ff9a3a'); }
       this.burnT = BALANCE.shamanFire.burnTime;
+      this.foeBurnDps = Math.max(1, Math.round(BALANCE.shamanFire.burnDps * mobPower(e.mob)));
     }
     // ugryzienie pająka: trucizna (odnawia czas)
     if (e.poison && !this.dead) {
       if (this.poisonT <= 0) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 60, 'poisoned!', '#9be04a');
       this.poisonT = BALANCE.poison.time;
+      this.poisonDps = Math.max(1, Math.round(BALANCE.poison.dps * mobPower(e.mob)));
     }
     if (this.target == null && e.mob.state !== 'dead') this.setTarget(e.mob);
   }
@@ -864,7 +867,7 @@ export class PlayerCombat {
     if (this.dead) return;
     sfx.play('bite');
     this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 62, 'shark!', '#ff8a7a');
-    this.takeDamage(MOBS[m.kind].dmg, { drown: true });
+    this.takeDamage(mobDef(m).dmg, { drown: true });
   }
 
   /** obrona wojownika mieczem: szansa z Zręczności, raz na PARRY_CD s; nie działa na magię; zwraca czy zablokował */
@@ -926,6 +929,7 @@ export class PlayerCombat {
   /** awans: zdrowie i mana odnowione do 100% */
   private levelUpGain(ups: number) {
     this.tree.points += ups * BALANCE.skillPointsPerLevel;
+    this.inv.recompute();                    // zdrowie rośnie z poziomem
     this.hp = this.hpMax;
     this.mana = this.manaMax;
   }
@@ -956,11 +960,14 @@ export class PlayerCombat {
 
   /** doświadczenie za potwora: procent jego zdrowia zbity przez gracza (sam – 100%) */
   private giveExp(m: Mob) {
-    const def = MOBS[m.kind];
-    const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
-    const before = this.progress.level;
-    const exp = expShare(def.exp, m.heroDmg ?? 0, def.hp);
+    const def = mobDef(m), exp = expShare(def.exp, m.heroDmg ?? 0, def.hp);
     m.heroDmg = 0;
+    this.gain(exp, m.pos);
+  }
+  /** nagroda ze wspólnego świata (podział policzył serwer) */
+  reward(exp: number, at: Vec) { this.kills++; this.gain(exp, at); }
+  private gain(exp: number, at: Vec) {
+    const [x, y] = this.d.world.toScreenGlobal(at[0], at[1]), before = this.progress.level;
     if (exp <= 0) return;
     const ups = gainExp(this.progress, before >= MAX_LEVEL ? 0 : exp);
     this.inv.points += this.progress.points;
@@ -989,6 +996,9 @@ export class PlayerCombat {
   /** podpalenie bohatera (kula ognia szamana): pozostałe „tyknięcia” po 1 s */
   burnT = 0;
   private burnAcc = 0;
+  /** obrażenia trucizny i podpalenia na sekundę – rosną z poziomem potwora */
+  private poisonDps: number = BALANCE.poison.dps;
+  private foeBurnDps: number = BALANCE.shamanFire.burnDps;
   private poisonAcc = 0;
 
   /** posiłek z premią: nazwa (do buffa w HUD) */
@@ -1024,7 +1034,7 @@ export class PlayerCombat {
     if (mana) { this.mana = Math.min(this.manaMax, this.mana + mana); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${mana}`, '#8ab0ff'); }
   }
 
-  private get blessPct() { return BALANCE.bless.pct + this.extra('bless') * BALANCE.skills.bless.rank; }
+  private get blessPct() { return this.blessGift || BALANCE.bless.pct + this.extra('bless') * BALANCE.skills.bless.rank; }
   /** atrybuty do obrażeń (z Błogosławieństwem: +10% Siły) */
   get dmgAttrs() {
     const a = this.inv.stats.attrs;
@@ -1043,6 +1053,32 @@ export class PlayerCombat {
   }
 
   /** umiejętność uzdrowiciela na wybraną postać: null – na siebie; potwór – tylko nieumarły (Leczenie rani) */
+  /** umiejętność uzdrowiciela na innego gracza: zwraca siłę do wysłania (zdrowie albo część Siły), null – nie udało się */
+  aidOther(id: 'heal' | 'bless', at: Vec): number | null {
+    const p = this.heroPos();
+    if (Math.hypot(at[0] - p[0], at[1] - p[1]) > HEAL_RANGE) { this.d.hud.float('Too far away', '#c8bca4'); return null; }
+    if (!this.skillReady(id)) return null;
+    const idx = this.skills.findIndex((s) => s.id === id), s = this.skills[idx];
+    this.mana -= s.mana; this.cds[idx] = s.cd; this.setAtk(PLAYER_ATTACK_EVERY);
+    this.faceAim(at);
+    this.d.hero.attack(); this.d.hero.glow();
+    this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 78, s.name + '!', '#c8f0a0');
+    sfx.play(id === 'heal' ? 'heal' : 'skill');
+    return id === 'heal' ? Math.round(healAmount(this.inv.stats.attrs.ene, this.progress.level) * this.rankMul('heal', BALANCE.skills.heal.rank)) : this.blessPct;
+  }
+  /** pomoc od innego gracza */
+  aided(kind: 'heal' | 'bless', n: number) {
+    if (this.dead) return;
+    if (kind === 'heal') {
+      const before = this.hp;
+      this.hp = Math.min(this.hpMax, this.hp + n);
+      this.d.effects.ring(0x8ae07a);
+      this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${Math.round(this.hp - before)}`, '#8ae07a');
+      sfx.play('heal');
+    } else { this.blessT = BALANCE.bless.time; this.blessGift = n; this.d.effects.ring(0xffd84a); sfx.play('skill'); }
+  }
+  /** Błogosławieństwo dostane od kogoś: jego siła (własne – 0) */
+  private blessGift = 0;
   castOn(id: 'heal' | 'bless', m: Mob | null) {
     if (m && (id === 'bless' || !isUndead(m.kind))) { this.d.hud.float(id === 'heal' ? "You can't heal monsters" : 'Only on a character', '#ffb08a'); return; }
     if (m && Math.hypot(m.pos[0] - this.heroPos()[0], m.pos[1] - this.heroPos()[1]) > HEAL_RANGE) { this.d.hud.float('Too far away', '#c8bca4'); return; }
@@ -1052,7 +1088,7 @@ export class PlayerCombat {
 
   /** Leczenie: nieumarły pod kursorem dostaje obrażenia; poza tym zawsze leczy uzdrowiciela (żywych potworów nie leczy) */
   private castHeal(aim: Vec) {
-    const amt = Math.round(healAmount(this.inv.stats.attrs.ene) * this.rankMul('heal', BALANCE.skills.heal.rank)), hero = this.d.hero, p = this.heroPos();
+    const amt = Math.round(healAmount(this.inv.stats.attrs.ene, this.progress.level) * this.rankMul('heal', BALANCE.skills.heal.rank)), hero = this.d.hero, p = this.heroPos();
     let m: Mob | null = null, best = 14;
     for (const mm of this.d.mobs.alive()) {
       if (!isUndead(mm.kind)) continue;
@@ -1091,7 +1127,7 @@ export class PlayerCombat {
   hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean; burn?: boolean; ignite?: boolean; /** bez rzutu na trafienie (szarża) */ sure?: boolean } = {}) {
     if (m.state === 'dead') return;
     // cios i strzała mogą chybić (szansa trafienia ze Zręczności); czary trafiają zawsze
-    if (!opts.sure && (opts.melee || opts.type === 'arrow') && this.rng() * 100 >= hitChance(this.inv.stats.attrs.dex)) {
+    if (!opts.sure && (opts.melee || opts.type === 'arrow') && this.rng() * 100 >= hitChance(this.inv.stats.attrs.dex, mobAgi(m))) {
       const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
       this.d.floaters.add(x, y - (m.kind === 'wolf' || m.kind === 'shark' ? 26 : 53), 'miss', '#c8bca4');
       if (!opts.quiet) sfx.play('swing');
@@ -1111,7 +1147,7 @@ export class PlayerCombat {
       opts.burn || opts.type === 'fire' ? '#ff9a4a' : opts.type === 'dark' ? '#c89aff' : opts.type === 'water' ? '#a8e8ff' : crit ? '#ffcf3a' : opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30 || crit);
     if (crit && !opts.quiet) this.d.floaters.add(x, y - 70, 'critical!', '#ffcf3a');
     m.heroDmg = (m.heroDmg ?? 0) + Math.min(dmg, Math.max(0, m.hp));
-    if (damageMob(m, dmg)) { this.kill(m); return; }
+    if (this.d.mobs.hurt(m, dmg)) { this.kill(m); return; }
     if (opts.stun) { m.stun = BALANCE.skills.knockdown.stun + this.extra('knockdown') * BALANCE.skills.knockdown.rank; this.d.floaters.add(x, y - 56, 'knocked down!', '#b0b0ff'); }
     if (opts.push) {
       const p = this.heroPos(), dx = m.pos[0] - p[0], dy = m.pos[1] - p[1], l = Math.hypot(dx, dy) || 1;
@@ -1142,8 +1178,8 @@ export class PlayerCombat {
       this.poisonAcc += dt;
       while (this.poisonAcc >= 1 && !this.dead) {
         this.poisonAcc -= 1;
-        this.hp -= BALANCE.poison.dps;
-        this.d.floaters.add(this.d.hero.sx + 8, this.d.hero.sy - 46, `-${BALANCE.poison.dps}`, '#9be04a');
+        this.hp -= this.poisonDps;
+        this.d.floaters.add(this.d.hero.sx + 8, this.d.hero.sy - 46, `-${this.poisonDps}`, '#9be04a');
         if (this.hp <= 0) this.die();
       }
       if (this.poisonT <= 0) this.poisonAcc = 0;
@@ -1152,7 +1188,7 @@ export class PlayerCombat {
       this.burnAcc += dt;
       while (this.burnAcc >= 1 && this.burnT > 0 && !this.dead) {
         this.burnAcc -= 1; this.burnT -= 1;
-        const n = BALANCE.shamanFire.burnDps;
+        const n = this.foeBurnDps;
         this.hp -= n;
         this.d.floaters.add(this.d.hero.sx + 8, this.d.hero.sy - 46, `-${n}`, '#ff9a3a');
         if (this.hp <= 0) this.die();

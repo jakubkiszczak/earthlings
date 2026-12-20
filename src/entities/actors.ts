@@ -1,4 +1,5 @@
 // Bohater (ruch po ścieżce, 8 kierunków z odbiciem lustrzanym) i pies idący jego śladem.
+import { packSheet, type PackLook } from '../chars/racepack';
 import { Container, Graphics, Sprite, type Text, type Texture } from 'pixi.js';
 import type { Atlas } from '../render/atlas';
 import { CharSheet, type FrameSource } from '../chars/sheet';
@@ -245,6 +246,8 @@ export class Hero {
   parry() { this.parryT = 0.3; }
   private parryT = 0;
 
+  /** pcha machinę: miejsce ustawia gra, tu tylko chód (prędkość w tekselach na s; 0 – stoi) i kierunek patrzenia (układ świata) */
+  crewing: { dir: [number, number]; speed: number } | null = null;
   /** ruch klawiszami (WSAD): kierunek w układzie świata (wektor jednostkowy) albo null */
   move: [number, number] | null = null;
   /** skok (paczka glastemia_skok): fazy i wysokość z w logic/jump.ts; w powietrzu postać leci po prostej from → to */
@@ -378,6 +381,12 @@ export class Hero {
       this.dropV += 950 * dt;
       this.dropZ -= this.dropV * dt;
       if (this.dropZ <= 0) { this.dropZ = 0; this.landed = true; this.landedDrop = 0; }
+    }
+    if (this.crewing) {
+      this.path = []; this.move = null;
+      if (this.crewing.speed > 0) { this.walkDist += this.crewing.speed * dt; this.moving = true; }
+      const [sdx, sdy] = screenDir(this.crewing.dir[0], this.crewing.dir[1]);
+      if (Math.hypot(sdx, sdy) > 0.2) this.faceScreen(sdx, sdy);
     }
     let jf = -1;
     if (this.jumpS) {
@@ -589,6 +598,8 @@ export interface NpcDef {
   /** postać z paczki assets/art/npc (karczmarz, karczmarka, sklepikarz, bard); bez paczki – generator */
   pack?: NpcName;
   role?: 'shop' | 'inn' | 'talk' | 'game';
+  /** postać z paczki ras zamiast paczki NPC (Dagastus – nieumarły czarodziej); pliki wczytuje main.ts przed wejściem */
+  look?: PackLook;
   /** kierunek patrzenia, gdy gracz jest daleko */
   face?: [number, number];
   /** gra na lutni (bard): pętla gry, co jakiś czas śpiew */
@@ -631,9 +642,11 @@ export class Npc {
   private dist = 0;
   private moving = false;
   line = 0;
+  /** rozmawia – stoi w miejscu i patrzy na gracza */
+  hold = false;
 
   constructor(atlas: Atlas, layer: Container, readonly def: NpcDef) {
-    const pack = def.pack ? npcSheet(def.pack) : null;
+    const pack = def.look ? packSheet(def.look, { weapon: 1 }) : def.pack ? npcSheet(def.pack) : null;
     const none = { weapon: 0, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0 };
     this.sheet = pack ?? new CharSheet(def.role === 'inn'
       ? { race: 'human', cls: 'warrior', hair: 'bald', build: 'stocky', beard: 'long', gear: none }
@@ -673,7 +686,8 @@ export class Npc {
 
   /** hero – pozycja gracza (lokalnie we wnętrzu): stojący NPC w pobliżu zwraca się do niego */
   update(grid: WorldGrid, at: number, dt = 0, hero: [number, number] = [1e9, 1e9]) {
-    if (this.def.route) this.walk(dt, hero);
+    if (this.def.route && !this.hold) this.walk(dt, hero);
+    else this.moving = false;
     let name: string;
     if (!this.e8) name = `hero_SE_idle${Math.floor(at * 1.4) % 2}`;
     else if (this.def.anim === 'play') {

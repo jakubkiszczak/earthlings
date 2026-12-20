@@ -218,9 +218,9 @@ Wszystko generowane kodem w `tools/` (rozszerzenie `hero9.py` i `ui2.py`).
 | # | Krok | Wynik | Stan |
 | --- | --- | --- | --- |
 | 1 | Wspólny świat | Serwer Colyseus na własnym komputerze; gracze widzą się nawzajem, ruch, wygląd, czat (`docs/claude/online.md`). | gotowe lokalnie |
-| 2 | Wspólne potwory i walka | Potwory, obrażenia, exp i łup liczone na serwerze z `src/logic/`. | do zrobienia |
-| 3 | Konta i zapis | Rejestracja, logowanie, postacie w PostgreSQL zamiast w przeglądarce. | do zrobienia |
-| 4 | Drużyna | Zaproszenia, wspólny exp, podział łupu, czat drużyny. | do zrobienia |
+| 2 | Wspólne potwory i walka | Potwory, obrażenia, exp i łup liczone na serwerze z `src/logic/`. | gotowe lokalnie |
+| 3 | Konta i zapis | Rejestracja, logowanie, postacie w PostgreSQL zamiast w przeglądarce; serwer sprawdza postęp. | gotowe lokalnie (bez wysyłki e-maili) |
+| 4 | Drużyna | Zaproszenia, wspólny exp, podział łupu, czat drużyny. | gotowe lokalnie (zrobione razem z krokiem 2) |
 | 5 | Serwer w internecie | Hosting, domena, pierwsi testerzy. | do zrobienia |
 
 Osobno, z plików Excel autora: rasy, klasy, umiejętności i drzewko – wprowadzone w wersji z 19.12.2026 (`docs/claude/umiejetnosci.md`; arkusz będzie uzupełniany), wyposażenie – czeka na plik.

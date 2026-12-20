@@ -23,3 +23,5 @@ credentials*.json
 secrets*.json
 service-account*.json
 .claude/
+# lokalna baza graczy i niewysłane wiadomości (server/db.ts, server/index.ts)
+.data/

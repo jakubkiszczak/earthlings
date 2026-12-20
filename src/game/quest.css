@@ -11,5 +11,6 @@
 .qbtn:hover, .qbtn:focus-visible { background: #64161a; outline: none; }
 .qtracker { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 72px); max-width: calc(var(--s) * 150px); font-size: calc(var(--s) * 5px + 4px);
   line-height: 1.15; color: #e8e2d4; pointer-events: none; }
+.qtracker.q2 { top: calc(var(--s) * 92px); }
 .qtracker b { color: #ffde78; font-weight: normal; }
 .qtracker[hidden] { display: none; }

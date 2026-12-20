@@ -32,7 +32,7 @@ ROOFS = {'flat': 0, 'gable_u': 1, 'gable_v': 2, 'hip': 3}
 WD = K.hexs(['#24160c', '#432914', '#673e1c', '#8a5626', '#ad7034', '#cc8c46'])               # deski
 
 
-def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=None, wood_axis='u'):
+def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=None, wood_axis='u', dry=False):
     """gu, gv – globalne współrzędne tekseli (N×N), H – wysokości (int), MAT – materiały,
     buildings – lista dict(u0, u1, v0, v1, base, door, window) w tych samych współrzędnych co gu/gv.
     grass_pals – lista palet trawy, gpid – indeks palety dla każdego teksela (N×N).
@@ -109,7 +109,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
     ci = np.where(mortar, 0.6 - shadow, ci)
     top[m] = ramp(K.CB, ci[m], True, SX[m], SY[m])
     # mech w fugach (wilgotne miejsca) i krawężnik przy trawie
-    mossy_m = m & mortar & (vnoise(u, v, 24, 133) > 0.5) & (hsh(u, v, 134) > 0.35)
+    mossy_m = (not dry) & m & mortar & (vnoise(u, v, 24, 133) > 0.5) & (hsh(u, v, 134) > 0.35)
     top[mossy_m] = ramp(grass_pal, (1.8 + 1.2 * hsh(u, v, 135) - shadow)[mossy_m], True, SX[mossy_m], SY[mossy_m])
     edge_d = ndi.distance_transform_edt(m)
     curb = m & (edge_d < 2.6)
@@ -288,7 +288,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         wall = ramp(K.WL, wi_, True, xs, ys)
         warm = (bh2 > 0.66) & ~quoin
         wall = np.where(warm[:, None], ramp(K.CB, wi_ - 0.3, True, xs, ys), wall)
-        base_moss = (mat == WALL) & (zr < 10 + 10 * mossn[m]) & ~joint & (hsh(U_, V_, 65) > 0.25)
+        base_moss = (mat == WALL) & (not dry) & (zr < 10 + 10 * mossn[m]) & ~joint & (hsh(U_, V_, 65) > 0.25)
         wall = np.where(base_moss[:, None], ramp(K.G, 2.0 + 1.2 * (lz2 > 0.6), True, xs, ys), wall)
         # budynki: ściana do okapu (kamień lub tynk z belkami), szczyt przy dachu dwuspadowym, połać dachu
         isb = (bid >= 0) & ((mat == WALL) | (mat == ROOF))
@@ -440,7 +440,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         # cień pod okapem na kamiennych ścianach
         col = np.where((wallpx & ~bplaster[bid] & ((eaveb - zb) < 6) & (zb < eaveb))[:, None], col * 0.72, col)
         # bluszcz: pnie się od ziemi przy narożnikach i w losowych miejscach (część domów)
-        ivyb = hsh(bid.astype(np.float32), 96) > 0.35
+        ivyb = (hsh(bid.astype(np.float32), 96) > 0.35) & (not dry)          # dry – wnętrze: bez bluszczu i mchu
         ivyn = vnoise(alongF, zb * 1.3, 8, 97) + 0.35 * np.exp(-cornerF / 10) - zb / np.maximum(eaveb, 1) * 0.55
         ivy = wallpx & ivyb & (ivyn > 0.62) & (hsh(alongF, zb, 98) > 0.28) & (zb < eaveb - 3)
         col = np.where(ivy[:, None], ramp(IVY, 1.6 + 2.0 * (ivyn - 0.62) * 4 * 0.4 + 0.8 * fl + 0.9 * (hsh(alongF, zb, 99) > 0.7), True, xs, ys), col)
@@ -460,10 +460,10 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         # mech i trawa zwisająca nad klifem
         gtop = (mat == GRASS) | (mat == DIRT)
         fringe = 2 + np.floor(4 * hsh(np.floor(along / 2), 11)) + np.where(hsh(np.floor(along / 2), 12) > 0.93, 3 + 6 * hsh(np.floor(along / 2), 13), 0)
-        moss = gtop & (k <= fringe)
+        moss = gtop & (k <= fringe) & (not dry)
         mosscol = ramp(grass_pal, 3.6 - k * 0.35 - 1.0 * (~fl), True, xs, ys)
         col = np.where(moss[:, None], mosscol, col)
-        mossy = gtop & (k > fringe) & (mossn2[m] > 0.62) & (k < 14) & ~mort & (lz > 0.45)
+        mossy = (not dry) & gtop & (k > fringe) & (mossn2[m] > 0.62) & (k < 14) & ~mort & (lz > 0.45)
         col = np.where(mossy[:, None], ramp(grass_pal, 2.8 + 1.4 * lz - 0.8 * (1 - fls), True, xs, ys), col)
         recs.append((ys, xs, s_loc[m] * 2, col, np.full(n_, CLIFF_KIND, np.int8), U_, V_))
 

@@ -1,6 +1,6 @@
 // Potwory w świecie: rozmieszczenie (30 na komórkę poza miastem), AI, widok (sprite, cień, pasek HP), trafianie myszą.
 import { BALANCE } from '../data/balance';
-import { calmZone, CAMPS, CAMP_SEATS, campPoint } from '../data/structures';
+import { calmZone } from '../data/structures';
 import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
@@ -13,12 +13,14 @@ import { animLength, stripFrame, stripMeta, stripSheet, type StripPack } from '.
 
 /** potwory o 20% większe od postaci */
 const MOB_SCALE = 1.2;
-import { alertCamp, calmMob, makeBandit, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, GOLEM_WAKE_TIME, wakeNextGolem, shamanHeals,
-  ATTACK_ANIM, CORPSE_TIME, MOBS, makeMob, pickKind, seeded, spawnPoints, updateMob, type Mob, type MobEvent, type PlayerSense, type Rng, type Vec,
+import { alertCamp, calmMob, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, GOLEM_WAKE_TIME, wakeNextGolem, shamanHeals,
+  ATTACK_ANIM, CORPSE_TIME, damageMob, MOBS, seeded, updateMob, type Mob, type MobEvent, type PlayerSense, type Rng, type Vec,
 } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
 import type { World } from '../world/world';
 import { clearLine, navPath } from '../logic/nav';
+import { quietBiome, respawnSpot, seedCell, seedDungeon, type SpawnMap } from '../logic/mobspawn';
+import { NetMobs } from './netmobs';
 import { SharkPack, type SharkEnv } from '../logic/sharks';
 
 export const MOBS_PER_CELL = BALANCE.mobsPerCell;
@@ -73,6 +75,7 @@ export class MobManager {
       skeleton: npcSheet('szkielet', 'skeleton') ?? new CharSheet({ race: 'human', cls: 'warrior', hair: 'bald', build: 'thin', beard: 'none', kind: 'skeleton' }, 'skeleton'),
       zombie: npcSheet('zombie', 'zombie') ?? new CharSheet({ race: 'human', cls: 'warrior', hair: 'black', build: 'stocky', beard: 'none', kind: 'zombie' }, 'zombie'),
     }));
+    this.spawnMap = { size: world.size, info: world.info, land: (cx, cy, u, v) => { const g = world.gridAt(cx, cy); return !!g && world.landAt(g, u, v); } };
     this.sharks = new SharkPack(this.nextId, this.rng);
     for (const m of this.sharks.sharks) { this.mobs.set(m.id, m); this.nextId++; }
     this.skel8 = 'eightDir' in this.sheets.skeleton;
@@ -86,70 +89,42 @@ export class MobManager {
     return this.sheets[m.kind as 'wolf'] ?? this.sheets.wolf;
   }
 
+  /** mapa dla wspólnej logiki rozmieszczania (src/logic/mobspawn.ts) – wczytane komórki */
+  private readonly spawnMap: SpawnMap;
+  private readonly newId = () => this.nextId++;
+
+  /** wspólny świat: potwory prowadzi serwer; null – gra solo */
+  net: NetMobs | null = null;
+  /** wejście do wspólnego świata (potwory z serwera) albo powrót do gry solo (rozstawienie od nowa) */
+  setNet(net: NetMobs | null) {
+    this.net?.clear();
+    for (const m of [...this.mobs.values()]) if (m.kind !== 'shark') this.mobs.delete(m.id);
+    this.seededCells.clear(); this.prevState.clear(); this.moanT.clear();
+    this.net = net;
+  }
+  /** cios: solo – od razu rozstrzygnięty (true – zginął); online – do serwera, śmierć przyjdzie z migawką. Rekiny są zawsze lokalne */
+  hurt(m: Mob, dmg: number): boolean {
+    if (this.net && m.kind !== 'shark') { this.net.hit(m, dmg); return false; }
+    return damageMob(m, dmg);
+  }
+  /** online: potwór właśnie padł (dźwięk, zdjęcie celu) */
+  onNetDeath: (m: Mob) => void = () => undefined;
+
   /** rozmieszczenie potworów w nowo wczytanych komórkach (raz na komórkę, deterministycznie) */
   private seedLoaded() {
-    const C = this.world.size;
+    const W = this.world, dg = W.inDungeon ? W.dungeonAt(W.cx, W.cy) : null;
+    const add = (list: Mob[]) => { for (const m of list) this.mobs.set(m.id, m); };
     // podziemia: potwory w stałych miejscach z planu poziomu (world.json → interiors[…].dungeon.mobs)
-    const dg = this.world.inDungeon ? this.world.dungeonAt(this.world.cx, this.world.cy) : null;
     if (dg) {
-      const { cx, cy } = this.world, k = `${cx},${cy}`;
-      if (!this.seededCells.has(k)) {
-        this.seededCells.add(k);
-        for (const s of dg.mobs) {
-          const m = makeMob(this.nextId++, s.kind as Mob['kind'], [cx, cy], [cx * C + s.u, cy * C + s.v]);
-          m.fixed = true; m.wanderT = (m.id % 7) * 0.6;
-          this.mobs.set(m.id, m);
-        }
-      }
+      const k = `${W.cx},${W.cy}`;
+      if (!this.seededCells.has(k)) { this.seededCells.add(k); add(seedDungeon(dg, W.cx, W.cy, W.size, this.newId)); }
       return;
     }
-    for (const c of this.world.loadedCells()) {
+    for (const c of W.loadedCells()) {
       const k = `${c.cx},${c.cy}`;
-      if (this.seededCells.has(k) || c.biome === 'interior' || c.biome === 'town' || c.biome === 'peaks') continue;
-      const g = this.world.gridAt(c.cx, c.cy);
-      if (!g) continue;
+      if (this.seededCells.has(k) || quietBiome(c.biome) || !W.gridAt(c.cx, c.cy)) continue;
       this.seededCells.add(k);
-      // północ: pająki w legowiskach, golemy na posągach – stałe miejsca z world.json (bez losowania)
-      const N = this.world.info.north;
-      if (c.biome === 'hollows' || c.biome === 'pass') {
-        for (const l of N?.lairs ?? []) {
-          if (l.cx !== c.cx || l.cy !== c.cy) continue;
-          const m = makeMob(this.nextId++, 'spider', [c.cx, c.cy], [c.cx * C + l.u, c.cy * C + l.v]);
-          m.variant = l.kind; m.fixed = true; m.wanderT = (m.id % 7) * 0.6;
-          this.mobs.set(m.id, m);
-        }
-        for (const st of N?.statues ?? []) {
-          if (st.cx !== c.cx || st.cy !== c.cy) continue;
-          const m = makeMob(this.nextId++, 'golem', [c.cx, c.cy], [c.cx * C + st.u, c.cy * C + st.v]);
-          m.order = st.order;
-          this.mobs.set(m.id, m);
-        }
-        continue;
-      }
-      const rng = seeded(c.cx * 7919 + c.cy * 104729 + 17);
-      const walk = (u: number, v: number) => this.world.landAt(g, u, v) && !this.world.onIsland(c.cx * C + u, c.cy * C + v) &&
-        !calmZone(c.cx * C + u, c.cy * C + v);
-      // cmentarzysko: 2/3 potworów komórki w ogrodzeniu
-      const cem = this.cemIn(c.cx, c.cy);
-      const pts = cem
-        ? [...spawnPoints(C, Math.ceil(MOBS_PER_CELL * 2 / 3), (u, v) => walk(u, v) && cem(u, v), rng, 40), ...spawnPoints(C, Math.floor(MOBS_PER_CELL / 3), walk, rng)]
-        : spawnPoints(C, MOBS_PER_CELL, walk, rng);
-      for (const p of pts) {
-        const kind = pickKind(c.biome, rng());
-        if (!kind) continue;
-        const m = makeMob(this.nextId++, kind, [c.cx, c.cy], [c.cx * C + p[0], c.cy * C + p[1]]);
-        m.wanderT = rng() * 4;
-        this.mobs.set(m.id, m);
-      }
-      // obozy bandytów: trzech przy ognisku – łucznik i dwóch z maczugami
-      CAMPS.forEach((camp, k) => {
-        if (Math.floor(camp.g[0] / C) !== c.cx || Math.floor(camp.g[1] / C) !== c.cy) return;
-        const fire = campPoint(camp, 'fire');
-        CAMP_SEATS.forEach((seat, i) => {
-          const m = makeBandit(this.nextId++, [c.cx, c.cy], campPoint(camp, seat), fire, k, i === 0);
-          this.mobs.set(m.id, m);
-        });
-      });
+      add(seedCell(c, this.spawnMap, this.newId));
     }
   }
 
@@ -159,28 +134,6 @@ export class MobManager {
     return this.world.mobCell(Math.floor(m.pos[0] / C), Math.floor(m.pos[1] / C));
   }
 
-  /** test „w ogrodzeniu cmentarza” (lokalne u, v komórki cx, cy), null gdy cmentarz nie sięga tej komórki */
-  private cemIn(cx: number, cy: number): ((u: number, v: number) => boolean) | null {
-    const z = this.world.info.cemetery, C = this.world.size;
-    if (!z || z.u1 < cx * C || z.u0 > (cx + 1) * C || z.v1 < cy * C || z.v0 > (cy + 1) * C) return null;
-    return (u, v) => { const gu = cx * C + u, gv = cy * C + v; return gu > z.u0 + 24 && gu < z.u1 - 24 && gv > z.v0 + 24 && gv < z.v1 - 24; };
-  }
-
-  /** losowe przechodnie miejsce w komórce domowej, z dala od gracza (zombie cmentarza – w ogrodzeniu) */
-  private randomSpot(m: Mob, player: Vec): Vec | null {
-    const C = this.world.size, [cx, cy] = m.cell;
-    const g = this.world.gridAt(cx, cy);
-    if (!g) return null;
-    const cem = m.kind === 'zombie' ? this.cemIn(cx, cy) : null;
-    for (let i = 0; i < 120; i++) {
-      const u = 48 + this.rng() * (C - 96), v = 48 + this.rng() * (C - 96);
-      if (cem && i < 100 && !cem(u, v)) continue;
-      const p: Vec = [cx * C + u, cy * C + v];
-      if (this.world.landAt(g, u, v) && !this.world.onIsland(p[0], p[1]) && !calmZone(p[0], p[1]) && Math.hypot(p[0] - player[0], p[1] - player[1]) > 256) return p;
-    }
-    return null;
-  }
-
   /** AI wszystkich aktywnych potworów; zdarzenia (ataki, odrodzenia) trafiają do out */
   /** dodatkowa przeszkoda (Ściana ognia): czy potwór nie może przejść z from do to */
   barrier: ((from: Vec, to: Vec, m: Mob) => boolean) | null = null;
@@ -188,9 +141,18 @@ export class MobManager {
   update(dt: number, player: { pos: Vec; alive: boolean; h?: number; aggroCap?: number }, out: MobEvent[]) {
     this.lastT = this.t;
     this.t += dt;
+    this.player = player.pos;
+    if (this.net) {
+      this.net.update(dt);
+      for (const { m } of this.net.all.values()) {
+        if (!this.active(m)) continue;
+        if (m.state === 'dead' && this.prevState.get(m.id) !== 'dead' && this.prevState.has(m.id)) this.onNetDeath(m);
+        this.sounds(m, dt);
+      }
+      return;
+    }
     this.seedLoaded();
     const n0 = out.length;
-    this.player = player.pos;
     // jedna droga (A*) na klatkę – reszta potworów czeka na swoją kolej
     let paths = 1;
     const nav = (a: Vec, b: Vec) => (paths-- > 0 ? navPath(a, b, this.world.mobWalk) : undefined);
@@ -214,7 +176,7 @@ export class MobManager {
     for (let i = n0; i < out.length; i++) {
       const e = out[i];
       if (e.type !== 'respawn' || e.mob.fixed) continue;
-      const p = this.randomSpot(e.mob, player.pos);
+      const p = this.world.gridAt(...e.mob.cell) ? respawnSpot(e.mob, this.spawnMap, [player.pos], this.rng) : null;
       if (p) { e.mob.home = [p[0], p[1]]; e.mob.pos = [p[0], p[1]]; }
     }
   }
@@ -256,7 +218,7 @@ export class MobManager {
     }
     g.rect(-3, 0, 7, 1).fill({ color: 0xf0fffc, alpha: 0.8 });
     v.bar.clear();
-    const max = MOBS.shark.hp;
+    const max = mobDef(m).hp;
     if (!dead && (m.hp < max || this.target === m.id || hover)) v.bar.rect(-11, -20, 22, 4).fill(0x0a0706).rect(-10, -19, Math.max(0, Math.round((20 * m.hp) / max)), 2).fill(0xd8384a);
   }
 
@@ -307,7 +269,7 @@ export class MobManager {
       const hover = this.hoverId === m.id && !dead && !m.dormant;
       v.label.visible = hover;
       // po najechaniu myszką: nazwa i punkty zdrowia
-      if (hover) { const t = `${mobDef(m).name} ${Math.ceil(m.hp)}/${MOBS[m.kind].hp}`; if (v.label.text !== t) v.label.text = t; }
+      if (hover) { const t = `${mobDef(m).name} · lvl ${m.level} · ${Math.ceil(m.hp)}/${mobDef(m).hp}`; if (v.label.text !== t) v.label.text = t; }
       const strip = stripPack(m);
       // golem: gruz leży do odrodzenia (potem składa się w posąg); inne ciała znikają po CORPSE_TIME
       const keepBody = m.kind === 'golem';
@@ -373,7 +335,7 @@ export class MobManager {
       if ((m.frozen ?? 0) > 0 && !dead) v.s.tint = 0x8ad0ff; else if (m.stun > 0 && !dead) v.s.tint = 0xb0b0ff; else if ((m.curse ?? 0) > 0 && !dead) v.s.tint = 0xc8a0f0; else v.s.tint = this.world.tintAt(m.pos[0], m.pos[1]);
       this.glow(m, v, strip, name);
       // pasek HP i znacznik celu
-      const def = MOBS[m.kind];
+      const def = mobDef(m);
       const top = BAR_TOP[m.kind] ?? (m.kind === 'golem' ? -104 : m.kind === 'bandit' ? (m.variant === 'archer' ? -76 : -68) : m.kind === 'spider' ? -70 : m.kind === 'wolf' && this.pack8.wolf ? -58 : Math.round((m.kind === 'wolf' ? -38 : -70) * MOB_SCALE));
       v.bar.clear();
       if (!dead && !m.dormant && (m.hp < def.hp || this.target === m.id || hover)) {
@@ -453,6 +415,7 @@ export class MobManager {
 
   /** po śmierci gracza: ścigające potwory wracają na swoje miejsca (od razu – mogły odejść daleko) */
   calmDown() {
+    if (this.net) return;                                   // serwer uspokaja sam
     for (const m of this.mobs.values()) if (m.kind !== 'shark') calmMob(m);
   }
 }

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE } from '../src/data/balance';
-import { hitChance, MOBS, resisted, seeded, type Vec } from '../src/logic/combat';
-import { derived } from '../src/logic/character';
-import { gatherSpeed } from '../src/logic/crafting';
+import { MOBS, resisted, seeded, type Vec } from '../src/logic/combat';
 import { huntDelay, SharkPack, type SharkEnv } from '../src/logic/sharks';
-import { nearestTown } from '../src/logic/townscroll';
-import { startInventory } from '../src/logic/items';
-import { buy } from '../src/logic/shop';
 
 const ISLAND: [number, number, number] = [2000, 1000, 100];
 /** morze 4000 × 2000 z wysepką */
@@ -64,43 +58,5 @@ describe('rekiny', () => {
     for (let t = 0; t < 3; t += 0.5) P.update(0.5, e);
     expect(m.state).toBe('idle');
     expect(m.hp).toBe(300);
-  });
-});
-
-describe('Zręczność i Zwinność', () => {
-  it('Zręczność – szansa trafienia, Zwinność – unik', () => {
-    expect(hitChance(10)).toBe(85);
-    expect(hitChance(20)).toBe(90);
-    expect(hitChance(99)).toBe(100);
-    const a = { str: 0, dex: 50, agi: 10, vit: 0, ene: 0, luc: 0 };
-    expect(derived(a).dodge).toBe(5);
-    expect(derived({ ...a, dex: 0, agi: 30 }).dodge).toBe(15);
-  });
-});
-
-describe('tempo ścinania i kopania', () => {
-  it('rośnie z poziomem ponad poziom drzewa / złoża', () => {
-    expect(gatherSpeed(1, 1)).toBe(1);
-    expect(gatherSpeed(2, 2)).toBe(1);
-    expect(gatherSpeed(5, 1)).toBeCloseTo(1.6);
-    expect(gatherSpeed(5, 2)).toBeCloseTo(1.45);
-    expect(gatherSpeed(10, 1)).toBeCloseTo(2.35);
-  });
-});
-
-describe('zwój powrotu do miasta', () => {
-  it('kupno w sklepie – licznik w plecaku', () => {
-    const w = { gold: 60, arrows: 0, inv: startInventory('warrior'), cls: 'warrior' as const };
-    expect(buy(w, 'town_scroll')).toBeNull();
-    expect(w.inv.mats.town_scroll).toBe(1);
-    expect(w.gold).toBe(60 - BALANCE.townScroll.price);
-    expect(buy(w, 'town_scroll')).toMatch(/more gold/);
-  });
-  it('najbliższe miasto', () => {
-    const at = { cx: 0, cy: 0, u: 0, v: 0 };
-    const towns = [{ name: 'A', g: [0, 0] as [number, number], at }, { name: 'B', g: [1000, 0] as [number, number], at }];
-    expect(nearestTown(towns, [700, 50])?.name).toBe('B');
-    expect(nearestTown(towns, [200, 900])?.name).toBe('A');
-    expect(nearestTown([], [0, 0])).toBeNull();
   });
 });

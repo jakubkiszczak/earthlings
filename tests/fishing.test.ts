@@ -58,7 +58,7 @@ describe('wędka i stragan', () => {
   it('wędka w sklepie Bronka, na straganie jabłka, ziemniaki, ryby, chleb, kwiaty', () => {
     expect(OFFERS.find((o) => o.id === 'rod')?.item).toBe('rod');
     expect(ITEMS.rod.slot).toBe('tool');
-    expect(MARKET.map((o) => o.id)).toEqual(['apple', 'potato', 'fish', 'bread', 'flowers', 'bottle']);
+    expect(MARKET.map((o) => o.id)).toEqual(['apple', 'potato', 'fish', 'bread', 'flowers', 'bottle', 'flying_powder']);
   });
   it('kupno na straganie trafia do licznika', () => {
     const w = { gold: 100, arrows: 0, inv: startInventory('warrior'), cls: 'warrior' as const };

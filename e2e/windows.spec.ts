@@ -73,6 +73,7 @@ test('Tavern Knives: wybór gry u Stridera, cała partia, wygrana pula', async (
       const g = window.__game!, q = g.knives('state');
       if (q.mode === 'ale') [...document.querySelectorAll<HTMLButtonElement>('.mgknives button')].find((b) => b.textContent!.includes('3 mugs'))!.click();
       else if (q.mode === 'aim') g.knives('throw', 200, 104, 0.7);
+      else if (q.mode === 'shown' || q.mode === 'fly' || q.mode === 'rival') return g.knives('advance', 2);   // bez czekania na klatki (wolny CI)
       return q;
     });
     if (s.mode === 'end') break;

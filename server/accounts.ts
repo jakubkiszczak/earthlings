@@ -12,6 +12,7 @@ import { DELETE_DELAY, MAX_CHARS, parseSave, SAVE_VERSION, type SavedChar } from
 import { sanitizeSkills, startSkills } from '../src/logic/skilltree';
 import { parseStash, type Stash } from '../src/logic/stash';
 import type { Db } from './db';
+import type { Moderation } from './moderation';
 
 const A = BALANCE.account;
 export class ApiError extends Error { constructor(readonly status: number, message: string) { super(message); } }
@@ -19,7 +20,7 @@ export class ApiError extends Error { constructor(readonly status: number, messa
 export type Mailer = (to: string, subject: string, text: string) => Promise<void>;
 export interface AccountState { login: string; chars: SavedChar[]; stash: Stash; /** znacznik zapisu: pisać może tylko ostatnio otwarta karta */ writer: string; canImport: boolean }
 /** postać w świecie: zapis i to, co serwer już jej rozdał */
-export interface Live { account: string; char: SavedChar; grants: Grants; entered: number }
+export interface Live { account: string; char: SavedChar; grants: Grants; entered: number; /** wiersz w plays (panel) */ play?: number }
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -48,7 +49,7 @@ export function passwordError(p: string, login = ''): string | null {
   return null;
 }
 
-export interface AccountOptions { mail?: Mailer | null; chests?: Record<string, number>; /** przenoszenie postaci z przeglądarki */ canImport?: boolean; now?: () => number }
+export interface AccountOptions { mail?: Mailer | null; chests?: Record<string, number>; /** przenoszenie postaci z przeglądarki */ canImport?: boolean; now?: () => number; /** kary i ślady aktywności (panel superadmina) */ mod?: Moderation }
 
 export class Accounts {
   private readonly live = new Map<string, Live>();
@@ -91,14 +92,17 @@ export class Accounts {
     return this.open(row.id);
   }
 
-  async login(raw: { login?: unknown; password?: unknown }, ip: string): Promise<string> {
+  async login(raw: { login?: unknown; password?: unknown }, ip: string, agent = ''): Promise<string> {
     const login = key(str(raw.login, 254).trim()), password = str(raw.password, 1000), mark = `ip:${ip}`;
     if (this.fails.blocked(mark) || this.logins.blocked(login)) throw new ApiError(429, 'Too many failed attempts. Try again in a few minutes.');
     const [row] = login ? await this.db.q<{ id: string; pass: string }>('select id, pass from accounts where login_key = $1 or email_key = $1 limit 1', [login]) : [];
     // także bez konta liczymy skrót – czas odpowiedzi nie zdradza, czy konto istnieje
     const ok = await verify(row?.pass ?? await (this.dummy ??= hash(randomBytes(16).toString('hex'))), password).catch(() => false);
-    if (!row || !ok) { this.fails.hit(mark); this.logins.hit(login); throw new ApiError(401, 'Wrong username or password.'); }
+    if (!row || !ok) { this.fails.hit(mark); this.logins.hit(login); await this.o.mod?.login(row?.id ?? null, ip, agent, false); throw new ApiError(401, 'Wrong username or password.'); }
     this.logins.clear(login);
+    await this.o.mod?.login(row.id, ip, agent, true);
+    const ban = await this.o.mod?.banned(row.id);
+    if (ban) throw new ApiError(403, ban);
     return this.open(row.id);
   }
 
@@ -253,6 +257,7 @@ export class Accounts {
       const next = parseSave(JSON.stringify({ version: SAVE_VERSION, chars: [raw.char] })).chars[0];
       if (!next) throw new ApiError(400, 'The character data is damaged.');
       const before = parseStash(JSON.stringify(acc.stash));
+      const was = live?.char ?? row.data;
       if (live) this.clock(live);
       const r = audit(live?.char ?? row.data, next, before, raw.stash === undefined ? null : parseStash(JSON.stringify(raw.stash)), live?.grants ?? row.grants, this.o.chests ?? {});
       r.char.played = this.now();
@@ -262,6 +267,13 @@ export class Accounts {
       await this.db.q('update characters set data = $3, grants = $4, level = $5, gold = $6, played_at = now() where account_id = $1 and id = $2', [account, id, JSON.stringify(r.char), JSON.stringify(r.grants), r.char.level, r.char.gold]);
       await this.db.q('update accounts set seq = $2, stash = $3 where id = $1', [account, seq, JSON.stringify(r.stash)]);
       if (r.denied.length) await this.db.q('insert into denials (character_id, what) values ($1, $2)', [id, r.denied.join('; ').slice(0, 500)]);
+      // zdarzenia do karty gracza w panelu
+      const M = this.o.mod;
+      if (M) {
+        if (r.char.level > was.level) await M.event(account, row.data.id, 'level', `${r.char.name}: level ${was.level} → ${r.char.level}`);
+        if (r.char.gold - was.gold >= 5000) await M.event(account, row.data.id, 'gold', `${r.char.name}: gold +${r.char.gold - was.gold} (now ${r.char.gold})`);
+        if (r.denied.length) await M.event(account, row.data.id, 'alert', `${r.char.name}: progress refused – ${r.denied.join('; ')}`);
+      }
       return { denied: r.denied };
     });
   }
@@ -273,9 +285,13 @@ export class Accounts {
     return this.lock(account, async () => {
       const row = await this.one(account, id);
       if (row.delete_at) throw new ApiError(403, 'This character is being deleted.');
+      const ban = await this.o.mod?.banned(account);
+      if (ban) throw new ApiError(403, ban);
       const old = this.live.get(id as string);
       if (old) this.clock(old);
       const l: Live = { account, char: row.data, grants: old?.grants ?? { ...newGrants(), ...row.grants }, entered: this.now() };
+      if (old?.play) await this.o.mod?.stop(old.play);
+      l.play = await this.o.mod?.play(account, row.data.id, row.data.name);
       this.live.set(id as string, l);
       return l;
     });
@@ -286,10 +302,15 @@ export class Accounts {
     if (this.live.get(id) !== l) return;                            // ta sama postać weszła już na nowo
     this.clock(l);
     this.live.delete(id);
+    if (l.play) await this.o.mod?.stop(l.play);
     await this.lock(l.account, () => this.db.q('update characters set grants = $2 where id = $1', [id, JSON.stringify(l.grants)]));
   }
   private clock(l: Live) { const t = this.now(); addTime(l.grants, Math.max(0, t - l.entered) / 1000); l.entered = t; }
   levelCap(l: Live) { return reachable(l.char, l.grants); }
+  /** panel: czy postać jest teraz w świecie (poprawki tylko poza grą) */
+  isLive(id: string) { return this.live.has(id); }
+  /** panel: wylogowanie konta ze wszystkich urządzeń */
+  async dropSessions(account: string) { await this.db.q('delete from sessions where account_id = $1', [account]); }
   /** przed zamknięciem serwera */
   async close() { for (const l of [...this.live.values()]) await this.leave(l); await this.db.close(); }
 }

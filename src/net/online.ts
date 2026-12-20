@@ -7,6 +7,8 @@ import { ROOM, type Acts, type LootMsg, type PartyMsg, type Reward, type Sense, 
 
 /** kod zamknięcia z server/room.ts: ta sama postać weszła z innej karty */
 const CLOSE_REPLACED = 4100;
+/** rozłączenie przez obsługę gry (server/room.ts CLOSE_STAFF) – bez ponownego łączenia */
+const CLOSE_STAFF = 4105;
 /** kody odmowy wejścia (server/room.ts) – ponawianie nic nie da */
 const REFUSED = [4001, 4002, 4003];
 
@@ -42,6 +44,8 @@ export interface OnlineHooks {
   /** odpowiedź Dagastusa */
   oracle(text: string): void;
   sys(text: string): void;
+  /** wiadomość od obsługi gry: ostrzeżenie, wyrzucenie, blokada, przerwa techniczna (okno z treścią) */
+  staff?(m: { kind: string; text: string }): void;
   /** serwer nie przyjął ruchu – postać wraca do miejsca, które zna serwer */
   fix(p: Place): void;
   /** shared – serwer prowadzi też potwory */
@@ -80,6 +84,7 @@ export class Online {
       const H = this.hooks;
       for (const k of ['mobs', 'mobev', 'reward', 'loot', 'took', 'aid', 'stone', 'party', 'invite', 'oracle'] as const) room.onMessage(k, (m: never) => H[k](m));
       room.onMessage('sys', (m: string) => this.hooks.sys(m));
+      room.onMessage('staff', (m: { kind: string; text: string }) => this.hooks.staff?.(m));
       room.onMessage('fix', (p: Place) => this.hooks.fix(p));
       room.onLeave((code) => this.lost(code));
       this.room = room;
@@ -97,6 +102,7 @@ export class Online {
     this.room = null;
     if (this.stopped) return;
     this.hooks.status(false, 0, false);
+    if (code === CLOSE_STAFF) { this.stopped = true; this.hooks.sys('Disconnected by the game team. You play alone here.'); return; }
     if (code === CLOSE_REPLACED) { this.stopped = true; this.hooks.sys('This character is now playing in another tab. You play alone here.'); return; }
     this.hooks.sys('Connection to the shared world lost. Trying to reconnect…');
     this.retry();

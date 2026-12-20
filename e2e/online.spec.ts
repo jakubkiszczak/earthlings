@@ -51,7 +51,7 @@ test('wspólny świat: dwoje graczy widzi się nawzajem, ruch i czat; wyjście u
 
 test('wspólny świat: po awarii serwera gra trwa solo i sama wraca', async ({ browser }) => {
   test.setTimeout(240_000);
-  const port = 2570, start = () => spawn('node', ['--import', 'tsx', 'server/index.ts'], { env: { ...process.env, PORT: String(port), GUESTS: 'on', DATA_DIR: ':memory:', DAGASTUS_AI: 'off' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const port = 2570, start = () => spawn('node', ['--import', 'tsx', 'server/index.ts'], { env: { ...process.env, PORT: String(port), GUESTS: 'on', DATA_DIR: ':memory:', ADMIN: 'off', DAGASTUS_AI: 'off' }, stdio: ['ignore', 'pipe', 'inherit'] });
   const ready = (p: ReturnType<typeof start>) => new Promise<void>((ok) => p.stdout!.once('data', () => ok()));
   let srv = start();
   try {

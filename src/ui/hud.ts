@@ -30,13 +30,27 @@ const TABS: { label: string; filter: ChatChannel[] }[] = [
   { label: 'Guild', filter: ['guild', 'system'] },
 ];
 
-type ShortcutId = 'inventory' | 'attributes' | 'skilltree' | 'skills' | 'map' | 'friends' | 'chat' | 'settings';
+type ShortcutId = 'inventory' | 'attributes' | 'skilltree' | 'skills' | 'map' | 'friends' | 'chat' | 'settings' | 'bug';
 const SHORTCUTS: { id: ShortcutId; key: string; name: string }[] = [
   { id: 'inventory', key: 'I', name: 'Inventory' }, { id: 'attributes', key: 'C', name: 'Attributes' },
   { id: 'skilltree', key: 'N', name: 'Skill tree' }, { id: 'skills', key: 'K', name: 'Crafting skills' },
   { id: 'map', key: 'M', name: 'World map' }, { id: 'friends', key: 'P', name: 'Party' },
   { id: 'chat', key: 'H', name: 'Chat' }, { id: 'settings', key: 'Esc', name: 'Settings' },
+  { id: 'bug', key: '', name: 'Report a bug' },
 ];
+/** ikona robaczka 12×12 rysowana kodem w palecie ikon HUD (obrys, jasne wypełnienie, cień) */
+const BUG_ICON = [
+  '..o......o..', '...o....o...', '....oooo....', '...offffo...', '.ooffsfffoo.', 'o.offsfffo.o',
+  '..offsfffo..', 'ooofssfffooo', '..offsfffo..', 'o.offsfffo.o', '...offffo...', '....oooo....',
+];
+let bugIconUrl = '';
+const bugIcon = () => {
+  if (bugIconUrl) return bugIconUrl;
+  const c = document.createElement('canvas'); c.width = c.height = 12;
+  const g = c.getContext('2d')!, pal: Record<string, string> = { o: '#120c0e', f: '#bec4ce', s: '#3c404c' };
+  BUG_ICON.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } }));
+  return (bugIconUrl = c.toDataURL('image/png'));
+};
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -133,8 +147,8 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   SHORTCUTS.forEach(({ id, key, name }, i) => {
     const x = 7 + i * 14, y = 35;
     const b = at(el('button', 'sbtn hit'), x, y, 14, 14);
-    b.setAttribute('aria-label', `${name} (${key})`);
-    const bg = img(hudArt('btn_normal'), 'bg'), ic = img(hudArt(`icons/${id}`), 'ic'), badge = img(hudArt('badge'), 'badge');
+    b.setAttribute('aria-label', key ? `${name} (${key})` : name);
+    const bg = img(hudArt('btn_normal'), 'bg'), ic = img(id === 'bug' ? bugIcon() : hudArt(`icons/${id}`), 'ic'), badge = img(hudArt('badge'), 'badge');
     badge.hidden = true;
     b.append(bg, ic, badge);
     const o = { b, bg, badge, base: 'btn_normal' };
@@ -142,7 +156,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     b.addEventListener('mouseleave', () => { bg.src = hudArt(o.base); });
     b.addEventListener('pointerdown', () => { bg.src = hudArt('btn_pressed'); });
     b.addEventListener('click', () => { bg.src = hudArt('btn_hover'); shortcut(id); });
-    tip(b, () => `<b>${name}</b> <span class="t-dim">[${key}]</span>`);
+    tip(b, () => key ? `<b>${name}</b> <span class="t-dim">[${key}]</span>` : `<b>${name}</b> <span class="t-dim">screenshot or 10 s video</span>`);
     gTL.append(b);
     btns.set(id, o);
   });
@@ -380,6 +394,8 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   };
   const closeSets = el('button', 'mbtn', 'Close');
   closeSets.addEventListener('click', () => setsOpen(false));
+  const bugBtn = el('button', 'mbtn', 'Report a bug');
+  bugBtn.addEventListener('click', () => { setsOpen(false); game.reportBug(); });
   const exitBtn = el('button', 'mbtn hs-exit', 'Exit to menu');
   exitBtn.addEventListener('click', () => game.exitToMenu());
   sets.append(
@@ -389,7 +405,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     el('div', 'hs-h', 'Sound effects'),
     slider('Sound effects volume', () => sfx.volume, (v) => sfx.setVolume(v)),
     mute('Mute sound effects', () => sfx.isMuted, (on) => sfx.setMuted(on)),
-    el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · N skill tree · K crafting · M map · H chat · , . rotate view'), exitBtn, closeSets,
+    el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · N skill tree · K crafting · M map · H chat · , . rotate view'), bugBtn, exitBtn, closeSets,
   );
   hud.append(sets);
   const setsOpen = (on: boolean) => { sets.classList.toggle('open', on); setBase('settings', on ? 'btn_active' : 'btn_normal'); };
@@ -399,6 +415,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     if (id === 'inventory' || id === 'attributes') invOpen();
     else if (id === 'chat') setChatOpen(!chatOpen);
     else if (id === 'settings') setsOpen(!sets.classList.contains('open'));
+    else if (id === 'bug') game.reportBug();
     else if (id === 'skills') game.openCrafting();
     else if (id === 'skilltree') game.openSkillTree();
     else if (id === 'map') game.openMap();

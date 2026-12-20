@@ -14,3 +14,19 @@
 .qtracker.q2 { top: calc(var(--s) * 92px); }
 .qtracker b { color: #ffde78; font-weight: normal; }
 .qtracker[hidden] { display: none; }
+
+/* wiadomość od obsługi gry (src/main.ts staffNotice) */
+.staffnote { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 1000; background: rgba(28, 19, 12, .96); border: 2px solid #a07a3e; border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, .7); width: min(420px, 90vw); padding: 18px 20px 16px;
+  color: #f0e6d0; font: 500 16px/1.4 UI, sans-serif; text-align: center; }
+.staffnote .sn-t { font-weight: 600; font-size: 18px; color: #ffd27a; margin-bottom: 8px; }
+.staffnote p { margin: 0 0 14px; white-space: pre-wrap; }
+.bugform textarea { width: 100%; box-sizing: border-box; font: inherit; color: #f0e6d0; background: rgba(10, 8, 6, .7); border: 1px solid #8a6a3a; border-radius: 4px; padding: 6px; resize: vertical; }
+.bugform label { display: block; margin: 8px 0; text-align: left; }
+.bugform .mbtn { margin: 0 4px; }
+.bugform { width: min(460px, 92vw); text-align: left; top: 50%; max-height: 92vh; overflow: auto; }
+.bugform ol { margin: 6px 0 10px; padding-left: 20px; font-size: 13px; line-height: 1.4; }
+.bugopts, .bugrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.bugrow { justify-content: center; }
+.bugprev img, .bugprev video { display: block; max-width: 100%; max-height: 200px; margin: 4px auto; border: 1px solid #8a6a3a; image-rendering: pixelated; }
+.bugrec { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; gap: 10px; align-items: center; padding: 6px 12px;
+  font: 600 14px UI, sans-serif; color: #ffd8d0; background: rgba(40, 8, 6, .85); border: 1px solid #c04030; border-radius: 6px; }

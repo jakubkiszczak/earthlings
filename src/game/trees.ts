@@ -100,6 +100,17 @@ export class TreeManager {
     return tr;
   }
 
+  /** kamień z katapulty: ścina wszystkie żywe drzewa (poza miastem) w promieniu r od punktu (u, v świata); zwraca ich liczbę */
+  blast(u: number, v: number, r: number): number {
+    let n = 0;
+    for (const tr of this.world.treeRefs()) {
+      if (!tr.obj.visible || tr.obj.destroyed || this.isDown(tr) || !this.choppable(tr) || Math.hypot(tr.gu - u, tr.gv - v) > r) continue;
+      if (this.chopping?.tree === tr) this.cancel();
+      this.fell(tr); n++;
+    }
+    return n;
+  }
+
   private fell(tr: TreeRef) {
     const f: Felled = { until: this.t + FALL_TIME + BALANCE.treeRespawn };
     this.down.set(tr.id, f);

@@ -464,7 +464,13 @@ export class Hero {
     this.shadowDy = ground - y;
     this.sx = x;
     this.sy = y;
-    this.a.c.position.set(this.sx, this.sy);
+    // przy katapulcie: postać przechylona ku belce (ręce na maszynie), przy pchaniu i obracaniu lekko kołysze się w rytm kroków
+    let lx = 0, ly = 0;
+    if (this.crewing) {
+      const [cx, cy] = screenDir(this.crewing.dir[0], this.crewing.dir[1]), n = Math.hypot(cx, cy) || 1, k = 3 + (this.crewing.speed > 0 ? Math.sin(this.walkDist / 9) : 0);
+      lx = Math.round((cx / n) * k); ly = Math.round((cy / n) * k * 0.5);
+    }
+    this.a.c.position.set(this.sx + lx, this.sy + ly);
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
     // na pomoście nad bramą – zawsze nad murem i basztami; w przejściu pod nim zwykła głębia (mur zasłania, kontur Xray)
     this.a.c.zIndex = grid.inGateZone(this.u, this.v, this.upper) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);

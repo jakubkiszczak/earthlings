@@ -15,6 +15,6 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     // serwer wspólnego świata (e2e/online.spec.ts); osobny port, żeby testy nie wchodziły na serwer do gry
-    { command: 'npm run server', port: 2568, env: { PORT: '2568', DAGASTUS_AI: 'off', DATA_DIR: ':memory:', GUESTS: 'on' }, reuseExistingServer: false },
+    { command: 'npm run server', port: 2568, env: { PORT: '2568', DAGASTUS_AI: 'off', DATA_DIR: ':memory:', GUESTS: 'on', ADMIN: 'off' }, reuseExistingServer: false },
   ],
 });

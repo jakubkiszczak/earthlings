@@ -136,6 +136,8 @@ export class KnivesWindow extends MiniWindow {
 
   state() { const g = this.g; return { open: this.open, mode: this.mode, round: g?.round ?? 0, thrown: g?.thrown ?? 0, turn: g ? turnOf(g) : 0, totals: g ? [total(g, 0), total(g, 1)] : [0, 0], playoff: !!g?.playoff, winner: g?.winner ?? null, won: this.won }; }
   /** testy: rzut gracza w punkt z siłą */
+  /** testy: przewija czas gry o s sekund (pauzy po rzucie, lot noża, namysł rywala) niezależnie od liczby klatek */
+  advance(s: number) { for (let k = 0; k < s / 0.05 && this.open; k++) this.tick(0.05); return this.mode; }
   cheatThrow(x: number, y: number, power = 0.7) { if (this.mode !== 'aim' && this.mode !== 'power') return false; this.shoot([x, y], power); return true; }
 
   protected tick(dt: number) {

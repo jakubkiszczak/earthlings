@@ -133,7 +133,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number; h: number; upper: boolean }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; exp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; knives(cmd: 'open' | 'stake' | 'act' | 'throw' | 'state', a?: number, b?: number | string, c?: number): ReturnType<KnivesWindow['state']>; windows(): { map: boolean; tree: boolean }; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; learn(id: string, rank?: number): boolean; cast(id: string, mob?: number): void; refill(): void; skills(): { ranks: Record<string, number>; points: number; order: string[]; camo: boolean; waterWalk: boolean; dark: number; combo: boolean }; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
+      mobs(): { id: number; kind: string; hp: number; exp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; knives(cmd: 'open' | 'stake' | 'act' | 'throw' | 'state' | 'advance', a?: number, b?: number | string, c?: number): ReturnType<KnivesWindow['state']>; windows(): { map: boolean; tree: boolean }; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; learn(id: string, rank?: number): boolean; cast(id: string, mob?: number): void; refill(): void; skills(): { ranks: Record<string, number>; points: number; order: string[]; camo: boolean; waterWalk: boolean; dark: number; combo: boolean }; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
       /** quest „The Stone Face” (testy): state, liwiaDone, talkStaff (imię), forage, pickForage (indeks), coachBed, room, shop */
       sf(cmd: string, a?: unknown): unknown;
       /** północ: 'golems' – stan posągów/golemów, 'spiders' – pająki komórki, 'night' – siła nocy, 'poison' – trucizna (s) */
@@ -376,6 +376,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     },
     addPoint(a) { invc.addPoint(a); },
     itemDrop(key) { if (stashWin.open && key.startsWith('stash:')) stashMove(key); },
+    reportBug() { void reportBug(); },
     exitToMenu() {
       savePos();
       try { sessionStorage.setItem(TO_MENU_KEY, '1'); } catch { /* bez pamięci sesji – menu od logowania */ }
@@ -1412,6 +1413,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         const dmg = stoneDamage(combat!.progress.level, Math.hypot(m.pos[0] - at[0], m.pos[1] - at[1]));
         if (dmg > 0) combat!.hit(m, dmg, { type: 'blunt', quiet: true, sure: true });
       }
+      trees.blast(at[0], at[1], BALANCE.catapult.treeRadius);
     });
     if (c.hp <= 0) wreckSiege();
   }
@@ -1453,17 +1455,21 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     let push = 0;
     const to = md ? Math.atan2(md[1], md[0]) : Math.atan2(aim[1] - k.g[1], aim[0] - k.g[0]);
     // przeszkoda po drodze (drzewo, skarpa) nie blokuje obrotu, jeśli w kierunku docelowym jest miejsce
-    const a = turned(k.a, to, dt);
+    const a = turned(k.a, to, dt), a0 = k.a;
     if (crewAt(k.g, a, siegeGround) || crewAt(k.g, to, siegeGround)) k.a = a;
+    const turning = Math.abs(k.a - a0) > 1e-4;
     if (md && Math.cos(to - k.a) > 0.9) {
       const sp = HERO_SPEED * bridge.speed * pushSpeed(onager.crew), g: Vec = [k.g[0] + Math.cos(k.a) * sp * dt, k.g[1] + Math.sin(k.a) * sp * dt];
       if (rolls(g, k.a, siegeGround)) { k.g = g; push = sp; }
     }
     if (!push) onager.reload(dt);                                          // w ruchu nikt nie ładuje
     const at = crewAt(k.g, k.a, siegeGround) ?? crewSpot(k, 0, K.rears[K.rears.length - 1]);
+    const pu = hero.u, pv = hero.v;
     hero.u = at[0] - world.cx * world.size; hero.v = at[1] - world.cy * world.size;
     hero.upper = false;
-    hero.crewing = { dir: [Math.cos(k.a), Math.sin(k.a)], speed: push };
+    // obracanie: bohater drobi kroki po łuku za maszyną (chód w tempie przesunięcia, wolniej niż marsz)
+    const arc = turning && dt > 0 ? Math.min(Math.hypot(hero.u - pu, hero.v - pv) / dt, HERO_SPEED * 0.45) : 0;
+    hero.crewing = { dir: [Math.cos(k.a), Math.sin(k.a)], speed: push || (turning ? Math.max(arc, HERO_SPEED * 0.25) : 0) };
     if (c.hp < siegeHp) { k.hp -= siegeHp - c.hp; if (k.hp <= 0) { k.hp = 0; wreckSiege(); } }
     siegeHp = c.hp;
     onager.update(dt, push > 0, md ? null : clampShot(k, aim), facing(k, aim));
@@ -2247,6 +2253,102 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   hud.onParty = () => partyWin.toggle();
   mobs.onNetDeath = (m) => { sfx.play(`die_${m.kind}`); if (combat!.target === m.id) combat!.setTarget(null); };
   const plain = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  /** zgłoszenie błędu: instrukcja, opis, zrzut sceny (JPEG ≤ 1280 px) albo nagranie gry do 10 s (WebM) */
+  const BUG_REC_S = 10;
+  let bugDraft = '';
+  function grabShot(): string | null {
+    try {
+      // świeża klatka i od razu kopia płótna (WebGL czyści bufor po oddaniu klatki)
+      app.render();
+      const src = app.canvas as HTMLCanvasElement, k = Math.min(1, 1280 / src.width), c = document.createElement('canvas');
+      c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+      const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, c.width, c.height);
+      let s = c.toDataURL('image/jpeg', 0.75);
+      if (s.length > 1_900_000) s = c.toDataURL('image/jpeg', 0.5);
+      return s;
+    } catch { return null; }
+  }
+  /** nagrywa płótno gry (bez okien HTML) – kończy się po BUG_REC_S s albo przyciskiem Stop */
+  function recordClip(): Promise<string | null> {
+    const canvas = app.canvas as HTMLCanvasElement;
+    if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) return Promise.resolve(null);
+    const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t));
+    if (!type) return Promise.resolve(null);
+    return new Promise((done) => {
+      const stream = canvas.captureStream(20), rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 700_000 }), parts: Blob[] = [];
+      const bar = document.createElement('div'), lab = document.createElement('span'), stop = document.createElement('button');
+      bar.className = 'bugrec'; stop.className = 'mbtn'; stop.textContent = 'Stop';
+      bar.append(lab, stop); document.body.append(bar);
+      const t0 = performance.now();
+      const tick = setInterval(() => {
+        const left = Math.max(0, BUG_REC_S - (performance.now() - t0) / 1000);
+        lab.textContent = `● REC ${left.toFixed(0)} s – play the moment with the bug`;
+        if (left <= 0) end();
+      }, 200);
+      function end() { clearInterval(tick); if (rec.state !== 'inactive') rec.stop(); }
+      stop.addEventListener('click', end);
+      rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop()); bar.remove();
+        const blob = new Blob(parts, { type: type.split(';')[0] });
+        if (!blob.size || blob.size > 2_200_000) { done(null); return; }
+        const fr = new FileReader(); fr.onload = () => done(typeof fr.result === 'string' ? fr.result : null); fr.onerror = () => done(null); fr.readAsDataURL(blob);
+      };
+      rec.start(500);
+      lab.textContent = `● REC ${BUG_REC_S} s – play the moment with the bug`;
+    });
+  }
+  async function reportBug(media: { kind: 'shot' | 'video' | 'none'; data: string | null } | null = null) {
+    if (!store.account) { staffNotice('Report a bug', 'Bug reports need the game server. Write to glastemia.com/contact instead.'); return; }
+    document.querySelector('.bugform')?.remove();
+    const m = media ?? { kind: 'shot' as const, data: grabShot() };
+    const box = document.createElement('form'), t = document.createElement('div'), help = document.createElement('ol'), area = document.createElement('textarea');
+    const opts = document.createElement('div'), prev = document.createElement('div'), msg = document.createElement('p'), row = document.createElement('div');
+    const send = document.createElement('button'), cancel = document.createElement('button');
+    box.className = 'staffnote panel9 bugform'; t.className = 'sn-t'; t.textContent = 'Report a bug';
+    for (const s of ['Describe what went wrong and what you did just before it.', 'Attach a screenshot of this moment, or record up to 10 seconds of play showing the bug.', 'Press Send. The game team reads every report – thank you!']) { const li = document.createElement('li'); li.textContent = s; help.append(li); }
+    area.rows = 4; area.maxLength = 2000; area.required = true; area.minLength = 5; area.value = bugDraft;
+    area.placeholder = 'Example: I jumped off the bridge near the mill and fell through the ground.'; area.setAttribute('aria-label', 'Bug description');
+    area.addEventListener('input', () => { bugDraft = area.value; });
+    opts.className = 'bugopts';
+    const mk = (label: string, fn: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mbtn'; b.textContent = label; b.addEventListener('click', fn); opts.append(b); return b; };
+    mk('Take a screenshot', () => { box.remove(); requestAnimationFrame(() => requestAnimationFrame(() => void reportBug({ kind: 'shot', data: grabShot() }))); });
+    const recBtn = mk(`Record ${BUG_REC_S} s of play`, () => { box.remove(); void recordClip().then((v) => reportBug(v ? { kind: 'video', data: v } : { kind: 'none', data: null }).then(() => { if (!v) hud.float('Recording is not available in this browser', '#e0a050'); })); });
+    if (typeof MediaRecorder === 'undefined') recBtn.disabled = true;
+    mk('No attachment', () => { m.kind = 'none'; m.data = null; prev.replaceChildren(); });
+    prev.className = 'bugprev';
+    if (m.data && m.kind === 'shot') { const i = new Image(); i.src = m.data; i.alt = 'Screenshot'; prev.append(i); }
+    else if (m.data && m.kind === 'video') { const v = document.createElement('video'); v.src = m.data; v.controls = true; v.muted = true; v.loop = true; v.autoplay = true; prev.append(v); }
+    send.className = 'mbtn'; send.textContent = 'Send'; cancel.className = 'mbtn'; cancel.type = 'button'; cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', () => box.remove());
+    row.className = 'bugrow'; row.append(send, cancel);
+    box.append(t, help, area, opts, prev, msg, row);
+    box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') box.remove(); });
+    box.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      send.disabled = true; msg.textContent = 'Sending…';
+      try {
+        await store.account!.bug({
+          text: area.value.trim(), who: char.name,
+          place: `${world.inInterior ? 'interior ' : ''}${world.cx},${world.cy} (${Math.round(hero.u)}, ${Math.round(hero.v)}) v${__APP_VERSION__}`,
+          image: m.kind === 'shot' ? m.data : null, video: m.kind === 'video' ? m.data : null,
+        });
+        bugDraft = ''; box.remove(); hud.float('Thank you – the report was sent', '#8ae07a');
+      } catch (er) { msg.textContent = er instanceof Error ? er.message : 'Could not send the report.'; send.disabled = false; }
+    });
+    document.body.append(box);
+    area.focus();
+  }
+  /** okno z wiadomością od obsługi gry (ostrzeżenie, rozłączenie, przerwa techniczna) – tekst wstawiany jako tekst, nie HTML */
+  function staffNotice(title: string, text: string) {
+    const box = document.createElement('div'), t = document.createElement('div'), p = document.createElement('p'), ok = document.createElement('button');
+    box.className = 'staffnote panel9'; box.setAttribute('role', 'alertdialog');
+    t.className = 'sn-t'; t.textContent = title; p.textContent = text;
+    ok.className = 'mbtn'; ok.textContent = 'OK'; ok.addEventListener('click', () => box.remove());
+    box.append(t, p, ok);
+    document.body.append(box);
+    ok.focus();
+  }
   if (store.account) store.account.onNotice = (t) => hud.say(plain(t));
   const url = serverUrl();
   if (url) {
@@ -2276,6 +2378,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       },
       oracle: (t) => { if (askWait) answerSeer(t); },
       sys: (t) => hud.say(plain(t)),
+      staff: (m) => staffNotice(m.kind === 'warn' ? 'Warning from the game team' : m.kind === 'maintenance' ? 'Maintenance' : 'Disconnected', m.text),
       fix: (p) => { if (!busy) { hero.path = []; void jump(p.cx, p.cy, [p.u, p.v]); } },
       status: (on, n, shared) => {
         mobs.setNet(shared ? new NetMobs(mobs.mobs, (a) => online!.sendActs(a)) : null);
@@ -2350,6 +2453,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       else if (cmd === 'stake') knivesWin.start(a ?? 10);
       else if (cmd === 'act') knivesWin.act(String(b));
       else if (cmd === 'throw') knivesWin.cheatThrow(a ?? 200, b as number ?? 104, c);
+      else if (cmd === 'advance') knivesWin.advance(a ?? 1);
       return knivesWin.state();
     },
     windows: () => ({ map: mapWin.open, tree: treeWin.open }),

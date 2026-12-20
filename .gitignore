@@ -25,3 +25,4 @@ service-account*.json
 .claude/
 # lokalna baza graczy i niewysłane wiadomości (server/db.ts, server/index.ts)
 .data/
+dist-admin/

@@ -222,6 +222,7 @@ Wszystko generowane kodem w `tools/` (rozszerzenie `hero9.py` i `ui2.py`).
 | 3 | Konta i zapis | Rejestracja, logowanie, postacie w PostgreSQL zamiast w przeglądarce; serwer sprawdza postęp. | gotowe lokalnie (bez wysyłki e-maili) |
 | 4 | Drużyna | Zaproszenia, wspólny exp, podział łupu, czat drużyny. | gotowe lokalnie (zrobione razem z krokiem 2) |
 | 5 | Serwer w internecie | Hosting, domena, pierwsi testerzy. | do zrobienia |
+| 6 | Panel superadmina | Spis graczy, aktywność, postacie, kary (ostrzeżenie, wyciszenie, wyrzucenie, blokada), poprawki z dziennikiem, ogłoszenia, przerwa techniczna, zgłoszenia błędów ze zrzutem lub nagraniem (`docs/claude/panel.md`). | gotowe lokalnie (bez passkey, ról i kopii zapasowych) |
 
 Osobno, z plików Excel autora: rasy, klasy, umiejętności i drzewko – wprowadzone w wersji z 19.12.2026 (`docs/claude/umiejetnosci.md`; arkusz będzie uzupełniany), wyposażenie – czeka na plik.
 

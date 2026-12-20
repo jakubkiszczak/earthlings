@@ -158,7 +158,7 @@ export const BALANCE = {
     /** Lodowa strzała: zamrożenie freeze s; przy odporności na wodę 50% – 2 s (freezePerResist s za 100% odporności) */
     icearrow: { mana: 40, cooldown: 1, cast: 5, intMul: 0.5, freeze: 10, freezePerResist: 16, rank: 0.1 },
     /** Meteor: pełne obrażenia w promieniu hit, odłamki (shard części obrażeń) w promieniu radius */
-    meteor: { mana: 120, cooldown: 3, cast: 12, range: 320, mult: 5, intMul: 0.25, hit: 40, radius: 160, shard: 0.3, stun: 2, rank: 0.1 },
+    meteor: { mana: 120, cooldown: 3, cast: 12, castMin: 3, dexPct: 0.04, range: 320, mult: 5, intMul: 0.25, hit: 40, radius: 160, shard: 0.3, stun: 2, rank: 0.1 },
     heal: { rank: 0.1 }, bless: { rank: 0.02 },
     /** Ostrze cieni: mult obrażeń + strBonus za każde pełne 5 Siły; przez weakTime s odporność celu na mrok −weak */
     shadowblade: { mana: 30, cooldown: 10, mult: 1.5, strBonus: 10, strStep: 5, weak: 0.3, weakTime: 3, rank: 0.1 },
@@ -282,8 +282,8 @@ export const BALANCE = {
   townMargin: 56,
   /** katapulta w polu (src/logic/catapult.ts): rozstawianie (s), wytrzymałość × klasa, zużycie na strzał; ładowanie (s), prędkość pchania
    *  (× chód), obrót (rad/s); z pomocnikiem ładowanie ×helpLoad, pchanie ×helpPush szybciej; zasięg, promień i prędkość kamienia
-   *  (teksele), chwila wyrzutu (s), rozrzut wg klasy jakości na pełnym zasięgu, kąt strzału od dziobu (rad); obrażenia z poziomem */
-  catapult: { setup: 4, hp: 400, shotWear: 4, load: 4, helpLoad: 1.8, push: 0.45, helpPush: 1.6, turn: 1.8, rear: 79, rears: [79, 66, 54, 42, 30], side: 16, slope: 14, crewSlope: 26,
+   *  (teksele), drzewa w promieniu treeRadius od uderzenia padają, chwila wyrzutu (s), rozrzut wg klasy jakości na pełnym zasięgu, kąt strzału od dziobu (rad); obrażenia z poziomem */
+  catapult: { setup: 4, hp: 400, shotWear: 4, load: 6, helpLoad: 1.8, push: 0.225, helpPush: 1.6, turn: 0.9, treeRadius: 56, rear: 79, rears: [79, 66, 54, 42, 30], side: 16, slope: 14, crewSlope: 26,
     range: { min: 130, max: 620 }, radius: 72, stoneSpeed: 420, delay: 0.1, spread: [64, 48, 34, 18], arc: 0.25, dmg: 90, dmgPerLevel: 14, reach: 110 },
   /** Tavern Knives: piwo przed rundą (mnożnik punktów, kołysanie celownika px), Zręczność zwęża kołysanie (na punkt ponad 5,
    *  najwyżej dexMax), zielone pole siły, o ile px niżej za słaby rzut (× brakująca siła), premie, rozrzut rywala (px) */

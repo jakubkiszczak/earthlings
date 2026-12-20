@@ -49,3 +49,9 @@
 - Nowe animacje bohatera (`hero_<DIR>_<nazwa><k>`) przechodzą same; nazwa 2–10 małych liter.
 - Haki `place` i `warp` z `window.__game` serwer uzna za oszustwo i cofnie postać – w testach online używać `goTo`.
 - Testy: `tests/online.test.ts` (zasady), `tests/server.test.ts` (prawdziwy serwer), `e2e/online.spec.ts` (dwie przeglądarki, portal, awaria serwera). Jeden plik e2e: `npx playwright test 'e2e/online\.spec'` (samo „online” pasuje też do nazwy folderu `wieza-online`).
+
+## Moderacja i panel (krok 6)
+- Opis w `docs/claude/panel.md`. Serwer gry tworzy `Moderation` i `Hub` (`server/index.ts`) i otwiera panel na `ADMIN_PORT` (2580, tylko 127.0.0.1; `ADMIN=off` wyłącza – testy e2e).
+- Logowanie i wejście do świata sprawdzają blokadę; wyrzucenie i blokada zamykają połączenie kodem `CLOSE_STAFF` (4105) po wiadomości `staff` – gra pokazuje okno i nie łączy się ponownie. Wyciszenie odrzuca czat; czat jest zapisywany (30 dni).
+- `POST /api/bugs` – zgłoszenie z gry (opis, miejsce, zrzut JPEG albo nagranie WebM do 10 s).
+

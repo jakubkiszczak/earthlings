@@ -6,7 +6,7 @@ import { sfx } from '../audio/sfx';
 import { BALANCE } from '../data/balance';
 import type { SkillDef, SkillId } from '../data/skills';
 import {
-  castTime, dexTime, firewallCast, firewallTime, freezeTime, isHeavy, isSmall, mobResist, shadowBladeDamage, TILE, type Mob, type Vec,
+  castTime, dexTime, firewallCast, meteorCast, firewallTime, freezeTime, isHeavy, isSmall, mobResist, shadowBladeDamage, TILE, type Mob, type Vec,
 } from '../logic/combat';
 import { DIRS8 } from '../chars/paperdoll';
 import { depthOf, screenDir } from '../world/view';
@@ -107,7 +107,7 @@ export class NewSkills {
         this.waterWalk = true; c.d.hero.attack(); c.d.hero.glow(); c.d.effects.ring(0x7ac0ff); this.say(`${s.name}!`, '#9ad0ff'); sfx.play('mshield');
         return true;
       case 'firewall': this.sing(s, aim, firewallCast(dex), S.firewall.range, 0xff8a3a, (at) => this.raiseWall(at)); return true;
-      case 'meteor': this.sing(s, aim, castTime(S.meteor.cast, dex), S.meteor.range, 0xff5a2a, (at) => {
+      case 'meteor': this.sing(s, aim, meteorCast(dex), S.meteor.range, 0xff5a2a, (at) => {
         this.rocks.push({ at, t: 0, boom: -1, dmg: (c.weaponRoll() * S.meteor.mult + c.inv.stats.attrs.ene * S.meteor.intMul) * c.rankMul('meteor', S.meteor.rank), g: this.layer(TOP - 2) });
         sfx.play('fire');
       }); return true;

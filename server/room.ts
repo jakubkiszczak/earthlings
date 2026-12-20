@@ -8,6 +8,8 @@ import { MobWorld, type Fighter, type WorldMob } from '../src/logic/mobworld';
 import { cleanActs, cleanChat, cleanGear, cleanJoin, cleanLevel, cleanPose, cleanSense, globalOf, Presence, type LootMsg, type OnlineMap, type PartyMsg, type Reward, type Sense } from '../src/logic/online';
 import { cleanRules, equalAllowed, Parties, splitKill, type Claimant } from '../src/logic/party';
 import type { Accounts, Live } from './accounts';
+import type { Hub, OnlinePlayer } from './hub';
+import type { Moderation } from './moderation';
 import type { Oracle } from './oracle';
 import type { ServerWorld } from './world';
 
@@ -17,6 +19,8 @@ const now = () => performance.now() / 1000;
 export const CLOSE_REPLACED = 4100;
 /** kod odmowy: wejście do świata wymaga konta */
 export const NEED_ACCOUNT = 4003;
+/** kod zamknięcia: rozłączenie przez obsługę gry (blokada, wyrzucenie, przerwa techniczna) – gra pokazuje powód i nie łączy się sama */
+export const CLOSE_STAFF = 4105;
 
 export class WorldRoom extends Room {
   private world!: Presence;
@@ -32,10 +36,16 @@ export class WorldRoom extends Room {
   /** postacie z kont w świecie (sesja → zapis i rozdany łup) */
   private readonly live = new Map<string, Live>();
   private nextDrop = 1;
+  private mod: Moderation | null = null;
+  private hub: Hub | null = null;
 
   /** accounts – konta i zapis; guests – czy wpuszczać postacie bez konta (testy) */
-  onCreate(opts: { map: OnlineMap; mobs?: ServerWorld; oracle?: Oracle; accounts?: Accounts; guests?: boolean }) {
+  onCreate(opts: { map: OnlineMap; mobs?: ServerWorld; oracle?: Oracle; accounts?: Accounts; guests?: boolean; mod?: Moderation; hub?: Hub }) {
     this.accounts = opts.accounts ?? null;
+    this.mod = opts.mod ?? null;
+    this.hub = opts.hub ?? null;
+    if (this.hub) this.hub.room = { online: () => this.onlineList(), kick: (a, m) => this.kickAccount(a, m), announce: (t) => this.broadcast('sys', `[Game team] ${t}`), maintenance: (s, m) => this.maintenance(s, m) };
+    if (this.mod) this.mod.onKick = (a, m) => { this.kickAccount(a, m); };
     this.guests = opts.guests ?? !opts.accounts;
     this.maxClients = O.maxPlayers;
     this.autoDispose = false;                       // jeden stały świat, także bez graczy
@@ -67,6 +77,9 @@ export class WorldRoom extends Room {
       const text = cleanChat(o ? o.text : msg), me = this.world.info(c.sessionId);
       if (!text || !me) return;
       if (!this.world.mayChat(c.sessionId, now())) { c.send('sys', 'You are writing too fast. Wait a moment.'); return; }
+      const acc = this.live.get(c.sessionId)?.account, muted = acc ? this.mod?.muted(acc) : null;
+      if (muted) { c.send('sys', muted); return; }
+      if (acc) void this.mod?.chat(acc, me.name, o?.party ? 'party' : 'general', text).catch(() => undefined);
       if (o?.party) {
         const p = this.parties.get(c.sessionId);
         if (!p) { c.send('sys', 'You are not in a party.'); return; }
@@ -97,6 +110,7 @@ export class WorldRoom extends Room {
 
   /** konto: imię, rasa, klasa, wygląd i poziom pochodzą z bazy, nie od gracza */
   async onAuth(_c: Client, raw: { token?: unknown; char?: unknown } | null, _x: AuthContext): Promise<Live | true> {
+    if (this.hub?.closedAt) throw new ServerError(NEED_ACCOUNT, 'The world is closed for maintenance. Try again in a few minutes.');
     if (raw?.token !== undefined && this.accounts) {
       try { return await this.accounts.enter(raw.token, raw.char); } catch (e) { throw new ServerError(NEED_ACCOUNT, (e as { status?: number }).status ? (e as Error).message : 'The server could not load your character.'); }
     }
@@ -110,7 +124,45 @@ export class WorldRoom extends Room {
       if (l) await this.accounts!.leave(l);
       throw e;
     }
-    if (l) this.live.set(client.sessionId, l);
+    if (l) {
+      this.live.set(client.sessionId, l);
+      for (const w of (await this.mod?.warnings(l.account).catch(() => [])) ?? []) client.send('staff', { kind: 'warn', text: w });
+    }
+    this.hub?.note(this.clients.length);
+  }
+
+  // ---------------------------------------------------------------- panel superadmina
+  private onlineList(): OnlinePlayer[] {
+    return this.clients.flatMap((c) => {
+      const i = this.world.info(c.sessionId), p = this.world.pose(c.sessionId), l = this.live.get(c.sessionId);
+      if (!i || !p) return [];
+      const party = this.parties.get(c.sessionId);
+      return [{ session: c.sessionId, account: l?.account ?? null, char: l?.char.id ?? null, name: i.name, level: i.level, cls: i.cls, race: i.race, cell: [p.cx, p.cy] as [number, number],
+        party: party ? this.world.info(party.leader)?.name ?? null : null }];
+    });
+  }
+  /** rozłączenie wszystkich postaci konta z powodem; zwraca liczbę rozłączonych */
+  private kickAccount(account: string, message: string): number {
+    let n = 0;
+    for (const c of [...this.clients]) {
+      if (this.live.get(c.sessionId)?.account !== account) continue;
+      c.send('staff', { kind: 'kick', text: message });
+      setTimeout(() => c.leave(CLOSE_STAFF), 300);
+      n++;
+    }
+    return n;
+  }
+  /** przerwa techniczna: nowe wejścia od razu zamknięte, odliczanie na czacie, na końcu wszyscy rozłączeni (gra zapisuje postać przy rozłączeniu) */
+  private maintenance(seconds: number, message: string) {
+    if (!this.hub) return;
+    const hub = this.hub;
+    hub.closedAt = Date.now();
+    const s = Math.max(0, Math.round(seconds));
+    this.broadcast('sys', `[Game team] Maintenance in ${s} s. ${message}`.trim());
+    for (const left of [60, 30, 10]) if (left < s) this.clock.setTimeout(() => this.broadcast('sys', `[Game team] Maintenance in ${left} s.`), (s - left) * 1000);
+    this.clock.setTimeout(() => {
+      for (const c of [...this.clients]) { c.send('staff', { kind: 'maintenance', text: 'The world is closed for maintenance. Your character is saved.' }); setTimeout(() => c.leave(CLOSE_STAFF), 300); }
+    }, s * 1000);
   }
   private admit(client: Client, raw: unknown) {
     const j = cleanJoin(raw, this.world.map.size);

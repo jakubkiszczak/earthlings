@@ -1964,7 +1964,7 @@ def gen_cell(ci, cj, sizes):
     walk &= (Gc[1] > north_cliff_v(Gc[0]) + 4) | NO.walk_ok(*Gc)           # płaskowyż nad klifem – niedostępny (poza wąwozem)
     walk &= ~NO.face_block(*Gc)                                              # ściana z kamienną twarzą w Przesmyku
     for (kd_, idx, u, v, lu, lv) in placed:
-        if kd_ in ('skull', 'web'):                       # czaszki i pajęczyny nie zagradzają drogi (wąskie wąwozy)
+        if kd_ in ('skull', 'web', 'bush'):               # czaszki, pajęczyny i małe krzaki nie zagradzają drogi (postać i katapulta przechodzą)
             continue
         r = 2 if kd_ == 'tree' else 1
         cic, cjc = lu // CELLW, lv // CELLW

@@ -111,6 +111,9 @@ export class Account {
     this.retryT = window.setTimeout(() => { this.retryT = 0; if (this.dirty) this.kick(); }, 5000);
   }
   /** czeka na wysłanie zapisu (przed wyjściem do menu) */
+  /** zgłoszenie błędu (z kontem albo bez) – trafia do panelu superadmina */
+  bug(b: { text: string; place: string; who: string; image: string | null; video: string | null }) { return this.call<{ ok: boolean }>('POST', '/bugs', b); }
+
   async flush(ms = 5000) {
     if (this.retryT) { clearTimeout(this.retryT); this.retryT = 0; }
     if (this.dirty) this.kick();

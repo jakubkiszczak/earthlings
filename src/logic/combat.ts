@@ -558,6 +558,8 @@ export const fireboltRange = (int: number) => {
 /** Firebolt: Inteligencja × 1,5 + 50% od ognia; potem pali – trzecia część Inteligencji na sekundę */
 export const fireboltDamage = (int: number) => Math.round(int * BALANCE.firebolt.intMul * (1 + BALANCE.firebolt.fireBonus));
 export const burnDps = (int: number) => Math.max(1, Math.round(int * BALANCE.firebolt.burnInt));
+/** meteor: każdy punkt Zręczności ponad castDex.fromDex skraca rzucanie o dexPct (proporcjonalnie), najkrócej castMin s */
+export const meteorCast = (dex: number) => { const M = BALANCE.skills.meteor; return Math.max(M.castMin, M.cast / (1 + M.dexPct * Math.max(0, dex - BALANCE.castDex.fromDex))); };
 export const fireboltCast = (dex: number) => Math.max(BALANCE.firebolt.castMin, BALANCE.firebolt.castTime - castCut(dex));
 /** Ściana ognia: czas stania i rzucania */
 export const firewallTime = (int: number) => { const F = BALANCE.skills.firewall; return Math.min(F.maxTime, F.time + F.timePerInt * Math.max(0, int - F.fromInt)); };

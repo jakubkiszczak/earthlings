@@ -192,6 +192,8 @@ export interface GameBridge {
   addPoint(attr: string): void;
   /** zapis i powrót do wyboru postaci */
   exitToMenu(): void;
+  /** zgłoszenie błędu do obsługi gry (okno z opisem i zrzutem ekranu) */
+  reportBug(): void;
   /** upuszczenie przeciąganego przedmiotu (klucz „stash:i” / „bag:i”) na okno ekwipunku */
   itemDrop(key: string): void;
 }

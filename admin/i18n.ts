@@ -1,0 +1,73 @@
+// Teksty panelu po polsku i po angielsku (przełącznik w nagłówku, wybór zapamiętany w przeglądarce).
+export type Lang = 'pl' | 'en';
+const PL = {
+  title: 'Panel dowodzenia', login: 'Login', password: 'Hasło', code: 'Kod z aplikacji', signIn: 'Zaloguj', signOut: 'Wyloguj',
+  loginHint: 'Panel wymaga hasła i kodu z aplikacji uwierzytelniającej. Konto tworzy się poleceniem na serwerze.',
+  nav_dash: 'Pulpit', nav_players: 'Gracze', nav_world: 'Świat', nav_audit: 'Dziennik', nav_bugs: 'Zgłoszone błędy',
+  online: 'Online teraz', peak: 'Najwięcej dziś', accounts: 'Konta', newToday: 'Nowe dziś', new7: 'Nowe z 7 dni', chars: 'Postacie',
+  penalties: 'Aktywne kary', bugsNew: 'Nowe zgłoszenia', server: 'Stan serwera', status: 'Status', up: 'działa', down: 'nie działa',
+  uptime: 'Czas działania', db: 'Baza', backup: 'Ostatnia kopia', none: 'brak', closed: 'Wejścia zamknięte (przerwa techniczna)',
+  alerts: 'Do sprawdzenia', noAlerts: 'Nic podejrzanego z ostatnich 7 dni.', search: 'Szukaj: konto, e-mail, imię postaci…',
+  f_all: 'Wszyscy', f_online: 'Online', f_banned: 'Zablokowani', f_muted: 'Wyciszeni', f_new: 'Nowi (7 dni)', f_idle: 'Nieaktywni (30 dni)',
+  col_login: 'Konto', col_email: 'E-mail', col_chars: 'Postacie', col_top: 'Najw. poziom', col_played: 'Czas gry', col_seen: 'Ostatnio', col_status: 'Status',
+  st_ok: 'aktywny', st_ban: 'zablokowany', st_mute: 'wyciszony', st_on: 'online', noRows: 'Brak wyników.', more: 'Więcej', back: '← Lista graczy',
+  registered: 'Rejestracja', notes: 'Notatki administracji', save: 'Zapisz', saved: 'Zapisano.', showPrivate: 'Pokaż pełny e-mail i adresy IP',
+  privateNote: 'Obejrzenie trafia do dziennika.', characters: 'Postacie', level: 'poziom', gold: 'złoto', place: 'miejsce', inWorld: 'w świecie',
+  toDelete: 'do usunięcia', attrs: 'Atrybuty', gear: 'Założone', bag: 'Plecak', stash: 'Skrzynia konta', quests: 'Zadania', skills: 'Umiejętności',
+  sessions: 'Sesje gry', events: 'Zdarzenia', logins: 'Logowania', ok: 'udane', failed: 'nieudane', chat: 'Czat (30 dni)', showChat: 'Pokaż czat',
+  denials: 'Odrzucony postęp', actions: 'Działania', warn: 'Ostrzeż', mute: 'Wycisz', kick: 'Wyrzuć', ban: 'Zablokuj', logoutAll: 'Wyloguj wszędzie',
+  sendReset: 'Wyślij reset hasła', exportData: 'Eksport danych', deleteAccount: 'Usuń konto', history: 'Historia kar', lift: 'Zdejmij',
+  lifted: 'zdjęta', until: 'do', forever: 'bez końca', reason: 'Powód (obowiązkowy)', duration: 'Czas', custom: 'własny (min)', confirm: 'Potwierdź',
+  cancel: 'Anuluj', needCode: 'Kod z aplikacji (ponowne potwierdzenie)', rename: 'Zmień imię', newName: 'Nowe imię', give: 'Daj złoto lub przedmiot',
+  itemId: 'Przedmiot (id, np. catapult4)', restore: 'Odblokuj postać', who: 'Kto', why: 'Powód', when: 'Kiedy', what: 'Co', target: 'Na kim', change: 'Zmiana',
+  world: 'Gracze w świecie', party: 'Drużyna', announce: 'Ogłoszenie na czacie', send: 'Wyślij', maintenance: 'Przerwa techniczna',
+  seconds: 'Za ile sekund', message: 'Wiadomość', start: 'Rozpocznij', openWorld: 'Otwórz wejścia', noGame: 'Serwer gry nie odpowiada.',
+  bugs: 'Zgłoszenia od graczy', b_new: 'nowe', b_checking: 'sprawdzane', b_fixed: 'naprawione', b_rejected: 'odrzucone', screenshot: 'Zrzut ekranu', video: 'Nagranie',
+  note: 'Notatka', auditHint: 'Wpisów nie da się zmienić ani usunąć.', idle: 'Wylogowanie po {n} min bezczynności.',
+  h: 'h', d: 'dni', min: 'min', ago: 'temu', now: 'teraz', loading: 'Wczytywanie…', done: 'Gotowe.', warnSent: 'Kara zapisana.',
+  e_bad_login: 'Zły login, hasło albo kod.', e_too_many: 'Za dużo prób. Spróbuj za kilka minut.', e_no_session: 'Sesja wygasła – zaloguj się ponownie.',
+  e_need_reason: 'Podaj powód (co najmniej 3 znaki).', e_bad_code: 'Zły kod z aplikacji.', e_char_online: 'Postać jest w świecie – najpierw ją wyrzuć.',
+  e_name_taken: 'To imię jest zajęte.', e_bad_time: 'Podaj czas trwania.', e_bad_gift: 'Podaj złoto albo istniejący przedmiot.', e_bag_full: 'Plecak jest pełny.',
+  e_no_game: 'Serwer gry nie odpowiada.', e_not_found: 'Nie znaleziono.', e_server: 'Błąd serwera.', e_origin: 'Żądanie spoza panelu.',
+  e_need_text: 'Wpisz treść.', e_other: 'Nie udało się.', deleteWarn: 'Usunięcie konta jest nieodwracalne: znikną postacie, e-mail i adresy IP.',
+  guide: 'Przewodnik', guideText: 'Każde działanie zapisuje się w dzienniku razem z powodem. Kary na całe konto, nie na postać.',
+};
+const EN: typeof PL = {
+  title: 'Command center', login: 'Login', password: 'Password', code: 'App code', signIn: 'Sign in', signOut: 'Sign out',
+  loginHint: 'The panel needs a password and a code from an authenticator app. Accounts are created with a command on the server.',
+  nav_dash: 'Dashboard', nav_players: 'Players', nav_world: 'World', nav_audit: 'Audit log', nav_bugs: 'Bug reports',
+  online: 'Online now', peak: 'Peak today', accounts: 'Accounts', newToday: 'New today', new7: 'New in 7 days', chars: 'Characters',
+  penalties: 'Active penalties', bugsNew: 'New reports', server: 'Server status', status: 'Status', up: 'running', down: 'down',
+  uptime: 'Uptime', db: 'Database', backup: 'Last backup', none: 'none', closed: 'Entry closed (maintenance)',
+  alerts: 'To check', noAlerts: 'Nothing suspicious in the last 7 days.', search: 'Search: account, e-mail, character name…',
+  f_all: 'All', f_online: 'Online', f_banned: 'Banned', f_muted: 'Muted', f_new: 'New (7 days)', f_idle: 'Inactive (30 days)',
+  col_login: 'Account', col_email: 'E-mail', col_chars: 'Characters', col_top: 'Top level', col_played: 'Play time', col_seen: 'Last seen', col_status: 'Status',
+  st_ok: 'active', st_ban: 'banned', st_mute: 'muted', st_on: 'online', noRows: 'No results.', more: 'More', back: '← Player list',
+  registered: 'Registered', notes: 'Staff notes', save: 'Save', saved: 'Saved.', showPrivate: 'Show full e-mail and IP addresses',
+  privateNote: 'Viewing is written to the audit log.', characters: 'Characters', level: 'level', gold: 'gold', place: 'place', inWorld: 'in the world',
+  toDelete: 'being deleted', attrs: 'Attributes', gear: 'Equipped', bag: 'Backpack', stash: 'Account chest', quests: 'Quests', skills: 'Skills',
+  sessions: 'Play sessions', events: 'Events', logins: 'Logins', ok: 'ok', failed: 'failed', chat: 'Chat (30 days)', showChat: 'Show chat',
+  denials: 'Refused progress', actions: 'Actions', warn: 'Warn', mute: 'Mute', kick: 'Kick', ban: 'Ban', logoutAll: 'Log out everywhere',
+  sendReset: 'Send password reset', exportData: 'Export data', deleteAccount: 'Delete account', history: 'Penalty history', lift: 'Lift',
+  lifted: 'lifted', until: 'until', forever: 'forever', reason: 'Reason (required)', duration: 'Duration', custom: 'custom (min)', confirm: 'Confirm',
+  cancel: 'Cancel', needCode: 'App code (confirm again)', rename: 'Rename', newName: 'New name', give: 'Give gold or an item',
+  itemId: 'Item (id, e.g. catapult4)', restore: 'Restore character', who: 'Who', why: 'Reason', when: 'When', what: 'What', target: 'Target', change: 'Change',
+  world: 'Players in the world', party: 'Party', announce: 'Chat announcement', send: 'Send', maintenance: 'Maintenance',
+  seconds: 'In how many seconds', message: 'Message', start: 'Start', openWorld: 'Open entry', noGame: 'The game server does not answer.',
+  bugs: 'Reports from players', b_new: 'new', b_checking: 'checking', b_fixed: 'fixed', b_rejected: 'rejected', screenshot: 'Screenshot', video: 'Recording',
+  note: 'Note', auditHint: 'Entries cannot be changed or deleted.', idle: 'Signed out after {n} min of inactivity.',
+  h: 'h', d: 'days', min: 'min', ago: 'ago', now: 'now', loading: 'Loading…', done: 'Done.', warnSent: 'Penalty saved.',
+  e_bad_login: 'Wrong login, password or code.', e_too_many: 'Too many attempts. Try again in a few minutes.', e_no_session: 'Session ended – sign in again.',
+  e_need_reason: 'Give a reason (at least 3 characters).', e_bad_code: 'Wrong app code.', e_char_online: 'The character is in the world – kick it first.',
+  e_name_taken: 'This name is taken.', e_bad_time: 'Give a duration.', e_bad_gift: 'Give gold or an existing item.', e_bag_full: 'The backpack is full.',
+  e_no_game: 'The game server does not answer.', e_not_found: 'Not found.', e_server: 'Server error.', e_origin: 'Request from outside the panel.',
+  e_need_text: 'Write the text.', e_other: 'Something went wrong.', deleteWarn: 'Deleting an account cannot be undone: characters, e-mail and IP addresses disappear.',
+  guide: 'Guide', guideText: 'Every action goes to the audit log with its reason. Penalties apply to the whole account, not one character.',
+};
+export type Key = keyof typeof PL;
+let lang: Lang = (localStorage.getItem('panel.lang') as Lang) === 'en' ? 'en' : 'pl';
+export const getLang = () => lang;
+export function setLang(l: Lang) { lang = l; localStorage.setItem('panel.lang', l); document.documentElement.lang = l; }
+export const t = (k: Key, vars: Record<string, string | number> = {}) => (lang === 'en' ? EN : PL)[k].replace(/\{(\w+)\}/g, (_, v: string) => String(vars[v] ?? ''));
+/** komunikat błędu z kodu serwera; teksty kont graczy (po angielsku) przechodzą bez zmian */
+export const errText = (code: string) => (`e_${code}` in PL ? t(`e_${code}` as Key) : code || t('e_other'));

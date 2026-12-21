@@ -164,6 +164,34 @@ export const BALANCE = {
     shadowblade: { mana: 30, cooldown: 10, mult: 1.5, strBonus: 10, strStep: 5, weak: 0.3, weakTime: 3, rank: 0.1 },
     darkshield: { mana: 40, cooldown: 90, cast: 5, time: 30, chance: 0.2, heal: 0.25, rank: 0.03 },
     curse: { mana: 100, cooldown: 10, cast: 1, range: 224, cut: 0.2, time: 10, rank: 1 },
+    // ---- nowe czary czarodzieja (arkusz „Umiejętności”, grudzień 2026) i Headshot łowcy
+    /** Spowolnienie: ruch, ataki i uniki celu wolniejsze o cut przez time s (+rank s za rangę); na randze 5 – obszar 4 × 4 kafle */
+    slow: { mana: 40, cooldown: 3, range: 288, cut: 0.5, time: 5, rank: 1, areaRank: 5, area: 64, areaTime: 9 },
+    /** Łańcuch piorunów: pierwszy cel mult × broń + intMul × Inteligencja, kolejne (najbliżej bohatera) × fall */
+    chainlight: { mana: 80, cooldown: 10, cast: 2, atDex: 40, perDex: 0.025, min: 0.5, range: 288, mult: 2.5, intMul: 0.5, fall: [1, 0.8, 0.6, 0.4, 0.2], hop: 0.12, rank: 0.1 },
+    /** Icenova: lodowy krąg do radius tekseli, mult × broń + Inteligencja / 3, zamrożenie freeze s */
+    icenova: { mana: 75, cooldown: 1, radius: 160, grow: 0.5, mult: 3, intMul: 1 / 3, freeze: 2, rank: 0.1 },
+    /** Ognista kula: toczy się dist tekseli pasem 2 kafli (half od środka), mult × broń + Inteligencja / 2, podpala */
+    fireball: { mana: 40, cooldown: 1, cast: 2, atDex: 40, perDex: 0.025, min: 0.5, dist: 160, half: 32, speed: 200, mult: 1.5, intMul: 0.5, trail: 1, rank: 0.1 },
+    /** Potężny wicher: odpycha o push tekseli (+rank za rangę) potwory w pasie len × 2·half w stronę kursora */
+    gale: { mana: 90, cooldown: 1, cast: 1, len: 224, half: 48, push: 192, rank: 16 },
+    /** Implozja: mult × broń + intMul × Inteligencja (ziemia); energia zbiera się gather s, wybuch burst s */
+    implosion: { mana: 500, cooldown: 10, cast: 5, range: 288, mult: 15, intMul: 5, gather: 1.5, burst: 0.5, rank: 0.1 },
+    /** Portal do najbliższego miasta: stoi time s obok bohatera, wejście – przeniesienie */
+    portal: { mana: 100, cooldown: 1, cast: 2, atDex: 40, perDex: 0.025, min: 0.5, time: 60, gap: 44, radius: 14 },
+    /** Headshot: celowanie cast s; szansa chance + perTen za każde 10 Zręczności ponad fromDex (+rank za rangę); trafienie mult × obrażenia */
+    headshot: { mana: 100, cooldown: 15, cast: 5, chance: 0.2, perTen: 0.05, fromDex: 50, mult: 10, rank: 0.02, max: 0.95 },
+  },
+  /** Przywołanie żywiołaka (czarodziej): rzucanie cast s, każda ranga ponad pierwszą +perRank do wszystkich statystyk i czasu życia.
+   *  hp, def (pancerz), dmg, every – odstęp ataków (s; aspd 0,5/s → 2 s), life (s), range – zasięg ataku, speed – teksele/s.
+   *  Woda leczy bohatera co healEvery s o heal zdrowia i mana many; ogień bije do targets potworów w promieniu splash;
+   *  powietrze daje bohaterowi +buff szybkości i uniku. Grafiki: assets/art/elementals (paczka glastemia_zywiolaki_v1) */
+  elementals: {
+    mana: 400, cooldown: 240, cast: 10, perRank: 0.1, follow: 56, guard: 256, catchUp: 640,
+    earth: { hp: 4000, def: 150, dmg: 200, every: 2, life: 120, range: 44, speed: 62 },
+    water: { hp: 2400, def: 70, dmg: 100, every: 1.25, life: 120, range: 44, speed: 72, heal: 500, mana: 300, healEvery: 30 },
+    fire: { hp: 1000, def: 100, dmg: 350, every: 1, life: 120, range: 128, speed: 80, targets: 3, splash: 72 },
+    air: { hp: 2500, def: 50, dmg: 50, every: 0.5, life: 180, range: 192, speed: 92, buff: 0.15 },
   },
   /** cechy ras: szał orka (poniżej rage.hp zdrowia), niziołka potwory zauważają dopiero z aggro tekseli, odporności */
   races: {

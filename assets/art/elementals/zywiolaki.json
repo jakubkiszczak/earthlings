@@ -1,0 +1,176 @@
+{
+ "cell": [
+  136,
+  176
+ ],
+ "anchor_feet": [
+  68,
+  151
+ ],
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "layout": "one PNG per animation: rows = directions (order above), columns = frames",
+ "elementals": {
+  "earth": {
+   "idle": {
+    "file": "earth/elemental_earth_idle.png",
+    "frames": 8,
+    "ms": 140,
+    "loop": true
+   },
+   "summon": {
+    "file": "earth/elemental_earth_summon.png",
+    "frames": 10,
+    "ms": 110,
+    "loop": false
+   },
+   "move": {
+    "file": "earth/elemental_earth_move.png",
+    "frames": 8,
+    "ms": 120,
+    "loop": true
+   },
+   "attack": {
+    "file": "earth/elemental_earth_attack.png",
+    "frames": 8,
+    "ms": 100,
+    "loop": false
+   },
+   "death": {
+    "file": "earth/elemental_earth_death.png",
+    "frames": 10,
+    "ms": 120,
+    "loop": false
+   }
+  },
+  "air": {
+   "idle": {
+    "file": "air/elemental_air_idle.png",
+    "frames": 8,
+    "ms": 140,
+    "loop": true
+   },
+   "summon": {
+    "file": "air/elemental_air_summon.png",
+    "frames": 10,
+    "ms": 110,
+    "loop": false
+   },
+   "move": {
+    "file": "air/elemental_air_move.png",
+    "frames": 8,
+    "ms": 120,
+    "loop": true
+   },
+   "attack": {
+    "file": "air/elemental_air_attack.png",
+    "frames": 8,
+    "ms": 100,
+    "loop": false
+   },
+   "death": {
+    "file": "air/elemental_air_death.png",
+    "frames": 10,
+    "ms": 120,
+    "loop": false
+   }
+  },
+  "water": {
+   "idle": {
+    "file": "water/elemental_water_idle.png",
+    "frames": 8,
+    "ms": 140,
+    "loop": true
+   },
+   "summon": {
+    "file": "water/elemental_water_summon.png",
+    "frames": 10,
+    "ms": 110,
+    "loop": false
+   },
+   "move": {
+    "file": "water/elemental_water_move.png",
+    "frames": 8,
+    "ms": 120,
+    "loop": true
+   },
+   "attack": {
+    "file": "water/elemental_water_attack.png",
+    "frames": 8,
+    "ms": 100,
+    "loop": false
+   },
+   "death": {
+    "file": "water/elemental_water_death.png",
+    "frames": 10,
+    "ms": 120,
+    "loop": false
+   }
+  },
+  "fire": {
+   "idle": {
+    "file": "fire/elemental_fire_idle.png",
+    "frames": 8,
+    "ms": 140,
+    "loop": true
+   },
+   "summon": {
+    "file": "fire/elemental_fire_summon.png",
+    "frames": 10,
+    "ms": 110,
+    "loop": false
+   },
+   "move": {
+    "file": "fire/elemental_fire_move.png",
+    "frames": 8,
+    "ms": 120,
+    "loop": true
+   },
+   "attack": {
+    "file": "fire/elemental_fire_attack.png",
+    "frames": 8,
+    "ms": 100,
+    "loop": false
+   },
+   "death": {
+    "file": "fire/elemental_fire_death.png",
+    "frames": 10,
+    "ms": 120,
+    "loop": false
+   }
+  }
+ },
+ "events": {
+  "attack": {
+   "earth": {
+    "hit_frame": 5
+   },
+   "air": {
+    "hit_frame": 5
+   },
+   "water": {
+    "hit_frames": [
+     2,
+     6
+    ]
+   },
+   "fire": {
+    "hit_frame": 6
+   }
+  },
+  "death": {
+   "last_frame_hold": true
+  },
+  "summon": {
+   "hold_last_then_idle": true
+  }
+ }
+}

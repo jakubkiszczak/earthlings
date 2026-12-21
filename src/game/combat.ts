@@ -822,7 +822,7 @@ export class PlayerCombat {
     else sfx.sample('miecz_zamach', e.mob.kind === 'zombie' ? 0.8 : 0.7);     // szkielet (miecz) i zombie (tasak)
     if (this.sitting) { this.stand(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 80, 'you stand up!', '#ffd84a'); }
     if (this.tryParry(e.dmgType)) return;
-    if (this.invuln > 0 || (e.dmgType !== 'fire' && this.rng() * 100 >= hitChance(mobDex(e.mob), this.inv.stats.attrs.agi))) {
+    if (this.invuln > 0 || (e.dmgType !== 'fire' && (this.rng() * 100 >= hitChance(mobDex(e.mob), this.inv.stats.attrs.agi) || this.rng() < this.more.arc.airBuff))) {
       this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, 'dodge', '#c8f0ff');
       sfx.play('dodge');
       return;

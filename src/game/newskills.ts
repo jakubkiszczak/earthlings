@@ -12,6 +12,7 @@ import { DIRS8 } from '../chars/paperdoll';
 import { depthOf, screenDir } from '../world/view';
 import type { PlayerCombat } from './combat';
 import { disguiseFor } from './disguise';
+import { Arcana } from './arcana';
 
 const S = BALANCE.skills;
 const ARROW = 420;
@@ -43,11 +44,14 @@ export class NewSkills {
   /** bohater stoi teraz nad wodą (ustawia gra co klatkę) */
   onWater = false;
   darkT = 0;
+  /** nowe czary czarodzieja, żywiołaki i Headshot (src/game/arcana.ts) */
+  readonly arc: Arcana;
 
   constructor(private readonly c: PlayerCombat) {
     this.fx = this.layer(TOP - 1);
     this.aura = this.layer(0);
     c.d.mobs.barrier = (from, to, m) => this.blocked(from, to, m);
+    this.arc = new Arcana(c, this);
   }
 
   private layer(z: number) { const g = new Graphics(); g.zIndex = z; this.c.d.layer.addChild(g); return g; }
@@ -137,14 +141,14 @@ export class NewSkills {
         if (m.state !== 'dead') m.darkWeak = S.shadowblade.weakTime;
         return true;
       }
-      default: return undefined;
+      default: return this.arc.use(s, aim);
     }
   }
 
   private needArrows(n: number) { if (this.c.arrows >= n) return true; this.c.d.hud.float('No arrows', '#ffb08a'); return false; }
 
   // ---------------------------------------------------------------- rzucanie z paskiem
-  private sing(def: SkillDef, aim: Vec, need: number, track: number, color: number, done: (aim: Vec) => void) {
+  sing(def: SkillDef, aim: Vec, need: number, track: number, color: number, done: (aim: Vec) => void) {
     const c = this.c;
     c.stand(); c.faceAim(aim); c.d.hero.path = [];
     this.chant = { def, t: 0, need: Math.max(0.1, need), aim, track, color, mark: track ? c.clampAim(aim, track) : null, done };
@@ -156,7 +160,8 @@ export class NewSkills {
     q.t += dt;
     h.rooted = true; h.path = [];
     // punkt trafienia idzie za kursorem przez całe rzucanie
-    if (q.track) { q.mark = c.clampAim(c.d.aim?.() ?? q.aim, q.track); c.faceAim(q.mark); }
+    // Ściana ognia: miejsce wybrane kliknięciem, potem tylko ładowanie (arkusz, grudzień 2026)
+    if (q.track && q.def.id !== 'firewall') { q.mark = c.clampAim(c.d.aim?.() ?? q.aim, q.track); c.faceAim(q.mark); }
     else if (q.def.id !== 'darkshield' && c.d.aim) c.faceAim(c.d.aim());
     const left = q.need - q.t;
     h.castFrame = left > 0.25 ? (Math.floor(q.t * 3) & 1 ? 'pow1' : 'pow0') : 'pow2';
@@ -434,6 +439,7 @@ export class NewSkills {
     this.updateRains(dt);
     this.updateWalls(dt);
     this.updateRocks(dt);
+    this.arc.update(dt);
     this.drawOver(dt);
     this.drawStatus();
   }
@@ -443,6 +449,7 @@ export class NewSkills {
     if (this.chant || this.flurry) { this.chant = null; this.flurry = null; this.c.d.hero.castFrame = null; this.c.d.hero.rooted = false; }
     this.camo = false; this.waterWalk = false; this.darkT = 0;
     this.c.d.hero.disguise = null;
+    this.arc.stopAll();
   }
 
   /** pasek rzucania, znacznik celu, łańcuch, cień ostrza, aura Mrocznej tarczy i kręgi na wodzie */

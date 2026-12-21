@@ -134,6 +134,8 @@ test('łowca: Deszcz strzał, Przebijająca, Paraliżująca, Kamuflaż', async (
   const errors = watch(page);
   await enterGame(page, 'Lucznik', 'human', 'hunter');
   await toWolves(page); await master(page);
+  // Headshot kosztuje 100 many – trochę Inteligencji
+  await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === 'Intelligence plus')!; for (let i = 0; i < 20; i++) b.click(); });
   const id = await mobAt(page, 120, 0);
   for (const s of ['shower', 'pierce']) {
     const h0 = await hp(page, id), a0 = (await game(page, () => window.__game!.player())).arrows;
@@ -151,6 +153,14 @@ test('łowca: Deszcz strzał, Przebijająca, Paraliżująca, Kamuflaż', async (
   await use(page, 'paralyse', id2);
   await page.waitForTimeout(900);
   await page.screenshot({ path: 'test-results/um_paraliz.png' });
+  await idle(page);
+  // Headshot: 5 s celowania, potem jedna strzała (trafia z szansą 20%+)
+  const a1 = (await game(page, () => window.__game!.player())).arrows, id3 = await mobAt(page, 130, 0);
+  await aimAt(page, id3);
+  await use(page, 'headshot', id3);
+  expect(await game(page, () => window.__game!.casting())).toBe(true);
+  await hold(page, id3, 130);
+  await expect.poll(async () => (await game(page, () => window.__game!.player())).arrows, LONG).toBe(a1 - 1);
   await idle(page);
   await use(page, 'camouflage');
   expect((await game(page, () => window.__game!.skills())).camo).toBe(true);
@@ -188,6 +198,69 @@ test('czarodziej: Ściana ognia, Meteor, Lodowa strzała, Chodzenie po wodzie', 
   await page.screenshot({ path: 'test-results/um_woda.png' });
   await use(page, 'waterwalk');
   await expect.poll(() => game(page, () => window.__game!.swimming())).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('czarodziej: żywiołaki ziemi, ognia, wody i powietrza; Spowolnienie, Łańcuch piorunów, Icenova, Ognista kula, Implozja, Wicher, Portal', async ({ page }) => {
+  test.setTimeout(900_000);
+  const errors = watch(page);
+  await enterGame(page, 'Przywolywacz', 'human', 'wizard');
+  await toWolves(page); await master(page);
+  // przywołanie kosztuje 400 many – punkty atrybutów w Inteligencję
+  await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === 'Intelligence plus')!; for (let i = 0; i < 90; i++) b.click(); });
+  // czas gry w przeglądarce testowej płynie kilka razy wolniej – 10 s rzucania to ponad minuta
+  const casting = () => expect.poll(() => game(page, () => window.__game!.casting()), { timeout: 240_000 }).toBe(false);
+  await use(page, 'earthelem');
+  expect(await game(page, () => window.__game!.casting())).toBe(true);
+  await casting();
+  await expect.poll(() => game(page, () => window.__game!.pets().length), LONG).toBe(1);
+  // pozostałe trzy bez rzucania (to samo przywołanie)
+  await page.evaluate(() => { for (const el of ['fire', 'water', 'air']) window.__game!.summon(el); });
+  await expect.poll(() => game(page, () => window.__game!.pets().filter((p) => p.anim !== 'death').length), LONG).toBe(4);
+  await expect.poll(() => game(page, () => window.__game!.pets().every((p) => p.anim !== 'summon')), LONG).toBe(true);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'test-results/um_zywiolaki.png' });
+  // żywiołaki same atakują wilka przy bohaterze
+  // (żywiołaki mogły już zabić najbliższego wilka – bierzemy żywego z pełnym zdrowiem)
+  let id = 0, h0 = 0;
+  for (let n = 0; n < 20 && !h0; n++) { id = await mobAt(page, 110, 0); h0 = await hp(page, id); }
+  await watchHp(page, id);
+  await expect.poll(async () => (await lowest(page)) < h0 || !(await hp(page, id)), LONG).toBe(true);
+  await page.screenshot({ path: 'test-results/um_zywiolaki_walka.png' });
+  expect((await game(page, () => window.__game!.pets())).every((p) => p.hp > 0 && p.life > 30)).toBe(true);
+  // czary w potwora: każdy zadaje obrażenia (żywiołaki odwołane – zabijałyby cele testu)
+  await page.evaluate(() => window.__game!.summon('off'));
+  await page.waitForTimeout(3000);
+  for (const s of ['chainlight', 'icenova', 'fireball', 'implosion'] as const) {
+    const w = await mobAt(page, s === 'icenova' ? 70 : 120, 0);
+    const before = await hp(page, w);
+    await aimAt(page, w);
+    await watchHp(page, w);
+    await use(page, s, w);
+    await hold(page, w, s === 'icenova' ? 70 : 120);
+    await page.waitForTimeout(s === 'implosion' ? 2200 : 900);
+    await page.screenshot({ path: `test-results/um_${s}.png` });
+    await expect.poll(() => lowest(page), LONG).toBeLessThan(before);
+  }
+  // Spowolnienie (natychmiast) i Wicher – wilk odlatuje dalej od bohatera
+  const w = await mobAt(page, 90, 0);
+  await aimAt(page, w);
+  await use(page, 'slow', w);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/um_slow.png' });
+  const d0 = await page.evaluate((i) => { const g = window.__game!, h = g.hero(), m = g.mobs().find((x) => x.id === i)!; return Math.hypot(m.u - h.u, m.v - h.v); }, w);
+  await aimAt(page, w);
+  await use(page, 'gale', w);
+  await hold(page, w, 90);
+  await page.waitForTimeout(400);
+  const d1 = await page.evaluate((i) => { const g = window.__game!, h = g.hero(), m = g.mobs().find((x) => x.id === i)!; return Math.hypot(m.u - h.u, m.v - h.v); }, w);
+  expect(d1).toBeGreaterThan(d0 + 60);
+  // Portal: otwiera się obok bohatera
+  await use(page, 'portal');
+  await casting();
+  expect(await game(page, () => window.__game!.portalOpen())).toBe(true);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/um_portal.png' });
   expect(errors).toEqual([]);
 });
 

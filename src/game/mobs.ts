@@ -137,6 +137,10 @@ export class MobManager {
   /** AI wszystkich aktywnych potworów; zdarzenia (ataki, odrodzenia) trafiają do out */
   /** dodatkowa przeszkoda (Ściana ognia): czy potwór nie może przejść z from do to */
   barrier: ((from: Vec, to: Vec, m: Mob) => boolean) | null = null;
+  /** cel zastępczy (żywiołak bohatera): potwór z m.decoy goni i bije jego zamiast bohatera; null – żywiołak zniknął */
+  decoy: ((m: Mob) => PlayerSense | null) | null = null;
+  /** cios potwora w żywiołaka (zamiast zdarzenia ataku na bohatera) */
+  onDecoyHit: ((m: Mob, dmg: number) => void) | null = null;
 
   update(dt: number, player: { pos: Vec; alive: boolean; h?: number; aggroCap?: number }, out: MobEvent[]) {
     this.lastT = this.t;
@@ -160,7 +164,12 @@ export class MobManager {
     for (const m of this.mobs.values()) {
       if (m.kind === 'shark' || !this.active(m)) continue;
       const walk = this.barrier ? (u: number, v: number) => this.world.mobWalk(u, v) && !this.barrier!(m.pos, [u, v], m) : this.world.mobWalk;
-      updateMob(m, dt, sense, walk, this.rng, out, this.world.heightGlobal, this.world.inDungeon ? undefined : calmZone, nav);
+      const ds = m.decoy != null && this.decoy ? this.decoy(m) : null;
+      if (m.decoy != null && !ds) m.decoy = undefined;
+      const k0 = out.length;
+      updateMob(m, dt, ds ?? sense, walk, this.rng, out, this.world.heightGlobal, this.world.inDungeon ? undefined : calmZone, nav);
+      // cios w żywiołaka: zamiast zdarzenia ataku na bohatera
+      if (ds) for (let i = out.length - 1; i >= k0; i--) { const e = out[i]; if (e.type === 'attack' || e.type === 'shoot') { out.splice(i, 1); this.onDecoyHit?.(m, e.dmg); } }
       this.sounds(m, dt);
     }
     const bandits = [...this.mobs.values()].filter((m) => m.kind === 'bandit' && this.active(m));

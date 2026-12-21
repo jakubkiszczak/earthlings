@@ -74,7 +74,7 @@ export function mobDef(m: { kind: MobKind; variant?: string; level?: number }): 
 }
 /** Zręczność i Zwinność potwora (szansa trafienia w obie strony) */
 export const mobDex = (m: { kind: MobKind; level?: number }) => Math.max(1, Math.round(ML.dex.base + ML.dex.per * (m.level ?? MOBS[m.kind].level) + (ML.dex.kind[m.kind] ?? 0)));
-export const mobAgi = (m: { kind: MobKind; level?: number }) => Math.max(1, Math.round(ML.agi.base + ML.agi.per * (m.level ?? MOBS[m.kind].level) + (ML.agi.kind[m.kind] ?? 0)));
+export const mobAgi = (m: { kind: MobKind; level?: number; slow?: number }) => Math.max(1, Math.round((m.slow && m.slow > 0 ? 1 - BALANCE.skills.slow.cut : 1) * (ML.agi.base + ML.agi.per * (m.level ?? MOBS[m.kind].level) + (ML.agi.kind[m.kind] ?? 0))));
 /** typowy przeciwnik na poziomie bohatera – do okna ekwipunku */
 export const typicalDex = (level: number) => Math.round(ML.dex.base + ML.dex.per * level);
 export const typicalAgi = (level: number) => Math.round(ML.agi.base + ML.agi.per * level);
@@ -194,6 +194,10 @@ export interface Mob {
   /** unieruchomienie (Paraliżująca strzała): nie chodzi, ale atakuje w swoim zasięgu; zamrożenie (Lodowa strzała): nic nie robi (s) */
   root?: number;
   frozen?: number;
+  /** spowolnienie (czar Spowolnienie): ruch, ataki i uniki wolniejsze o BALANCE.skills.slow.cut (pozostałe s) */
+  slow?: number;
+  /** żywiołak, którego potwór teraz bije zamiast bohatera (id; tylko świat lokalny) */
+  decoy?: number;
   /** klątwa i podatność na mrok po Ostrzu cieni (pozostałe s) */
   curse?: number;
   darkWeak?: number;
@@ -322,6 +326,8 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   let def = mobDef(m);
   if (m.curse && m.curse > 0) { m.curse = Math.max(0, m.curse - dt); def = { ...def, dmg: Math.round(def.dmg * (1 - BALANCE.skills.curse.cut)) }; }
   if (m.darkWeak && m.darkWeak > 0) m.darkWeak = Math.max(0, m.darkWeak - dt);
+  // spowolnienie: cały krok AI (ruch, zamach, odstęp ataków) idzie wolniej
+  if (m.slow && m.slow > 0) { m.slow = Math.max(0, m.slow - dt); if (m.state !== 'dead') dt *= 1 - BALANCE.skills.slow.cut; }
   const aggro = Math.min(def.aggro, player.aggroCap ?? Infinity);
   m.moving = false;
   if (m.atkT >= 0) {
@@ -340,6 +346,7 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
       const keep = { variant: m.variant, order: m.order, fixed: m.fixed,
         ...(m.seatFace ? { campId: m.campId, seatFace: m.seatFace, face: [m.seatFace[0], m.seatFace[1]] as Vec, seated: true, sitT: 0, riseT: -1, detour: undefined } : {}) };
       Object.assign(m, makeMob(m.id, m.kind, m.cell, m.home, m.level), keep);
+      m.slow = 0; m.decoy = undefined;
       out.push({ type: 'respawn', mob: m });
     }
     return;

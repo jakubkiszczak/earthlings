@@ -35,6 +35,7 @@ import { Camera } from './camera';
 import { powderSpot } from './logic/powder';
 import { nearestWalkable } from './logic/pathfinding';
 import { nearestTown, type Town } from './logic/townscroll';
+import type { Elem } from './game/arcana';
 import { Hero, Npc, HERO_SPEED, BOAT_HULL } from './entities/actors';
 import { Controls } from './input';
 import { fallDamagePct, planJump } from './logic/jump';
@@ -133,7 +134,7 @@ declare global {
       cell(): { cx: number; cy: number; name: string }; hero(): { u: number; v: number; h: number; upper: boolean }; goTo(u: number, v: number): boolean;
       place(u: number, v: number): void; warp(cx: number, cy: number, u: number, v: number): Promise<void>; busy(): boolean;
       outlines(): number; shop(): { u: number; v: number };
-      mobs(): { id: number; kind: string; hp: number; exp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; knives(cmd: 'open' | 'stake' | 'act' | 'throw' | 'state' | 'advance', a?: number, b?: number | string, c?: number): ReturnType<KnivesWindow['state']>; windows(): { map: boolean; tree: boolean }; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; learn(id: string, rank?: number): boolean; cast(id: string, mob?: number): void; refill(): void; skills(): { ranks: Record<string, number>; points: number; order: string[]; camo: boolean; waterWalk: boolean; dark: number; combo: boolean }; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
+      mobs(): { id: number; kind: string; hp: number; exp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; knives(cmd: 'open' | 'stake' | 'act' | 'throw' | 'state' | 'advance', a?: number, b?: number | string, c?: number): ReturnType<KnivesWindow['state']>; windows(): { map: boolean; tree: boolean }; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; learn(id: string, rank?: number): boolean; cast(id: string, mob?: number): void; refill(): void; pets(): { el: string; anim: string; hp: number; max: number; life: number; pos: number[] }[]; portalOpen(): boolean; summon(el: string): void; skills(): { ranks: Record<string, number>; points: number; order: string[]; camo: boolean; waterWalk: boolean; dark: number; combo: boolean }; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
       /** quest „The Stone Face” (testy): state, liwiaDone, talkStaff (imię), forage, pickForage (indeks), coachBed, room, shop */
       sf(cmd: string, a?: unknown): unknown;
       /** północ: 'golems' – stan posągów/golemów, 'spiders' – pająki komórki, 'night' – siła nocy, 'poison' – trucizna (s) */
@@ -525,6 +526,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       killed(m, rollLoot(m.kind, invc.stats.luck, lootRng));
     },
   }, invc);
+  combat.more.arc.onPortal = () => toTown((name) => `The portal carries you to <span style="color:#ffde78">${name}</span>.`);
   /** zabity potwór: zadania i łup; roll null – łup rozdziela serwer (wspólny świat) */
   function killed(m: { kind: Mob['kind']; pos: Vec }, roll: LootRoll | null) {
       // zadanie Liwii: zombie zabite na cmentarzysku; z 10. wypada księga (raz – dopóki leży na ziemi, nie wypada druga)
@@ -1190,18 +1192,22 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     showUnroll(Math.min(1, scrollT / T), T - scrollT, 'Returning to town', t);
     if (scrollT < T || busy) return;
     scrollT = -1;
+    if (!((invc.inv.mats.town_scroll ?? 0) > 0)) return;
+    toTown((name) => `The scroll crumbles to dust. You are back in <span style="color:#ffde78">${name}</span>.`, () => { invc.inv.mats.town_scroll--; invc.onChange(false); });
+  }
+  /** przeniesienie do najbliższego miasta (Zwój powrotu, czar Portal); pay – koszt, gdy miasto jest */
+  function toTown(msg: (town: string) => string, pay?: () => void) {
     const cd = world.inInterior ? curDoor() : null, o = cd ? outPos(cd) : null;
     const town = nearestTown(TOWNS, o ? [o.cx * world.size + o.u, o.cy * world.size + o.v] : heroG());
-    if (!town || !((invc.inv.mats.town_scroll ?? 0) > 0)) return;
-    invc.inv.mats.town_scroll--;
-    invc.onChange(false);
+    if (!town) return;
+    pay?.();
     if (boat.state === 'on') boat.pack();                             // łódź wraca zwinięta do plecaka
     effects.ring(0x9ad0ff);
     if (!sfx.sample('teleport_blink', 1, 0, true)) sfx.play('dash');
     void jump(town.at.cx, town.at.cy, [town.at.u, town.at.v]).then(() => {
       effects.ring(0x9ad0ff);
       savePos();
-      hud.say(`The scroll crumbles to dust. You are back in <span style="color:#ffde78">${town.name}</span>.`);
+      hud.say(msg(town.name));
     });
   }
   /** rozwijany zwój w rękach bohatera (pixel art kodem) i fioletowe kółko postępu wsiadania / wysiadania (F) */
@@ -2522,6 +2528,9 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     // umiejętność po id: w potwora o danym id albo tam, gdzie kursor
     cast: (id, mob) => { const m = mob != null ? mobs.mobs.get(mob) : undefined; combat!.perform(id as ActionId, m ? [m.pos[0], m.pos[1]] : aimPoint()); },
     refill: () => { combat!.hp = combat!.hpMax; combat!.mana = combat!.manaMax; },
+    pets: () => combat!.more.arc.petState(),
+    portalOpen: () => combat!.more.arc.portalOpen,
+    summon: (el) => combat!.more.arc.summonNow(el as Elem | 'off'),
     skills: () => ({ ranks: { ...combat!.tree.ranks }, points: combat!.tree.points, order: combat!.skills.map((s) => s.id), camo: combat!.more.camo, waterWalk: combat!.more.waterWalk, dark: combat!.more.darkT, combo: combat!.more.comboing }),
     craft: (cmd: string, a?: unknown) => {
       const C = world.size, h = heroG();
@@ -2636,7 +2645,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (biter) combat.sharkBite(biter);
       siegeTick(dt, t, pushDir);
       mobs.net?.flush(dt);
-      hero.update(grid, t, at, dt, bridge.speed * (hero.boating ? BALANCE.boat.speed : hero.swimming ? 0.6 : 1));
+      hero.update(grid, t, at, dt, bridge.speed * (hero.boating ? BALANCE.boat.speed : hero.swimming ? 0.6 : 1 + (combat?.more.arc.airBuff ?? 0)));
       hero.canDrop = !world.indoors;
       if (hero.landed) {
         landDust(); sfx.play('dodge');

@@ -23284,6 +23284,337 @@
    },
    "status": "approved",
    "sha256": "c0afa62401450e8c"
+  },
+  {
+   "path": "assets/art/elementals/elemental_air_attack.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5e9c8eb4fc11dac5"
+  },
+  {
+   "path": "assets/art/elementals/elemental_air_death.png",
+   "role": "elementals",
+   "size": [
+    1360,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ca4a749aacce526f"
+  },
+  {
+   "path": "assets/art/elementals/elemental_air_idle.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1b22a045f5894287"
+  },
+  {
+   "path": "assets/art/elementals/elemental_air_move.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "fd18232edb4eae49"
+  },
+  {
+   "path": "assets/art/elementals/elemental_air_summon.png",
+   "role": "elementals",
+   "size": [
+    1360,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8b3b0bc22da41231"
+  },
+  {
+   "path": "assets/art/elementals/elemental_earth_attack.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ec44eeba33d8f78f"
+  },
+  {
+   "path": "assets/art/elementals/elemental_earth_death.png",
+   "role": "elementals",
+   "size": [
+    1360,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "20013832678083b6"
+  },
+  {
+   "path": "assets/art/elementals/elemental_earth_idle.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a4e0a2c768c5d586"
+  },
+  {
+   "path": "assets/art/elementals/elemental_earth_move.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "929d15c46c49b779"
+  },
+  {
+   "path": "assets/art/elementals/elemental_earth_summon.png",
+   "role": "elementals",
+   "size": [
+    1360,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "21fc8ce11aa27325"
+  },
+  {
+   "path": "assets/art/elementals/elemental_fire_attack.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e43a7210a358e249"
+  },
+  {
+   "path": "assets/art/elementals/elemental_fire_death.png",
+   "role": "elementals",
+   "size": [
+    1360,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b125db7571e6c882"
+  },
+  {
+   "path": "assets/art/elementals/elemental_fire_idle.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "21126c77dbb4b85e"
+  },
+  {
+   "path": "assets/art/elementals/elemental_fire_move.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "559c3ca3fea7abad"
+  },
+  {
+   "path": "assets/art/elementals/elemental_fire_summon.png",
+   "role": "elementals",
+   "size": [
+    1360,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "634b6d78635a4e03"
+  },
+  {
+   "path": "assets/art/elementals/elemental_water_attack.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8835a9a58c62f80d"
+  },
+  {
+   "path": "assets/art/elementals/elemental_water_death.png",
+   "role": "elementals",
+   "size": [
+    1360,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3810c31de33db19d"
+  },
+  {
+   "path": "assets/art/elementals/elemental_water_idle.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "60de02e2dae08f9c"
+  },
+  {
+   "path": "assets/art/elementals/elemental_water_move.png",
+   "role": "elementals",
+   "size": [
+    1088,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cdbe1c4e60d08065"
+  },
+  {
+   "path": "assets/art/elementals/elemental_water_summon.png",
+   "role": "elementals",
+   "size": [
+    1360,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4dfe072b5ab53dbd"
+  },
+  {
+   "path": "assets/art/elementals/zywiolaki.json",
+   "role": "elementals",
+   "source": {
+    "kind": "generated",
+    "tool": "glastemia_zywiolaki_v1 (src/elementals.py, silnik 3D półolbrzyma)",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "db6470be563455a6"
   }
  ]
 }

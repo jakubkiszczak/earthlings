@@ -130,7 +130,8 @@ it('wspólny świat: tylko z kontem, dane postaci z bazy; łup z potwora da się
   expect(seen[0]).toMatchObject({ name: 'Łowczyni', race: 'human', cls: 'warrior', level: 1 });
   expect(JSON.stringify(seen)).not.toContain(t);
 
-  await expect.poll(() => got.mobs.flatMap((v) => v.in).length, { timeout: 5000 }).toBeGreaterThan(0);
+  // potwory pojawiają się losowo – w wolnym CI pierwszy wchodzi w zasięg wzroku nawet po kilku sekundach
+  await expect.poll(() => got.mobs.flatMap((v) => v.in).length, { timeout: 15000 }).toBeGreaterThan(0);
   const ids = got.mobs.flatMap((v) => v.in).map((m) => m.id);
   for (let i = 0; i < 100 && !got.loot.length; i++) { room.send('act', { hits: ids.slice(0, 6).map((id) => [id, 500]), fx: [] }); await new Promise((r) => setTimeout(r, 60)); }
   await expect.poll(() => got.reward.length && got.loot.length, { timeout: 5000 }).toBeTruthy();

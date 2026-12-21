@@ -9,11 +9,11 @@ import { drawPortrait } from '../chars/portrait';
 import { CH, CW, type CharLook, type Gear } from '../chars/chargen';
 import { portraitArt } from './art';
 import { dollReady, lookLoaded, playerSheet, prepareLook } from '../chars/doll';
-import { loadMinotaur, minotaurLoaded, minotaurSheet } from '../chars/minotaur';
+import { loadMinotaur, minoKit, minotaurLoaded, minotaurSheet } from '../chars/minotaur';
 import { GIANT_KINDS, loadPack, packLoaded, packSheet } from '../chars/racepack';
 import { startSkills } from '../logic/skilltree';
 import {
-  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, isPackRace, LOCKED_CLASSES, LOINS, MINO_EYES, SCARS, RACE_CLASSES, UPCOMING_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
+  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, isPackRace, LOINS, MINO_EYES, SCARS, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
   type AttrId, type Attributes, type ClassId, type LockedClassId, type Look, type Race,
 } from '../logic/character';
@@ -68,7 +68,7 @@ class Preview {
       // minotaur: gotowe arkusze z generatora (bez wyglądu paper doll), przebarwione wg ekwipunku i sierści;
       // nowa postać – topór (wojownik) albo łuk (łowca) i przepaska
       const female = look.gender === 'female', gear = look.gear ?? { weapon: 1, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0, legs: 1 };
-      const ml = { fur: look.fur, horns: look.horns, eyes: look.eyes, loin: look.loin, scar: look.scar, kit: look.cls === 'hunter' ? 'bow' as const : 'axe' as const };
+      const ml = { fur: look.fur, horns: look.horns, eyes: look.eyes, loin: look.loin, scar: look.scar, kit: minoKit(look.cls), cls: look.cls };
       if (minotaurLoaded(female, ml)) { this.show(minotaurSheet(female, gear, ml)); return; }
       void loadMinotaur(female, ml).then(() => { if (this.want === look) this.show(minotaurSheet(female, gear, ml)); });
       return;
@@ -591,8 +591,7 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
       if (v !== race) look = { ...look, skin: v === 'elf' ? 'fair' : look.skin === 'fair' ? 'warm' : look.skin, beard: v === 'dwarf' && look.gender === 'male' && look.beard === 'none' ? 'long' : look.beard };
       if (v !== race) locked = null;
       race = v;
-      if (!RACE_CLASSES[race].length) locked = UPCOMING_CLASSES[race][0];      // półolbrzym: jeszcze bez grywalnej klasy
-      else if (!classAllowed(race, cls)) cls = RACE_CLASSES[race][0];         // krasnolud: wojownik, czarodziej, uzdrowiciel
+      if (!classAllowed(race, cls)) cls = RACE_CLASSES[race][0];         // krasnolud: wojownik, czarodziej, uzdrowiciel
     });
     const cCls = choice(() => RACE_CLASSES[race].map((id) => ({ id, name: CLASSES[id].name })), () => locked ?? cls, (v) => { cls = v as ClassId; locked = null; });
     const cKind = choice(GIANT_KINDS, () => kind, (v) => { kind = v; });
@@ -673,20 +672,13 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
       for (const g of minoGrps) g.style.display = mino ? '' : 'none';
       for (const g of humanoid) g.style.display = mino || pack ? 'none' : '';
       lookNote.style.display = pack ? '' : 'none';
-      // klasy rasy, które dopiero będą (np. minotaur: druid, szaman) – wyszarzone
-      soon.innerHTML = '';
-      for (const id of UPCOMING_CLASSES[race]) {
-        const n = LOCKED_CLASSES[id].name, b = el('button', 'opt lock' + (locked === id ? ' on' : ''), `${n} <small>soon</small>`) as HTMLButtonElement;
-        b.title = `${n} – coming soon`; b.dataset.v = id;
-        b.addEventListener('click', () => { locked = id; update(); });
-        soon.append(b);
-      }
-      soon.style.display = soon.childElementCount ? '' : 'none';
-      clsInfo.textContent = locked ? `Coming soon. ${LOCKED_CLASSES[locked].info}` : classInfo(race, cls);
-      createBtn.disabled = !!locked;
-      createBtn.textContent = locked ? 'Coming soon' : 'Create character';
-      beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : race === 'dwarf' ? 'Dwarves: warrior, wizard or healer.' : '';
-      const base = locked ? addAttrs(LOCKED_CLASSES[locked].base, { str: 0, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0, ...RACES[race].bonus }) : baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total, locked ?? cls);
+      // klasy zapowiedziane: dziś wszystkie klasy z arkusza są grywalne (UPCOMING_CLASSES puste)
+      soon.innerHTML = ''; soon.style.display = 'none';
+      clsInfo.textContent = classInfo(race, cls);
+      createBtn.disabled = false;
+      createBtn.textContent = 'Create character';
+      beardNote.textContent = race === 'elf' ? 'Elves do not grow beards.' : look.gender === 'female' ? 'Women do not grow beards.' : '';
+      const base = baseAttributes(race, cls), total = addAttrs(base, alloc), dv = derived(total, cls);
       for (const r of attrRows) {
         r.val.textContent = String(total[r.id]);
         r.val.classList.toggle('up', alloc[r.id] > 0);
@@ -694,7 +686,7 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
         r.plus.disabled = left_() <= 0;
       }
       pointsEl.innerHTML = `Points to spend: <b>${left_()}</b> of ${START_POINTS}`;
-      summary.innerHTML = `<b>${[...new Set([RACES[race].name, locked ? LOCKED_CLASSES[locked].name : CLASSES[cls].name])].join(' · ')}</b><br>${RACES[race].trait ? `<span class="ctrait">${RACES[race].trait}</span><br>` : ''}Health <b>${dv.hp}</b> · Mana <b>${dv.mana}</b>`;
+      summary.innerHTML = `<b>${[...new Set([RACES[race].name, CLASSES[cls].name])].join(' · ')}</b><br>${RACES[race].trait ? `<span class="ctrait">${RACES[race].trait}</span><br>` : ''}Health <b>${dv.hp}</b> · Mana <b>${dv.mana}</b>`;
       pv.set({ race, cls: locked ?? cls, ...look, kind });
       err.textContent = '';
     }
@@ -705,7 +697,7 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
       if (e) { err.textContent = e; nameIn.focus(); return; }
       if (left_() > 0) { err.textContent = `Spend all attribute points (${left_()} left).`; return; }
       const now = Date.now();
-      const c: SavedChar = { id: newId(), name, race, cls, look, alloc, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now, skills: startSkills(cls, race) };
+      const c: SavedChar = { id: newId(), name, race, cls, look: race === 'halfgiant' ? { ...look, gender: 'male', kind } : look, alloc, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now, skills: startSkills(cls, race) };
       if (store.online) {
         createBtn.disabled = true;
         void A!.create(c).then(onPlay).catch((x) => { err.textContent = errText(x); createBtn.disabled = false; });

@@ -198,8 +198,14 @@ function stripWeapon(px: Uint8ClampedArray, w: number, h: number, keys: Set<numb
 // ------------------------------------------------------------------ wczytanie arkuszy
 /** zestaw: topór (wojownik) albo łuk (łowca) */
 /** zestaw arkuszy: topór (wojownik), łuk (łowca), npc – tylko podstawowe klatki (NPC, np. Mailo) */
-export type MinoKit = 'axe' | 'bow' | 'npc';
-export interface MinoLook { fur?: string; horns?: string; kit?: MinoKit; eyes?: string; loin?: string; scar?: string }
+export type MinoKit = 'axe' | 'bow' | 'npc' | 'staff';
+/** cls – klasa ze znakiem z paczki „rasa × klasa” v1 (assets/art/hero_sig/minotaur_<klasa>_<m|f>_<arkusz>_<back|front>.png) */
+export interface MinoLook { fur?: string; horns?: string; kit?: MinoKit; eyes?: string; loin?: string; scar?: string; cls?: string }
+/** zestaw arkuszy klasy: łowca – łuk, szaman i druid – laska (ciało bez topora), reszta – topór */
+export const minoKit = (cls: string): MinoKit => (cls === 'hunter' ? 'bow' : cls === 'shaman' || cls === 'druid' ? 'staff' : 'axe');
+const SIG_CLASSES = ['warrior', 'hunter', 'shaman', 'paladin', 'druid'];
+/** laska szamana (z laleczką) i druida (z liśćmi) – warstwa nad postacią w układzie arkusza base */
+const STAFF: Record<string, string> = { shaman: 'weapon_staff_doll', druid: 'weapon_staff_leaves' };
 /** pliki arkuszy (8 kierunków w wierszach) i nazwy klatek bohatera; komórka, stopy */
 interface Kind { file: string; cell: [number, number]; feet: [number, number]; names: (n: number) => [string, number][] }
 const BASE_CELL: Pick<Kind, 'cell' | 'feet'> = { cell: [100, 112], feet: [50, 100] };
@@ -218,6 +224,12 @@ const KINDS: Record<MinoKit, Kind[]> = {
     { file: 'spin', ...ACT_CELL, names: seq('spin') },
   ],
   npc: [{ file: 'base', ...BASE_CELL, names: () => BASE_NAMES }],
+  // szaman i druid: ciało bez topora (base_noaxe), laska osobną warstwą; łowienie i ścinanie jak u wojownika
+  staff: [
+    { file: 'base_noaxe', ...BASE_CELL, names: () => BASE_NAMES },
+    { file: 'fishing', ...ACT_CELL, names: seq('fish') },
+    { file: 'chop', ...ACT_CELL, names: () => CHOP_MAP.map((i, j) => [`chop${j}`, i]) },
+  ],
   bow: [
     { file: 'base_bow', ...BASE_CELL, names: () => BASE_NAMES },
     { file: 'shoot', ...BASE_CELL, names: seq('shoot') },
@@ -228,37 +240,54 @@ const KINDS: Record<MinoKit, Kind[]> = {
 export const MINO_HORNS = ['both', 'broken', 'straight', 'curved', 'up', 'down', 'filed'];
 /** blizny: nakładki scars_<rodzaj>_<plik>.png (brak – bez nakładki) */
 export const MINO_SCARS = ['chest', 'eye', 'cheek', 'shoulder', 'cross'];
-type Cells = Map<string, { img: Img; feet: [number, number] }>;
+type Cells = Map<string, { img: Img; feet: [number, number]; /** laska (szaman, druid) – rysowana, gdy w dłoni jest broń */ staff?: Img }>;
 const cache = new Map<string, Promise<Cells>>();
 const loaded = new Map<string, Cells>();
 const lookKey = (female: boolean, look: MinoLook) =>
-  `${female ? 'f' : 'm'}/${MINO_HORNS.includes(look.horns ?? '') ? look.horns : 'both'}/${look.kit === 'bow' || look.kit === 'npc' ? look.kit : 'axe'}/${MINO_SCARS.includes(look.scar ?? '') ? look.scar : 'none'}`;
+  `${female ? 'f' : 'm'}/${MINO_HORNS.includes(look.horns ?? '') ? look.horns : 'both'}/${look.kit === 'bow' || look.kit === 'npc' || look.kit === 'staff' ? look.kit : 'axe'}/${MINO_SCARS.includes(look.scar ?? '') ? look.scar : 'none'}/${SIG_CLASSES.includes(look.cls ?? '') && look.kit !== 'npc' ? look.cls : '-'}`;
+/** arkusz znaku klasy dla pliku zestawu (base_noaxe – znak z base) */
+const sigFile = (file: string) => (file === 'base_noaxe' ? 'base' : file);
 
 /** arkusz z nałożonymi bliznami i rogami (nakładki: piksele z alfą > 0 zastępują postać; rogi na wierzchu) */
 async function loadKind(g: string, horns: string, scar: string, k: Kind): Promise<{ px: Uint8ClampedArray; w: number; h: number }> {
-  const urls = [`${DIR}${g}/${k.file}.png`, ...(scar !== 'none' ? [`${DIR}${g}/scars_${scar}_${k.file}.png`] : []), `${DIR}${g}/horns_${horns}_${k.file}.png`];
+  // ciało bez topora (szaman, druid) ma tę samą geometrię co base – nakładki z base
+  const ov = sigFile(k.file);
+  const urls = [`${DIR}${g}/${k.file}.png`, ...(scar !== 'none' ? [`${DIR}${g}/scars_${scar}_${ov}.png`] : []), `${DIR}${g}/horns_${horns}_${ov}.png`];
   const [im, ...ovs] = await Promise.all(urls.map((u) => loadImage(assetUrl(u))));
   const px = new Uint8ClampedArray(readPixels(im));
   for (const ov of ovs) { const o = readPixels(ov); for (let i = 0; i < px.length; i += 4) if (o[i + 3]) px.set(o.subarray(i, i + 4), i); }
   return { px, w: im.width, h: im.height };
 }
 
+/** znak klasy: tył pod postacią, przód nad nią (bez mieszania – piksel wyższej warstwy zastępuje niższy) */
+async function withSig(g: string, cls: string, k: Kind, im: { px: Uint8ClampedArray; w: number; h: number }) {
+  if (cls === '-' || !['base', 'base_noaxe', 'base_bow', 'shoot'].includes(k.file)) return im;
+  const [back, front] = await Promise.all(['back', 'front'].map((p) => loadImage(assetUrl(`art/hero_sig/minotaur_${cls}_${g}_${sigFile(k.file)}_${p}.png`)).then(readPixels).catch(() => null)));
+  if (!back || !front) return im;
+  const px = new Uint8ClampedArray(back);
+  for (let i = 0; i < px.length; i += 4) if (im.px[i + 3]) px.set(im.px.subarray(i, i + 4), i);
+  for (let i = 0; i < px.length; i += 4) if (front[i + 3]) px.set(front.subarray(i, i + 4), i);
+  return { px, w: im.w, h: im.h };
+}
+
 async function loadCells(female: boolean, look: MinoLook): Promise<Cells> {
-  const [g, horns, kit, scar] = lookKey(female, look).split('/'), cells: Cells = new Map();
+  const [g, horns, kit, scar, cls] = lookKey(female, look).split('/'), cells: Cells = new Map();
+  const staffImg = kit === 'staff' && STAFF[cls] ? await loadImage(assetUrl(`${DIR}${g}/${STAFF[cls]}.png`)).then((im) => ({ px: new Uint8ClampedArray(readPixels(im)), w: im.width })) : null;
   await Promise.all(KINDS[kit as MinoKit].map(async (k) => {
-    const { px, w, h } = await loadKind(g, horns, scar, k);
+    const { px, w, h } = await withSig(g, cls, k, await loadKind(g, horns, scar, k));
     const [cw, ch] = k.cell, n = Math.floor(w / cw);
     DIRS.forEach((d, row) => {
       if ((row + 1) * ch > h) return;
-      const cut = (i: number): Img => {
+      const cut = (i: number, src = px, sw = w): Img => {
         const out = new Uint8ClampedArray(cw * ch * 4);
         for (let y = 0; y < ch; y++) {
-          const s = ((row * ch + y) * w + i * cw) * 4;
-          out.set(px.subarray(s, s + cw * 4), y * cw * 4);
+          const s = ((row * ch + y) * sw + i * cw) * 4;
+          out.set(src.subarray(s, s + cw * 4), y * cw * 4);
         }
         return { w: cw, h: ch, px: out };
       };
-      for (const [nm, i] of k.names(n)) if (i < n) cells.set(`hero_${d}_${nm}`, { img: cut(i), feet: k.feet });
+      const staff = staffImg && k.file === 'base_noaxe';
+      for (const [nm, i] of k.names(n)) if (i < n) cells.set(`hero_${d}_${nm}`, { img: cut(i), feet: k.feet, staff: staff ? cut(i, staffImg.px, staffImg.w) : undefined });
     });
   }));
   loaded.set(lookKey(female, look), cells);
@@ -303,6 +332,8 @@ export function minotaurSheet(female: boolean, gear: Partial<Gear>, look: MinoLo
       const to = map.get((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]);
       if (to) { px[i] = to[0]; px[i + 1] = to[1]; px[i + 2] = to[2]; }
     }
+    // laska szamana / druida (bez przebarwienia) – tylko z bronią w dłoni
+    if (c.staff && Number(gear.weapon) > 0) for (let i = 0; i < px.length; i += 4) if (c.staff.px[i + 3]) px.set(c.staff.px.subarray(i, i + 4), i);
     if (post && !n.endsWith('_dead')) post(px, c.img.w, c.img.h, c.feet);
     names.push(n);
     data.set(n, trim({ w: c.img.w, h: c.img.h, px }, c.feet[0], c.feet[1]));

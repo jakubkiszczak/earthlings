@@ -224,7 +224,7 @@ Wszystko generowane kodem w `tools/` (rozszerzenie `hero9.py` i `ui2.py`).
 | 5 | Serwer w internecie | Hosting, domena, pierwsi testerzy. | do zrobienia |
 | 6 | Panel superadmina | Spis graczy, aktywność, postacie, kary (ostrzeżenie, wyciszenie, wyrzucenie, blokada), poprawki z dziennikiem, ogłoszenia, przerwa techniczna, zgłoszenia błędów ze zrzutem lub nagraniem (`docs/claude/panel.md`). | gotowe lokalnie (bez passkey, ról i kopii zapasowych) |
 
-Osobno, z plików Excel autora: rasy, klasy, umiejętności i drzewko – wprowadzone w wersji z 19.12.2026 (`docs/claude/umiejetnosci.md`; arkusz będzie uzupełniany), wyposażenie – czeka na plik.
+Osobno, z plików Excel autora: rasy, klasy, umiejętności i drzewko – wprowadzone w wersji z 19.12.2026, od 21.12.2026 wszystkie 8 ras i 45 par rasa × klasa grywalne z grafikami paczki „rasa × klasa” v1; nowe klasy bez własnych umiejętności walczą zestawem istniejącej klasy (`docs/claude/umiejetnosci.md`; arkusz będzie uzupełniany), wyposażenie – czeka na plik.
 
 ---
 

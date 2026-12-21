@@ -8,7 +8,7 @@ const base = { str: 22, dex: 10, agi: 0, vit: 22, ene: 10, luc: 0 };
 
 describe('przedmioty', () => {
   it('jest 26 przedmiotów (w tym 3 laski i 3 maczugi) + pierścień Liwii, 3 siekiery, 3 wędki, 10 rodzajów drewna, soczewica, 5 rodzajów jedzenia/kwiatów 30 gatunków ryb , Super Potion i 4 katapulty; każdy z wartością', () => {
-    expect(Object.keys(ITEMS)).toHaveLength(130);      // + zwój powrotu do miasta      // + quest kamiennej twarzy: tytoń, butelka, jagody, muchomor, mikstura, lutnia      // + kilofy (3), ruda, sztaba, gwoździe, smoła, lina, łodzie (4), luneta, mapa;      // + 18 przedmiotów minotaura
+    expect(Object.keys(ITEMS)).toHaveLength(145);      // + bronie nowych klas: kastety, sztylety, kusze, różdżki, młoty (po 3)      // + zwój powrotu do miasta      // + quest kamiennej twarzy: tytoń, butelka, jagody, muchomor, mikstura, lutnia      // + kilofy (3), ruda, sztaba, gwoździe, smoła, lina, łodzie (4), luneta, mapa;      // + 18 przedmiotów minotaura
     expect(ITEMS.ring2).toMatchObject({ luck: 3, quest: true });
     for (const d of Object.values(ITEMS)) expect(d.value).toBeGreaterThan(0);
   });

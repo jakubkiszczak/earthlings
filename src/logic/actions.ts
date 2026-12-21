@@ -33,6 +33,8 @@ export function classActions(cls: ClassId, race: Race = 'human'): ActionId[] {
 /** domyślne przypisania: LPM – zwykły atak, PPM i 1 – umiejętność startowa, Q/E mikstury (kolejne umiejętności – autoBind przy nauce) */
 export function defaultBinds(cls: ClassId, race: Race = 'human'): Binds {
   const a = skillsOf(cls, race)[0];
+  // klasa bez własnych umiejętności (paczka v1 – puste drzewko): PPM – unik / przewrót / teleport zestawu klasy
+  if (!a) return { LMB: 'attack', RMB: 'dash', Q: 'pot:hp', E: 'pot:mp' };
   return { LMB: 'attack', RMB: a.id, '1': a.id, Q: 'pot:hp', E: 'pot:mp' };
 }
 

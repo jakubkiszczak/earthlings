@@ -5,8 +5,8 @@ import { equipError, ITEMS, startInventory } from '../src/logic/items';
 import { classActions } from '../src/logic/actions';
 
 describe('krasnolud', () => {
-  it('klasy: wojownik, czarodziej, uzdrowiciel (bez łowcy)', () => {
-    expect(RACE_CLASSES.dwarf).toEqual(['warrior', 'wizard', 'healer']);
+  it('klasy z arkusza (bez łowcy)', () => {
+    expect(RACE_CLASSES.dwarf).toEqual(['warrior', 'wizard', 'shaman', 'healer', 'champion', 'paladin']);
     expect(classAllowed('dwarf', 'hunter')).toBe(false);
     expect(classAllowed('elf', 'healer')).toBe(true);
     expect(baseAttributes('dwarf', 'warrior').vit).toBe(CLASSES.warrior.base.vit + 2);

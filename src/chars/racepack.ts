@@ -1,7 +1,7 @@
-// Rasy z gotowych arkuszy (ork, nieumarły, niziołek, półolbrzym): strój klasy wrysowany w postać, broń jako osobna nakładka.
+// Rasy z gotowych arkuszy (ork, nieumarły, niziołek, krasnolud, półolbrzym): strój klasy wrysowany w postać, broń jako osobna nakładka.
 // Pliki assets/art/hero_races/ składa tools/racepack/build.py (8 kierunków w wierszach). Lepsza broń – zmiana barwy stali.
 import { assetUrl, loadImage, readPixels } from '../assets';
-import type { ClassId, LockedClassId, Race } from '../logic/character';
+import { kitOf, type ClassId, type Race } from '../logic/character';
 import type { Gear } from './chargen';
 import { PlayerSheet } from './doll';
 import { DIRS8, FEET, PAD, teleportStrip, trim, type Img } from './paperdoll';
@@ -14,24 +14,31 @@ const DEFS: Partial<Record<Race, RaceDef>> = {
   undead: { cell: [82, 93], feet: [41, 82], crop: [4, 8, 74, 84], markY: -66, face: { chin: 32, crop: 15 } },
   orc: { cell: [96, 110], feet: [48, 94], crop: [4, 8, 74, 84], markY: -74, face: { chin: 34, crop: 15 } },
   halfling: { cell: [82, 93], feet: [41, 82], crop: [4, 8, 74, 84], markY: -56, face: { chin: 23, crop: 15 } },
+  dwarf: { cell: [82, 93], feet: [41, 82], crop: [4, 8, 74, 84], markY: -62, face: { chin: 28, crop: 15 } },
   halfgiant: { cell: [136, 176], feet: [68, 148], crop: [4, 10, 74, 86], markY: -74, face: { chin: 34, crop: 15 } },
 };
 const NAMES = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'atk0', 'atk1', 'sit0', 'sit1', 'pow0', 'pow1', 'pow2', 'pow3', 'dead', 'jump0', 'jump1', 'jump2', 'jump3', 'jump4', 'jump5'];
 const ACT: [number, number] = [192, 144], ACT_FEET: [number, number] = [96, 100];
 
-export interface PackLook { race: Race; cls: ClassId | LockedClassId; gender: string; /** wersja półolbrzyma */ kind?: string }
+export interface PackLook { race: Race; cls: ClassId; gender: string; /** wersja półolbrzyma */ kind?: string }
 /** wersje półolbrzyma (jeden strój na wersję, bez podziału na płeć) */
 export const GIANT_KINDS = [{ id: 'barbarzynca', name: 'Barbarian' }, { id: 'kolos', name: 'Stone Colossus' }, { id: 'wodz', name: 'Northern Chief' }];
-/** klasy z klatkami łowienia i ścinania (grywalne) */
-const PLAY: Partial<Record<Race, string[]>> = { undead: ['warrior', 'wizard', 'darkknight'], orc: ['warrior', 'hunter'], halfling: ['wizard', 'healer'] };
+/** klasy z klatkami łowienia i ścinania (render_extra.py); krasnolud z paczki v1 ich nie ma – przy łowieniu stoi */
+const PLAY: Partial<Record<Race, string[]>> = {
+  undead: ['warrior', 'wizard', 'darkknight', 'shaman', 'assassin', 'necromancer'], orc: ['warrior', 'hunter', 'shaman', 'champion', 'assassin', 'druid'],
+  halfling: ['wizard', 'healer', 'bard', 'assassin', 'necromancer'],
+};
 
-/** rodzaj nakładki broni: z przedmiotu w dłoni, null – puste ręce */
+/** rodzaj nakładki broni: z przedmiotu w dłoni, null – puste ręce (np. kastety orka, szaman i druid orka – brak warstwy w paczce) */
 function weaponOf(l: PackLook, gear: Partial<Gear>): string | null {
   if (l.race === 'halfgiant') return l.kind ?? GIANT_KINDS[0].id;
   if (!(Number(gear.weapon) > 0)) return null;
-  if (l.race === 'halfling') return l.cls === 'wizard' || gear.wkind === 'staff' ? 'staff' : l.cls === 'assassin' ? 'dagger' : l.cls === 'bard' ? 'crossbow' : l.cls === 'necromancer' ? 'rod' : 'mace';
-  if (l.race === 'undead') return l.cls === 'wizard' ? 'staff' : 'blade';
-  return l.cls === 'hunter' ? 'bow' : 'blade';
+  const staff = gear.wkind === 'staff';
+  if (l.race === 'halfling') return l.cls === 'wizard' || staff ? 'staff' : l.cls === 'assassin' ? 'dagger' : l.cls === 'bard' ? 'crossbow' : l.cls === 'necromancer' ? 'rod' : 'mace';
+  if (l.race === 'dwarf') return l.cls === 'wizard' || l.cls === 'shaman' || staff ? 'staff' : l.cls === 'healer' ? 'mace' : l.cls === 'champion' ? 'knuckles' : l.cls === 'paladin' ? 'shortsword_shield' : 'sword';
+  if (l.race === 'undead') return kitOf(l.cls) === 'wizard' ? 'staff' : 'blade';
+  if (l.race === 'orc') return l.cls === 'hunter' ? 'bow' : l.cls === 'warrior' || l.cls === 'assassin' ? 'blade' : null;
+  return kitOf(l.cls) === 'hunter' ? 'bow' : 'blade';
 }
 
 const files = new Map<string, Promise<Img>>();
@@ -52,9 +59,12 @@ const weaponFile = (l: PackLook, k: string) => (l.race === 'halfgiant' ? `halfgi
 function need(l: PackLook, preview: boolean): string[] {
   const out = [bodyFile(l)], kinds = new Set([weaponOf(l, { weapon: 1 }), l.cls === 'healer' ? weaponOf(l, { weapon: 1, wkind: 'staff' }) : null]);
   for (const k of kinds) if (k) out.push(weaponFile(l, k));
-  if (!preview && PLAY[l.race]?.includes(l.cls)) { out.push(`${bodyFile(l)}_act`); if (l.cls === 'hunter') out.push(`${bodyFile(l)}_shoot`); }
+  if (!preview && PLAY[l.race]?.includes(l.cls)) out.push(`${bodyFile(l)}_act`);
+  if (!preview && SHOOT[l.race]?.includes(l.cls)) out.push(`${bodyFile(l)}_shoot`);
   return out;
 }
+/** arkusze strzału z paczki: ork-łowca (łuk), niziołek-bard (kusza) */
+const SHOOT: Partial<Record<Race, string[]>> = { orc: ['hunter'], halfling: ['bard'] };
 export const loadPack = (l: PackLook, preview = false): Promise<void> => Promise.all(need(l, preview).map(file)).then(() => undefined);
 export const packLoaded = (l: PackLook, preview = false) => need(l, preview).every((n) => ready.has(n));
 
@@ -109,7 +119,7 @@ export function packSheet(l: PackLook, gear: Partial<Gear>): PackSheet {
       }
       put(`hero_${d}_${n}`, im, D.feet);
       // teleport (czarodziej, mroczny rycerz): rozpad i składanie z klatki stania
-      if (!i && (l.cls === 'wizard' || l.cls === 'darkknight')) teleportStrip(onDoll(im, D.feet), DIRS8.indexOf(d) + 7).forEach((t, j) => put(`hero_${d}_tp${j}`, t, TP));
+      if (!i && (kitOf(l.cls) === 'wizard' || kitOf(l.cls) === 'darkknight')) teleportStrip(onDoll(im, D.feet), DIRS8.indexOf(d) + 7).forEach((t, j) => put(`hero_${d}_tp${j}`, t, TP));
     });
     if (act) for (let i = 0; i < 26; i++) put(`hero_${d}_${i < 19 ? `fish${i}` : `chop${i - 19}`}`, cut(act, ...ACT, i, row), ACT_FEET);
     if (shoot) for (let i = 0; i < 4; i++) put(`hero_${d}_shoot${i}`, cut(shoot, cw, ch, i, row), D.feet);

@@ -10,6 +10,7 @@ import {
 } from './paperdoll';
 import { CharSheet } from './sheet';
 import { fishingFrames } from './fishing';
+import { classSig, loadSig, sigLoaded } from './sig';
 
 const DIR = 'art/sprites/';
 let assets: DollAssets | null = null;
@@ -80,14 +81,14 @@ export function appearanceOf(look: DollLook): Appearance {
 }
 
 /** doczytuje warstwy wyglądu postaci (8 kierunków, oba arkusze) */
-export async function prepareLook(look: DollLook): Promise<void> {
+export async function prepareLook(look: DollLook & { cls?: string }): Promise<void> {
   if (!assets) return;
   const A = assets;
-  await Promise.all(lookFiles(A.reg, appearanceOf(look)).map((f) => loadImg(A, f)));
+  await Promise.all([...lookFiles(A.reg, appearanceOf(look)).map((f) => loadImg(A, f)), loadSig(look.race, look.cls, look.gender)]);
 }
 
 /** czy warstwy wyglądu są już w pamięci */
-export const lookLoaded = (look: DollLook) => !!assets && lookFiles(assets.reg, appearanceOf(look)).every((f) => !!assets!.images[f]);
+export const lookLoaded = (look: DollLook & { cls?: string }) => !!assets && lookFiles(assets.reg, appearanceOf(look)).every((f) => !!assets!.images[f]) && sigLoaded(look.race, look.cls, look.gender);
 
 /** arkusz bohatera z 8 kierunkami (gra nie odbija go lustrzanie) */
 export class PlayerSheet extends CharSheet {
@@ -102,16 +103,17 @@ export function playerSheet(look: DollLook & { cls: string; gear?: Gear }, gear?
   const g = gear ?? look.gear ?? START_GEAR;
   const eq = equipmentFromGear(look.cls, g);
   // strój z ekwipunku na ciele: zbroja, spodnie, rękawice (poziomy – dressBody)
-  const ap = { ...appearanceOf(look), dress: { armor: g.armor ?? 0, legs: g.legs ?? 0, gloves: g.gloves ?? 0 } };
+  const ap = { ...appearanceOf(look), dress: { armor: g.armor ?? 0, legs: g.legs ?? 0, gloves: g.gloves ?? 0 }, sig: classSig(look.race, look.cls, look.gender) };
   // laska (czarodziej; uzdrowiciel z laską) albo maczuga uzdrowiciela – rysowane kodem w prawej dłoni
-  const tool = g.weapon <= 0 ? undefined : look.cls === 'wizard' || (look.cls === 'healer' && g.wkind === 'staff') ? staffTool(g.weapon)
-    : look.cls === 'healer' ? maceTool(g.weapon) : undefined;
+  // rodzaj z przedmiotu (wkind) albo z klasy (podgląd); kastety czempiona – puste dłonie
+  const wk = g.wkind ?? (['wizard', 'shaman', 'necromancer', 'druid'].includes(look.cls) ? 'staff' : look.cls === 'healer' ? 'mace' : undefined);
+  const tool = g.weapon <= 0 ? undefined : wk === 'staff' ? staffTool(g.weapon) : wk === 'mace' && look.cls !== 'champion' ? maceTool(g.weapon) : undefined;
   const fr = buildFrames(assets, ap, eq, 'hero', tool);
   if (actions) {
     for (const [n, f] of buildActionFrames(assets, ap, eq, actions.meta, actions.img)) { fr.data.set(n, f); fr.names.push(n); }
   }
   // czarodziej: szybki teleport – 8 klatek rozpadu i składania z klatki stania (hero_<DIR>_tp0..7)
-  if (look.cls === 'wizard' || look.cls === 'darkknight') {
+  if (['wizard', 'darkknight', 'shaman', 'necromancer'].includes(look.cls)) {
     DIRS8.forEach((d, k) => teleportStrip(composeFrame(assets!, ap, eq, d, 0, 'anim', tool?.(d)), k + 7).forEach((im, i) => {
       const n = `hero_${d}_tp${i}`;
       fr.data.set(n, trim(im, FEET[0] + PAD, FEET[1] + PAD)); fr.names.push(n);
@@ -136,7 +138,7 @@ export function playerSheet(look: DollLook & { cls: string; gear?: Gear }, gear?
     if (sit) rowFrames(sit, d).forEach((f, i) => { const n = `hero_${d}_row${i}`; fr.data.set(n, f); fr.names.push(n); });
   }
   const sh = new PlayerSheet(fr);
-  if (tool && (look.cls === 'wizard')) {
+  if (tool && ['wizard', 'shaman', 'necromancer'].includes(look.cls)) {
     sh.tips = staffTips(assets, ap, tool);
     if (dwarf) for (const k of Object.keys(sh.tips)) sh.tips[k] = [sh.tips[k][0], dwarfY(sh.tips[k][1])];
   }

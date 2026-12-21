@@ -24,7 +24,7 @@ describe('wspólny świat – dane od gracza', () => {
     const ok = cleanJoin(base, map.size);
     expect('ok' in ok && ok.ok.look.hair).not.toContain('..');
     expect('ok' in ok && [ok.ok.gear.weapon, ok.ok.gear.armor, ok.ok.level]).toEqual([0, 2, 1]);
-    for (const bad of [{ name: '<b>x</b>' }, { name: 'ab' }, { race: 'toString' }, { race: 'elf', cls: 'druid' }, { key: 'x' }, { pose: null }]) expect('error' in cleanJoin({ ...base, ...bad }, map.size)).toBe(true);
+    for (const bad of [{ name: '<b>x</b>' }, { name: 'ab' }, { race: 'toString' }, { race: 'elf', cls: 'necromancer' }, { key: 'x' }, { pose: null }]) expect('error' in cleanJoin({ ...base, ...bad }, map.size)).toBe(true);
   });
   it('czat: jedna linia, limit długości, pusty odrzucony', () => {
     expect(cleanChat('  hej\n\u202e świecie\u0000 ')).toBe('hej świecie');

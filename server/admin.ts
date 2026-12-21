@@ -299,6 +299,40 @@ export function adminApp(app: Application, d: PanelDeps) {
   }));
   r.post('/world/open', run(async (_q, adm) => { hub.closedAt = null; await audit(adm, 'open_world', null, ''); }));
 
+  // ---- statystyki: gracze online w czasie (z sesji gry – tabela plays) i raport okresu
+  /** zakres z zapytania: from/to (RRRR-MM-DD, to włącznie), najwyżej 400 dni; domyślnie ostatnie 7 dni */
+  const range = (q: Request) => {
+    const day = (x: unknown) => { const s = str(x, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) ? new Date(`${s}T00:00:00Z`) : null; };
+    const to = new Date((day(q.query.to) ?? new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')).getTime() + 86400_000);
+    const from = day(q.query.from) ?? new Date(to.getTime() - 7 * 86400_000);
+    if (from >= to || to.getTime() - from.getTime() > 400 * 86400_000) throw new ApiError(400, 'bad_range');
+    return { from, to };
+  };
+  r.get('/stats/online', run(async (q) => {
+    const { from, to } = range(q), step = to.getTime() - from.getTime() <= 7 * 86400_000 ? 'hour' : 'day';
+    // w każdym przedziale: ilu różnych graczy grało choć przez chwilę
+    const rows = await db.q<{ t: Date; n: string }>(`
+      select b.t, (select count(distinct p.account_id) from plays p where p.started_at < b.t + interval '1 ${step}' and coalesce(p.ended_at, now()) > b.t) as n
+      from generate_series($1::timestamptz, $2::timestamptz - interval '1 ${step}', interval '1 ${step}') as b(t) where b.t <= now() order by b.t`, [from.toISOString(), to.toISOString()]);
+    return { step, from, to, points: rows.map((x) => ({ t: x.t, n: Number(x.n) })) };
+  }));
+  r.get('/stats/report', run(async (q) => {
+    const { from, to } = range(q), a = [from.toISOString(), to.toISOString()];
+    // czas sesji przycięty do okresu
+    const clip = `extract(epoch from (least(coalesce(p.ended_at, now()), $2::timestamptz) - greatest(p.started_at, $1::timestamptz)))`;
+    const per = await db.q<{ id: string; login: string; sessions: string; secs: string; first: Date; last: Date }>(`
+      select a.id, a.login, count(*) as sessions, sum(greatest(0, ${clip})) as secs, min(p.started_at) as first, max(coalesce(p.ended_at, now())) as last
+      from plays p join accounts a on a.id = p.account_id
+      where p.started_at < $2::timestamptz and coalesce(p.ended_at, now()) > $1::timestamptz group by a.id, a.login order by secs desc`, a);
+    const [nw] = await db.q<{ n: string }>('select count(*) as n from accounts where created_at >= $1::timestamptz and created_at < $2::timestamptz', a);
+    const players = per.length, sessions = per.reduce((s, x) => s + Number(x.sessions), 0), seconds = Math.round(per.reduce((s, x) => s + Number(x.secs), 0));
+    return {
+      from, to, players, sessions, seconds, newAccounts: Number(nw?.n ?? 0),
+      avgPerPlayer: players ? Math.round(seconds / players) : 0, avgSession: sessions ? Math.round(seconds / sessions) : 0,
+      rows: per.map((x) => ({ id: x.id, login: x.login, sessions: Number(x.sessions), seconds: Math.round(Number(x.secs)), first: x.first, last: x.last })),
+    };
+  }));
+
   // ---- dziennik i zgłoszenia błędów
   r.get('/audit', run(async (q) => {
     const text = str(q.query.q, 60), page = Math.max(0, Math.min(1000, Number(q.query.page) || 0));

@@ -15,12 +15,13 @@ export type Gender = 'male' | 'female';
 export type Race = 'human' | 'elf';
 /** kolor skóry z paczki: „warm” – tony ciała człowieka, „fair” – tony ciała elfa */
 export type Skin = 'warm' | 'fair' | 'dark';
+import type { ClassSig } from './sig';
 export type Sheet = 'anim' | 'shoot';
 export type Slot = 'weapon' | 'shield' | 'helmet' | 'boots';
 export type Equipment = Record<Slot, string | null>;
 export const NO_EQUIPMENT: Equipment = { weapon: null, shield: null, helmet: null, boots: null };
 
-export interface Appearance { gender: Gender; race: Race; skin: Skin; hair: string; hairColor: string; beard: string; beardColor: string; /** strój z ekwipunku (poziomy 0–3) */ dress?: Dress }
+export interface Appearance { gender: Gender; race: Race; skin: Skin; hair: string; hairColor: string; beard: string; beardColor: string; /** strój z ekwipunku (poziomy 0–3) */ dress?: Dress; /** znak klasy (src/chars/sig.ts) */ sig?: ClassSig }
 /** zbroja, spodnie i rękawice z ekwipunku – nakładane kodem na ciało z paczki (poziom 0 = bez) */
 export interface Dress { armor: number; legs: number; gloves: number }
 
@@ -590,8 +591,14 @@ export function composeFrame(A: DollAssets, look: Appearance, eq0: Equipment, d:
     else if (L === 'body') {
       const D = look.dress, frames = A.anchors[(shoot ? B.shoot.anchors : B.anchors)[d]].frames;
       const key = `${look.skin}|${look.hair === 'bald' ? 'bald' : look.hairColor}|${D ? `${D.armor}${D.legs}${D.gloves}` : '000'}|${look.gender}`;
+      // znak klasy: tył pod ciałem, przód nad ciałem (i butami – długie szaty)
+      const sb = look.sig?.strip(d, sheet, 'back'); if (sb) cell(sb);
       cell(prepared(A, F.body, key, () => reskin(dressBody(A.images[F.body], frames, look, A.pal), A.images[F.elfBody], look.race, look.skin)));
-    } else if (L === 'boots' && boots) cell(itemImg(eq.boots!, boots.files[d], 'boots'));
+      if (!order.includes('boots')) { const sf = look.sig?.strip(d, sheet, 'front'); if (sf) cell(sf); }
+    } else if (L === 'boots' && boots) {
+      cell(itemImg(eq.boots!, boots.files[d], 'boots'));
+      const sf = look.sig?.strip(d, sheet, 'front'); if (sf) cell(sf);
+    }
     else if (L === 'beard' && F.beard) cell(hairImg(F.beard, look.beardColor));
     else if (L === 'hair_front') { const hf = hairLayer(F.hairFront, 'front'); if (hf) cell(hf); }
     else if (L === 'ears' && F.ears) cell(prepared(A, F.ears, look.skin, () => reskin(A.images[F.ears!], A.images[F.ears!], 'elf', look.skin)));
@@ -846,11 +853,13 @@ export function trim(img: Img, ax: number, ay: number): FrameData {
 
 /** ekwipunek gry (poziomy przedmiotów w slotach) → sloty postaci; brak odpowiednika = null.
  *  Wojownik: krótki miecz; łowca: krótki łuk (dwuręczny – bez tarczy); czarodziej: laska rysowana kodem (staffTool), tu bez broni. */
-export function equipmentFromGear(cls: string, gear: { weapon: number; shield: number; helm: number; boots: number }): Equipment {
-  const bow = cls === 'hunter' && gear.weapon > 0;
+export function equipmentFromGear(cls: string, gear: { weapon: number; shield: number; helm: number; boots: number; wkind?: string }): Equipment {
+  // rodzaj broni z przedmiotu (wkind), a bez niego (podgląd w menu) – z klasy; kastety czempiona i laski / maczugi rysuje kod (bez broni z paczki)
+  const k = gear.weapon <= 0 ? null : gear.wkind ?? (['hunter', 'bard'].includes(cls) ? 'bow' : ['warrior', 'darkknight', 'paladin', 'assassin'].includes(cls) ? 'sword' : null);
+  const bow = k === 'bow';
   // poziom przedmiotu w id („#2”) – ten sam rysunek z paczki w innych kolorach (tintItem)
   return {
-    weapon: gear.weapon > 0 && cls !== 'wizard' && cls !== 'healer' ? `${cls === 'hunter' ? 'bow_short' : 'sword_short'}#${gear.weapon}` : null,
+    weapon: k === 'bow' ? `bow_short#${gear.weapon}` : k === 'sword' ? `sword_short#${gear.weapon}` : null,
     shield: gear.shield > 0 && !bow ? `shield_round#${gear.shield}` : null,
     helmet: gear.helm > 0 ? `helmet_spangen#${gear.helm}` : null,
     boots: gear.boots > 0 ? `boots_leather#${gear.boots}` : null,

@@ -6,7 +6,7 @@ import { BALANCE } from '../data/balance';
 import { capAllocation, EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes } from './character';
 import { gainExp } from './combat';
 import { CRAFT_EXP, CRAFTS, craftActionExp, CRAFT_MAX, FISH_BY_ID, sanitizeCrafting, trainFee, WOOD } from './crafting';
-import { addToBag, equipError, isEquip, isMaterial, ITEMS, MATERIALS, sanitizeInventory, SLOTS, type Inventory, type LootRoll } from './items';
+import { addToBag, CLASS_WEAPON, equipError, isEquip, isMaterial, ITEMS, MATERIALS, sanitizeInventory, SLOTS, type Inventory, type LootRoll } from './items';
 import { meremorFromSave } from './meremor';
 import type { SavedChar } from './save';
 import { BOATS } from './shipyard';
@@ -115,7 +115,7 @@ function quests(prev: unknown, next: unknown, cls: SavedChar['cls'], race: Saved
   if (N.ghost?.chest && !P.ghost?.chest) {
     r.gold += 1000;
     for (const id of ['spyglass', 'sea_map']) add(r.items, id, 1);
-    const w = race === 'minotaur' && cls === 'warrior' ? 'maxe3' : { warrior: 'sword3', hunter: 'bow3', wizard: 'staff3', healer: 'mace3', darkknight: 'sword3' }[cls];
+    const w = race === 'minotaur' && (cls === 'warrior' || cls === 'paladin') ? 'maxe3' : CLASS_WEAPON[cls].replace(/1$/, '3');
     add(r.items, w, 1);
   }
   const had = new Set<string>(Array.isArray(P.chests) ? P.chests : []), now = new Set<string>(had);

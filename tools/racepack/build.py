@@ -19,13 +19,13 @@ G = {'m': 'male', 'f': 'female'}
 F21 = list(range(21)); F37 = list(range(15)) + list(range(31, 37))      # 37-klatkowe: bez obrotu głowy i rozsypania
 CHOP = [0, 2, 3, 4, 5, 5, 1]                                            # 7 klatek gry z 9 generatora (jak minotaur)
 RACES = {
-    'undead': dict(cell=(82, 93), frames=F37, body={'m': 'npc_nieumarly', 'f': 'npc_nieumarla'}, play=['warrior', 'wizard', 'darkknight'],
-                   soon=['shaman', 'assassin', 'necromancer']),
-    'orc': dict(cell=(96, 110), frames=F21, body={'m': 'hero_ork', 'f': 'hero_orczyca'}, play=['warrior', 'hunter'],
-                soon=['shaman', 'champion', 'assassin', 'druid']),
-    'halfling': dict(cell=(82, 93), frames=F21, body={'m': 'hero_niziolek', 'f': 'hero_niziolka'}, play=['wizard', 'healer'],
-                     soon=['bard', 'assassin', 'necromancer']),
+    'undead': dict(cell=(82, 93), frames=F37, body={'m': 'npc_nieumarly', 'f': 'npc_nieumarla'}, play=['warrior', 'wizard', 'darkknight', 'shaman', 'assassin', 'necromancer']),
+    'orc': dict(cell=(96, 110), frames=F21, body={'m': 'hero_ork', 'f': 'hero_orczyca'}, play=['warrior', 'hunter', 'shaman', 'champion', 'assassin', 'druid']),
+    'halfling': dict(cell=(82, 93), frames=F21, body={'m': 'hero_niziolek', 'f': 'hero_niziolka'}, play=['wizard', 'healer', 'bard', 'assassin', 'necromancer']),
+    # krasnolud z silnika 3D (paczka v1): bez arkusza strzału i bez klatek łowienia / ścinania (act=False – gra pokazuje wtedy stanie)
+    'dwarf': dict(cell=(82, 93), frames=F21, body={'m': 'hero_krasnolud', 'f': 'hero_krasnoludka'}, play=['warrior', 'wizard', 'shaman', 'healer', 'champion', 'paladin'], act=False),
 }
+WEAPONS = {'halfling': ('staff', 'mace', 'dagger', 'crossbow', 'rod'), 'dwarf': ('sword', 'staff', 'mace', 'knuckles', 'shortsword_shield')}
 op = lambda p: Image.open(p).convert('RGBA')
 written = []
 
@@ -74,32 +74,33 @@ def main():
     for race, R in RACES.items():
         if only and race not in only: continue
         b, s = SRC / 'bodies' / race, SRC / 'sig'
-        bare = '' if race == 'halfling' else '_bare'
+        bare = '' if race in ('halfling', 'dwarf') else '_bare'
         for g, gn in G.items():
             nm = R['body'][g]
-            for cls in R['play'] + R['soon']:
+            for cls in R['play']:
                 sig = lambda d, k, part: op(s / f'{race}_{cls}_{gn}_{d}{k}_{part}.png')
                 save(sheet([stack(sig(d, '', 'back'), op(b / f'{nm}{bare}_{d}.png'), sig(d, '', 'front')) for d in DIRS], R['cell'], R['frames']), f'{race}_{cls}_{g}.png')
                 if cls in ('hunter', 'bard'):
                     save(sheet([stack(sig(d, '_shoot', 'back'), op(b / f'{nm}_shoot_{d}.png'), sig(d, '_shoot', 'front')) for d in DIRS], R['cell'], range(4)), f'{race}_{cls}_{g}_shoot.png')
-                if cls in R['play']:
+                if R.get('act', True):
                     fish = sheet([op(EXTRA / f'{race}_{cls}_{gn}_{d}_fishing.png') for d in DIRS], (192, 144), range(19))
                     chop = sheet([op(EXTRA / f'{race}_{cls}_{gn}_{d}_chop.png') for d in DIRS], (192, 144), CHOP)
                     act = Image.new('RGBA', (192 * 26, 144 * 8)); act.paste(fish, (0, 0)); act.paste(chop, (192 * 19, 0))
                     save(act, f'{race}_{cls}_{g}_act.png')
             # broń
-            if race == 'halfling':
-                for k in ('staff', 'mace', 'dagger', 'crossbow', 'rod'):
+            if race in WEAPONS:
+                for k in WEAPONS[race]:
                     save(sheet([op(b / f'weapon_{k}_{gn}_{d}.png') for d in DIRS], R['cell'], F21), f'{race}_w_{k}_{g}.png')
             else:
                 save(sheet([op(b / f'{nm}_weapon_{d}.png') for d in DIRS], R['cell'], R['frames']), f'{race}_w_blade_{g}.png')
                 k = {'undead': 'staff', 'orc': 'bow'}[race]
                 save(sheet([op(EXTRA / f'{race}_{k}_{gn}_{d}.png') for d in DIRS], R['cell'], R['frames']), f'{race}_w_{k}_{g}.png')
         print(race, 'ok', flush=True)
-    # półolbrzym: trzy wersje postaci, jeszcze niegrywalne
+    # półolbrzym: trzy wersje postaci, jeden znak rasy (paczka v1: sig/halfgiant_halfgiant_<wersja>_*)
     b = SRC / 'bodies/halfgiant'
-    for v, nm in (('A', 'barbarzynca'), ('B', 'kolos'), ('C', 'wodz')):
-        rows = [stack(op(SRC / f'sig/halfgiant_halfgiant_{v}_{d}_back.png'), op(b / f'hero_pololbrzym_{nm}_bare_{d}.png'), op(SRC / f'sig/halfgiant_halfgiant_{v}_{d}_front.png')) for d in DIRS]
+    for nm in ('barbarzynca', 'kolos', 'wodz'):
+        if only and 'halfgiant' not in only: break
+        rows = [stack(op(SRC / f'sig/halfgiant_halfgiant_{nm}_{d}_back.png'), op(b / f'hero_pololbrzym_{nm}_bare_{d}.png'), op(SRC / f'sig/halfgiant_halfgiant_{nm}_{d}_front.png')) for d in DIRS]
         save(sheet(rows, (136, 176), range(op(b / f'hero_pololbrzym_{nm}_bare_S.png').width // 136)), f'halfgiant_{nm}.png')
         save(sheet([op(b / f'hero_pololbrzym_{nm}_weapon_{d}.png') for d in DIRS], (136, 176), range(op(b / f'hero_pololbrzym_{nm}_weapon_S.png').width // 136)), f'halfgiant_w_{nm}.png')
     for p in sorted((SRC / 'icons').glob('*.png')):

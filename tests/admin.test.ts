@@ -147,3 +147,26 @@ it('poprawki: złoto i przedmiot z kodem, zmiana imienia, podgląd danych prywat
   const log = (await adm('GET', '/audit', undefined, tok)).j.rows.map((r: { action: string }) => r.action);
   expect(log).toEqual(expect.arrayContaining(['give', 'view_private', 'export', 'delete_account']));
 }, 30_000);
+
+it('statystyki: gracze online w czasie i raport okresu z sesji gry', async () => {
+  const tok = (await adm('POST', '/login', { login: 'Kuba', password, code: totp(secret) })).j.token as string;
+  const player = (await game('POST', '/register', { login: 'staty', email: 'staty@example.com', password: PASS })).j.token as string;
+  expect(player).toBeTruthy();
+  const [acc] = await db.q<{ id: string }>("select id from accounts where login = 'staty'");
+  // dwie sesje: wczoraj 10:00–11:30 i 12:00–12:30 (UTC); okres – tylko wczoraj
+  const y = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
+  await db.q("insert into plays (account_id, character_id, name, started_at, ended_at) values ($1, 'c1', 'Staty', $2::timestamptz, $3::timestamptz), ($1, 'c1', 'Staty', $4::timestamptz, $5::timestamptz)",
+    [acc.id, `${y}T10:00:00Z`, `${y}T11:30:00Z`, `${y}T12:00:00Z`, `${y}T12:30:00Z`]);
+  const on = (await adm('GET', `/stats/online?from=${y}&to=${y}`, undefined, tok)).j;
+  expect(on.step).toBe('hour');
+  expect(on.points).toHaveLength(24);
+  const at = (h: number) => on.points.find((p: { t: string }) => new Date(p.t).getUTCHours() === h).n;
+  expect([at(9), at(10), at(11), at(12), at(13)]).toEqual([0, 1, 1, 1, 0]);
+  const rep = (await adm('GET', `/stats/report?from=${y}&to=${y}`, undefined, tok)).j;
+  const me = rep.rows.find((r: { login: string }) => r.login === 'staty');
+  expect(me).toMatchObject({ sessions: 2, seconds: 7200 });
+  expect(rep.players).toBeGreaterThanOrEqual(1);
+  expect(rep.avgSession).toBeGreaterThan(0);
+  expect((await adm('GET', '/stats/report?from=2020-01-01&to=2026-01-01', undefined, tok)).status).toBe(400);
+  expect((await adm('GET', '/stats/online', undefined)).status).toBe(401);
+}, 30_000);

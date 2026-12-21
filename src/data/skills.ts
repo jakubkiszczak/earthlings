@@ -110,7 +110,9 @@ export const SKILL_TREES: Record<ClassId, { branches: string[]; nodes: TreeNode[
     n('darkshield', 1, 1, 0, `+${pc(S.darkshield.rank)} chance`),
     n('curse', 1, 2, 0, `+${S.curse.rank} s`, { level: 6 }),
   ] },
-};
+  // nowe klasy: umiejętności z arkusza autora – do uzupełnienia (na razie atak podstawowy i ruch specjalny klasy z KIT)
+  ...Object.fromEntries((['shaman', 'champion', 'bard', 'assassin', 'necromancer', 'paladin', 'druid', 'halfgiant'] as const).map((c) => [c, { branches: ['', '', '', ''], nodes: [] }])),
+} as Record<ClassId, { branches: string[]; nodes: TreeNode[] }>;
 /** drzewko postaci: wiersze klasy pasujące do rasy */
 export const treeOf = (cls: ClassId, race: Race = 'human'): TreeNode[] =>
   SKILL_TREES[cls].nodes.filter((x) => (!x.only || x.only === race) && x.not !== race);

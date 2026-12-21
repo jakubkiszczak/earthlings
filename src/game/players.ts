@@ -8,7 +8,7 @@ import type { Boat } from './boat';
 import { loadSiege, SiegeView } from './catapult';
 import { CharSheet } from '../chars/sheet';
 import { dollReady, playerSheet, prepareLook } from '../chars/doll';
-import { loadMinotaur, minotaurSheet } from '../chars/minotaur';
+import { loadMinotaur, minoKit, minotaurSheet } from '../chars/minotaur';
 import { loadPack, packSheet } from '../chars/racepack';
 import { isPackRace } from '../logic/character';
 import { legacyLook, lookOf } from '../ui/menu';
@@ -37,11 +37,11 @@ const sheetKey = (i: PlayerInfo) => JSON.stringify([i.race, i.cls, i.look, i.gea
 async function buildSheet(i: PlayerInfo): Promise<CharSheet> {
   if (i.race === 'minotaur') {
     const f = i.look.gender === 'female';
-    const look = { fur: i.look.fur, horns: i.look.horns, eyes: i.look.eyes, loin: i.look.loin, scar: i.look.scar, kit: i.cls === 'hunter' ? 'bow' as const : 'axe' as const };
+    const look = { fur: i.look.fur, horns: i.look.horns, eyes: i.look.eyes, loin: i.look.loin, scar: i.look.scar, kit: minoKit(i.cls), cls: i.cls };
     await loadMinotaur(f, look);
     return minotaurSheet(f, i.gear, look);
   }
-  if (isPackRace(i.race)) { const l = { race: i.race, cls: i.cls, gender: i.look.gender }; await loadPack(l); return packSheet(l, i.gear); }
+  if (isPackRace(i.race)) { const l = { race: i.race, cls: i.cls, gender: i.look.gender, kind: i.look.kind }; await loadPack(l); return packSheet(l, i.gear); }
   if (!dollReady()) return new CharSheet({ ...legacyLook(i), gear: i.gear });
   await prepareLook(lookOf(i));
   return playerSheet(lookOf(i), i.gear);

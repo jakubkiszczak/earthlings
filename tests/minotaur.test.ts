@@ -8,10 +8,10 @@ import { classActions, defaultBinds } from '../src/logic/actions';
 import { minoRecolor } from '../src/chars/minotaur';
 
 describe('minotaur', () => {
-  it('rasa: premia +3 Siły i +2 Witalności, klasy wojownik i łowca (szaman, druid i paladyn wkrótce), bez brody', () => {
+  it('rasa: premia +3 Siły i +2 Witalności, klasy wojownik, łowca, szaman, paladyn i druid, bez brody', () => {
     expect(RACES.minotaur.bonus).toMatchObject({ str: 3, vit: 2 });
-    expect(RACE_CLASSES.minotaur).toEqual(['warrior', 'hunter']);
-    expect(UPCOMING_CLASSES.minotaur).toEqual(['shaman', 'druid', 'paladin']);
+    expect(RACE_CLASSES.minotaur).toEqual(['warrior', 'hunter', 'shaman', 'paladin', 'druid']);
+    expect(UPCOMING_CLASSES.minotaur).toEqual([]);
     const a = baseAttributes('minotaur', 'warrior');
     expect(a.str).toBe(CLASSES.warrior.base.str + 3);
     expect(a.vit).toBe(CLASSES.warrior.base.vit + 2);

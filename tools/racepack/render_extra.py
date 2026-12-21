@@ -2,7 +2,7 @@
   laska nieumarłego czarodzieja i łuk trzymany przez orka-łowcę (nakładki broni, jak pliki *_weapon_*),
   łowienie (19 klatek) i ścinanie (9 klatek, komórka 192×144, stopy 96,100) w stroju klasy, z pustymi plecami.
 Wynik: build_tmp/racepack/*.png (paski klatek, po pliku na kierunek); składa je build.py.
-użycie: .venv/bin/python tools/racepack/render_extra.py undead|orc|halfling [liczba procesów]"""
+użycie: .venv/bin/python tools/racepack/render_extra.py undead|orc|halfling [liczba procesów] [klasy po przecinku]"""
 import math, multiprocessing as mp, os, sys
 from pathlib import Path
 
@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GEN = ROOT / 'art_source/rasy_klasy/generators'
 OUT = ROOT / 'build_tmp/racepack'
 RACE = sys.argv[1]
+ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else None     # tylko te klasy (np. nowo odblokowane)
 sys.path.insert(0, str(GEN / {'undead': 'split/und', 'orc': 'split/orc', 'halfling': 'mino_engine'}[RACE]))
 import numpy as np
 from PIL import Image
@@ -88,7 +89,7 @@ elif RACE == 'orc':
 
     def task(a):
         cls, g, dn = a
-        name = 'ork' if g == 'male' else 'orczyca'; fem = g == 'female'; o = OA.ORC[name]; kk = o['k']; fn = S.CLASS_SIGN[cls]
+        name = 'ork' if g == 'male' else 'orczyca'; fem = g == 'female'; o = OA.ORC[name]; kk = o['k']; fn = S.CLASS_SIGN['shamanA' if cls == 'shaman' else cls]   # szaman z paczki: długa szata (shamanA)
 
         def signed(P=None):
             pr, st = BASE[name](dict(P or {}))
@@ -157,8 +158,18 @@ else:
         return a
     TASKS = [(c, g, d) for c in ('wizard', 'healer') for g in ('male', 'female') for d in DIRS]
 
+if ONLY:
+    TASKS = [(c, g, d) for c in ONLY for g in ('male', 'female') for d in DIRS]
+GENDER = sys.argv[4] if len(sys.argv) > 4 else None    # tylko jedna płeć (male / female)
+if GENDER:
+    TASKS = [t for t in TASKS if t[1] == GENDER]
+
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
+    if (int(sys.argv[2]) if len(sys.argv) > 2 else 3) == 0:   # 0 – bez puli procesów (ork: pula przy fork zawiesza się na starcie)
+        for i, a in enumerate(map(task, TASKS)):
+            print(RACE, i + 1, '/', len(TASKS), a, flush=True)
+        sys.exit(0)
     with mp.get_context('fork').Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 3) as pool:
         for i, a in enumerate(pool.imap_unordered(task, TASKS)):
             print(RACE, i + 1, '/', len(TASKS), a, flush=True)

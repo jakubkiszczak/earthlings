@@ -217,7 +217,9 @@ test('mroczny rycerz: Ostrze cieni, Mroczna tarcza, Klątwa, teleport', async ({
   expect(errors).toEqual([]);
 });
 
-for (const [race, cls] of [['orc', 'warrior'], ['orc', 'hunter'], ['undead', 'warrior'], ['undead', 'wizard'], ['undead', 'darkknight'], ['halfling', 'wizard'], ['halfling', 'healer']] as const) {
+for (const [race, cls] of [['orc', 'warrior'], ['orc', 'hunter'], ['undead', 'warrior'], ['undead', 'wizard'], ['undead', 'darkknight'], ['halfling', 'wizard'], ['halfling', 'healer'],
+  // nowe klasy (paczka v1): walczą zestawem istniejącej klasy (KIT)
+  ['human', 'bard'], ['elf', 'druid'], ['dwarf', 'champion'], ['orc', 'shaman'], ['halfling', 'necromancer'], ['minotaur', 'shaman'], ['halfgiant', 'halfgiant']] as const) {
   test(`${race}-${cls} wchodzi do gry z własnym arkuszem`, async ({ page }) => {
     const errors = watch(page);
     await enterGame(page, `T${race}${cls}`.slice(0, 16), race, cls);
@@ -229,7 +231,7 @@ for (const [race, cls] of [['orc', 'warrior'], ['orc', 'hunter'], ['undead', 'wa
   });
 }
 
-test('kreator: nowe rasy, klasy wkrótce do obejrzenia, półolbrzym bez tworzenia', async ({ page }) => {
+test('kreator: wszystkie rasy i klasy z arkusza do utworzenia, półolbrzym w trzech budowach', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/');
   await page.getByLabel('Username or e-mail').fill('gracz');
@@ -237,16 +239,16 @@ test('kreator: nowe rasy, klasy wkrótce do obejrzenia, półolbrzym bez tworzen
   await page.getByRole('button', { name: 'Log in' }).click();
   await page.getByRole('button', { name: 'Play' }).click();
   await page.getByRole('button', { name: 'New character' }).click();
-  for (const [race, cls] of [['Orc', /Champion/], ['Undead', /Necromancer/], ['Halfling', /Bard/]] as const) {
+  for (const [race, cls] of [['Orc', 'Champion'], ['Undead', 'Necromancer'], ['Halfling', 'Bard'], ['Dwarf', 'Paladin'], ['Elf', 'Druid'], ['Human', 'Assassin']] as const) {
     await page.getByRole('button', { name: race, exact: true }).click();
+    await page.getByRole('button', { name: cls, exact: true }).click();
     await expect(page.getByRole('button', { name: 'Create character' })).toBeEnabled();
     await page.waitForTimeout(700);
-    await page.screenshot({ path: `test-results/kreator_${race}.png` });
-    await page.getByRole('button', { name: cls }).click();
-    await expect(page.getByRole('button', { name: 'Coming soon', exact: true })).toBeDisabled();
+    await page.screenshot({ path: `test-results/kreator_${race}_${cls}.png` });
   }
-  await page.getByRole('button', { name: 'Half-Giant', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Coming soon', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Coming soon', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Half-Giant', exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'Create character' })).toBeEnabled();
   await page.getByRole('button', { name: 'Stone Colossus' }).click();
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'test-results/kreator_pololbrzym.png' });

@@ -10,7 +10,7 @@ export const ARROW_PACK = BALANCE.arrowPack;
 export interface Offer { id: string; name: string; price: number; desc: string; item?: string; arrows?: number; cls?: ClassId; /** materiał / jedzenie (licznik) */ mat?: MaterialId }
 
 export const OFFERS: Offer[] = [
-  { id: 'arrows', name: `Arrows ×${ARROW_PACK}`, price: BALANCE.prices.arrows, desc: 'Hunters use 1 arrow per shot.', arrows: ARROW_PACK, cls: 'hunter' },
+  { id: 'arrows', name: `Arrows ×${ARROW_PACK}`, price: BALANCE.prices.arrows, desc: 'Hunters and Bards use 1 arrow per shot.', arrows: ARROW_PACK, cls: 'hunter' },
   { id: 'town_scroll', name: ITEMS.town_scroll.name, price: BALANCE.townScroll.price, desc: ITEMS.town_scroll.desc ?? '', mat: 'town_scroll' },
   { id: 'flying_powder', name: ITEMS.flying_powder.name, price: BALANCE.flyingPowder.price, desc: ITEMS.flying_powder.desc ?? '', mat: 'flying_powder' },
   { id: 'boots1', name: ITEMS.boots1.name, price: BALANCE.prices.boots1, desc: 'Armor 5, +5% movement speed.', item: 'boots1' },

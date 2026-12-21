@@ -30,6 +30,11 @@ const PL = {
   e_name_taken: 'To imię jest zajęte.', e_bad_time: 'Podaj czas trwania.', e_bad_gift: 'Podaj złoto albo istniejący przedmiot.', e_bag_full: 'Plecak jest pełny.',
   e_no_game: 'Serwer gry nie odpowiada.', e_not_found: 'Nie znaleziono.', e_server: 'Błąd serwera.', e_origin: 'Żądanie spoza panelu.',
   e_need_text: 'Wpisz treść.', e_other: 'Nie udało się.', deleteWarn: 'Usunięcie konta jest nieodwracalne: znikną postacie, e-mail i adresy IP.',
+  nav_stats: 'Statystyki', onlineChart: 'Gracze online w czasie', perHour: 'na godzinę', perDay: 'na dzień', from: 'Od', to: 'Do', show: 'Pokaż',
+  r_month: 'Ten miesiąc', r_year: 'Ten rok', r_7: '7 dni', r_30: '30 dni', report: 'Raport okresu', r_players: 'Grających graczy', r_sessions: 'Sesji gry',
+  r_time: 'Łączny czas gry', r_avgPlayer: 'Średnio na gracza', r_avgSession: 'Średnia sesja', r_new: 'Nowe konta', exportCsv: 'Eksport CSV',
+  exportSel: 'Eksport zaznaczonych (CSV)', selAll: 'Zaznacz wszystkich na stronie', selected: 'Zaznaczono: {n}', first: 'Pierwsza sesja', last: 'Ostatnia sesja',
+  playersAt: '{n} graczy', tableView: 'Tabela danych', e_bad_range: 'Zły zakres dat (najwyżej 400 dni).',
   guide: 'Przewodnik', guideText: 'Każde działanie zapisuje się w dzienniku razem z powodem. Kary na całe konto, nie na postać.',
 };
 const EN: typeof PL = {
@@ -62,6 +67,11 @@ const EN: typeof PL = {
   e_name_taken: 'This name is taken.', e_bad_time: 'Give a duration.', e_bad_gift: 'Give gold or an existing item.', e_bag_full: 'The backpack is full.',
   e_no_game: 'The game server does not answer.', e_not_found: 'Not found.', e_server: 'Server error.', e_origin: 'Request from outside the panel.',
   e_need_text: 'Write the text.', e_other: 'Something went wrong.', deleteWarn: 'Deleting an account cannot be undone: characters, e-mail and IP addresses disappear.',
+  nav_stats: 'Statistics', onlineChart: 'Players online over time', perHour: 'per hour', perDay: 'per day', from: 'From', to: 'To', show: 'Show',
+  r_month: 'This month', r_year: 'This year', r_7: '7 days', r_30: '30 days', report: 'Period report', r_players: 'Players who played', r_sessions: 'Play sessions',
+  r_time: 'Total play time', r_avgPlayer: 'Average per player', r_avgSession: 'Average session', r_new: 'New accounts', exportCsv: 'Export CSV',
+  exportSel: 'Export selected (CSV)', selAll: 'Select all on this page', selected: 'Selected: {n}', first: 'First session', last: 'Last session',
+  playersAt: '{n} players', tableView: 'Data table', e_bad_range: 'Wrong date range (400 days at most).',
   guide: 'Guide', guideText: 'Every action goes to the audit log with its reason. Penalties apply to the whole account, not one character.',
 };
 export type Key = keyof typeof PL;

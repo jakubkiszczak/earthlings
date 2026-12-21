@@ -160,3 +160,26 @@ body.is-login #app { min-height: 100vh; display: grid; place-items: center; padd
   .qsearch input, .search input { width: 100%; }
   .grid2 { grid-template-columns: 1fr; }
 }
+
+/* statystyki: wykres, zakres dat, zaznaczanie */
+.chart { position: relative; margin: 6px 0 10px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: rgba(232, 214, 170, .12); stroke-width: 1; }
+.chart .ax { fill: #b9ab8c; font-size: 11px; }
+.chart .line { fill: none; stroke: #e2b54a; stroke-width: 2; stroke-linejoin: round; }
+.chart .area { fill: rgba(226, 181, 74, .14); }
+.chart .cross { stroke: rgba(232, 214, 170, .45); stroke-width: 1; }
+.chart .dot { fill: #e2b54a; stroke: #1d2a22; stroke-width: 2; }
+.chart .hit { fill: transparent; cursor: crosshair; }
+.chart .tip { position: absolute; pointer-events: none; background: #14201a; border: 1px solid #6b5a2e; border-radius: 6px; padding: 5px 8px; font-size: 12px; min-width: 130px; }
+.chart .tip b, .chart .tip small { display: block; } .chart .tip small { color: #b9ab8c; }
+.chart .tview { margin-top: 6px; } .chart .tview summary { cursor: pointer; color: #b9ab8c; font-size: 12px; }
+.chart .tview .tbl { max-height: 240px; overflow: auto; display: block; }
+form.range { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+form.range input { width: auto; }
+.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+td.pick { width: 28px; }
+
+/* statystyki: sześć kafli w rzędzie, mniejsze liczby (czas „40 dni 18 h” w jednej linii) */
+.stats.six { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.stats.six .sv { font-size: 30px; white-space: nowrap; }

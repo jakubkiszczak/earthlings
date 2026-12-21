@@ -75,22 +75,38 @@ export interface ItemDef {
 
 const I = (d: ItemDef) => d;
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
-  I({ id: 'sword1', name: 'Short Sword', slot: 'weapon', tier: 1, level: 1, cls: ['warrior', 'darkknight'], reach: BALANCE.reach.shortsword, min: 10, max: 10, value: 40 }),
-  I({ id: 'sword2', name: 'Soldier\'s Sword', slot: 'weapon', tier: 2, level: 3, cls: ['warrior', 'darkknight'], reach: BALANCE.reach.longsword, min: 14, max: 20, value: 160 }),
-  I({ id: 'sword3', name: 'Blade of Dawn', slot: 'weapon', tier: 3, level: 5, cls: ['warrior', 'darkknight'], reach: BALANCE.reach.longsword, min: 22, max: 30, value: 480 }),
+  I({ id: 'sword1', name: 'Short Sword', slot: 'weapon', tier: 1, level: 1, cls: ['warrior', 'darkknight', 'paladin'], reach: BALANCE.reach.shortsword, min: 10, max: 10, value: 40 }),
+  I({ id: 'sword2', name: 'Soldier\'s Sword', slot: 'weapon', tier: 2, level: 3, cls: ['warrior', 'darkknight', 'paladin'], reach: BALANCE.reach.longsword, min: 14, max: 20, value: 160 }),
+  I({ id: 'sword3', name: 'Blade of Dawn', slot: 'weapon', tier: 3, level: 5, cls: ['warrior', 'darkknight', 'paladin'], reach: BALANCE.reach.longsword, min: 22, max: 30, value: 480 }),
   I({ id: 'bow1', name: 'Short Bow', slot: 'weapon', tier: 1, level: 1, cls: 'hunter', bow: true, min: 10, max: 10, value: 40 }),
   I({ id: 'bow2', name: 'Hunting Bow', slot: 'weapon', tier: 2, level: 3, cls: 'hunter', bow: true, min: 14, max: 20, value: 160 }),
   I({ id: 'bow3', name: 'Elven Bow', slot: 'weapon', tier: 3, level: 5, cls: 'hunter', bow: true, min: 22, max: 30, value: 480 }),
-  I({ id: 'staff1', name: 'Apprentice Staff', slot: 'weapon', tier: 1, level: 1, cls: ['wizard', 'healer'], staff: true, min: 10, max: 10, value: 40, desc: 'Allows you to cast magic spells.' }),
-  I({ id: 'staff2', name: 'Oak Staff', slot: 'weapon', tier: 2, level: 3, cls: ['wizard', 'healer'], staff: true, min: 14, max: 20, value: 160, desc: 'Allows you to cast magic spells.' }),
-  I({ id: 'staff3', name: 'Staff of Embers', slot: 'weapon', tier: 3, level: 5, cls: ['wizard', 'healer'], staff: true, min: 22, max: 30, value: 480, desc: 'Allows you to cast magic spells. Fire orb.' }),
+  I({ id: 'staff1', name: 'Apprentice Staff', slot: 'weapon', tier: 1, level: 1, cls: ['wizard', 'healer', 'shaman', 'druid', 'necromancer'], staff: true, min: 10, max: 10, value: 40, desc: 'Allows you to cast magic spells.' }),
+  I({ id: 'staff2', name: 'Oak Staff', slot: 'weapon', tier: 2, level: 3, cls: ['wizard', 'healer', 'shaman', 'druid', 'necromancer'], staff: true, min: 14, max: 20, value: 160, desc: 'Allows you to cast magic spells.' }),
+  I({ id: 'staff3', name: 'Staff of Embers', slot: 'weapon', tier: 3, level: 5, cls: ['wizard', 'healer', 'shaman', 'druid', 'necromancer'], staff: true, min: 22, max: 30, value: 480, desc: 'Allows you to cast magic spells. Fire orb.' }),
   // maczugi uzdrowiciela (broń obuchowa; uzdrowiciel bije też laskami)
-  I({ id: 'mace1', name: 'Iron Mace', slot: 'weapon', tier: 1, level: 1, cls: 'healer', blunt: true, reach: BALANCE.reach.mace, min: 10, max: 10, value: 40 }),
-  I({ id: 'mace2', name: 'Flanged Mace', slot: 'weapon', tier: 2, level: 3, cls: 'healer', blunt: true, reach: BALANCE.reach.mace, min: 14, max: 20, value: 160 }),
-  I({ id: 'mace3', name: 'Morning Star', slot: 'weapon', tier: 3, level: 5, cls: 'healer', blunt: true, reach: BALANCE.reach.mace, min: 22, max: 30, value: 480 }),
-  I({ id: 'shield1', name: 'Wooden Shield', slot: 'shield', tier: 1, level: 1, cls: 'warrior', armor: 5, value: 30 }),
-  I({ id: 'shield2', name: 'Iron-bound Shield', slot: 'shield', tier: 2, level: 3, cls: 'warrior', armor: 12, value: 120 }),
-  I({ id: 'shield3', name: 'Tower Shield', slot: 'shield', tier: 3, level: 5, cls: 'warrior', armor: 20, value: 360 }),
+  I({ id: 'mace1', name: 'Iron Mace', slot: 'weapon', tier: 1, level: 1, cls: ['healer', 'champion', 'druid'], blunt: true, reach: BALANCE.reach.mace, min: 10, max: 10, value: 40 }),
+  I({ id: 'mace2', name: 'Flanged Mace', slot: 'weapon', tier: 2, level: 3, cls: ['healer', 'champion', 'druid'], blunt: true, reach: BALANCE.reach.mace, min: 14, max: 20, value: 160 }),
+  I({ id: 'mace3', name: 'Morning Star', slot: 'weapon', tier: 3, level: 5, cls: ['healer', 'champion', 'druid'], blunt: true, reach: BALANCE.reach.mace, min: 22, max: 30, value: 480 }),
+  // broń nowych klas (czempion – kastety, zabójca – sztylety, bard – kusze, nekromanta – różdżki, półolbrzym – młot dwuręczny)
+  I({ id: 'knuckle1', name: 'Iron Knuckles', slot: 'weapon', tier: 1, level: 1, cls: 'champion', blunt: true, reach: BALANCE.reach.fists, min: 10, max: 10, value: 40, desc: 'Strike with both fists.' }),
+  I({ id: 'knuckle2', name: 'Spiked Knuckles', slot: 'weapon', tier: 2, level: 3, cls: 'champion', blunt: true, reach: BALANCE.reach.fists, min: 14, max: 20, value: 160, desc: 'Strike with both fists.' }),
+  I({ id: 'knuckle3', name: 'Gilded Knuckles', slot: 'weapon', tier: 3, level: 5, cls: 'champion', blunt: true, reach: BALANCE.reach.fists, min: 22, max: 30, value: 480, desc: 'Strike with both fists.' }),
+  I({ id: 'dagger1', name: 'Dagger', slot: 'weapon', tier: 1, level: 1, cls: 'assassin', reach: BALANCE.reach.shortsword, min: 10, max: 10, value: 40 }),
+  I({ id: 'dagger2', name: 'Stiletto', slot: 'weapon', tier: 2, level: 3, cls: 'assassin', reach: BALANCE.reach.shortsword, min: 14, max: 20, value: 160 }),
+  I({ id: 'dagger3', name: 'Night Fang', slot: 'weapon', tier: 3, level: 5, cls: 'assassin', reach: BALANCE.reach.shortsword, min: 22, max: 30, value: 480 }),
+  I({ id: 'xbow1', name: 'Light Crossbow', slot: 'weapon', tier: 1, level: 1, cls: ['bard', 'hunter'], bow: true, min: 10, max: 10, value: 40, desc: 'Shoots arrows.' }),
+  I({ id: 'xbow2', name: 'Hunting Crossbow', slot: 'weapon', tier: 2, level: 3, cls: ['bard', 'hunter'], bow: true, min: 14, max: 20, value: 160, desc: 'Shoots arrows.' }),
+  I({ id: 'xbow3', name: 'Minstrel\'s Crossbow', slot: 'weapon', tier: 3, level: 5, cls: ['bard', 'hunter'], bow: true, min: 22, max: 30, value: 480, desc: 'Shoots arrows.' }),
+  I({ id: 'wand1', name: 'Bone Wand', slot: 'weapon', tier: 1, level: 1, cls: ['necromancer', 'wizard', 'shaman'], staff: true, min: 10, max: 10, value: 40, desc: 'Allows you to cast magic spells.' }),
+  I({ id: 'wand2', name: 'Ebony Wand', slot: 'weapon', tier: 2, level: 3, cls: ['necromancer', 'wizard', 'shaman'], staff: true, min: 14, max: 20, value: 160, desc: 'Allows you to cast magic spells.' }),
+  I({ id: 'wand3', name: 'Wand of Souls', slot: 'weapon', tier: 3, level: 5, cls: ['necromancer', 'wizard', 'shaman'], staff: true, min: 22, max: 30, value: 480, desc: 'Allows you to cast magic spells.' }),
+  I({ id: 'hammer1', name: 'Stone Maul', slot: 'weapon', tier: 1, level: 1, cls: 'halfgiant', blunt: true, reach: BALANCE.reach.longaxe, min: 12, max: 12, value: 40, desc: 'Two-handed.' }),
+  I({ id: 'hammer2', name: 'Iron Maul', slot: 'weapon', tier: 2, level: 3, cls: 'halfgiant', blunt: true, reach: BALANCE.reach.longaxe, min: 16, max: 23, value: 170, desc: 'Two-handed.' }),
+  I({ id: 'hammer3', name: 'Giant\'s Maul', slot: 'weapon', tier: 3, level: 5, cls: 'halfgiant', blunt: true, reach: BALANCE.reach.longaxe, min: 25, max: 34, value: 500, desc: 'Two-handed.' }),
+  I({ id: 'shield1', name: 'Wooden Shield', slot: 'shield', tier: 1, level: 1, cls: ['warrior', 'paladin'], armor: 5, value: 30 }),
+  I({ id: 'shield2', name: 'Iron-bound Shield', slot: 'shield', tier: 2, level: 3, cls: ['warrior', 'paladin'], armor: 12, value: 120 }),
+  I({ id: 'shield3', name: 'Tower Shield', slot: 'shield', tier: 3, level: 5, cls: ['warrior', 'paladin'], armor: 20, value: 360 }),
   I({ id: 'helm1', name: 'Leather Hood', slot: 'helm', tier: 1, level: 1, armor: 5, value: 30 }),
   I({ id: 'helm2', name: 'Iron Helmet', slot: 'helm', tier: 2, level: 3, armor: 12, value: 120 }),
   I({ id: 'helm3', name: 'Helm of Dawn', slot: 'helm', tier: 3, level: 5, armor: 20, value: 360 }),
@@ -155,9 +171,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'lute', name: 'Lute', slot: 'tool', tier: 2, level: 1, value: BALANCE.stoneface.lute, desc: 'An instrument, not a weapon: bards play their songs with it from the backpack.', quest: true }),
   // przedmioty minotaura (tylko dla minotaura; minotaur nie nosi zwykłych hełmów, zbroi, spodni, rękawic ani butów).
   // Zmieniają jego wygląd (przebarwienie części stroju wg poziomu – src/chars/minotaur.ts); topór ścina też drzewa.
-  I({ id: 'maxe1', name: 'Battle Axe', slot: 'weapon', tier: 1, level: 1, cls: 'warrior', race: 'minotaur', reach: BALANCE.reach.axe, min: 10, max: 10, value: 40, desc: 'Also fells trees up to level 3.' }),
-  I({ id: 'maxe2', name: 'Iron Labrys', slot: 'weapon', tier: 2, level: 3, cls: 'warrior', race: 'minotaur', reach: BALANCE.reach.longaxe, min: 15, max: 21, value: 170, desc: 'Also fells trees up to level 6.' }),
-  I({ id: 'maxe3', name: 'Golden Labrys', slot: 'weapon', tier: 3, level: 5, cls: 'warrior', race: 'minotaur', reach: BALANCE.reach.longaxe, min: 23, max: 32, value: 500, desc: 'Also fells trees up to level 10.' }),
+  I({ id: 'maxe1', name: 'Battle Axe', slot: 'weapon', tier: 1, level: 1, cls: ['warrior', 'paladin'], race: 'minotaur', reach: BALANCE.reach.axe, min: 10, max: 10, value: 40, desc: 'Also fells trees up to level 3.' }),
+  I({ id: 'maxe2', name: 'Iron Labrys', slot: 'weapon', tier: 2, level: 3, cls: ['warrior', 'paladin'], race: 'minotaur', reach: BALANCE.reach.longaxe, min: 15, max: 21, value: 170, desc: 'Also fells trees up to level 6.' }),
+  I({ id: 'maxe3', name: 'Golden Labrys', slot: 'weapon', tier: 3, level: 5, cls: ['warrior', 'paladin'], race: 'minotaur', reach: BALANCE.reach.longaxe, min: 23, max: 32, value: 500, desc: 'Also fells trees up to level 10.' }),
   I({ id: 'mhelm1', name: 'Horn Caps', slot: 'helm', tier: 1, level: 1, race: 'minotaur', armor: 5, value: 30 }),
   I({ id: 'mhelm2', name: 'Iron Horn Caps', slot: 'helm', tier: 2, level: 3, race: 'minotaur', armor: 12, value: 120 }),
   I({ id: 'mhelm3', name: 'Golden Horn Caps', slot: 'helm', tier: 3, level: 5, race: 'minotaur', armor: 20, value: 360 }),
@@ -178,11 +194,14 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
 ].map((d) => [d.id, d]));
 
 /** nazwa klasy w liczbie mnogiej (wymagania przedmiotów) */
-export const CLASS_PLURAL: Record<ClassId, string> = { warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers', darkknight: 'Dark Knights' };
+export const CLASS_PLURAL: Record<ClassId, string> = {
+  warrior: 'Warriors', hunter: 'Hunters', wizard: 'Wizards', healer: 'Healers', darkknight: 'Dark Knights', shaman: 'Shamans', champion: 'Champions',
+  bard: 'Bards', assassin: 'Assassins', necromancer: 'Necromancers', paladin: 'Paladins', druid: 'Druids', halfgiant: 'Half-Giants',
+};
 /** minotaur nosi tylko swój strój i topór: zwykłe hełmy, zbroje, spodnie, rękawice, buty, tarcze i broń wręcz
  *  nie pasują na rogi, kark i kopyta (łuki – tak) */
 const MINO_SLOTS: ItemKind[] = ['helm', 'armor', 'legs', 'gloves', 'boots', 'shield'];
-const notForMino = (d: ItemDef) => !d.race && (MINO_SLOTS.includes(d.slot) || (d.slot === 'weapon' && !d.bow));
+const notForMino = (d: ItemDef) => !d.race && (MINO_SLOTS.includes(d.slot) || (d.slot === 'weapon' && !d.bow && !d.staff));   // łuk i laska (szaman, druid) – tak
 const raceOk = (d: ItemDef, race: Race) => (d.race ? d.race === race : !(race === 'minotaur' && notForMino(d)));
 /** czy postać (klasa, rasa) może założyć przedmiot */
 export const classOk = (d: ItemDef, cls: ClassId, race: Race = 'human') =>
@@ -226,9 +245,15 @@ export interface Inventory {
   mats: Record<MaterialId, number>;
 }
 
+/** broń startowa klasy (arkusz autora: „Klasy – szczegóły”) */
+export const CLASS_WEAPON: Record<ClassId, string> = {
+  warrior: 'sword1', darkknight: 'sword1', paladin: 'sword1', hunter: 'bow1', bard: 'xbow1', healer: 'mace1', champion: 'knuckle1',
+  assassin: 'dagger1', wizard: 'staff1', shaman: 'staff1', druid: 'staff1', necromancer: 'wand1', halfgiant: 'hammer1',
+};
 export function startInventory(cls: ClassId, race: Race = 'human'): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
-  eq.weapon = race === 'minotaur' && cls === 'warrior' ? 'maxe1' : cls === 'warrior' || cls === 'darkknight' ? 'sword1' : cls === 'hunter' ? 'bow1' : cls === 'healer' ? 'mace1' : 'staff1';
+  eq.weapon = race === 'minotaur' && (cls === 'warrior' || cls === 'paladin') ? 'maxe1' : CLASS_WEAPON[cls];
+  if (cls === 'paladin' && race !== 'minotaur') eq.shield = 'shield1';
   if (race === 'minotaur') eq.legs = 'mlegs1';      // przepaska – jak w paczce grafik
   return { eq, bag: Array(BAG_SIZE).fill(null), hpPot: 0, mpPot: 0, mats: Object.fromEntries(MATERIALS.map((m) => [m, 0])) as Record<MaterialId, number> };
 }

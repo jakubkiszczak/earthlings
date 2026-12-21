@@ -2,13 +2,13 @@
 import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle, type TextureSource } from 'pixi.js';
 import { assetUrl, loadAssets, loadImage, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
-import { ITEMS, isFlyingPowder, isTownScroll, sanitizeInventory, type MaterialId } from './logic/items';
-import { CLASSES, EXP_TO_NEXT, isPackRace } from './logic/character';
+import { CLASS_WEAPON, ITEMS, isFlyingPowder, isTownScroll, sanitizeInventory, type MaterialId } from './logic/items';
+import { CLASSES, EXP_TO_NEXT, isPackRace, kitOf } from './logic/character';
 import type { SavedChar } from './logic/save';
 import { Account, GameStore } from './net/account';
 import { artUrl, loadArtManifest } from './ui/art';
 import { dollReady, heroActionsReady, loadDoll, loadHeroActions, playerSheet, prepareLook } from './chars/doll';
-import { loadMinotaur, minotaurSheet } from './chars/minotaur';
+import { loadMinotaur, minoKit, minotaurSheet } from './chars/minotaur';
 import { loadPack, packSheet } from './chars/racepack';
 import { DAGASTUS_INTRO, localHint } from './data/oracle';
 import { cathedralOpen, MEREMOR_TITLE, meremorDialog, meremorFromSave, meremorGoal, SCROLL_LEVEL, type MeremorState } from './logic/meremor';
@@ -265,8 +265,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // minotaur: gotowe arkusze z generatora (rogi i zestaw: topór – wojownik, łuk – łowca; przebarwiane wg przedmiotów i sierści),
   // pozostali – paper doll
   const mino = char.race === 'minotaur', minoF = char.look.gender === 'female';
-  const minoLook = { fur: char.look.fur, horns: char.look.horns, eyes: char.look.eyes, loin: char.look.loin, scar: char.look.scar, kit: char.cls === 'hunter' ? 'bow' as const : 'axe' as const };
-  const pack = isPackRace(char.race) ? { race: char.race, cls: char.cls, gender: char.look.gender } : null;
+  const minoLook = { fur: char.look.fur, horns: char.look.horns, eyes: char.look.eyes, loin: char.look.loin, scar: char.look.scar, kit: minoKit(char.cls), cls: char.cls };
+  const pack = isPackRace(char.race) ? { race: char.race, cls: char.cls, gender: char.look.gender, kind: char.look.kind } : null;
   await Promise.all([world.center(pos.cx, pos.cy), pack ? loadPack(pack) : mino ? loadMinotaur(minoF, minoLook) : prepareLook(lookOf(char))]);
   // postać gracza: paper doll (8 kierunków, wymienne wyposażenie); bez paczki grafik – dawny generator
   const heroSheet = (gear: ReturnType<typeof invGear>) => (pack ? packSheet(pack, gear) : mino ? minotaurSheet(minoF, gear, minoLook)
@@ -292,7 +292,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const effects = new Effects(world.layer);
   // czary czarodzieja z paczki (osie czasu, efekty, pociski)
   const spellFx = new SpellFx(world.layer);
-  if (char.cls === 'wizard' || char.cls === 'darkknight') await spellFx.load();
+  if (kitOf(char.cls) === 'wizard' || kitOf(char.cls) === 'darkknight') await spellFx.load();
   // animacja zdobycia poziomu (paczka levelup_komplet) – dla każdej postaci
   const levelFx = await loadLevelUp();
   // kółko przy kursorze: rzucanie czaru / czas do następnego ciosu LPM
@@ -672,11 +672,11 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const c = combat!;
     const offers = offersNow();
     const row = (o: (typeof offers)[number]) => {
-      const wrongCls = !!o.cls && o.cls !== char.cls;
+      const wrongCls = !!o.cls && o.cls !== kitOf(char.cls);   // strzały: łowca i bard (kusza)
       return {
-        key: o.id, name: o.name, price: o.price, note: wrongCls ? 'Hunters only' : o.desc,
+        key: o.id, name: o.name, price: o.price, note: wrongCls ? 'Hunters and Bards only' : o.desc,
         icon: o.arrows ? ICONS.arrows : itemIcon(o.item ?? o.mat!, assets.icons), color: o.item ? RARITY_COLOR(ITEMS[o.item]) : o.mat ? '#d8c8a8' : undefined,
-        disabled: wrongCls, count: o.arrows && char.cls === 'hunter' ? c.arrows : o.mat ? invc.inv.mats[o.mat] : undefined,
+        disabled: wrongCls, count: o.arrows && kitOf(char.cls) === 'hunter' ? c.arrows : o.mat ? invc.inv.mats[o.mat] : undefined,
       };
     };
     const buy = offers.map((o) => ({ ...row(o), stack: stackOffer(o), max: CART_MAX }));
@@ -1280,7 +1280,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const GHOST_WEAPON: Record<string, string> = { warrior: 'sword3', hunter: 'bow3', wizard: 'staff3', healer: 'mace3', darkknight: 'sword3' };
   function openGhostChest() {
     if (ghostState.chest) { hud.float('The chest is empty', '#c8bca4'); return; }
-    const weapon = char.race === 'minotaur' && char.cls === 'warrior' ? 'maxe3' : GHOST_WEAPON[char.cls] ?? 'sword3';
+    const weapon = char.race === 'minotaur' && (char.cls === 'warrior' || char.cls === 'paladin') ? 'maxe3' : GHOST_WEAPON[char.cls] ?? CLASS_WEAPON[char.cls].replace(/1$/, '3');
     const items = ['spyglass', weapon, 'sea_map'];
     const free = invc.inv.bag.filter((x) => !x).length;
     if (free < items.length) { hud.float(`You need ${items.length} free backpack slots`, '#ffb08a'); return; }

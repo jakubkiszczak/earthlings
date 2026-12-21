@@ -22,5 +22,10 @@ Dokument zatwierdzony przez autora: „Glastemia – panel superadmina” (Claud
 - Zdarzenia z zapisu postaci (`Accounts.save`): awans, przyrost złota ≥ 5000, odrzucony postęp (alert na pulpicie).
 - Zgłoszenie błędu: ikonka robaczka w pasku skrótów (lewy górny róg, `BUG_ICON` w `src/ui/hud.ts` – rysowana kodem) albo Ustawienia → „Report a bug”. Okno (`reportBug` w `src/main.ts`): instrukcja w 3 krokach, opis, zrzut sceny (JPEG ≤ 1280 px, `grabShot`) albo nagranie płótna gry do 10 s (`recordClip`, MediaRecorder WebM 700 kb/s, bez okien HTML), podgląd przed wysłaniem. `POST /api/bugs` (do 5,3 MB, 6 na godzinę z adresu); wideo w kolumnie `bugs.video` (migracja 3), w panelu przycisk „Nagranie”.
 
+## Statystyki (ekran „Statystyki”, `stats` w `admin/main.ts`)
+- `GET /admin-api/stats/online?from&to` (daty RRRR-MM-DD, `to` włącznie, najwyżej 400 dni – inaczej `bad_range`; domyślnie 7 dni): liczba różnych kont grających w każdym przedziale (godzina przy zakresie ≤ 7 dni, inaczej doba) z tabeli `plays`; wykres `lineChart` (SVG, linia i pole, celownik z dymkiem, tabela danych w `<details>`). Pulpit ma ten wykres za 7 dni.
+- `GET /admin-api/stats/report?from&to`: gracze, sesje, łączny czas (sesje przycięte do okresu), nowe konta, średni czas na gracza i na sesję, wiersze na konto. Gotowe zakresy: 7 i 30 dni, bieżący miesiąc, bieżący rok. Eksport CSV raportu (podsumowanie, gracze, szereg czasowy).
+- Lista graczy: zaznaczanie wierszy (i całej strony) i eksport zaznaczonych do CSV (`csv()`: separator `;`, BOM, ochrona przed formułami – komórka zaczynająca się od = + - @ dostaje `'`); e-mail w eksporcie zamaskowany.
+
 ## Nie ma jeszcze
 Klucze dostępu (passkey) – na razie tylko kod z aplikacji; inne role niż superadmin; ostatnia kopia zapasowa (pole „brak” do czasu hostingu); blokada po IP; mapa na żywo; analiza zgłoszeń przez Claude; wideo w zgłoszeniu; poprawki postaci tylko, gdy postać jest poza światem.

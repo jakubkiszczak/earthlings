@@ -4,20 +4,27 @@ import { steel } from '../src/chars/racepack';
 import { BALANCE } from '../src/data/balance';
 import { SKILL_TREES, treeOf } from '../src/data/skills';
 import { autoBind, defaultBinds } from '../src/logic/actions';
-import { CLASSES, isPackRace, LOCKED_CLASSES, RACE_CLASSES, RACES, UPCOMING_CLASSES, type ClassId, type Race } from '../src/logic/character';
+import { CLASS_INFO, CLASSES, isPackRace, RACE_CLASSES, RACES, UPCOMING_CLASSES, type ClassId, type Race } from '../src/logic/character';
 import * as L from '../src/logic/combat';
 import { canLearn, learn, MAX_RANK, nodeState, sanitizeSkills, startSkills, treeErrors } from '../src/logic/skilltree';
+import { equipError, ITEMS, startInventory } from '../src/logic/items';
 
 const races = Object.keys(RACES) as Race[];
 const pairs = races.flatMap((r) => RACE_CLASSES[r].map((c): [Race, ClassId] => [r, c]));
 
 describe('rasy i klasy z arkusza', () => {
-  it('osiem ras; premie rasowe dają po 5 punktów; zapowiedziane klasy mają opis i nie dublują grywalnych', () => {
+  it('osiem ras; premie rasowe dają po 5 punktów; 45 par rasa × klasa jak w arkuszu, wszystkie grywalne', () => {
     expect(races).toHaveLength(8);
     for (const r of races) {
       expect(Object.values(RACES[r].bonus).reduce((a, b) => a + b, 0)).toBe(5);
-      for (const c of UPCOMING_CLASSES[r]) { expect(LOCKED_CLASSES[c].info.length).toBeGreaterThan(20); expect(RACE_CLASSES[r] as string[]).not.toContain(c); }
+      expect(UPCOMING_CLASSES[r]).toEqual([]);
     }
+    expect(pairs).toHaveLength(45);
+    for (const c of Object.keys(CLASSES) as ClassId[]) { expect(CLASS_INFO[c].length).toBeGreaterThan(20); expect(startInventory(c).eq.weapon).toBeTruthy(); }
+    expect(startInventory('paladin').eq.shield).toBe('shield1');
+    expect(startInventory('paladin', 'minotaur').eq.weapon).toBe('maxe1');
+    expect(startInventory('druid', 'minotaur').eq.weapon).toBe('staff1');
+    for (const [r, c] of pairs) expect(equipError(ITEMS[startInventory(c, r).eq.weapon!], 1, c, r), `${r} ${c}`).toBeNull();
   });
   it('startowa Zwinność = Zręczność klasy', () => { for (const c of Object.values(CLASSES)) expect(c.base.agi).toBe(c.base.dex); });
   it('każda klasa rasy z paczki ma arkusze postaci (także zapowiedziane)', () => {
@@ -26,7 +33,8 @@ describe('rasy i klasy z arkusza', () => {
         const n = r === 'halfgiant' ? 'halfgiant_kolos' : `${r}_${c}_${g}`;
         expect(existsSync(`assets/art/hero_races/${n}.png`), n).toBe(true);
       }
-      for (const c of RACE_CLASSES[r]) expect(existsSync(`assets/art/hero_races/${r}_${c}_${g}_act.png`)).toBe(true);
+      // krasnolud z paczki v1 nie ma klatek łowienia i ścinania (stoi – actors.ts has())
+      if (r !== 'dwarf' && r !== 'halfgiant') for (const c of RACE_CLASSES[r]) expect(existsSync(`assets/art/hero_races/${r}_${c}_${g}_act.png`), `${r}_${c}_${g}_act`).toBe(true);
     }
   });
   it('stal broni: tier 1 bez zmian, 3 – złota, drewno bez zmian', () => {
@@ -41,7 +49,7 @@ describe('drzewko', () => {
   it.each(pairs)('%s %s: poprawny układ, jedna umiejętność startowa, wszystko da się poznać', (race, cls) => {
     const tree = treeOf(cls, race);
     expect(treeErrors(tree)).toEqual([]);
-    expect(L.skillsOf(cls, race)[0].id).toBe(tree.find((n) => n.start)!.id);
+    if (tree.length) expect(L.skillsOf(cls, race)[0].id).toBe(tree.find((n) => n.start)!.id); else expect(L.skillsOf(cls, race)).toEqual([]);
     const s = startSkills(cls, race);
     expect(s.points).toBe(0);
     s.points = 1000;

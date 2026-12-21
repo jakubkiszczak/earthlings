@@ -1,5 +1,5 @@
 // Ekwipunek gracza w grze: przedmioty, mikstury, złoto, punkty atrybutów → statystyki i widok panelu.
-import { ATTR_MAX, CLASSES, RACES, addAttrs, baseAttributes, type AttrId, type Attributes, type ClassId, type Race } from '../logic/character';
+import { ATTR_MAX, CLASSES, kitOf, RACES, addAttrs, baseAttributes, type AttrId, type Attributes, type ClassId, type Race } from '../logic/character';
 import {
   ITEMS, MATERIALS, POTION_PCT, isFood, isSuperPotion, isFlyingPowder, isTownScroll, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
   type Inventory, type MaterialId, type Slot, type Stats,
@@ -136,9 +136,9 @@ export class InventoryController {
         tip: describe(ITEMS[m], this.level(), this.cls, this.o.race).replace('</b>', `</b> ×${n}`) + (isFood(m) ? `<br><span class="t-dim">Click to ${isSuperPotion(m) ? 'drink' : 'eat'}</span>` : isTownScroll(m) ? '<br><span class="t-dim">Click to read</span>' : isFlyingPowder(m) ? '<br><span class="t-dim">Click to use</span>' : '') });
     }
     const stats: InvView['stats'] = {
-      attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((this.cls === 'hunter' && st.bow ? bowRange(a.dex) : this.cls === 'wizard' && st.staff ? staffRange(a.ene) : meleeReach(st.weapon) - 2) / TILE) * 10) / 10,
+      attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((kitOf(this.cls) === 'hunter' && st.bow ? bowRange(a.dex) : kitOf(this.cls) === 'wizard' && st.staff ? staffRange(a.ene) : meleeReach(st.weapon) - 2) / TILE) * 10) / 10,
       speed: Math.round(st.speed * 100), dodge: Math.round(100 - hitChance(typicalDex(this.level()), a.agi)), hit: Math.round(hitChance(a.dex, typicalAgi(this.level()))), luck: st.luck, crit: critChance(st.luck),
-      aspd: Math.round(100 / (this.cls === 'wizard' && st.staff ? boltInterval(a.dex) : attackInterval(a.agi))) / 100,
+      aspd: Math.round(100 / (kitOf(this.cls) === 'wizard' && st.staff ? boltInterval(a.dex) : attackInterval(a.agi))) / 100,
       resist: raceResist(this.o.race), hpMax: st.hpMax, manaMax: st.manaMax,
       hpRegen: Math.round(hpRegen(a.vit) * 60), manaRegen: Math.round(st.manaRegen * 60), race: RACES[this.o.race].name, cls: CLASSES[this.o.cls].name,
     };

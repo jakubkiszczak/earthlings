@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { enterGame } from './helpers';
 
-test('minotaur w kreatorze: sierść, rogi, klasy wojownik i łowca, druid i szaman wkrótce (do obejrzenia)', async ({ page }) => {
+test('minotaur w kreatorze: sierść, rogi, klasy z arkusza (szaman i druid z laską)', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -14,8 +14,10 @@ test('minotaur w kreatorze: sierść, rogi, klasy wojownik i łowca, druid i sza
   await page.getByRole('button', { name: 'Minotaur' }).click();
   await expect(page.getByRole('button', { name: 'Warrior' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Hunter' })).toBeEnabled();
-  await page.getByRole('button', { name: /Druid/ }).click();
-  await expect(page.getByRole('button', { name: 'Coming soon', exact: true })).toBeDisabled();
+  for (const c of ['Shaman', 'Paladin', 'Druid']) await expect(page.getByRole('button', { name: c, exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Druid', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Create character' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Coming soon', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Warrior' }).click();
   await expect(page.getByRole('button', { name: 'Create character' })).toBeEnabled();
   await page.getByRole('button', { name: 'Spotted' }).click();

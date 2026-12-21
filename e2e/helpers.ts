@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 /** wejście do gry z pominięciem kreatora: postać testowa (tworzona przy pierwszym użyciu) */
-export async function enterGame(page: Page, name = "Tester", race: "human" | "elf" | "dwarf" | "minotaur" | "orc" | "undead" | "halfling" = "human", cls: "warrior" | "hunter" | "wizard" | "healer" | "darkknight" = "warrior") {
+export async function enterGame(page: Page, name = "Tester", race: "human" | "elf" | "dwarf" | "minotaur" | "orc" | "undead" | "halfling" | "halfgiant" = "human", cls: string = "warrior") {
   await page.goto('/');
   await page.waitForFunction(() => !!window.__menu);
   await page.evaluate(([n, r, c]) => window.__menu!.quickPlay(n, r as never, c as never), [name, race, cls]);

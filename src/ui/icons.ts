@@ -84,7 +84,9 @@ export function itemIcon(id: string, legacy: Record<string, string>): string {
   if (id in FOOD_ICONS) return FOOD_ICONS[id];
   if (id.startsWith('legs')) return LEGS_ICONS[Math.max(0, Math.min(2, Number(id.slice(4)) - 1))];
   if (id.startsWith('f_') || id.endsWith('wood') || id === 'ironwood' || id.startsWith('rod') || id.startsWith('axe')) return craftIcon(id);
-  if (id.startsWith('bow')) return ICONS2.bow;
+  if (id.startsWith('bow') || id.startsWith('xbow')) return ICONS2.bow;
+  if (id.startsWith('wand')) return ICONS.staff;
+  if (id.startsWith('knuckle') || id.startsWith('hammer')) return ICON_MACE;
   if (id.startsWith('staff')) return ICONS.staff;
   if (id.startsWith('mace')) return ICON_MACE;
   if (id.startsWith('maxe')) return ICON_LABRYS;

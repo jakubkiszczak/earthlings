@@ -19415,7 +19415,7 @@
   },
   {
    "path": "assets/art/hero_races/halfgiant_barbarzynca.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     5032,
     1408
@@ -19423,7 +19423,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19431,7 +19431,7 @@
   },
   {
    "path": "assets/art/hero_races/halfgiant_kolos.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     5032,
     1408
@@ -19439,7 +19439,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19447,7 +19447,7 @@
   },
   {
    "path": "assets/art/hero_races/halfgiant_w_barbarzynca.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     5032,
     1408
@@ -19455,7 +19455,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19463,7 +19463,7 @@
   },
   {
    "path": "assets/art/hero_races/halfgiant_w_kolos.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     5032,
     1408
@@ -19471,7 +19471,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19479,7 +19479,7 @@
   },
   {
    "path": "assets/art/hero_races/halfgiant_w_wodz.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     5032,
     1408
@@ -19487,7 +19487,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19495,7 +19495,7 @@
   },
   {
    "path": "assets/art/hero_races/halfgiant_wodz.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     5032,
     1408
@@ -19503,7 +19503,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19511,7 +19511,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_assassin_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19519,7 +19519,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19527,7 +19527,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_assassin_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19535,7 +19535,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19543,7 +19543,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_bard_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19551,7 +19551,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19559,7 +19559,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_bard_f_shoot.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     328,
     744
@@ -19567,7 +19567,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19575,7 +19575,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_bard_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19583,7 +19583,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19591,7 +19591,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_bard_m_shoot.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     328,
     744
@@ -19599,7 +19599,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19607,7 +19607,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_healer_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19615,7 +19615,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19623,7 +19623,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_healer_f_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -19631,7 +19631,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19639,7 +19639,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_healer_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19647,7 +19647,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19655,7 +19655,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_healer_m_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -19663,7 +19663,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19671,7 +19671,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_necromancer_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19679,7 +19679,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19687,7 +19687,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_necromancer_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19695,7 +19695,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19703,7 +19703,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_crossbow_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19711,7 +19711,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19719,7 +19719,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_crossbow_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19727,7 +19727,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19735,7 +19735,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_dagger_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19743,7 +19743,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19751,7 +19751,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_dagger_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19759,7 +19759,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19767,7 +19767,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_mace_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19775,7 +19775,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19783,7 +19783,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_mace_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19791,7 +19791,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19799,7 +19799,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_rod_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19807,7 +19807,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19815,7 +19815,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_rod_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19823,7 +19823,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19831,7 +19831,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_staff_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19839,7 +19839,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19847,7 +19847,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_w_staff_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19855,7 +19855,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19863,7 +19863,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_wizard_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19871,7 +19871,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19879,7 +19879,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_wizard_f_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -19887,7 +19887,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19895,7 +19895,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_wizard_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -19903,7 +19903,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19911,7 +19911,7 @@
   },
   {
    "path": "assets/art/hero_races/halfling_wizard_m_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -19919,7 +19919,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19927,7 +19927,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_assassin_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -19935,7 +19935,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19943,7 +19943,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_assassin_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -19951,7 +19951,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19959,7 +19959,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_champion_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -19967,7 +19967,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19975,7 +19975,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_champion_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -19983,7 +19983,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -19991,7 +19991,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_druid_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -19999,7 +19999,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20007,7 +20007,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_druid_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20015,7 +20015,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20023,7 +20023,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_hunter_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20031,7 +20031,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20039,7 +20039,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_hunter_f_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20047,7 +20047,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20055,7 +20055,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_hunter_f_shoot.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     384,
     880
@@ -20063,7 +20063,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20071,7 +20071,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_hunter_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20079,7 +20079,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20087,7 +20087,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_hunter_m_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20095,7 +20095,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20103,7 +20103,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_hunter_m_shoot.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     384,
     880
@@ -20111,7 +20111,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20119,7 +20119,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_shaman_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20127,7 +20127,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20135,7 +20135,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_shaman_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20143,7 +20143,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20151,7 +20151,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_w_blade_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20159,7 +20159,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20167,7 +20167,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_w_blade_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20175,7 +20175,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20183,7 +20183,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_w_bow_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20191,7 +20191,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20199,7 +20199,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_w_bow_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20207,7 +20207,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20215,7 +20215,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_warrior_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20223,7 +20223,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20231,7 +20231,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_warrior_f_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20239,7 +20239,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20247,7 +20247,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_warrior_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     2016,
     880
@@ -20255,7 +20255,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20263,7 +20263,7 @@
   },
   {
    "path": "assets/art/hero_races/orc_warrior_m_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20271,7 +20271,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20279,7 +20279,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_assassin_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20287,7 +20287,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20295,7 +20295,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_assassin_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20303,7 +20303,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20311,7 +20311,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_darkknight_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20319,7 +20319,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20327,7 +20327,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_darkknight_f_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20335,7 +20335,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20343,7 +20343,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_darkknight_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20351,7 +20351,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20359,7 +20359,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_darkknight_m_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20367,7 +20367,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20375,7 +20375,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_necromancer_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20383,7 +20383,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20391,7 +20391,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_necromancer_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20399,7 +20399,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20407,7 +20407,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_shaman_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20415,7 +20415,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20423,7 +20423,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_shaman_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20431,7 +20431,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20439,7 +20439,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_w_blade_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20447,7 +20447,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20455,7 +20455,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_w_blade_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20463,7 +20463,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20471,7 +20471,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_w_staff_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20479,7 +20479,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20487,7 +20487,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_w_staff_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20495,7 +20495,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20503,7 +20503,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_warrior_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20511,7 +20511,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20519,7 +20519,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_warrior_f_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20527,7 +20527,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20535,7 +20535,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_warrior_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20543,7 +20543,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20551,7 +20551,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_warrior_m_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20559,7 +20559,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20567,7 +20567,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_wizard_f.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20575,7 +20575,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20583,7 +20583,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_wizard_f_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20591,7 +20591,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20599,7 +20599,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_wizard_m.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     1722,
     744
@@ -20607,7 +20607,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -20615,7 +20615,7 @@
   },
   {
    "path": "assets/art/hero_races/undead_wizard_m_act.png",
-   "role": "hero_race",
+   "role": "hero_races",
    "size": [
     4992,
     1152
@@ -20623,7 +20623,7 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack (paczka glastemia_handoff)",
+    "tool": "tools/racepack/build.py",
     "post": "original"
    },
    "status": "approved",
@@ -21044,6 +21044,2246 @@
    },
    "status": "approved",
    "sha256": "23215f47bfe224b7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_assassin_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_assassin_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5d2b3d4aa50eba73"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_assassin_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_assassin_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1cccba948c076e1b"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_bard_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_bard_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4f35cfd851133679"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_bard_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_bard_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "fda88ff3f3dd4ca3"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_darkknight_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5415d9e616f8fc21"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_darkknight_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f69137124213b7a9"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_darkknight_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "19ff22e2bfb6a8f5"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_darkknight_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "413217467dcf516e"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_druid_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_druid_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5ddec9013409690c"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_druid_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_druid_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "80c603138c859c79"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_healer_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_healer_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6953c6e445fa5f10"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_healer_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_healer_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c260a57ed6677791"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_hunter_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7b26f68a01e659ba"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_hunter_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "75770964e8151877"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_hunter_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "62c52a31cf357f75"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_hunter_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "552110d7ec8f53f4"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_warrior_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "54dbf40cf22cc05f"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_warrior_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "38d62db7d70ad7a8"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_warrior_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2afeb4f603500ec8"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_warrior_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5cbc6a3586194659"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_wizard_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_wizard_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "325adcac1e08459f"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_wizard_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/elf_wizard_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c0ac5bfbd1a101ca"
+  },
+  {
+   "path": "assets/art/hero_sig/human_assassin_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f10d83e3485ce8d3"
+  },
+  {
+   "path": "assets/art/hero_sig/human_assassin_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1a6f149867972be7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_assassin_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "72f0b46f6d51a07d"
+  },
+  {
+   "path": "assets/art/hero_sig/human_assassin_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6e87c3b985baaa79"
+  },
+  {
+   "path": "assets/art/hero_sig/human_bard_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_bard_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "84e7ac03d67da5aa"
+  },
+  {
+   "path": "assets/art/hero_sig/human_bard_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_bard_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4c537c98dfdb3ec9"
+  },
+  {
+   "path": "assets/art/hero_sig/human_champion_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_champion_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a4cc2aa5b2f9f899"
+  },
+  {
+   "path": "assets/art/hero_sig/human_champion_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_champion_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "09a68336eeb28dbb"
+  },
+  {
+   "path": "assets/art/hero_sig/human_healer_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d32d3b33d1f6f30c"
+  },
+  {
+   "path": "assets/art/hero_sig/human_healer_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "01bab2cb1fb7d7c3"
+  },
+  {
+   "path": "assets/art/hero_sig/human_healer_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cbab4eaf610be42f"
+  },
+  {
+   "path": "assets/art/hero_sig/human_healer_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d6f5dd129ce1e796"
+  },
+  {
+   "path": "assets/art/hero_sig/human_hunter_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "27c9911fdbb53717"
+  },
+  {
+   "path": "assets/art/hero_sig/human_hunter_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "01457f4ad7a5fbaa"
+  },
+  {
+   "path": "assets/art/hero_sig/human_hunter_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "32893da91e67b3ef"
+  },
+  {
+   "path": "assets/art/hero_sig/human_hunter_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "79de63322e55292f"
+  },
+  {
+   "path": "assets/art/hero_sig/human_paladin_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_paladin_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f675f46577f31ae2"
+  },
+  {
+   "path": "assets/art/hero_sig/human_paladin_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_paladin_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c8de27f76410d716"
+  },
+  {
+   "path": "assets/art/hero_sig/human_warrior_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "86efe9fbebb4f031"
+  },
+  {
+   "path": "assets/art/hero_sig/human_warrior_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a8ffdb13d8f7badd"
+  },
+  {
+   "path": "assets/art/hero_sig/human_warrior_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b1d3f61a230cd9a0"
+  },
+  {
+   "path": "assets/art/hero_sig/human_warrior_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "aff16c060eb4520a"
+  },
+  {
+   "path": "assets/art/hero_sig/human_wizard_f_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_wizard_f_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b1bb5fe85a4be54d"
+  },
+  {
+   "path": "assets/art/hero_sig/human_wizard_m_back.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c50b7cd72a93efd7"
+  },
+  {
+   "path": "assets/art/hero_sig/human_wizard_m_front.png",
+   "role": "hero_sig",
+   "size": [
+    798,
+    504
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "628b3b072d460585"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_druid_f_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "adb541295057c100"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_druid_f_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "600b14347772b7ac"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_druid_m_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "adb541295057c100"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_druid_m_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0ad9d95acca4d442"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_f_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3f9031baa56f1f82"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_f_base_bow_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4bf53a08537393d3"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_f_base_bow_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e6615db6d5b356cf"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_f_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "75c9fed671e303e2"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_f_shoot_back.png",
+   "role": "hero_sig",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2a25d380d995a06e"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_f_shoot_front.png",
+   "role": "hero_sig",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8c09fbc7e8bd91b4"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_m_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "05be3aae8f322001"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_m_base_bow_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dd417b70e8f8073a"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_m_base_bow_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1e457fd4171bc0f7"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_m_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f49808a229d23e8e"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_m_shoot_back.png",
+   "role": "hero_sig",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "15b4f7fc66c47458"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_hunter_m_shoot_front.png",
+   "role": "hero_sig",
+   "size": [
+    400,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8ccb8a325983aceb"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_paladin_f_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "adb541295057c100"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_paladin_f_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "156a0e2797a18783"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_paladin_m_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "adb541295057c100"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_paladin_m_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f2a6a5fbd8cb5a54"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_shaman_f_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "adb541295057c100"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_shaman_f_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e476d29e8bf23227"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_shaman_m_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "adb541295057c100"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_shaman_m_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f4006a205eac7035"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_warrior_f_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "adb541295057c100"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_warrior_f_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4f06b90cf4cc9c1b"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_warrior_m_base_back.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "adb541295057c100"
+  },
+  {
+   "path": "assets/art/hero_sig/minotaur_warrior_m_base_front.png",
+   "role": "hero_sig",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "58657dbee7126538"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/base_noaxe.png",
+   "role": "hero_minotaur",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ba925cfe2ab83e36"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/weapon_staff_doll.png",
+   "role": "hero_minotaur",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c8f1d797678fdf14"
+  },
+  {
+   "path": "assets/art/hero_minotaur/m/weapon_staff_leaves.png",
+   "role": "hero_minotaur",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7a5b394f9859d198"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/base_noaxe.png",
+   "role": "hero_minotaur",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "770902005e3007ad"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/weapon_staff_doll.png",
+   "role": "hero_minotaur",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dd3341b26a86e865"
+  },
+  {
+   "path": "assets/art/hero_minotaur/f/weapon_staff_leaves.png",
+   "role": "hero_minotaur",
+   "size": [
+    1500,
+    896
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build_sig.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "89e5ee23cb7ea4b3"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_champion_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "911897f7a71cb173"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_champion_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "be0a61fdf7050651"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_healer_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "377a978d571c848f"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_healer_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "68b14366a7cd98aa"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_paladin_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f68e729502f74e07"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_paladin_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ff4d7f2a9ea0a474"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_shaman_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6422d9a8f609812b"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_shaman_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "372cd811b48b354c"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_knuckles_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "39b9fa04a05b0267"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_knuckles_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9fdd74ac7952664b"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_mace_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "28973ebafd6e1f3a"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_mace_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d0ea2b587a72b453"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_shortsword_shield_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "71339fc3b70c9117"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_shortsword_shield_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e7cdcb19d2551294"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_staff_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bdc15015e621b28a"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_staff_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "aa400ee0dc76930d"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_sword_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "56773482844ea247"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_w_sword_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9e4186fb75232f3d"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_warrior_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a38e31330d313f2f"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_warrior_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3759cfe07689a956"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_wizard_f.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c19e4867f1ec280f"
+  },
+  {
+   "path": "assets/art/hero_races/dwarf_wizard_m.png",
+   "role": "hero_races",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8d1539400901c79e"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_assassin_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ce6711fed4c0b654"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_assassin_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cea16e29c66bc547"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_bard_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "683d6922a6c16310"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_bard_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5abf7413cc79ad9e"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_necromancer_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7e85f4bd18ab4724"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_necromancer_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5825bb3a575573a2"
+  },
+  {
+   "path": "assets/art/hero_races/orc_assassin_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "94752013afd6836a"
+  },
+  {
+   "path": "assets/art/hero_races/orc_assassin_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f49a1a1e124544bc"
+  },
+  {
+   "path": "assets/art/hero_races/orc_champion_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e2c3f45a5e8ff5d1"
+  },
+  {
+   "path": "assets/art/hero_races/orc_champion_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d0ad467632f2e03e"
+  },
+  {
+   "path": "assets/art/hero_races/orc_druid_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a3e878e976ff05d6"
+  },
+  {
+   "path": "assets/art/hero_races/orc_druid_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "570c9a0b9cbdd374"
+  },
+  {
+   "path": "assets/art/hero_races/orc_shaman_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "07f9b3c3adaec384"
+  },
+  {
+   "path": "assets/art/hero_races/orc_shaman_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8f5b3b6bb410865b"
+  },
+  {
+   "path": "assets/art/hero_races/undead_assassin_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6714ab8452655b13"
+  },
+  {
+   "path": "assets/art/hero_races/undead_assassin_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e2e6fc3e37d60a89"
+  },
+  {
+   "path": "assets/art/hero_races/undead_necromancer_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b672aa08040bef59"
+  },
+  {
+   "path": "assets/art/hero_races/undead_necromancer_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "481730a68fd4b691"
+  },
+  {
+   "path": "assets/art/hero_races/undead_shaman_f_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5310c7d70440c8e3"
+  },
+  {
+   "path": "assets/art/hero_races/undead_shaman_m_act.png",
+   "role": "hero_races",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/build.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c0afa62401450e8c"
   }
  ]
 }

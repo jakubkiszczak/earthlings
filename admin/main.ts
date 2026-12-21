@@ -37,6 +37,7 @@ const ICON = {
   bugs: svg('<ellipse cx="12" cy="13" rx="5" ry="6.5"/><path d="M12 6.5V20M7 10H3M21 10h-4M7 16H3.5M20.5 16H17M9 4l1.5 2.5M15 4l-1.5 2.5"/>'),
   leaf: svg('<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/>'),
   lantern: svg('<path d="M9 5h6M12 2v3M8 8h8l-1 11H9z"/><path d="M12 11v5"/>'),
+  chart: svg('<path d="M4 20V4M4 20h16"/><path d="M7 15l4-5 3 3 5-7"/>'),
   owl: svg('<circle cx="9" cy="10" r="2.5"/><circle cx="15" cy="10" r="2.5"/><path d="M5 6l3 2M19 6l-3 2M6 10c0 6 2.5 10 6 10s6-4 6-10M11 14l1 1.5 1-1.5"/>'),
 };
 
@@ -66,7 +67,7 @@ function bindLang() { app.querySelectorAll<HTMLButtonElement>('[data-lang]').for
 
 // ---------------------------------------------------------------- szkielet
 let me: J | null = null;
-const NAV: [string, Key, string][] = [['dash', 'nav_dash', ICON.dash], ['players', 'nav_players', ICON.players], ['world', 'nav_world', ICON.world], ['audit', 'nav_audit', ICON.audit], ['bugs', 'nav_bugs', ICON.bugs]];
+const NAV: [string, Key, string][] = [['dash', 'nav_dash', ICON.dash], ['players', 'nav_players', ICON.players], ['stats', 'nav_stats', ICON.chart], ['world', 'nav_world', ICON.world], ['audit', 'nav_audit', ICON.audit], ['bugs', 'nav_bugs', ICON.bugs]];
 function shell(active: string, crumb: string, body: string) {
   document.body.className = '';
   app.innerHTML = `<aside class="side">
@@ -107,7 +108,10 @@ async function dash() {
         ${d.alerts.length ? `<ul class="feed">${d.alerts.map((a: J) => `<li><span class="pill ${a.kind === 'alert' ? 'bad' : 'warn'}">${esc(a.kind)}</span> <a href="#/player/${esc(a.account_id)}">${esc(a.login)}</a> – ${esc(a.detail)} <time>${esc(ago(a.at))}</time></li>`).join('')}</ul>` : `<p class="muted">${esc(t('noAlerts'))}</p>`}
       </section>
     </div>
+    <section class="card"><h2>${esc(t('onlineChart'))} <small class="muted">· ${esc(t('r_7'))}</small></h2><div class="chart" id="dchart"></div><a class="btn ghost sm" href="#/stats">${esc(t('nav_stats'))} →</a></section>
     <section class="card guide"><span class="owl">${ICON.owl}</span><div><h2>${esc(t('guide'))}</h2><p>${esc(t('guideText'))} ${esc(t('idle', { n: me?.idle ?? 15 }))}</p></div></section>`);
+  const c = await api('/stats/online');
+  lineChart(app.querySelector('#dchart')!, c);
 }
 
 // ---------------------------------------------------------------- gracze
@@ -120,12 +124,101 @@ async function players(params: URLSearchParams) {
     <section class="card">
       <div class="toolbar"><form class="search"><input name="q" value="${esc(q)}" placeholder="${esc(t('search'))}" aria-label="${esc(t('search'))}"><button class="btn">${esc(t('nav_players'))}</button></form>
       <div class="chips">${filters.map(([id, k]) => `<a class="chip ${f === id ? 'on' : ''}" href="#/players?q=${encodeURIComponent(q)}&f=${id}">${esc(t(k))}</a>`).join('')}</div></div>
-      <table class="tbl"><thead><tr><th>${esc(t('col_login'))}</th><th>${esc(t('col_email'))}</th><th>${esc(t('col_chars'))}</th><th>${esc(t('col_top'))}</th><th>${esc(t('col_played'))}</th><th>${esc(t('col_seen'))}</th><th>${esc(t('col_status'))}</th></tr></thead>
-      <tbody>${d.rows.length ? d.rows.map((r: J) => `<tr data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.login)}</b></td><td class="muted">${esc(r.email)}</td><td>${esc(r.chars)}</td><td>${esc(r.top ?? '–')}</td><td>${esc(dur(r.played))}</td><td>${esc(ago(r.seen_at))}</td><td>${status(r)}</td></tr>`).join('') : `<tr><td colspan="7" class="muted">${esc(t('noRows'))}</td></tr>`}</tbody></table>
+      <div class="toolbar"><label class="chk"><input type="checkbox" id="selall"> ${esc(t('selAll'))}</label><span class="muted" id="selcount">${esc(t('selected', { n: 0 }))}</span><button class="btn sm" id="csv" disabled>${esc(t('exportSel'))}</button></div>
+      <table class="tbl"><thead><tr><th></th><th>${esc(t('col_login'))}</th><th>${esc(t('col_email'))}</th><th>${esc(t('col_chars'))}</th><th>${esc(t('col_top'))}</th><th>${esc(t('col_played'))}</th><th>${esc(t('col_seen'))}</th><th>${esc(t('col_status'))}</th></tr></thead>
+      <tbody>${d.rows.length ? d.rows.map((r: J) => `<tr data-id="${esc(r.id)}" tabindex="0"><td class="pick"><input type="checkbox" data-pick="${esc(r.id)}" aria-label="${esc(r.login)}"></td><td><b>${esc(r.login)}</b></td><td class="muted">${esc(r.email)}</td><td>${esc(r.chars)}</td><td>${esc(r.top ?? '–')}</td><td>${esc(dur(r.played))}</td><td>${esc(ago(r.seen_at))}</td><td>${status(r)}</td></tr>`).join('') : `<tr><td colspan="8" class="muted">${esc(t('noRows'))}</td></tr>`}</tbody></table>
       ${d.rows.length === 50 ? `<a class="btn ghost" href="#/players?q=${encodeURIComponent(q)}&f=${f}&page=${page + 1}">${esc(t('more'))}</a>` : ''}
     </section>`);
   app.querySelector<HTMLFormElement>('form.search')!.addEventListener('submit', (e) => { e.preventDefault(); location.hash = `#/players?q=${encodeURIComponent(String(new FormData(e.target as HTMLFormElement).get('q') ?? ''))}&f=${f}`; });
+  // zaznaczanie i eksport do CSV (dane z listy: konto, e-mail w skrócie, postacie, poziom, czas gry, daty, status)
+  const picks = [...app.querySelectorAll<HTMLInputElement>('[data-pick]')], csvBtn = app.querySelector<HTMLButtonElement>('#csv')!;
+  const recount = () => { const n = picks.filter((x) => x.checked).length; app.querySelector('#selcount')!.textContent = t('selected', { n }); csvBtn.disabled = !n; };
+  picks.forEach((x) => { x.addEventListener('click', (e) => e.stopPropagation()); x.addEventListener('change', recount); });
+  app.querySelector<HTMLInputElement>('#selall')!.addEventListener('change', (e) => { picks.forEach((x) => { x.checked = (e.target as HTMLInputElement).checked; }); recount(); });
+  csvBtn.addEventListener('click', () => {
+    const on = new Set(picks.filter((x) => x.checked).map((x) => x.dataset.pick));
+    const st = (r: J) => (r.banned ? 'banned' : r.muted ? 'muted' : r.online ? 'online' : 'active');
+    download(`players_${today()}.csv`, csv([['login', 'email', 'characters', 'top_level', 'play_time_h', 'last_seen', 'registered', 'status'],
+      ...d.rows.filter((r: J) => on.has(r.id)).map((r: J) => [r.login, r.email, r.chars, r.top ?? '', (r.played / 3600).toFixed(2), iso(r.seen_at), iso(r.created_at), st(r)])]));
+  });
   app.querySelectorAll<HTMLTableRowElement>('tr[data-id]').forEach((tr) => { const go = () => { location.hash = `#/player/${tr.dataset.id}`; }; tr.addEventListener('click', go); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); });
+}
+
+// ---------------------------------------------------------------- statystyki: wykres graczy online i raport okresu
+const today = () => new Date().toISOString().slice(0, 10);
+const iso = (d: unknown) => (d ? new Date(String(d)).toISOString().replace('T', ' ').slice(0, 16) : '');
+/** CSV z separatorem „;” (Excel w polskich ustawieniach) i BOM; komórki zaczynające się od = + - @ dostają apostrof (wstrzykiwanie formuł) */
+function csv(rows: unknown[][]): string {
+  const cell = (v: unknown) => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = `'${x}`; return /[;"\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
+  return '\ufeff' + rows.map((r) => r.map(cell).join(';')).join('\r\n');
+}
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/** wykres liniowy z polem (jedna seria – bez legendy), oś czasu i liczby graczy, kursor z dymkiem; SVG rysowane kodem */
+function lineChart(el: HTMLElement, d: J) {
+  const pts: { t: number; n: number }[] = d.points.map((p: J) => ({ t: new Date(p.t).getTime(), n: p.n }));
+  if (!pts.length) { el.innerHTML = `<p class="muted">${esc(t('noRows'))}</p>`; return; }
+  const W = 760, H = 220, L = 34, R = 10, T = 12, B = 26, max = Math.max(1, ...pts.map((p) => p.n));
+  // równe podziałki osi: krok 1, 2, 5, 10, 20, 50… tak, by wyszło najwyżej 5 przedziałów
+  const step = [1, 2, 5].flatMap((m) => [1, 10, 100, 1000, 10000].map((e) => m * e)).sort((a, b) => a - b).find((s) => Math.ceil(max / s) <= 5) ?? 100000;
+  const top = Math.max(step, Math.ceil(max / step) * step);
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1, x = (v: number) => L + ((v - t0) / Math.max(1, t1 - t0)) * (W - L - R), y = (n: number) => T + (1 - n / top) * (H - T - B);
+  const hour = d.step === 'hour', lab = (v: number) => new Date(v).toLocaleString(getLang() === 'pl' ? 'pl-PL' : 'en-GB', hour ? { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', year: '2-digit' });
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.n).toFixed(1)}`).join('');
+  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step), nx = Math.min(6, pts.length);
+  const xt = Array.from({ length: nx }, (_, i) => pts[Math.round((i * (pts.length - 1)) / Math.max(1, nx - 1))].t);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('onlineChart'))}">
+    ${ticks.map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    ${xt.map((v, i) => `<text class="ax" x="${x(v)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === nx - 1 ? 'end' : 'middle'}">${esc(lab(v))}</text>`).join('')}
+    <path class="area" d="${line}L${x(t1)},${y(0)}L${x(t0)},${y(0)}Z"/><path class="line" d="${line}"/>
+    <line class="cross" y1="${T}" y2="${H - B}" style="display:none"/><circle class="dot" r="4" style="display:none"/>
+    <rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></svg><div class="tip" style="display:none"></div>
+    <details class="tview"><summary>${esc(t('tableView'))}</summary><table class="tbl"><tbody>${pts.slice().reverse().map((p) => `<tr><td>${esc(lab(p.t))}</td><td>${esc(t('playersAt', { n: p.n }))}</td></tr>`).join('')}</tbody></table></details>`;
+  const svgEl = el.querySelector('svg')!, cross = svgEl.querySelector<SVGLineElement>('.cross')!, dot = svgEl.querySelector<SVGCircleElement>('.dot')!, tip = el.querySelector<HTMLDivElement>('.tip')!;
+  const hit = svgEl.querySelector('.hit')!;
+  hit.addEventListener('mousemove', (e) => {
+    const r = svgEl.getBoundingClientRect(), vx = (((e as MouseEvent).clientX - r.left) / r.width) * W;
+    const p = pts.reduce((a, b) => (Math.abs(x(b.t) - vx) < Math.abs(x(a.t) - vx) ? b : a));
+    cross.setAttribute('x1', String(x(p.t))); cross.setAttribute('x2', String(x(p.t))); cross.style.display = '';
+    dot.setAttribute('cx', String(x(p.t))); dot.setAttribute('cy', String(y(p.n))); dot.style.display = '';
+    tip.innerHTML = `<b>${esc(t('playersAt', { n: p.n }))}</b><small>${esc(lab(p.t))}</small>`; tip.style.display = '';
+    const px = (x(p.t) / W) * r.width; tip.style.left = `${Math.min(r.width - 150, Math.max(0, px + 10))}px`; tip.style.top = `${(y(p.n) / H) * r.height - 40}px`;
+  });
+  hit.addEventListener('mouseleave', () => { cross.style.display = 'none'; dot.style.display = 'none'; tip.style.display = 'none'; });
+}
+async function stats(params: URLSearchParams) {
+  const now = new Date(), ymd = (d: Date) => d.toISOString().slice(0, 10);
+  const from = params.get('from') ?? ymd(new Date(now.getTime() - 6 * 86400_000)), to = params.get('to') ?? today();
+  const qs = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  const [c, r] = await Promise.all([api(`/stats/online?${qs}`), api(`/stats/report?${qs}`)]);
+  const preset = (k: Key, a: string, b: string) => `<a class="chip ${from === a && to === b ? 'on' : ''}" href="#/stats?from=${a}&to=${b}">${esc(t(k))}</a>`;
+  const y = now.getUTCFullYear(), m = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const stat = (n: string, k: Key) => `<div class="stat"><div class="sv">${esc(n)}</div><div class="sk">${esc(t(k))}</div></div>`;
+  shell('stats', t('nav_stats'), `
+    <section class="card"><div class="toolbar">
+      <form class="range"><label>${esc(t('from'))} <input type="date" name="from" value="${esc(from)}" required></label><label>${esc(t('to'))} <input type="date" name="to" value="${esc(to)}" required></label><button class="btn">${esc(t('show'))}</button></form>
+      <div class="chips">${preset('r_7', ymd(new Date(now.getTime() - 6 * 86400_000)), today())}${preset('r_30', ymd(new Date(now.getTime() - 29 * 86400_000)), today())}${preset('r_month', `${y}-${m}-01`, today())}${preset('r_year', `${y}-01-01`, today())}</div></div>
+      <h2>${esc(t('onlineChart'))} <small class="muted">· ${esc(c.step === 'hour' ? t('perHour') : t('perDay'))}</small></h2><div class="chart" id="schart"></div></section>
+    <section class="hero"><div class="stats six">
+      ${stat(String(r.players), 'r_players')}${stat(String(r.sessions), 'r_sessions')}${stat(dur(r.seconds), 'r_time')}
+      ${stat(dur(r.avgPerPlayer), 'r_avgPlayer')}${stat(dur(r.avgSession), 'r_avgSession')}${stat(String(r.newAccounts), 'r_new')}
+    </div></section>
+    <section class="card"><div class="toolbar"><h2>${esc(t('report'))} <small class="muted">${esc(from)} – ${esc(to)}</small></h2><button class="btn sm" id="repcsv">${esc(t('exportCsv'))}</button></div>
+      <table class="tbl"><thead><tr><th>${esc(t('col_login'))}</th><th>${esc(t('r_sessions'))}</th><th>${esc(t('col_played'))}</th><th>${esc(t('first'))}</th><th>${esc(t('last'))}</th></tr></thead>
+      <tbody>${r.rows.length ? r.rows.map((x: J) => `<tr data-id="${esc(x.id)}" tabindex="0"><td><b>${esc(x.login)}</b></td><td>${esc(x.sessions)}</td><td>${esc(dur(x.seconds))}</td><td>${esc(fmt(x.first))}</td><td>${esc(fmt(x.last))}</td></tr>`).join('') : `<tr><td colspan="5" class="muted">${esc(t('noRows'))}</td></tr>`}</tbody></table></section>`);
+  lineChart(app.querySelector('#schart')!, c);
+  app.querySelector<HTMLFormElement>('form.range')!.addEventListener('submit', (e) => { e.preventDefault(); const f = new FormData(e.target as HTMLFormElement); location.hash = `#/stats?from=${f.get('from')}&to=${f.get('to')}`; });
+  app.querySelectorAll<HTMLTableRowElement>('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => { location.hash = `#/player/${tr.dataset.id}`; }));
+  app.querySelector('#repcsv')!.addEventListener('click', () => {
+    const h = (s: number) => (s / 3600).toFixed(2);
+    download(`report_${from}_${to}.csv`, csv([
+      ['period_from', from], ['period_to', to], ['players', r.players], ['sessions', r.sessions], ['play_time_h', h(r.seconds)],
+      ['avg_per_player_h', h(r.avgPerPlayer)], ['avg_session_h', h(r.avgSession)], ['new_accounts', r.newAccounts], [],
+      ['login', 'sessions', 'play_time_h', 'first_session', 'last_session'], ...r.rows.map((x: J) => [x.login, x.sessions, h(x.seconds), iso(x.first), iso(x.last)]),
+      [], ['time', 'players_online'], ...c.points.map((p: J) => [iso(p.t), p.n])]));
+  });
 }
 
 // ---------------------------------------------------------------- karta gracza
@@ -301,6 +394,7 @@ async function route() {
   try {
     if (screen === 'players') await players(params);
     else if (screen === 'player' && arg) await player(decodeURIComponent(arg));
+    else if (screen === 'stats') await stats(params);
     else if (screen === 'world') await world();
     else if (screen === 'audit') await auditLog(params);
     else if (screen === 'bugs') await bugs(params);

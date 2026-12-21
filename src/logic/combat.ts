@@ -3,7 +3,7 @@
 import { BALANCE } from '../data/balance';
 import { SKILL_DEFS, treeOf, type SkillDef, type SkillId } from '../data/skills';
 import { clearLine } from './nav';
-import { EXP_TO_NEXT, levelCurve, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
+import { EXP_TO_NEXT, kitOf, levelCurve, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
 export type MobKind = 'shark' | 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
   | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman';
@@ -601,13 +601,21 @@ export const START_WEAPON: Record<ClassId, Weapon> = {
   wizard: { name: 'Apprentice Staff', min: 10, max: 10 },
   healer: { name: 'Iron Mace', min: 10, max: 10, blunt: true },
   darkknight: { name: 'Short Sword', min: 10, max: 10 },
+  paladin: { name: 'Short Sword', min: 10, max: 10 },
+  champion: { name: 'Iron Knuckles', min: 10, max: 10, blunt: true },
+  assassin: { name: 'Dagger', min: 10, max: 10 },
+  halfgiant: { name: 'Stone Maul', min: 12, max: 12, blunt: true },
+  bard: { name: 'Light Crossbow', min: 10, max: 10 },
+  shaman: { name: 'Apprentice Staff', min: 10, max: 10 },
+  necromancer: { name: 'Bone Wand', min: 10, max: 10 },
+  druid: { name: 'Apprentice Staff', min: 10, max: 10 },
 };
 
 /** atrybut obrażeń: bez broni (pięści) każda klasa bije Siłą; z bronią – Siła (wojownik, uzdrowiciel – wręcz), Zręczność (łowca – łuk),
  *  Energia (czarodziej – magia); mnożnik atrybutu z BALANCE.attrDamage */
 const dmgBonus = (cls: ClassId, a: Attributes, w?: Weapon) => {
   const k = BALANCE.attrDamage;
-  const v = w?.fists || cls === 'warrior' || cls === 'healer' || cls === 'darkknight' ? a.str * k.melee : cls === 'hunter' ? a.dex * k.ranged : a.ene * k.magic;
+  const c = kitOf(cls), v = w?.fists || c === 'warrior' || c === 'healer' || c === 'darkknight' ? a.str * k.melee : c === 'hunter' ? a.dex * k.ranged : a.ene * k.magic;
   return Math.floor(v);
 };
 

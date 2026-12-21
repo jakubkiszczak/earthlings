@@ -2,9 +2,21 @@
 import { BALANCE } from '../data/balance';
 
 export type Race = 'human' | 'elf' | 'dwarf' | 'minotaur' | 'orc' | 'undead' | 'halfling' | 'halfgiant';
-export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer' | 'darkknight';
-/** klasy z opisem i atrybutami, ale jeszcze bez umiejętności – w kreatorze widoczne i zablokowane */
-export type LockedClassId = 'shaman' | 'champion' | 'bard' | 'assassin' | 'necromancer' | 'paladin' | 'druid' | 'halfgiant';
+export type ClassId = 'warrior' | 'hunter' | 'wizard' | 'healer' | 'darkknight'
+  | 'shaman' | 'champion' | 'bard' | 'assassin' | 'necromancer' | 'paladin' | 'druid' | 'halfgiant';
+/** klasy zapowiedziane (dziś żadna – wszystkie są grywalne); typ zostaje dla kreatora */
+export type LockedClassId = never;
+/** sposób walki klasy z gry (atak podstawowy, ruch specjalny, broń w dłoni): nowe klasy walczą jak jedna z pierwszych pięciu,
+ *  póki nie dostaną własnych umiejętności (arkusz autora: „Umiejętności” – do uzupełnienia) */
+export type Kit = 'warrior' | 'hunter' | 'wizard' | 'healer' | 'darkknight';
+export const KIT: Record<ClassId, Kit> = {
+  warrior: 'warrior', hunter: 'hunter', wizard: 'wizard', healer: 'healer', darkknight: 'darkknight',
+  champion: 'warrior', paladin: 'warrior', assassin: 'warrior', halfgiant: 'warrior',   // wręcz, przewrót
+  bard: 'hunter',                                                                       // kusza, odskok
+  shaman: 'wizard', necromancer: 'wizard',                                              // pocisk magii z laski / różdżki, teleport
+  druid: 'healer',                                                                      // laska wręcz (Siła), odskok
+};
+export const kitOf = (cls: ClassId): Kit => KIT[cls] ?? 'warrior';
 /** kolor włosów i brody: 6 palet z assets/art/sprites/appearance/palettes.json + 24 liczone kodem (paperdoll EXTRA_COLORS) */
 export type HairColor = string;
 /** kolor skóry: tony ciała człowieka (warm), elfa (fair) albo ciemne (dark – zamiana tonów kodem) */
@@ -19,6 +31,8 @@ export interface Look {
   gender: Gender; skin: Skin; hair: string; hairColor: HairColor; beard: string; beardColor: HairColor;
   /** minotaur: kolor sierści (FURS), rodzaj rogów (HORNS), kolor oczu (MINO_EYES), przepaska na biodrach (LOINS), blizny (SCARS) */
   fur?: string; horns?: string; eyes?: string; loin?: string; scar?: string;
+  /** półolbrzym: wersja (barbarzynca, kolos, wodz – GIANT_KINDS w src/chars/racepack.ts) */
+  kind?: string;
 }
 
 /** premie ras z arkusza autora (Zwinności arkusz nie ma – bez premii) */
@@ -32,26 +46,23 @@ export const RACES: Record<Race, { name: string; bonus: Partial<Attributes>; tra
   halfling: { name: 'Halfling', bonus: { dex: 3, ene: 1, luc: 1 }, trait: 'Small and quiet: monsters notice a halfling only from 5 tiles away.' },
   halfgiant: { name: 'Half-Giant', bonus: { str: 4, vit: 1 }, trait: 'Immune to stuns and resists 3% of all magic, but cannot swim and takes two seats in a boat.' },
 };
-/** rasy z gotowymi arkuszami klatek z paczki postaci (src/chars/racepack.ts): bez fryzur, brody i koloru skóry */
-export const isPackRace = (r: Race) => r === 'orc' || r === 'undead' || r === 'halfling' || r === 'halfgiant';
+/** rasy z gotowymi arkuszami klatek z paczki postaci (src/chars/racepack.ts): bez fryzur, brody i koloru skóry;
+ *  krasnolud od paczki „rasa × klasa” v1 ma własne ciało z silnika 3D (wcześniej: człowiek z krępą sylwetką) */
+export const isPackRace = (r: Race) => r === 'orc' || r === 'undead' || r === 'halfling' || r === 'halfgiant' || r === 'dwarf';
 
 /** klasy dostępne dla rasy (tabela „rasa × klasa” z arkusza; reszta w LOCKED_CLASSES) */
 export const RACE_CLASSES: Record<Race, ClassId[]> = {
-  human: ['warrior', 'hunter', 'wizard', 'healer'],
-  elf: ['warrior', 'hunter', 'wizard', 'healer', 'darkknight'],
-  dwarf: ['warrior', 'wizard', 'healer'],
-  minotaur: ['warrior', 'hunter'],
-  orc: ['warrior', 'hunter'],
-  undead: ['warrior', 'wizard', 'darkknight'],
-  halfling: ['wizard', 'healer'],
-  halfgiant: [],
+  human: ['warrior', 'hunter', 'wizard', 'healer', 'champion', 'bard', 'assassin', 'paladin'],
+  elf: ['warrior', 'hunter', 'wizard', 'healer', 'darkknight', 'bard', 'assassin', 'druid'],
+  dwarf: ['warrior', 'wizard', 'shaman', 'healer', 'champion', 'paladin'],
+  minotaur: ['warrior', 'hunter', 'shaman', 'paladin', 'druid'],
+  orc: ['warrior', 'hunter', 'shaman', 'champion', 'assassin', 'druid'],
+  undead: ['warrior', 'wizard', 'shaman', 'darkknight', 'assassin', 'necromancer'],
+  halfling: ['wizard', 'healer', 'bard', 'assassin', 'necromancer'],
+  halfgiant: ['halfgiant'],
 };
-/** klasy zapowiedziane (w kreatorze widoczne, ale jeszcze niedostępne) */
-export const UPCOMING_CLASSES: Record<Race, LockedClassId[]> = {
-  human: ['paladin', 'champion', 'bard', 'assassin'], elf: ['bard', 'assassin', 'druid'], dwarf: ['paladin', 'champion', 'shaman'],
-  minotaur: ['shaman', 'druid', 'paladin'], orc: ['shaman', 'druid', 'assassin', 'champion'], undead: ['assassin', 'necromancer', 'shaman'],
-  halfling: ['assassin', 'bard', 'necromancer'], halfgiant: ['halfgiant'],
-};
+/** klasy zapowiedziane (w kreatorze widoczne, ale jeszcze niedostępne) – obecnie brak */
+export const UPCOMING_CLASSES: Record<Race, LockedClassId[]> = { human: [], elf: [], dwarf: [], minotaur: [], orc: [], undead: [], halfling: [], halfgiant: [] };
 /** minotaur: kolory sierści i rodzaje rogów (arkusze i nakładki rogów – src/chars/minotaur.ts) */
 export const FURS: { id: string; name: string; swatch: string }[] = [
   { id: 'brown', name: 'Brown', swatch: '#98603e' }, { id: 'black', name: 'Black', swatch: '#3a3238' }, { id: 'white', name: 'White', swatch: '#f0ece2' },
@@ -90,18 +101,17 @@ export const CLASSES: Record<ClassId, { name: string; base: Attributes }> = {
   wizard: { name: 'Wizard', base: base(7, 9, 9, 20, 5) },
   healer: { name: 'Healer', base: base(12, 6, 12, 15, 5) },
   darkknight: { name: 'Dark Knight', base: base(14, 8, 14, 12, 2) },
+  shaman: { name: 'Shaman', base: base(9, 11, 11, 14, 5) },
+  champion: { name: 'Champion', base: base(12, 15, 11, 8, 4) },
+  bard: { name: 'Bard', base: base(8, 13, 12, 10, 7) },
+  assassin: { name: 'Assassin', base: base(9, 16, 10, 9, 6) },
+  necromancer: { name: 'Necromancer', base: base(7, 8, 14, 20, 1) },
+  paladin: { name: 'Paladin', base: base(14, 5, 14, 12, 5) },
+  druid: { name: 'Druid', base: base(7, 9, 13, 16, 5) },
+  halfgiant: { name: 'Half-Giant', base: base(30, 8, 30, 1, 1) },
 };
-/** klasy zapowiedziane: gdy arkusz dostanie ich umiejętności, wystarczy przenieść je do CLASSES i RACE_CLASSES */
-export const LOCKED_CLASSES: Record<LockedClassId, { name: string; base: Attributes; info: string }> = {
-  shaman: { name: 'Shaman', base: base(9, 11, 11, 14, 5), info: 'A master of many kinds of magic: heals and steals life, plants totems and bends monsters to their will. In danger, leaves behind a double that draws the enemies away.' },
-  champion: { name: 'Champion', base: base(12, 15, 11, 8, 4), info: 'Trained for close combat. Fast and powerful blows with knuckles or maces, also with a weapon in each hand.' },
-  bard: { name: 'Bard', base: base(8, 13, 12, 10, 7), info: 'Fights with a bow or a crossbow, but the real weapon is music: songs that strengthen allies and melodies that hypnotize enemies.' },
-  assassin: { name: 'Assassin', base: base(9, 16, 10, 9, 6), info: 'Gets close unseen – monsters notice an assassin only from 4 tiles – and strikes very fast with daggers or katars. Can vanish for a moment.' },
-  necromancer: { name: 'Necromancer', base: base(7, 8, 14, 20, 1), info: 'A wielder of black magic who raises an army of dark minions and throws deadly curses.' },
-  paladin: { name: 'Paladin', base: base(14, 5, 14, 12, 5), info: 'A holy knight, slow but very hard to kill. Gives up their own health for a higher cause and charges behind a raised shield.' },
-  druid: { name: 'Druid', base: base(7, 9, 13, 16, 5), info: 'One with nature: calls a treant to fight at their side and turns into a werewolf.' },
-  halfgiant: { name: 'Half-Giant', base: base(30, 8, 30, 1, 1), info: 'A strongman, not a thinker. Tears trees out of the ground and throws them – and rocks – at enemies and walls. Knows no magic and sinks like a stone.' },
-};
+/** klasy zapowiedziane – obecnie brak (typ dla kreatora) */
+export const LOCKED_CLASSES = {} as Record<LockedClassId, { name: string; base: Attributes; info: string }>;
 
 export const ATTRS: { id: AttrId; name: string; hint: string }[] = [
   { id: 'str', name: 'Strength', hint: 'melee damage' },
@@ -155,6 +165,14 @@ export const CLASS_INFO: Record<ClassId, string> = {
   hunter: 'A ranged archer who keeps monsters at a distance. Aim with the cursor, shoot from afar and dodge away when they get close; Double Shot comes first; later learn to push enemies away, rain arrows, paralyse and hide in plain sight. Arrows run out – buy more in the shop. Rewards good movement.',
   wizard: 'A spellcaster with a staff and little health. Magic bolts hit from afar, Firebolt falls from the sky where you aim; later learn Earthquake, Magic Shield, walls of fire, ice and meteors. You stand still while casting and a hit interrupts the spell – keep your distance.',
   darkknight: 'A heavy fighter who lives for the attack, not the defence. No shield – only a heavy blade and dark magic: Shadow Blade cuts deep and weakens the victim, Dark Shield turns some blows into health and Curse saps the strength of an enemy. Slips through the shadows with a dark Teleport.',
+  shaman: 'A master of many kinds of magic: heals and steals life, plants totems and bends monsters to their will. In danger, leaves behind a double that draws the enemies away. Its own skills are coming soon – for now it fights with its basic attack and a Teleport.',
+  champion: 'Trained for close combat. Fast and powerful blows with knuckles or maces, also with a weapon in each hand. Its own skills are coming soon – for now it fights with its basic attack and a Roll.',
+  bard: 'Fights with a bow or a crossbow, but the real weapon is music: songs that strengthen allies and melodies that hypnotize enemies. Its own skills are coming soon – for now it fights with its basic attack and a Dash.',
+  assassin: 'Gets close unseen – monsters notice an assassin only from 4 tiles – and strikes very fast with daggers or katars. Can vanish for a moment. Its own skills are coming soon – for now it fights with its basic attack and a Roll.',
+  necromancer: 'A wielder of black magic who raises an army of dark minions and throws deadly curses. Its own skills are coming soon – for now it fights with its basic attack and a Teleport.',
+  paladin: 'A holy knight, slow but very hard to kill. Gives up their own health for a higher cause and charges behind a raised shield. Its own skills are coming soon – for now it fights with its basic attack and a Roll.',
+  druid: 'One with nature: calls a treant to fight at their side and turns into a werewolf. Its own skills are coming soon – for now it fights with its basic attack and a Dash.',
+  halfgiant: 'A strongman, not a thinker. Tears trees out of the ground and throws them – and rocks – at enemies and walls. Knows no magic and sinks like a stone. Its own skills are coming soon – for now it fights with its basic attack and a Roll.',
   healer: 'A support fighter with a mace (or a staff). Heal yourself, burn the undead with the same spell and bless yourself with extra Strength. Tough enough to fight up close, strongest against skeletons and zombies.',
 };
 /** opis klasy w kreatorze: minotaur-wojownik walczy toporem dwuręcznym i szarżuje zamiast parować */
@@ -263,5 +281,6 @@ export function normalizeLook(race: Race, look0: Partial<Look> | object): Look {
     // dawne postacie: samiec miał zawsze pazury na piersi
     out.scar = SCARS.some((x) => x.id === look.scar) ? (look.scar as string) : gender === 'female' ? 'none' : 'chest';
   }
+  if (race === 'halfgiant') out.kind = ['barbarzynca', 'kolos', 'wodz'].includes(look.kind as string) ? (look.kind as string) : 'barbarzynca';
   return out;
 }

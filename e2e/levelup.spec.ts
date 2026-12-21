@@ -10,7 +10,7 @@ test('awans: animacja z paczki levelup_komplet, zdrowie i mana odnowione do 100%
   await page.evaluate(() => window.__game!.peace(true));
   await page.evaluate(() => window.__game!.hurt(100));
   expect((await page.evaluate(() => window.__game!.vitals())).hp).toBeLessThan((await page.evaluate(() => window.__game!.vitals())).hpMax);
-  await page.evaluate(() => window.__game!.exp(1000));
+  await page.evaluate(() => window.__game!.exp(100));
   expect(await page.evaluate(() => window.__game!.player().level)).toBe(2);
   expect(await page.evaluate(() => window.__game!.levelingUp())).toBe(true);
   const v1 = await page.evaluate(() => window.__game!.vitals());

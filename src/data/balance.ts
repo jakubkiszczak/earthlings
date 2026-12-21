@@ -25,7 +25,7 @@ export const BALANCE = {
       atkAnim: 0.54, hitAt: 0.2, respawn: 300, leech: 0.05 },
     wraith: { name: 'Wraith', level: 25, hp: 500, dmg: 100, exp: 700, speed: 48, aggro: 192, atkEvery: 1.9, range: 34, def: 0,
       atkAnim: 0.74, hitAt: 0.36, respawn: 150, manaDrain: 0.1 },
-    bat: { name: 'Cave Bat', level: 8, size: 'small', flying: true, hp: 100, dmg: 30, exp: 100, speed: 128, aggro: 224, atkEvery: 1.25, range: 26, def: 0,
+    bat: { name: 'Cave Bat', level: 8, size: 'small', flying: true, hp: 100, dmg: 30, fixedDmg: true, exp: 100, speed: 128, aggro: 224, atkEvery: 1.25, range: 26, def: 0,
       atkAnim: 0.4, hitAt: 0.2, respawn: 90 },
     goblin: { name: 'Goblin Warrior', level: 15, hp: 250, dmg: 40, exp: 350, speed: 60, aggro: 208, atkEvery: 2.25, range: 28, def: 30,
       atkAnim: 0.54, hitAt: 0.16, respawn: 150 },
@@ -205,10 +205,11 @@ export const BALANCE = {
     cells: { '1,5': [78, 84] } as Record<string, [number, number]>,
   },
   /** exp potrzebny na poziomie L, żeby awansować (indeks = poziom; po awansie licznik od zera).
-   *  Poziomy 1–5 ustalone ręcznie, dalej ≈ 3500·(L/5)^1,6·1,01^(L−5), zaokrąglone, przyrosty niemalejące. */
+   *  Poziomy 1–4 liczone w wilkach z łąki (najsłabszy, poziom 1: 45 exp): 2 wilki na 2. poziom, 6 na 3., 20 na 4., 50 na 5.;
+   *  poziom 5 ustalony ręcznie, dalej ≈ 3500·(L/5)^1,6·1,01^(L−5), zaokrąglone, przyrosty niemalejące. */
   expToNext: [
     0,
-    400, 1000, 1600, 2500, 3500, 4700, 6100, 7600, 9300, 11000,  // 1–10
+    90, 270, 900, 2250, 3500, 4700, 6100, 7600, 9300, 11000,  // 1–10
     13000, 15000, 17500, 20000, 22500, 25000, 28000, 31000, 34000, 37500,  // 11–20
     41000, 44500, 48000, 52000, 56000, 60500, 65000, 69500, 74000, 79000,  // 21–30
     84000, 89500, 95000, 101000, 107000, 113000, 119000, 125000, 131000, 138000,  // 31–40
@@ -286,9 +287,9 @@ export const BALANCE = {
   catapult: { setup: 4, hp: 400, shotWear: 4, load: 6, helpLoad: 1.8, push: 0.225, helpPush: 1.6, turn: 0.9, treeRadius: 56, rear: 79, rears: [79, 66, 54, 42, 30], side: 16, slope: 14, crewSlope: 26,
     range: { min: 130, max: 620 }, radius: 72, stoneSpeed: 420, delay: 0.1, spread: [64, 48, 34, 18], arc: 0.25, dmg: 90, dmgPerLevel: 14, reach: 110 },
   /** Tavern Knives: piwo przed rundą (mnożnik punktów, kołysanie celownika px), Zręczność zwęża kołysanie (na punkt ponad 5,
-   *  najwyżej dexMax), zielone pole siły, o ile px niżej za słaby rzut (× brakująca siła), premie, rozrzut rywala (px) */
+   *  najwyżej dexMax), pełny cykl znacznika siły (s, tam i z powrotem), czas na rzut gracza (s, potem nóż leci sam), zielone pole siły, o ile px niżej za słaby rzut (× brakująca siła), premie, rozrzut rywala (px) */
   knives: { ale: [{ mul: 1, sway: 16 }, { mul: 1.5, sway: 25 }, { mul: 2, sway: 35 }, { mul: 3, sway: 50 }], dexPer: 0.005, dexMax: 0.15,
-    green: [0.62, 0.8], drop: 60, apple: 75, split: 25, splitR: 5, rivalSigma: 30, rivalPerLevel: 1.6 },
+    cycle: 0.9, throwTime: 6, green: [0.62, 0.8], drop: 60, apple: 75, split: 25, splitR: 5, rivalSigma: 30, rivalPerLevel: 1.6 },
   /** kwiaty w donicach odrastają po tylu sekundach */
   flowerRegrow: 20,
   /** quest „The Stone Face” (src/logic/stoneface.ts): handel u Ellie (tytoń fajkowy, lutnia), nagrody (paczka tytoniu dla Amary,

@@ -17,6 +17,8 @@ export interface MobDef {
   size?: string;
   /** lata – wstrząs ziemi go nie przewraca */
   flying?: boolean;
+  /** obrażenia nie rosną z poziomem potwora */
+  fixedDmg?: boolean;
   /** tekseli na sekundę */
   speed: number;
   /** promień zauważenia gracza */
@@ -56,7 +58,7 @@ const baseDef = (m: { kind: MobKind; variant?: string }): MobDef => (m.kind === 
 const ML = BALANCE.mobLevels, defCache = new Map<string, MobDef>();
 const grow = (k: { mul: number; pow: number }, level: number) => 1 + k.mul * levelCurve(level, k.pow);
 /** ile razy mocniej bije potwór na swoim poziomie niż na poziomie ze statystyk (trucizna, podpalenie) */
-export const mobPower = (m: { kind: MobKind; level?: number }) => grow(ML.dmg, m.level ?? MOBS[m.kind].level) / grow(ML.dmg, MOBS[m.kind].level);
+export const mobPower = (m: { kind: MobKind; level?: number }) => MOBS[m.kind].fixedDmg ? 1 : grow(ML.dmg, m.level ?? MOBS[m.kind].level) / grow(ML.dmg, MOBS[m.kind].level);
 /** statystyki potwora na jego poziomie (zdrowie, obrażenia i exp rosną z poziomem) */
 export function mobDef(m: { kind: MobKind; variant?: string; level?: number }): MobDef {
   const b = baseDef(m), L = m.level ?? b.level;
@@ -65,7 +67,7 @@ export function mobDef(m: { kind: MobKind; variant?: string; level?: number }): 
   let d = defCache.get(key);
   if (!d) {
     const k = (g: { mul: number; pow: number }) => grow(g, L) / grow(g, b.level);
-    d = { ...b, level: L, hp: Math.round(b.hp * k(ML.hp)), dmg: Math.round(b.dmg * k(ML.dmg)), exp: Math.round(b.exp * k(ML.exp)) };
+    d = { ...b, level: L, hp: Math.round(b.hp * k(ML.hp)), dmg: b.fixedDmg ? b.dmg : Math.round(b.dmg * k(ML.dmg)), exp: Math.round(b.exp * k(ML.exp)) };
     defCache.set(key, d);
   }
   return d;

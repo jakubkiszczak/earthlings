@@ -34,6 +34,8 @@ export class KnivesWindow extends MiniWindow {
   private aim: [number, number] = [TARGET.x, TARGET.y];
   private charge = -1;
   private flyT = 0;
+  /** sekundy do automatycznego rzutu gracza */
+  private left = 0;
   private shot: { aim: [number, number]; power: number; who: 0 | 1 } | null = null;
   private res: Throw | null = null;
   private wait = 0;
@@ -81,7 +83,7 @@ export class KnivesWindow extends MiniWindow {
   }
   private turn() {
     const g = this.g!;
-    this.res = null; this.charge = -1;
+    this.res = null; this.charge = -1; this.left = BALANCE.knives.throwTime;
     if (turnOf(g) === 0) this.mode = 'aim'; else { this.mode = 'rival'; this.wait = 0.9; }
     this.render();
   }
@@ -92,7 +94,8 @@ export class KnivesWindow extends MiniWindow {
     const [sx, sy] = swayAt(this.t, this.amp());
     return [Math.max(90, Math.min(350, this.cursor[0])) + sx, Math.max(34, Math.min(186, this.cursor[1])) + sy];
   }
-  private power() { const k = this.charge % 1.8; return k < 0.9 ? k / 0.9 : (1.8 - k) / 0.9; }
+  /** znacznik siły biegnie tam i z powrotem w cyklu BALANCE.knives.cycle */
+  private power() { const c = BALANCE.knives.cycle, h = c / 2, k = this.charge % c; return k < h ? k / h : (c - k) / h; }
 
   private press() {
     if (this.mode === 'aim') { this.aim = this.cross(); this.mode = 'power'; this.charge = -1; this.render(); } else if (this.mode === 'power' && this.charge < 0) this.charge = 0;
@@ -142,6 +145,12 @@ export class KnivesWindow extends MiniWindow {
 
   protected tick(dt: number) {
     this.t += dt;
+    if (this.mode === 'aim' || this.mode === 'power') {
+      // czas na rzut: po throwTime nóż leci sam (siła z bieżącego znacznika, bez ładowania – za słabo)
+      const sec = Math.ceil(this.left);
+      if ((this.left -= dt) <= 0) { this.shoot(this.mode === 'aim' ? this.cross() : this.aim, this.charge >= 0 ? this.power() : 0); this.draw(); return; }
+      if (Math.ceil(this.left) !== sec) this.render();
+    }
     if (this.mode === 'power' && this.charge >= 0) this.charge += dt;
     else if (this.mode === 'rival' && (this.wait -= dt) <= 0) { const r = rivalThrow(this.g!, RIVAL_LEVEL, Math.random); this.shoot(r.aim, r.power); }
     else if (this.mode === 'fly' && (this.flyT += dt / FLY) >= 1) this.landed();
@@ -248,7 +257,8 @@ export class KnivesWindow extends MiniWindow {
       mid = `<div class="mgp dark" style="left:132px;top:30px;width:130px;text-align:center"><div class="mgbig ${L.base ? 'mggold' : 'mgred'}" style="position:static">${head}</div>`
         + (L.pts ? `<div>${L.base} ×${aleMul(g.ale[who])}${L.split ? ` + ${BALANCE.knives.split} SPLIT` : ''} = ${L.pts}</div>` : '<div>0 points</div>') + '</div>';
     }
-    const hint = { aim: 'MOVE THE MOUSE TO AIM – CLICK TO LOCK', power: 'HOLD – RELEASE IN THE GREEN', rival: `${RIVAL.toUpperCase()} TAKES AIM…`, fly: '', shown: '', ale: '' }[this.mode as 'aim'] ?? '';
+    const secs = ` (${Math.max(0, Math.ceil(this.left))} S)`;
+    const hint = { aim: 'MOVE THE MOUSE TO AIM – CLICK TO LOCK' + secs, power: 'HOLD – RELEASE IN THE GREEN' + secs, rival: `${RIVAL.toUpperCase()} TAKES AIM…`, fly: '', shown: '', ale: '' }[this.mode as 'aim'] ?? '';
     this.ui.innerHTML = `<div class="mgp" style="left:4px;top:4px;width:150px">${table}</div>`
       + `<div class="mgp dark mgt" style="left:166px;top:4px;width:64px;text-align:center"><span class="mggold">POT ${this.stake * 2}</span></div>`
       + `<div class="mgp mgt" style="left:300px;top:4px;width:88px;text-align:center">${g.playoff ? 'PLAYOFF – ONE KNIFE' : `ROUND ${g.round + 1} OF ${ROUNDS}`}</div>`

@@ -80,7 +80,7 @@ test('drzewko: nauka za punkty, nowa umiejętność na pasku, zapis', async ({ p
   const errors = watch(page);
   await enterGame(page, 'Uczen', 'human', 'hunter');
   expect((await game(page, () => window.__game!.skills())).ranks).toEqual({ double: 1 });
-  await page.evaluate(() => window.__game!.exp(1500));                // poziom 3: dwa punkty
+  await page.evaluate(() => window.__game!.exp(400));                 // poziom 3: dwa punkty
   expect((await game(page, () => window.__game!.skills())).points).toBe(2);
   await page.keyboard.press('n');
   await page.locator('.stnode[data-id="double"]').click();

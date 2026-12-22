@@ -32,6 +32,8 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   // stań przy barze (w wolnej przeglądarce CI przejście przez całą salę trwa długo) i porozmawiaj
   await page.evaluate(() => window.__game!.place(120, 140));
   await page.evaluate(() => window.__game!.talkToMerchant());
+  const ale = page.locator('.qdialog.on .qbtn', { hasText: 'Buy ale' });       // najpierw propozycja zlecenia (jad skorpiona)
+  await ale.click();
   await expect(page.locator('.wbubble')).toContainText('Innkeeper', { timeout: 60_000 });
   await page.screenshot({ path: 'test-results/karczma_rozmowa.png' });
   await page.locator('.shop .sclose').click();   // karczmarz sprzedaje ale
@@ -41,6 +43,7 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   await page.mouse.move(nx + 14, ny);   // nie pod ramką postaci
   await page.mouse.move(nx + 15, ny);
   await page.mouse.down(); await page.mouse.up();
+  await ale.click();
   await expect(page.locator('.wbubble').last()).toContainText('bear head', { timeout: 10_000 });
   await page.screenshot({ path: 'test-results/karczma_kursor.png' });
   await page.locator('.shop .sclose').click();

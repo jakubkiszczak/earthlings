@@ -42,7 +42,14 @@ export const BALANCE = {
       atkAnim: 1, hitAt: 0.52, respawn: 240, poison: true, ranged: true, missile: 'venom' },
     /** rekin (src/logic/sharks.ts): w wodzie nie da się z nim walczyć – tylko z lądu (łuk, czary); ugryzienie co atkEvery s */
     shark: { name: 'Shark', level: 10, hp: 300, dmg: 50, exp: 300, speed: 46, aggro: 0, atkEvery: 5, range: 0, def: 10, respawn: 180 },
+    /** statek piracki i jego kapitan (src/logic/pirates.ts): jeden wokół Stilden; pirat rzuca klątwą z pokładu na 6 kratek */
+    pirate: { name: 'Undead Pirate', level: 20, size: 'heavy', hp: 350, dmg: 150, exp: 600, speed: 34, aggro: 448, atkEvery: 6, range: 192, def: 10,
+      atkAnim: 0.7, hitAt: 0.3, respawn: 180, ranged: true, missile: 'orb' },
+    pirate_ship: { name: 'Pirate Ship', level: 20, size: 'heavy', hp: 500, dmg: 0, exp: 400, speed: 42, aggro: 0, atkEvery: 1, range: 0, def: 30, respawn: 180 },
   },
+  /** statek piracki: odstęp od brzegów i wysepek (4 kratki), pół długości i pół szerokości kadłuba, końce pokładu od środka (teksele),
+   *  zauważenie bohatera, na jaką odległość podpływa, najbliżej bohatera przy pojawieniu się, skręt (rad/s), prędkość kuli, złoto za zatopienie */
+  pirates: { shore: 128, half: 130, beam: 24, deck: [-61, 77] as [number, number], aggro: 448, keep: 150, far: 700, turn: 0.55, orbSpeed: 160, gold: 300 },
   /** rekiny: ile na całym morzu; po ilu sekundach pływania wpław podpływa jeden (losowo od–do), jak szybko; dalszy niż far
    *  wypływa z głębiny w odległości from; zasięg ugryzienia i promień krążenia (teksele) */
   sharks: { count: 6, wait: [10, 25], chase: 150, far: 420, from: 340, biteRange: 46, circle: 34 },
@@ -58,6 +65,10 @@ export const BALANCE = {
   shamanHeal: { every: 3, pct: 0.5, radius: 224 },
   /** rzadki łup z wampira (szansa stała, bez premii ze Szczęścia) */
   vampireLoot: { super_potion: 0.005 },
+  /** łup ze skorpiona: fiolka jadu (zlecenie Bogumiła) */
+  scorpionLoot: { scorpion_venom: 0.05 },
+  /** wypity kufel ale: premie do atrybutów i odjęte punkty procentowe uniku na czas (s) */
+  ale: { time: 60, attrs: { vit: 10, dex: -10 }, dodge: -20 },
   /** skrzynie w podziemiach (raz na postać): złoto za poziom głębokości, mikstury = potions + poziom, szansa na przedmiot tieru 3 */
   dungeonChest: { gold: 300, potions: 1, tier3: [0.25, 0.5, 0.75] },
   /** Super Potion: część maksymalnego zdrowia i many */
@@ -65,7 +76,8 @@ export const BALANCE = {
   /** łup z bandyty: szansa na każdy materiał osobno (Szczęście zwiększa jak przy przedmiotach) */
   banditLoot: { rope: 0.3, canvas: 0.3, tar: 0.25, iron_bar: 0.25, wicker: 0.25, oil: 0.2 },
   /** odporność potworów na rodzaj obrażeń (0.3 = −30%): szkielet – strzały i broń obuchowa (maczuga) */
-  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 } } as Partial<Record<string, Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth' | 'water' | 'dark', number>>>>,
+  mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 },
+    pirate: { water: 0.4, fire: -1 }, pirate_ship: { water: 0.4, fire: -1 } } as Partial<Record<string, Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth' | 'water' | 'dark', number>>>>,
   mobsPerCell: 20,
   /** pustynia: ile potworów w komórce (3 z 4 to skorpiony; obozy osobno) */
   desertPerCell: 14,
@@ -281,7 +293,7 @@ export const BALANCE = {
   hpPotChance: 0.2,
   mpPotChance: 0.15,
   itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25, bandit: 0.06,
-    vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08, shark: 0, scorpion: 0.1, worm: 0.3 },
+    vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08, shark: 0, pirate: 0, pirate_ship: 0, scorpion: 0.1, worm: 0.3 },
   /** trucizna pająka: obrażenia co sekundę przez time s (kolejne ugryzienie odnawia czas) */
   poison: { dps: 6, time: 6 },
   /** Szczęście: +2% złota i szansy na przedmiot za punkt */
@@ -365,6 +377,8 @@ export const BALANCE = {
     camps: { camps: 3, bandits: 3, radius: 700, exp: 3000, gold: 1000 },
     ales: { price: 20, exp: 500, gold: 500, scrolls: 10 },
     logs: { logs: 15, axe: 'axe2', exp: 300 },
+    /** Bogumił: fiolka jadu skorpiona na rodzinną nalewkę */
+    venom: { exp: 2000, gold: 2500, ale: 10 },
   },
   /** odkrywanie mapy świata: promień odsłonięcia pieszo i z balonu (teksele) */
   explore: { radius: 420, air: 760 },
@@ -380,7 +394,7 @@ export const BALANCE = {
   stoneface: { tobacco: 30, lute: 500, parcelGold: 40, parcelExp: 100, cureGold: 150, cureExp: 300, toadMax: 3, toadRespawn: 60, berryRegrow: 60 },
   /** strażnik postępu na serwerze (src/logic/guard.ts): ile sekund gry kosztuje najwyżej jedna sztuka zbieractwa (z zapasem – szybciej
    *  się nie da), rekin, partia w karczmie i czynność rzemieślnicza; zapas czasu na start i najwięcej na później (s) */
-  guard: { fish: 4, wood: 2.5, iron_ore: 1.5, lentil: 2.5, flowers: 0.5, berries: 0.5, toadstool: 0.5, shark: 20, game: 10, craft: 1.5, start: 60, bank: 1800 },
+  guard: { fish: 4, wood: 2.5, iron_ore: 1.5, lentil: 2.5, flowers: 0.5, berries: 0.5, toadstool: 0.5, shark: 20, pirate: 180, game: 10, craft: 1.5, start: 60, bank: 1800 },
   /** konta (server/accounts.ts): hasło, sesja (dni), kod zmiany hasła (minuty, próby), nieudane logowania na okno (minuty) z adresu i na login,
    *  nowe konta z jednego adresu na godzinę */
   account: { passMin: 10, passMax: 128, sessionDays: 30, codeMin: 30, codeTries: 5, failMax: 10, failMaxLogin: 60, failMin: 15, registerPerHour: 10 },

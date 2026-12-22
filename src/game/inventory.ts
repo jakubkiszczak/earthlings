@@ -1,7 +1,7 @@
 // Ekwipunek gracza w grze: przedmioty, mikstury, złoto, punkty atrybutów → statystyki i widok panelu.
 import { ATTR_MAX, CLASSES, kitOf, RACES, addAttrs, baseAttributes, type AttrId, type Attributes, type ClassId, type Race } from '../logic/character';
 import {
-  ITEMS, MATERIALS, POTION_PCT, isFood, isSuperPotion, isFlyingPowder, isTownScroll, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
+  ITEMS, MATERIALS, POTION_PCT, isAle, isFood, isSuperPotion, isFlyingPowder, isTownScroll, RARITY_COLOR, SLOTS, SLOT_NAMES, addToBag, computeStats, describe, equipFromBag, equipError, sanitizeInventory, unequip,
   type Inventory, type MaterialId, type Slot, type Stats,
 } from '../logic/items';
 import { TILE, meleeReach, bowRange, staffRange, damageRange, hpRegen, critChance, attackInterval, hitChance, boltInterval, raceResist, typicalAgi, typicalDex } from '../logic/combat';
@@ -34,9 +34,11 @@ export class InventoryController {
   get cls() { return this.o.cls; }
   /** czasowa premia do atrybutów (zjedzona ryba: +3 Siły, +3 Witalności) */
   bonus: Partial<Attributes> = {};
+  /** czasowa zmiana uniku w punktach procentowych (ale: −20) */
+  dodgeMod = 0;
   get baseAttrs(): Attributes {
     const a = addAttrs(baseAttributes(this.o.race, this.o.cls), this.alloc);
-    for (const k of Object.keys(this.bonus) as AttrId[]) a[k] += this.bonus[k] ?? 0;
+    for (const k of Object.keys(this.bonus) as AttrId[]) a[k] = Math.max(Math.min(a[k], 1), a[k] + (this.bonus[k] ?? 0));     // kara (ale) nie schodzi poniżej 1
     return a;
   }
 
@@ -133,11 +135,11 @@ export class InventoryController {
     for (const m of MATERIALS) {
       const n = this.inv.mats[m];
       if (n > 0) stacks.push({ key: `mat:${m}`, count: n, icon: itemIcon(m, this.icons), color: '#d8c8a8', tab: isFood(m) ? 'potions' : 'other',
-        tip: describe(ITEMS[m], this.level(), this.cls, this.o.race).replace('</b>', `</b> ×${n}`) + (isFood(m) ? `<br><span class="t-dim">Click to ${isSuperPotion(m) ? 'drink' : 'eat'}</span>` : isTownScroll(m) ? '<br><span class="t-dim">Click to read</span>' : isFlyingPowder(m) ? '<br><span class="t-dim">Click to use</span>' : '') });
+        tip: describe(ITEMS[m], this.level(), this.cls, this.o.race).replace('</b>', `</b> ×${n}`) + (isFood(m) ? `<br><span class="t-dim">Click to ${isSuperPotion(m) || isAle(m) ? 'drink' : 'eat'}</span>` : isTownScroll(m) ? '<br><span class="t-dim">Click to read</span>' : isFlyingPowder(m) ? '<br><span class="t-dim">Click to use</span>' : '') });
     }
     const stats: InvView['stats'] = {
       attrs: { ...a }, dmg: [dmin, dmax], armor: st.armor, range: Math.round(((kitOf(this.cls) === 'hunter' && st.bow ? bowRange(a.dex) : kitOf(this.cls) === 'wizard' && st.staff ? staffRange(a.ene) : meleeReach(st.weapon) - 2) / TILE) * 10) / 10,
-      speed: Math.round(st.speed * 100), dodge: Math.round(100 - hitChance(typicalDex(this.level()), a.agi)), hit: Math.round(hitChance(a.dex, typicalAgi(this.level()))), luck: st.luck, crit: critChance(st.luck),
+      speed: Math.round(st.speed * 100), dodge: Math.max(0, Math.round(100 - hitChance(typicalDex(this.level()), a.agi) + this.dodgeMod)), hit: Math.round(hitChance(a.dex, typicalAgi(this.level()))), luck: st.luck, crit: critChance(st.luck),
       aspd: Math.round(100 / (kitOf(this.cls) === 'wizard' && st.staff ? boltInterval(a.dex) : attackInterval(a.agi))) / 100,
       resist: raceResist(this.o.race), hpMax: st.hpMax, manaMax: st.manaMax,
       hpRegen: Math.round(hpRegen(a.vit) * 60), manaRegen: Math.round(st.manaRegen * 60), race: RACES[this.o.race].name, cls: CLASSES[this.o.cls].name,

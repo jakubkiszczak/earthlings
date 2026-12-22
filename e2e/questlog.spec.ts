@@ -39,6 +39,8 @@ test('zlecenia Walle\'a i Gorma, dziennik z nawigacją, mapa odkrywana chodzenie
   await page.evaluate(([u, v]) => { window.__game!.place(u, v + 30); window.__game!.goTo(u, v); }, [door.u, door.v]);
   await page.waitForFunction(() => window.__game!.cell().name.endsWith('Inn') && !window.__game!.busy(), null, { timeout: 40_000 });
   await page.evaluate(() => { window.__game!.place(120, 140); window.__game!.talkToMerchant(); });
+  await expect(page.locator('.qdialog.on')).toContainText('Bogumił');
+  await btn('Buy ale').click();
   await expect(page.locator('.shop .shead')).toContainText('Bogumił');
   await page.locator('.shop [data-buy="ale"]').dragTo(page.locator('.shop .scart .sgrid'));
   await page.locator('.shop .sqty .qok').click();

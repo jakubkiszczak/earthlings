@@ -107,7 +107,9 @@ export class World {
   private sameGroup(a: CellInfo, cx: number, cy: number) {
     const b = this.cellAt(cx, cy);
     if (a.cx >= INTERIOR_BASE || cx >= INTERIOR_BASE) return true;
-    return !b || !!a.isolated === !!b.isolated;
+    // ramy z górami nie mają znacznika isolated: te wokół pustyni poznajemy po rzędzie (za barierą mgły)
+    const iso = (c: CellInfo) => (c.frame ? c.cy >= (this.info.fogBank?.cy ?? Infinity) : !!c.isolated);
+    return !b || iso(a) === iso(b);
   }
 
   cellAt(cx: number, cy: number): CellInfo | undefined {

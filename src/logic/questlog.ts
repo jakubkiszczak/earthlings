@@ -1,4 +1,4 @@
-// Dziennik zadań (czysta logika): jedna lista ze wszystkich zadań (Liwia, The Stone Face, zwój Meremora, zlecenia Walle'a i Gorma),
+// Dziennik zadań (czysta logika): jedna lista ze wszystkich zadań (Liwia, The Stone Face, zwój Meremora, zlecenia Walle'a, Gorma i Bogumiła),
 // cele na mapie i do nawigacji oraz ustawienia gracza (quests.log): co widać na liście po lewej i dokąd prowadzą strzałki.
 import { BALANCE } from '../data/balance';
 import { CAMPS } from '../data/structures';
@@ -48,6 +48,7 @@ function sfSpots(c: LogCtx): Spot[] {
 
 function jobSpots(id: JobId, c: LogCtx): Spot[] {
   const j = c.jobs[id], ctx = { count: c.count, guards: c.guards.length }, B = BALANCE.jobs;
+  if (id === 'venom') return jobReady(id, c.jobs, ctx) ? [{ in: 'tavern', at: c.staff('tavern', 'Bogumi') }] : [cell(1, 8), cell(2, 8), cell(1, 9), cell(2, 9)];
   if (jobReady(id, c.jobs, ctx)) return [{ g: c.folk(id === 'logs' ? 'Gorm the Woodcutter' : 'Walle') }];
   if (id === 'beasts') return [...((j.n.wolf ?? 0) < B.beasts.wolves ? [cell(1, 0), cell(2, 1), cell(1, 2)] : []), ...((j.n.skeleton ?? 0) < B.beasts.skeletons ? [cell(-1, -1), cell(3, 1), cell(-1, 0)] : [])];
   if (id === 'camps') { const down = campsDown(j); return CAMPS.flatMap((k, i) => (down.includes(i) ? [] : [{ g: [k.g[0], k.g[1]] as [number, number] }])); }
@@ -77,9 +78,10 @@ export function questEntries(c: LogCtx): QuestEntry[] {
   const STORY: Record<JobId, string> = {
     beasts: 'Wolves and skeletons creep closer to the gates of Stilden every night.', camps: 'Bandits have pitched their camps along the roads.',
     ales: 'The guards of Stilden are tired and their spirits are low. A mug of ale will help.', logs: 'Gorm needs timber, and any tree outside the walls will do.',
+    venom: 'The innkeeper found an old family recipe for a tincture made with the venom of a giant scorpion.',
   };
   for (const id of JOB_IDS) if (c.jobs[id].stage !== 'none') out.push({
-    id, title: JOB_TITLES[id], giver: id === 'logs' ? 'Gorm the Woodcutter' : 'Walle', done: c.jobs[id].stage === 'done', reward: rewardText(jobReward(id, c.cls, c.race)), story: STORY[id],
+    id, title: JOB_TITLES[id], giver: id === 'logs' ? 'Gorm the Woodcutter' : id === 'venom' ? 'Bogumił' : 'Walle', done: c.jobs[id].stage === 'done', reward: rewardText(jobReward(id, c.cls, c.race)), story: STORY[id],
     goal: jobGoal(id, c.jobs, ctx) ?? '', spots: c.jobs[id].stage === 'active' ? jobSpots(id, c) : [],
   });
   for (const q of out) if (q.done) { q.goal = 'Completed.'; q.spots = []; }

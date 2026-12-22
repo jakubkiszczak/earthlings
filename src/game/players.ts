@@ -44,7 +44,7 @@ async function buildSheet(i: PlayerInfo): Promise<CharSheet> {
     await loadMinotaur(f, look);
     return minotaurSheet(f, i.gear, look);
   }
-  if (isPackRace(i.race)) { const l = { race: i.race, cls: i.cls, gender: i.look.gender, kind: i.look.kind }; await loadPack(l); return packSheet(l, i.gear); }
+  if (isPackRace(i.race)) { const l = { race: i.race, cls: i.cls, gender: i.look.gender, kind: i.look.kind, mane: i.look.mane, maneColor: i.look.maneColor }; await loadPack(l); return packSheet(l, i.gear); }
   if (!dollReady()) return new CharSheet({ ...legacyLook(i), gear: i.gear });
   await prepareLook(lookOf(i));
   return playerSheet(lookOf(i), i.gear);

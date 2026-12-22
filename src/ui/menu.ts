@@ -13,7 +13,7 @@ import { loadMinotaur, minoKit, minotaurLoaded, minotaurSheet } from '../chars/m
 import { GIANT_KINDS, loadPack, packLoaded, packSheet } from '../chars/racepack';
 import { startSkills } from '../logic/skilltree';
 import {
-  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, isPackRace, LOINS, MINO_EYES, SCARS, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
+  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, isPackRace, LOINS, MINO_EYES, SCARS, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, ORC_HAIR, ORC_HAIR_COLORS, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
   type AttrId, type Attributes, type ClassId, type LockedClassId, type Look, type Race,
 } from '../logic/character';
@@ -128,7 +128,7 @@ export interface MenuApi {
   show(toSelect?: boolean): void;
   hide(): void;
   /** do testów: utwórz postać z domyślnymi wartościami i wejdź do gry */
-  quickPlay(name?: string, race?: Race, cls?: ClassId): void;
+  quickPlay(name?: string, race?: Race, cls?: ClassId, look?: Partial<Look>): void;
 }
 
 export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gearOf?: (c: SavedChar) => Gear): MenuApi {
@@ -615,6 +615,10 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
     const cScar = carousel(() => SCARS, () => look.scar ?? 'none', (v) => { look = { ...look, scar: v }; }, 'Scars');
     const furGrp = group('Fur', cFur.w), hornGrp = group('Horns', cHorns.w), eyeGrp = group('Eyes', cEyes.w), loinGrp = group('Loincloth', cLoin.w), scarGrp = group('Scars', cScar.w);
     const minoGrps = [furGrp, hornGrp, eyeGrp, loinGrp, scarGrp];
+    // ork: fryzura i jej kolor
+    const cMane = carousel(() => ORC_HAIR, () => look.mane ?? 'class', (v) => { look = { ...look, mane: v }; }, 'Hairstyle');
+    const cManeColor = choice(ORC_HAIR_COLORS, () => look.maneColor ?? 'black', (v) => { look = { ...look, maneColor: v }; }, Object.fromEntries(ORC_HAIR_COLORS.map((c) => [c.id, c.swatch])));
+    const orcGrps = [group('Hairstyle', cMane.w), group('Hair colour', cManeColor.w)];
     // klasy w przygotowaniu (do obejrzenia, bez tworzenia postaci)
     const soon = el('div', 'choice soon');
     // atrybuty
@@ -649,7 +653,7 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
     ];
     // rasy z gotowych arkuszy: wygląd zależy od klasy i płci
     const lookNote = el('div', 'hint', 'This race has one look for every class – choose a class and gender to see it.');
-    look_.append(...humanoid, ...minoGrps, lookNote);
+    look_.append(...humanoid, ...minoGrps, ...orcGrps, lookNote);
     const attrs = ipanel('parch', 'Attributes');
     attrs.append(pointsEl, attrBox);
     // układ: postać i atrybuty | podgląd na środku | wygląd – kolumny tej samej wysokości
@@ -671,7 +675,9 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
       cFur.sync(!mino); cHorns.sync(!mino); cEyes.sync(!mino); cLoin.sync(!mino); cScar.sync(!mino);
       for (const g of minoGrps) g.style.display = mino ? '' : 'none';
       for (const g of humanoid) g.style.display = mino || pack ? 'none' : '';
-      lookNote.style.display = pack ? '' : 'none';
+      cMane.sync(); cManeColor.sync();
+      for (const g of orcGrps) g.style.display = race === 'orc' ? '' : 'none';
+      lookNote.style.display = pack && race !== 'orc' ? '' : 'none';
       // klasy zapowiedziane: dziś wszystkie klasy z arkusza są grywalne (UPCOMING_CLASSES puste)
       soon.innerHTML = ''; soon.style.display = 'none';
       clsInfo.textContent = classInfo(race, cls);
@@ -714,11 +720,11 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
   return {
     show(toSelect = false) { root.style.display = ''; if (toSelect) selectScreen(); else if (store.online) mainMenu(); else loginScreen(); if (!raf) raf = requestAnimationFrame(loop); },
     hide() { root.style.display = 'none'; clearPreviews(); stopTicker(); cancelAnimationFrame(raf); raf = 0; root.innerHTML = ''; },
-    quickPlay(name = 'Tester', race: Race = 'human', cls: ClassId = 'warrior') {
+    quickPlay(name = 'Tester', race: Race = 'human', cls: ClassId = 'warrior', look?: Partial<Look>) {
       const existing = store.list().find((c) => c.name === name);
       const now = Date.now();
       const c: SavedChar = existing ?? {
-        id: newId(), name, race, cls, look: defaultLook(race),
+        id: newId(), name, race, cls, look: look ? normalizeLook(race, look) : defaultLook(race),
         alloc: { str: 4, dex: 2, agi: 0, vit: 4, ene: 0, luc: 0 }, level: 1, exp: 0, gold: 0, pos: null, created: now, played: now, skills: startSkills(cls, race),
       };
       if (!existing) store.upsert(c);

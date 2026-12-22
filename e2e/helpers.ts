@@ -6,6 +6,8 @@ export async function enterGame(page: Page, name = "Tester", race: "human" | "el
   await page.waitForFunction(() => !!window.__menu);
   await page.evaluate(([n, r, c]) => window.__menu!.quickPlay(n, r as never, c as never), [name, race, cls]);
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 60_000 });
+  // statek piracki pływa tylko w swoim teście (pirates.spec.ts) – gdzie indziej jego strzały psułyby scenariusz
+  await page.evaluate(() => (window.__game as unknown as { craft(c: string, a: unknown): unknown }).craft('pirates', 'off'));
 }
 
 /** szybkość ataku ze Zwinności (3 s na start) – w wolnym CI bohater podleczany, żeby zdążył zabić wilka */

@@ -1,0 +1,103 @@
+{
+ "mob": "nieumarly_pirat",
+ "file": "mob_nieumarly_pirat_{dir}.png",
+ "cell": [
+  82,
+  93
+ ],
+ "feet_anchor": [
+  41,
+  82
+ ],
+ "frames": 18,
+ "directions": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1
+  ],
+  "walk": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "attack": [
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "death": [
+   13,
+   14,
+   15,
+   16,
+   17
+  ]
+ },
+ "frame_times": {
+  "idle_1": 0.45,
+  "idle_2": 0.45,
+  "walk_1": 0.11,
+  "walk_2": 0.11,
+  "walk_3": 0.11,
+  "walk_4": 0.11,
+  "walk_5": 0.11,
+  "walk_6": 0.11,
+  "attack_windup": 0.22,
+  "attack_swing": 0.08,
+  "attack_release": 0.08,
+  "attack_follow": 0.12,
+  "attack_recover": 0.2,
+  "death_recoil": 0.16,
+  "death_2": 0.16,
+  "death_3": 0.16,
+  "death_4": 0.16,
+  "death_5": 1.0
+ },
+ "projectile": {
+  "fly": {
+   "file": "pocisk_fioletowa_kula_lot.png",
+   "cell": [
+    32,
+    32
+   ],
+   "center": [
+    16,
+    16
+   ],
+   "rows": "one row per direction in DIRS order (trail points back along the flight)",
+   "frames": 4,
+   "frame_time": 0.08
+  },
+  "impact": {
+   "file": "pocisk_fioletowa_kula_trafienie.png",
+   "cell": [
+    48,
+    48
+   ],
+   "center": [
+    24,
+    24
+   ],
+   "frames": 5,
+   "frame_time": 0.07
+  },
+  "spawn": "frame 10 (attack_release): the orb leaves the blade ~22 units in front of the pirate at chest height; spawn the projectile there and hide the in-sheet orb after frame 11",
+  "speed_hint_px_s": 160
+ },
+ "note": "ranged mob: keeps distance, swings the cutlass and spits a purple cursed orb. death: recoil, collapses into a heap of bones, the tricorn lands on top, the cutlass sticks in the ground, purple wisps of the curse rise and fade (hold the last frame)."
+}

@@ -5,8 +5,9 @@ import { CAMPS } from '../src/data/structures';
 import { CLASSES, defaultLook, RACES, classAllowed, type ClassId, type Race } from '../src/logic/character';
 import { exploredFromSave, exploredToSave, reveal, seenAt, seenInCell } from '../src/logic/explore';
 import { audit, newGrants } from '../src/logic/guard';
-import { classOk, ITEMS, rareWeapon, startInventory, type Inventory } from '../src/logic/items';
-import { gormDialog, jobKill, jobReady, jobsFromSave, logsToGive, walleDialog } from '../src/logic/jobs';
+import { seeded } from '../src/logic/combat';
+import { classOk, ITEMS, rareWeapon, rollLoot, startInventory, type Inventory } from '../src/logic/items';
+import { gormDialog, innDialog, jobKill, jobReady, jobReward, jobsFromSave, logsToGive, walleDialog } from '../src/logic/jobs';
 import { logFromSave, questEntries } from '../src/logic/questlog';
 import type { SavedChar } from '../src/logic/save';
 import { startSkills } from '../src/logic/skilltree';
@@ -76,6 +77,26 @@ describe('zlecenia Walle\'a i Gorma', () => {
     expect(b.char.gold).toBe(1000);
     expect((b.char.quests as { jobs: { camps: { stage: string } } }).jobs.camps.stage).toBe('done');
   });
+});
+
+describe('nalewka Bogumiła', () => {
+  it('zlecenie, jad ze skorpiona i nagroda', () => {
+    const s = jobsFromSave(null);
+    expect(innDialog(s, ctx(), 'warrior', 'human')!.choices.some((c) => JSON.stringify(c).includes('job:trade'))).toBe(true);
+    s.venom.stage = 'active';
+    expect(jobReady('venom', s, ctx())).toBe(false);
+    expect(jobReady('venom', s, ctx({ scorpion_venom: 1 }))).toBe(true);
+    s.venom.stage = 'done';
+    expect(innDialog(s, ctx(), 'warrior', 'human')).toBeNull();
+    const w = jobReward('venom', 'warrior', 'human');
+    expect([w.gold, w.exp, w.items]).toEqual([2500, 2000, { ale: 10 }]);
+  });
+  it('jad wypada tylko ze skorpiona, ok. 5% razy', () => {
+    let n = 0; const rng = seeded(5);
+    for (let i = 0; i < 20000; i++) { if (rollLoot('scorpion', 0, rng).mats?.includes('scorpion_venom')) n++; if (rollLoot('worm', 0, rng).mats?.includes('scorpion_venom')) n = -1e9; }
+    expect(n / 20000).toBeGreaterThan(0.04); expect(n / 20000).toBeLessThan(0.06);
+  });
+  it('ale: liczby z zamówienia', () => { expect(BALANCE.ale).toEqual({ time: 60, attrs: { vit: 10, dex: -10 }, dodge: -20 }); });
 });
 
 describe('odkrywanie mapy', () => {

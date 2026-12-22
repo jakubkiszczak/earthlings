@@ -31,14 +31,14 @@ export interface Grants {
   spent: Record<string, number>;
   /** złoto wydane bez towaru (stawka w karczmie) */
   staked: number;
-  /** niewykorzystany czas gry (s): zbieractwo, rekiny, karczma, rzemiosło */
-  gather: number; hunt: number; play: number; craft: number;
+  /** niewykorzystany czas gry (s): zbieractwo, rekiny, statek piracki, karczma, rzemiosło */
+  gather: number; hunt: number; pirate: number; play: number; craft: number;
 }
-export const newGrants = (): Grants => ({ exp: 0, gold: 0, hp: 0, mp: 0, items: {}, spent: {}, staked: 0, gather: G.start, hunt: 0, play: G.start, craft: G.start });
+export const newGrants = (): Grants => ({ exp: 0, gold: 0, hp: 0, mp: 0, items: {}, spent: {}, staked: 0, gather: G.start, hunt: 0, pirate: 0, play: G.start, craft: G.start });
 
 /** upływ czasu gry (postać w świecie) */
 export function addTime(g: Grants, dt: number) {
-  for (const k of ['gather', 'hunt', 'play', 'craft'] as const) g[k] = Math.min(G.bank, g[k] + dt);
+  for (const k of ['gather', 'hunt', 'pirate', 'play', 'craft'] as const) g[k] = Math.min(G.bank, (g[k] ?? 0) + dt);
 }
 /** część łupu z potwora w kolejności z ziemi (src/game/loot.ts): złoto, mikstury, przedmiot, materiały; null – cały łup */
 export function addLoot(g: Grants, r: LootRoll, part: number | null = null) {
@@ -57,10 +57,14 @@ export function totalExp(level: number, exp: number): number {
   for (let l = 1; l < Math.min(level, MAX_LEVEL); l++) n += EXP_TO_NEXT[l];
   return n;
 }
+/** statek piracki (liczy go klient): za każdy pełny czas odrodzenia – PD za pirata i statek oraz złoto */
+const PIRATE = { exp: BALANCE.mobs.pirate.exp + BALANCE.mobs.pirate_ship.exp, gold: BALANCE.pirates.gold };
+const raids = (g: Grants) => Math.floor((g.pirate ?? 0) / G.pirate);
+
 /** najwyższy poziom, jaki postać może teraz mieć (zapis + rozdane doświadczenie) – widzą go inni gracze i party */
 export function reachable(c: Pick<SavedChar, 'level' | 'exp'>, g: Grants): number {
   const p = { level: c.level, exp: c.exp, points: 0 };
-  gainExp(p, g.exp + Math.floor(g.hunt / G.shark) * BALANCE.mobs.shark.exp);
+  gainExp(p, g.exp + Math.floor(g.hunt / G.shark) * BALANCE.mobs.shark.exp + raids(g) * PIRATE.exp);
   return p.level;
 }
 
@@ -159,12 +163,14 @@ export function audit(prev: SavedChar, next: SavedChar, stashPrev: Stash, stashN
 
   // ---------------------------------------------------------------- poziom, punkty atrybutów, umiejętności
   const t0 = totalExp(prev.level, prev.exp), want = totalExp(next.level, int(next.exp));
-  const hunted = Math.floor(g.hunt / G.shark) * BALANCE.mobs.shark.exp;
-  const got = Math.max(0, Math.min(want - t0, r.exp + g.exp + hunted));
+  const hunted = Math.floor(g.hunt / G.shark) * BALANCE.mobs.shark.exp, raid = raids(g);
+  const got = Math.max(0, Math.min(want - t0, r.exp + g.exp + hunted + raid * PIRATE.exp));
   if (want - t0 > got) denied.push(`exp ${want - t0 - got}`);
   const over = Math.max(0, got - r.exp), fromMobs = Math.min(g.exp, over);
   g.exp -= fromMobs;
-  g.hunt -= Math.ceil((over - fromMobs) / BALANCE.mobs.shark.exp) * G.shark;
+  const fromSharks = Math.min(hunted, over - fromMobs);
+  g.hunt -= Math.ceil(fromSharks / BALANCE.mobs.shark.exp) * G.shark;
+  const sunk = Math.ceil((over - fromMobs - fromSharks) / PIRATE.exp);   // tyle wypraw potrzeba na resztę PD
   const p = { level: prev.level, exp: prev.exp, points: 0 };
   gainExp(p, got);
   const ups = p.level - prev.level, sum = (a: Attributes, n?: number) => Object.values(a).reduce((s, x) => s + x, 0) + (n ?? 0);
@@ -194,7 +200,7 @@ export function audit(prev: SavedChar, next: SavedChar, stashPrev: Stash, stashN
   const won = Math.min(wins * payout(maxStake()), payout(g.staked));
   const surplus = () => Object.keys(have).reduce((s, id) => s + Math.max(0, have[id] - (wish[id] ?? 0)) * worth(id), 0);
   const pool = () => Object.entries(g.items).reduce((s, [id, n]) => s + n * worth(id), 0);
-  const purse = () => prev.gold + r.gold + g.gold + won + surplus() + pool() - cost;
+  const purse = () => prev.gold + r.gold + g.gold + raid * PIRATE.gold + won + surplus() + pool() - cost;
 
   const crafting = sanitizeCrafting(next.crafting ?? prev.crafting), craft0 = sanitizeCrafting(prev.crafting);
   let craftBonus = 0;
@@ -251,10 +257,12 @@ export function audit(prev: SavedChar, next: SavedChar, stashPrev: Stash, stashN
   const most = Math.max(0, Math.floor(purse() + 1e-6));
   if (gold > most) { denied.push(`gold ${gold - most}`); gold = most; }
   let due = gold - (prev.gold + r.gold - cost);                   // ile trzeba wyjaśnić sprzedażą, łupem i wygraną
+  let plunder = 0;
   if (due > 0) {
     const w = Math.min(due, won); due -= w; g.staked = Math.max(0, g.staked - w / 1.5);
     due -= Math.min(due, surplus());
     const l = Math.min(due, g.gold); due -= l; g.gold -= l;
+    const b = Math.min(due, raid * PIRATE.gold); due -= b; plunder = Math.ceil(b / PIRATE.gold);
     for (const id of Object.keys(g.items).sort((a, b) => worth(b) - worth(a))) while (due > 0.5 && g.items[id] > 0) { g.items[id]--; due -= worth(id); }
     if (due < 0) g.gold += Math.floor(-due);                      // reszta ze sprzedaży zostaje na łup leżący na ziemi
   } else {
@@ -265,6 +273,7 @@ export function audit(prev: SavedChar, next: SavedChar, stashPrev: Stash, stashN
       if (isMaterial(id)) g.spent[id] = Math.min(500, (g.spent[id] ?? 0) + rest);
     }
   }
+  g.pirate = Math.max(0, (g.pirate ?? 0) - Math.max(sunk, plunder) * G.pirate);
   g.hp = g.items.hpPot; g.mp = g.items.mpPot;
   delete g.items.hpPot; delete g.items.mpPot;
   for (const m of [g.items, g.spent]) for (const k of Object.keys(m)) if (!(m[k] > 0)) delete m[k];

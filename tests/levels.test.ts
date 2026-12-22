@@ -63,7 +63,7 @@ describe('poziomy potworów', () => {
       expect(mobDef({ kind: k })).toMatchObject({ hp: MOBS[k].hp, dmg: MOBS[k].dmg, exp: MOBS[k].exp });
       const a = mobDef({ kind: k, level: 50 }), b = mobDef({ kind: k, level: 90 });
       for (const f of ['hp', 'dmg', 'exp'] as const) {
-        if (f === 'dmg' && MOBS[k].fixedDmg) expect(b.dmg).toBe(MOBS[k].dmg);           // nietoperz: stałe obrażenia
+        if (f === 'dmg' && (MOBS[k].fixedDmg || !MOBS[k].dmg)) expect(b.dmg).toBe(MOBS[k].dmg);           // nietoperz: stałe obrażenia
         else expect(b[f]).toBeGreaterThan(a[f]);
       }
       expect(mobDex({ kind: k, level: 90 })).toBeGreaterThan(mobDex({ kind: k, level: 20 }));

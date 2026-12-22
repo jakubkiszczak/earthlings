@@ -24,7 +24,7 @@ test('minotaur w kreatorze: sierść, rogi, klasy z arkusza (szaman i druid z la
   await expect(page.getByRole('button', { name: 'Spotted' })).toHaveClass(/on/);
   await page.getByRole('button', { name: 'Horns: next' }).click();
   await expect(page.getByText('2 / 7')).toBeVisible();
-  await expect(page.getByText('Hairstyle')).toBeHidden();
+  for (const g of await page.getByText('Hairstyle').all()) await expect(g).toBeHidden();      // grupa zwykła i orka
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/minotaur_kreator.png' });
   expect(errors).toEqual([]);

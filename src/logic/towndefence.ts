@@ -3,6 +3,7 @@
 // (z ruchem po drodze), online obrażenia zadaje serwer (MobWorld), a gra tylko pokazuje walkę.
 import { BALANCE } from '../data/balance';
 import type { Mob, Vec } from './combat';
+import { isSeaMob } from './combat';
 
 const C = 1280, WALL = 56;
 /** wnętrze murów miasta (komórka 1,1), teksele świata */
@@ -24,7 +25,7 @@ const gap = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export function pickFoe<T extends Mob>(def: DefenderDef, home: Vec, foes: Iterable<T>, cur: number | null): T | null {
   let best: T | null = null, bd = def.notice;
   for (const m of foes) {
-    if (m.state === 'dead' || m.dormant || m.kind === 'shark' || !inTown(m.pos)) continue;
+    if (m.state === 'dead' || m.dormant || isSeaMob(m.kind) || !inTown(m.pos)) continue;
     const d = gap(m.pos, home);
     if (m.id === cur && d <= def.notice * 1.3) return m;
     if (d < bd) { bd = d; best = m; }

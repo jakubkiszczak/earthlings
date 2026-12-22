@@ -27,9 +27,13 @@ export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 
   // sklep: zwój powrotu do miasta
   'town_scroll',
   // sklep i Amara: proszek przenoszący w losowe miejsce mapy
-  'flying_powder', 'ale'];
+  'flying_powder', 'ale',
+  // łup ze skorpiona (zlecenie Bogumiła)
+  'scorpion_venom'];
 /** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
-export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID || isSuperPotion(id);
+export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID || isSuperPotion(id) || isAle(id);
+/** kufel ale: napój z premią i karą na czas (BALANCE.ale) */
+export const isAle = (id: string) => id === 'ale';
 /** mikstura z wampira: 20% zdrowia i many naraz (leży wśród mikstur, klik – wypij) */
 export const isSuperPotion = (id: string) => id === 'super_potion';
 /** zwój powrotu do miasta (licznik; klik w ekwipunku – czytaj) */
@@ -145,7 +149,8 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'super_potion', name: 'Super Potion', slot: 'material', tier: 3, level: 1, value: 1000, special: true, desc: `Restores ${BALANCE.superPotion * 100}% of your health and mana at once. A vampire's rarest treasure.`, quest: true }),
   I({ id: 'town_scroll', name: 'Town Scroll', slot: 'material', tier: 2, level: 1, value: BALANCE.townScroll.price, desc: `Unroll it for ${BALANCE.townScroll.time} s and it takes you back to the nearest town. Moving or taking damage interrupts it.`, quest: true }),
   I({ id: 'flying_powder', name: 'Flying Powder', slot: 'material', tier: 2, level: 1, value: BALANCE.flyingPowder.price, desc: 'A pinch over your head carries you at once to a random place in the region you are in.', quest: true }),
-  I({ id: 'ale', name: 'Mug of Ale', slot: 'material', tier: 1, level: 1, value: BALANCE.jobs.ales.price, desc: 'Bogumił\'s strong ale from the inn. The guards of Stilden love it.', quest: true }),
+  I({ id: 'ale', name: 'Mug of Ale', slot: 'material', tier: 1, level: 1, value: BALANCE.jobs.ales.price, desc: `Bogumił's strong ale from the inn. For ${BALANCE.ale.time} s: +${BALANCE.ale.attrs.vit} Vitality, ${BALANCE.ale.attrs.dex} Dexterity and ${BALANCE.ale.dodge}% dodge. The guards of Stilden love it.`, quest: true }),
+  I({ id: 'scorpion_venom', name: 'Scorpion Venom', slot: 'material', tier: 2, level: 1, value: 60, desc: 'A small vial of venom milked from the stinger of a giant scorpion. The innkeeper of Stilden is looking for one.', quest: true }),
   I({ id: 'canvas', name: 'Canvas', slot: 'material', tier: 1, level: 1, value: 12, desc: 'A roll of sturdy tent cloth taken from bandits.', quest: true }),
   I({ id: 'wicker', name: 'Wicker', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A bundle of willow rods for weaving.', quest: true }),
   I({ id: 'oil', name: 'Lamp Oil', slot: 'material', tier: 1, level: 1, value: 14, desc: 'A jar of oil. Burns long and hot.', quest: true }),
@@ -377,7 +382,7 @@ export const HP_POT_CHANCE = BALANCE.hpPotChance;
 export const MP_POT_CHANCE = BALANCE.mpPotChance;
 export const ITEM_CHANCE: Record<MobKind, number> = BALANCE.itemChance;
 /** wagi poziomów przedmiotów (1, 2, 3) wg potwora */
-const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { shark: [1, 0, 0], wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], vampire: [0.05, 0.4, 0.55], wraith: [0.2, 0.5, 0.3], bat: [0.8, 0.18, 0.02], goblin: [0.35, 0.45, 0.2], goblin_sniper: [0.35, 0.45, 0.2], goblin_shaman: [0.35, 0.45, 0.2], bandit: [0.35, 0.45, 0.2], scorpion: [0.2, 0.5, 0.3], worm: [0.05, 0.45, 0.5] };
+const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { shark: [1, 0, 0], pirate: [1, 0, 0], pirate_ship: [1, 0, 0], wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], vampire: [0.05, 0.4, 0.55], wraith: [0.2, 0.5, 0.3], bat: [0.8, 0.18, 0.02], goblin: [0.35, 0.45, 0.2], goblin_sniper: [0.35, 0.45, 0.2], goblin_shaman: [0.35, 0.45, 0.2], bandit: [0.35, 0.45, 0.2], scorpion: [0.2, 0.5, 0.3], worm: [0.05, 0.45, 0.5] };
 
 export interface LootRoll { gold: number; hpPot: boolean; mpPot: boolean; item: string | null; /** materiały (bandyci) */ mats?: string[] }
 
@@ -403,6 +408,6 @@ export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
     item = pool[Math.floor(rng() * pool.length)].id;
   }
   const mats = kind === 'bandit' ? Object.entries(BALANCE.banditLoot).filter(([, p]) => rng() < p * lk)
-    .map(([id]) => id) : kind === 'vampire' ? Object.entries(BALANCE.vampireLoot).filter(([, p]) => rng() < p).map(([id]) => id) : [];
+    .map(([id]) => id) : kind === 'vampire' || kind === 'scorpion' ? Object.entries(kind === 'vampire' ? BALANCE.vampireLoot : BALANCE.scorpionLoot).filter(([, p]) => rng() < p).map(([id]) => id) : [];
   return { gold, hpPot, mpPot, item, ...(mats.length ? { mats } : {}) };
 }

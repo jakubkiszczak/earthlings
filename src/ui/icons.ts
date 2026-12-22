@@ -393,9 +393,22 @@ const ICON_ALE = icon((px) => {
   for (const [x, y] of [[3, 3], [4, 3], [6, 3], [7, 3], [4, 2], [3, 5], [6, 5]]) px(x, y, '#fff6e0');
   for (const [x, y] of [[9, 6], [10, 6], [11, 7], [11, 8], [11, 9], [10, 10], [9, 10]]) px(x, y, '#8a5628');
 });
+/** jad skorpiona: mała fiolka z zielonym płynem, korek i znak żądła */
+const ICON_VENOM = icon((px) => {
+  const L = '#d8f0e4', D = '#5a7a70', O = '#1c2a24';
+  for (let x = 5; x <= 8; x++) { px(x, 1, '#c89a5a'); px(x, 2, '#8a6030'); }
+  for (let y = 3; y <= 5; y++) { px(5, y, L); px(6, y, '#a8d0c0'); px(7, y, '#8ab8a8'); px(8, y, D); }
+  for (let y = 6; y <= 12; y++) for (let x = 3; x <= 10; x++) {
+    if ((y === 6 || y === 12) && (x === 3 || x === 10)) continue;
+    px(x, y, x === 3 ? L : x === 10 ? D : y < 8 ? '#b4dccc' : x < 6 ? '#9be04a' : x < 9 ? '#6cb82c' : '#468a1c');
+  }
+  for (const [x, y] of [[4, 7], [4, 8], [5, 9]]) px(x, y, '#f0ffe0');
+  for (const [x, y] of [[7, 11], [8, 10], [8, 9], [7, 8], [6, 9]]) px(x, y, '#24480c');
+  for (let x = 4; x <= 9; x++) px(x, 13, O);
+});
 const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS,
   tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, super_potion: ICON_SUPER, town_scroll: ICON_TOWN_SCROLL, flying_powder: ICON_POWDER, lute: ICON_LUTE,
-  iron_ore: ICON_IRON_ORE, iron_bar: ICON_IRON_BAR, nails: ICON_NAILS, tar: ICON_TAR, rope: ICON_ROPE, canvas: ICON_CANVAS, wicker: ICON_WICKER, oil: ICON_OIL, ale: ICON_ALE };
+  iron_ore: ICON_IRON_ORE, iron_bar: ICON_IRON_BAR, nails: ICON_NAILS, tar: ICON_TAR, rope: ICON_ROPE, canvas: ICON_CANVAS, wicker: ICON_WICKER, oil: ICON_OIL, ale: ICON_ALE, scorpion_venom: ICON_VENOM };
 
 // drewno: ten sam rysunek w kolorach rodzaju; ryby – osobna ikona dla każdego gatunku (fishIcon)
 const craftCache = new Map<string, string>();

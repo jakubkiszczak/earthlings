@@ -13,7 +13,7 @@ import { animLength, stripFrame, stripMeta, stripSheet, type StripPack } from '.
 
 /** potwory o 20% większe od postaci */
 const MOB_SCALE = 1.2;
-import { alertCamp, calmMob, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, wakeTime, DIG_TIME, wakeNextGolem, shamanHeals,
+import { isSeaMob, alertCamp, calmMob, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, wakeTime, DIG_TIME, wakeNextGolem, shamanHeals,
   ATTACK_ANIM, CORPSE_TIME, damageMob, MOBS, seeded, updateMob, type Mob, type MobEvent, type PlayerSense, type Rng, type Vec,
 } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
@@ -22,6 +22,8 @@ import { clearLine, navPath } from '../logic/nav';
 import { quietBiome, respawnSpot, seedCell, seedDungeon, type SpawnMap } from '../logic/mobspawn';
 import { NetMobs } from './netmobs';
 import { SharkPack, type SharkEnv } from '../logic/sharks';
+import { PirateShip } from '../logic/pirates';
+import { ShipView, SINK_TIME } from '../render/pirateship';
 
 export const MOBS_PER_CELL = BALANCE.mobsPerCell;
 const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
@@ -36,9 +38,9 @@ interface MobView { label: Text; c: Container; s: Sprite; bar: Graphics; ring: G
 
 /** czas przemiany wampira w nietoperza (2 klatki paczki) */
 const TRANSFORM = 0.28;
-const DUNGEON_PACKS: Partial<Record<Mob['kind'], StripPack>> = { vampire: 'vampire', wraith: 'wraith', bat: 'bat', goblin: 'goblin', goblin_sniper: 'goblin_sniper', goblin_shaman: 'goblin_shaman', scorpion: 'scorpion', worm: 'worm' };
+const DUNGEON_PACKS: Partial<Record<Mob['kind'], StripPack>> = { vampire: 'vampire', wraith: 'wraith', bat: 'bat', goblin: 'goblin', goblin_sniper: 'goblin_sniper', goblin_shaman: 'goblin_shaman', scorpion: 'scorpion', worm: 'worm', pirate: 'pirate' };
 /** wysokość paska zdrowia nad stopami i wielkość znacznika celu */
-const BAR_TOP: Partial<Record<Mob['kind'], number>> = { vampire: -70, wraith: -78, bat: -54, goblin: -48, goblin_sniper: -50, goblin_shaman: -58, scorpion: -72, worm: -84 };
+const BAR_TOP: Partial<Record<Mob['kind'], number>> = { vampire: -70, wraith: -78, bat: -54, goblin: -48, goblin_sniper: -50, goblin_shaman: -58, scorpion: -72, worm: -84, pirate: -80 };
 
 /** paczka grafik potwora z paczek „pasek klatek na kierunek” (pająki, golem) */
 const stripPack = (m: Mob): StripPack | null => m.kind === 'golem' ? 'golem' : m.kind === 'spider' ? `spider_${m.variant ?? 'cave'}` as StripPack
@@ -60,6 +62,13 @@ export class MobManager {
   private nextId = 1;
   /** rekiny – pływają po całym morzu, osobna logika (src/logic/sharks.ts) */
   readonly sharks: SharkPack;
+  /** statek piracki z piratem na pokładzie (src/logic/pirates.ts) – jeden wokół Stilden */
+  readonly raider: PirateShip;
+  /** testy: statek nie pływa (żeby nie strzelał w innych scenariuszach) */
+  raiderOff = false;
+  private shipView: ShipView | null = null;
+  /** pirat na ekranie: przesunięcie od linii wody pod statkiem i głębia */
+  private deckAt = { x: 0, y: 0, z: 0 };
   /** dźwięki: poprzedni stan potwora (zauważenie gracza), czas do jęku zombie, pozycja gracza */
   private readonly prevState = new Map<number, string>();
   private readonly moanT = new Map<number, number>();
@@ -80,6 +89,8 @@ export class MobManager {
     this.spawnMap = { size: world.size, info: world.info, land: (cx, cy, u, v) => { const g = world.gridAt(cx, cy); return !!g && world.landAt(g, u, v); } };
     this.sharks = new SharkPack(this.nextId, this.rng);
     for (const m of this.sharks.sharks) { this.mobs.set(m.id, m); this.nextId++; }
+    this.raider = new PirateShip(this.nextId, this.rng);
+    for (const m of [this.raider.ship, this.raider.pirate]) { this.mobs.set(m.id, m); this.nextId++; }
     this.skel8 = 'eightDir' in this.sheets.skeleton;
     this.pack8 = { wolf: 'eightDir' in this.sheets.wolf, skeleton: this.skel8, zombie: 'eightDir' in this.sheets.zombie };
   }
@@ -100,13 +111,13 @@ export class MobManager {
   /** wejście do wspólnego świata (potwory z serwera) albo powrót do gry solo (rozstawienie od nowa) */
   setNet(net: NetMobs | null) {
     this.net?.clear();
-    for (const m of [...this.mobs.values()]) if (m.kind !== 'shark') this.mobs.delete(m.id);
+    for (const m of [...this.mobs.values()]) if (!isSeaMob(m.kind)) this.mobs.delete(m.id);
     this.seededCells.clear(); this.prevState.clear(); this.moanT.clear();
     this.net = net;
   }
-  /** cios: solo – od razu rozstrzygnięty (true – zginął); online – do serwera, śmierć przyjdzie z migawką. Rekiny są zawsze lokalne */
+  /** cios: solo – od razu rozstrzygnięty (true – zginął); online – do serwera, śmierć przyjdzie z migawką. Rekiny i statek piracki są zawsze lokalne */
   hurt(m: Mob, dmg: number): boolean {
-    if (this.net && m.kind !== 'shark') { this.net.hit(m, dmg); return false; }
+    if (this.net && !isSeaMob(m.kind)) { this.net.hit(m, dmg); return false; }
     return damageMob(m, dmg);
   }
   /** online: potwór właśnie padł (dźwięk, zdjęcie celu) */
@@ -164,7 +175,7 @@ export class MobManager {
     const nav = (a: Vec, b: Vec) => (paths-- > 0 ? navPath(a, b, this.world.mobWalk) : undefined);
     const sense: PlayerSense = this.world.inDungeon ? { ...player, sees: (from) => clearLine(from, player.pos, this.world.sightGlobal, 0) } : player;
     for (const m of this.mobs.values()) {
-      if (m.kind === 'shark' || !this.active(m)) continue;
+      if (isSeaMob(m.kind) || !this.active(m)) continue;
       const walk = this.barrier ? (u: number, v: number) => this.world.mobWalk(u, v) && !this.barrier!(m.pos, [u, v], m) : this.world.mobWalk;
       const ds = m.decoy != null && this.decoy ? this.decoy(m) : null;
       if (m.decoy != null && !ds) m.decoy = undefined;
@@ -215,6 +226,35 @@ export class MobManager {
     return this.sharks.update(dt, { hero, swimming, sea: this.shoal, anywhere: this.anywhere }) ? this.sharks.hunter : null;
   }
 
+  /** brzeg i wysepki (mgła za końcem morza to nie brzeg) */
+  private readonly shore = (u: number, v: number): boolean => v < (this.world.info.seaEnd ?? Infinity) - 40 && !this.shoal(u, v);
+  /** statek piracki co klatkę (tylko przybrzeżne morze wokół Stilden); strzały pirata trafiają do out */
+  updatePirates(dt: number, player: PlayerSense, out: MobEvent[]) {
+    if (this.raiderOff || this.world.inInterior || this.world.isolated || !this.world.info.cells.some((c) => c.biome === 'sea' && !c.isolated)) return;
+    this.raider.update(dt, { hero: player.pos, alive: player.alive, aggroCap: player.aggroCap, sea: this.shoal, shore: this.shore, anywhere: this.anywhere }, out);
+  }
+
+  /** statek: trzy warstwy grafiki poza kontenerem potwora (pirat chodzi między nimi); w kontenerze – pasek zdrowia i znacznik */
+  private renderShip(m: Mob, v: MobView, layer: Container, x: number, y: number, hover: boolean) {
+    const dead = m.state === 'dead', R = this.raider, [sx, sy] = screenDir(m.face[0], m.face[1]);
+    this.shipView ??= new ShipView(layer);
+    if (!dead) v.dir = OCT8[((Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) % 8) + 8) % 8];
+    v.s.visible = false;
+    const at = this.shipView.update(x, y, v.c.zIndex, v.dir, R.along, this.t, this.world.tintAt(m.pos[0], m.pos[1]), dead ? m.deadT : null);
+    this.deckAt = { x: Math.round(x) + at.dx, y: Math.round(y) + at.dy, z: at.z };
+    const g = v.ring.clear();
+    if (!dead && this.target === m.id) { const p = 0.5 + 0.5 * Math.sin(this.t * 6); g.ellipse(0, 0, 96, 48).stroke({ width: 2, color: 0xff2a2a, alpha: 0.5 + 0.4 * p }); }
+    // kilwater: krótkie kreski piany za rufą
+    if (!dead && m.moving) for (let i = 0; i < 8; i++) {
+      const l = Math.hypot(sx, sy) || 1, d = 118 + i * 9 + ((this.t * 20) % 9), w = 6 + i * 2;
+      for (const s of [-1, 1]) g.rect(Math.round((-sx / l) * d - (sy / l) * w * s), Math.round((-sy / l) * d * 0.8 + (sx / l) * w * s * 0.5), 3, 1).fill({ color: 0xd2ecf6, alpha: 0.7 - i * 0.08 });
+    }
+    v.bar.clear();
+    const max = mobDef(m).hp;
+    v.bar.zIndex = 9;
+    if (!dead && (m.hp < max || this.target === m.id || hover)) v.bar.rect(-31, 14, 62, 5).fill(0x0a0706).rect(-30, 15, Math.max(0, Math.round((60 * m.hp) / max)), 3).fill(0xd8384a);
+  }
+
   /** rekin: widać tylko płetwę grzbietową i ślad na wodzie; ranny albo wskazany – pasek zdrowia */
   private renderShark(m: Mob, v: MobView, hover: boolean) {
     const dead = m.state === 'dead', [dx] = screenDir(m.face[0], m.face[1]);
@@ -262,6 +302,7 @@ export class MobManager {
       const m = this.mobs.get(id);
       if (!m || !this.active(m)) { v.c.destroy({ children: true }); v.g?.destroy(); this.views.delete(id); }
     }
+    if (!this.active(this.raider.ship) || this.world.indoors) this.shipView?.hide();
     if (this.world.indoors) return;
     for (const m of this.mobs.values()) {
       if (!this.active(m)) continue;
@@ -271,7 +312,7 @@ export class MobManager {
         const ring = new Graphics();
         const sh = this.atlas.sprite('shadow');
         if (m.kind === 'wolf') sh.scale.set(1.3, 1);
-        if (m.kind === 'wraith' || m.kind === 'bat' || m.kind === 'shark' || m.kind === 'scorpion' || m.kind === 'worm') sh.visible = false;   // cień w grafice paczki
+        if (m.kind === 'wraith' || m.kind === 'bat' || isSeaMob(m.kind) || m.kind === 'scorpion' || m.kind === 'worm') sh.visible = false;   // cień w grafice paczki
         const s = new Sprite();
         const bar = new Graphics();
         const label = nameLabel(mobDef(m).name, 0xff8a7a);
@@ -296,6 +337,13 @@ export class MobManager {
       const lu = m.pos[0] - this.world.cx * this.world.size, lv = m.pos[1] - this.world.cy * this.world.size;
       v.c.zIndex = this.world.deckZ(m.pos[0], m.pos[1]) ?? Math.round(depthOf(lu, lv)) * 10 + (dead ? 3 : 6);
       if (m.kind === 'shark') { this.renderShark(m, v, hover); continue; }
+      if (m.kind === 'pirate_ship') { this.renderShip(m, v, layer, x, y, hover); continue; }
+      if (m.kind === 'pirate') {
+        const D = this.deckAt, S = this.raider.ship;
+        if (!this.active(S)) { v.c.visible = false; continue; }
+        if (S.state === 'dead') v.c.alpha = Math.max(0, Math.min(1, (SINK_TIME - 1 - S.deadT) / 0.8));       // tonie razem ze statkiem
+        v.c.position.set(D.x, D.y); v.c.zIndex = D.z;
+      }
       // klatka
       const sheet = this.sheetOf(m);
       const [sdx, sdy] = screenDir(m.face[0], m.face[1]);
@@ -424,6 +472,7 @@ export class MobManager {
     for (const [id, v] of this.views) {
       const m = this.mobs.get(id);
       if (!m || m.state === 'dead' || m.dormant || !v.c.visible) continue;
+      if (m.kind === 'pirate_ship') { if (this.shipView?.hit(wx, wy) && v.c.zIndex > bestZ) { best = m; bestZ = v.c.zIndex; } continue; }
       const [, , w, h, px, py] = m.kind === 'shark' ? [0, 0, 16, 18, 8, 14] : this.sheetOf(m).frame(v.frame);
       const x0 = v.c.x - (v.s.scale.x < 0 ? w - px : px) - 2, y0 = v.c.y - py - 2;
       if (wx >= x0 && wx <= x0 + w + 4 && wy >= y0 && wy <= y0 + h + 4 && v.c.zIndex > bestZ) { best = m; bestZ = v.c.zIndex; }
@@ -440,6 +489,6 @@ export class MobManager {
   /** po śmierci gracza: ścigające potwory wracają na swoje miejsca (od razu – mogły odejść daleko) */
   calmDown() {
     if (this.net) return;                                   // serwer uspokaja sam
-    for (const m of this.mobs.values()) if (m.kind !== 'shark') calmMob(m);
+    for (const m of this.mobs.values()) if (!isSeaMob(m.kind)) calmMob(m);
   }
 }

@@ -33,6 +33,8 @@ export interface Look {
   fur?: string; horns?: string; eyes?: string; loin?: string; scar?: string;
   /** półolbrzym: wersja (barbarzynca, kolos, wodz – GIANT_KINDS w src/chars/racepack.ts) */
   kind?: string;
+  /** ork: fryzura (ORC_HAIR; 'class' – dotychczasowa, wrysowana w strój klasy) i jej kolor (ORC_HAIR_COLORS) */
+  mane?: string; maneColor?: string;
 }
 
 /** premie ras z arkusza autora (Zwinności arkusz nie ma – bez premii) */
@@ -63,6 +65,15 @@ export const RACE_CLASSES: Record<Race, ClassId[]> = {
 };
 /** klasy zapowiedziane (w kreatorze widoczne, ale jeszcze niedostępne) – obecnie brak */
 export const UPCOMING_CLASSES: Record<Race, LockedClassId[]> = { human: [], elf: [], dwarf: [], minotaur: [], orc: [], undead: [], halfling: [], halfgiant: [] };
+/** ork: fryzury (nakładki tools/racepack/orc_hair.py) i kolory włosów */
+export const ORC_HAIR: { id: string; name: string }[] = [
+  { id: 'class', name: 'War braid' }, { id: 'crest', name: 'Mohawk' }, { id: 'topknot', name: 'Topknot' }, { id: 'ponytail', name: 'High ponytail' },
+  { id: 'braids', name: 'Twin braids' }, { id: 'dreads', name: 'Dreadlocks' }, { id: 'mane', name: 'Wild mane' }, { id: 'crop', name: 'Cropped' },
+  { id: 'loose', name: 'Long and loose' }, { id: 'knots', name: 'Horn knots' }, { id: 'spikes', name: 'Spikes' },
+];
+export const ORC_HAIR_COLORS: { id: string; name: string; swatch: string }[] = [
+  { id: 'black', name: 'Black', swatch: '#2c2a34' }, { id: 'gray', name: 'Grey', swatch: '#76767f' }, { id: 'white', name: 'White', swatch: '#ece9e2' }, { id: 'ginger', name: 'Ginger', swatch: '#b25022' },
+];
 /** minotaur: kolory sierści i rodzaje rogów (arkusze i nakładki rogów – src/chars/minotaur.ts) */
 export const FURS: { id: string; name: string; swatch: string }[] = [
   { id: 'brown', name: 'Brown', swatch: '#98603e' }, { id: 'black', name: 'Black', swatch: '#3a3238' }, { id: 'white', name: 'White', swatch: '#f0ece2' },
@@ -283,6 +294,10 @@ export function normalizeLook(race: Race, look0: Partial<Look> | object): Look {
     out.loin = LOINS.some((l) => l.id === look.loin) ? (look.loin as string) : 'red';
     // dawne postacie: samiec miał zawsze pazury na piersi
     out.scar = SCARS.some((x) => x.id === look.scar) ? (look.scar as string) : gender === 'female' ? 'none' : 'chest';
+  }
+  if (race === 'orc') {
+    out.mane = ORC_HAIR.some((h) => h.id === look.mane) ? (look.mane as string) : 'class';
+    out.maneColor = ORC_HAIR_COLORS.some((h) => h.id === look.maneColor) ? (look.maneColor as string) : 'black';
   }
   if (race === 'halfgiant') out.kind = ['barbarzynca', 'kolos', 'wodz'].includes(look.kind as string) ? (look.kind as string) : 'barbarzynca';
   return out;

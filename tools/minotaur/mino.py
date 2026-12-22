@@ -283,7 +283,7 @@ DEFAULT = dict(
     pel=(0, 0, 16), lean=5, twist=0, roll=0, head_pitch=7, head_yaw=0,
     Lh=(13.5, 3, 15.5), Rh=(-13.5, 3, 15.5),
     Lf=(5.5, 0, 3), Rf=(-5.5, 0, 3),
-    axe=dict(grip=None, d=(0, 0.12, 1), b=(0.45, 1, 0)), two_hand=False,
+    axe=dict(grip=None, d=(-0.6, 0.62, 0.5), b=(0.5, -0.1, 0.8)), two_hand=False,   # na ukos w bok: ostrze z dala od klatki piersiowej
     tail=(0, -3, -9), glob=None, extra=[], eyes_closed=False,
 )
 
@@ -606,7 +606,7 @@ def poses():
                   tail=(2, -5, -5)))
     # sit 8..9
     sit = dict(pel=(0, -1, 6.5), lean=-4, Lf=(6.5, 10, 2.6), Rf=(-6.5, 10, 2.6),
-               Lh=(9.5, 7, 10.5), axe=dict(grip=(-14, 4, 13), d=(0, 0.05, 1), b=(0.45, 1, 0)), tail=(3, -8, -3))
+               Lh=(9.5, 7, 10.5), axe=dict(grip=(-14, 4, 13), d=(-0.6, 0.55, 0.58), b=(0.5, -0.1, 0.8)), tail=(3, -8, -3))
     F.append(dict(sit))
     s2 = dict(sit); s2.update(pel=(0, -1, 6), lean=0, head_pitch=8, eyes_closed=True, Lh=(9.5, 7, 10))
     F.append(s2)

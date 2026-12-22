@@ -1,5 +1,6 @@
 // Strażnicy miasta (poz. 20): stoją przed bramami, a gdy potwór podejdzie za blisko – ruszają i go zabijają.
 // Nieśmiertelni dla prototypu; potwory ich nie atakują. Zabici przez nich nie dają graczowi doświadczenia.
+import { isSeaMob } from '../logic/combat';
 import { Container, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
@@ -115,7 +116,7 @@ export class GuardManager {
         m = undefined;
         g.target = null;
         let best: number = GUARD_RANGE;
-        for (const x of this.mobs.alive()) { if (x.kind === 'shark') continue; const d = dist(x.pos, g.post); if (d < best) { best = d; m = x; } }
+        for (const x of this.mobs.alive()) { if (isSeaMob(x.kind)) continue; const d = dist(x.pos, g.post); if (d < best) { best = d; m = x; } }
         if (m) g.target = m.id;
       }
       if (!m && g.patrol) { this.patrolStep(g, g.patrol, dt); this.render(g); continue; }

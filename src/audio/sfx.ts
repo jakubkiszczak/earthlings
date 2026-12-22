@@ -4,7 +4,7 @@
 
 export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry' | 'quake'
-  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'die_bandit' | 'die_vampire' | 'die_wraith' | 'die_bat' | 'die_goblin' | 'die_goblin_sniper' | 'die_goblin_shaman' | 'die_scorpion' | 'die_worm' | 'spit' | 'splat' | 'burrow' | 'die_shark' | 'bite' | 'squeak' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
+  | 'heal' | 'click' | 'die_wolf' | 'die_pirate' | 'die_pirate_ship' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'die_bandit' | 'die_vampire' | 'die_wraith' | 'die_bat' | 'die_goblin' | 'die_goblin_sniper' | 'die_goblin_shaman' | 'die_scorpion' | 'die_worm' | 'spit' | 'splat' | 'burrow' | 'die_shark' | 'bite' | 'squeak' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
 
 import { assetUrl } from '../assets';
 
@@ -224,6 +224,8 @@ class Sfx {
       case 'spit': this.noise(700, 1900, 0.28, 0.16); this.tone('sine', 190, 90, 0.3, 0.12); break;
       case 'splat': this.noise(1500, 260, 0.35, 0.2); this.tone('sine', 140, 60, 0.2, 0.1); break;
       case 'burrow': this.noise(1100, 420, 0.5, 0.13); break;
+      case 'die_pirate': this.noise(1800, 500, 0.35, 0.22, 0, 1.2); this.tone('triangle', 240, 60, 0.5, 0.16); break;
+      case 'die_pirate_ship': this.noise(500, 90, 1.6, 0.4, 0, 0.6); this.noise(1400, 300, 0.5, 0.25, 0.1, 1); this.tone('sine', 90, 34, 1.4, 0.24); break;
       case 'die_shark': this.noise(700, 160, 0.6, 0.28, 0, 0.7); this.tone('sine', 120, 45, 0.5, 0.2); break;
       // ugryzienie rekina: kłapnięcie i wzburzona woda
       case 'bite': this.noise(2400, 500, 0.07, 0.35, 0, 2); this.tone('square', 130, 60, 0.12, 0.18); this.noise(900, 220, 0.45, 0.26, 0.05, 0.7); break;

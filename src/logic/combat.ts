@@ -5,7 +5,7 @@ import { SKILL_DEFS, treeOf, type SkillDef, type SkillId } from '../data/skills'
 import { clearLine } from './nav';
 import { EXP_TO_NEXT, kitOf, levelCurve, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
-export type MobKind = 'shark' | 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
+export type MobKind = 'shark' | 'pirate' | 'pirate_ship' | 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
   | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman' | 'scorpion' | 'worm';
 export type Vec = [number, number];
 
@@ -54,6 +54,10 @@ export interface MobDef {
 }
 
 export const MOBS: Record<MobKind, MobDef> = BALANCE.mobs;
+/** morskie: prowadzi je osobna logika każdego klienta (rekiny, statek piracki) – nie serwer ani zwykłe AI potworów */
+export const isSeaMob = (k: MobKind) => k === 'shark' || k === 'pirate' || k === 'pirate_ship';
+/** promień trafienia pociskiem lecącym w kierunku */
+export const hitRadius = (k: MobKind) => (k === 'pirate_ship' ? 48 : 12);
 const BANDIT_ARCHER: MobDef = { ...BALANCE.mobs.bandit, ...BALANCE.banditArcher };
 /** statystyki potwora z uwzględnieniem odmiany (bandyta-łucznik) */
 const baseDef = (m: { kind: MobKind; variant?: string }): MobDef => (m.kind === 'bandit' && m.variant === 'archer' ? BANDIT_ARCHER : MOBS[m.kind]);

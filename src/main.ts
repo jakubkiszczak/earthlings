@@ -49,7 +49,7 @@ import { mapPlaces, mapRegions } from './data/mapplaces';
 import { QuestLogWindow, QuestTracker } from './ui/questlog';
 import { QuestGuide } from './render/guide';
 import { exploredFromSave, exploredToSave, reveal } from './logic/explore';
-import { gormDialog, jobKill, jobMark, jobReady, jobReward, jobsFromSave, JOB_TITLES, logsToGive, rewardText, walleDialog, WALLE_JOBS, type JobId } from './logic/jobs';
+import { gormDialog, innDialog, jobKill, jobMark, jobReady, jobReward, jobsFromSave, JOB_TITLES, logsToGive, rewardText, walleDialog, WALLE_JOBS, type JobId } from './logic/jobs';
 import { logFromSave, questEntries, type QuestEntry, type Spot } from './logic/questlog';
 import { BERRY_SPOTS, TOAD_SPOTS } from './data/foragespots';
 import { Atlas } from './render/atlas';
@@ -95,7 +95,7 @@ import { LoadingScreen } from './ui/loading';
 import { CART_MAX, CART_SLOTS, ELLIE, INN, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
-import { skillsOf, damageMob, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec, mobDef } from './logic/combat';
+import { isSeaMob, skillsOf, damageMob, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec, mobDef } from './logic/combat';
 import { World, type Item, type PlanterRef } from './world/world';
 import { depthOf, unrotVec, worldOct } from './world/view';
 import { Online, serverUrl } from './net/online';
@@ -288,7 +288,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // pozostali – paper doll
   const mino = char.race === 'minotaur', minoF = char.look.gender === 'female';
   const minoLook = { fur: char.look.fur, horns: char.look.horns, eyes: char.look.eyes, loin: char.look.loin, scar: char.look.scar, kit: minoKit(char.cls), cls: char.cls };
-  const pack = isPackRace(char.race) ? { race: char.race, cls: char.cls, gender: char.look.gender, kind: char.look.kind } : null;
+  const pack = isPackRace(char.race) ? { race: char.race, cls: char.cls, gender: char.look.gender, kind: char.look.kind, mane: char.look.mane, maneColor: char.look.maneColor } : null;
   await Promise.all([packsP, world.center(pos.cx, pos.cy), loadMinotaur(false, GORM_LOOK), pack ? loadPack(pack) : mino ? loadMinotaur(minoF, minoLook) : prepareLook(lookOf(char))]);
   // postać gracza: paper doll (8 kierunków, wymienne wyposażenie); bez paczki grafik – dawny generator
   const heroSheet = (gear: ReturnType<typeof invGear>) => (pack ? packSheet(pack, gear) : mino ? minotaurSheet(minoF, gear, minoLook)
@@ -499,6 +499,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const R = jobReward(id, char.cls, char.race), gear = Object.keys(R.items).filter((x) => !isMaterial(x));
       if (invc.inv.bag.filter((x) => !x).length < gear.length) return 'Your backpack is full. Make some room first.';
       if (id === 'logs') for (const [w, n] of Object.entries(logsToGive(jobCtx().count))) invc.inv.mats[w as MaterialId] -= n;
+      if (id === 'venom') invc.inv.mats.scorpion_venom--;
       jobs[id].stage = 'done';
       for (const [x, n] of Object.entries(R.items)) if (isMaterial(x)) invc.inv.mats[x] = (invc.inv.mats[x] ?? 0) + n; else invc.addItem(x);
       invc.gold += R.gold;
@@ -534,6 +535,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   function runQuest(id: Extract<Effect, { run: unknown }>['run']): string | null {
     if (id.startsWith('job:')) {
       const [, what, job] = id.split(':');
+      if (what === 'trade') { if (npc) innTrade(npc); return null; }
       if (what !== 'train') return runJob(job as JobId, what === 'done');
       const gorm = folk.folk.find((f) => f.def.name === 'Gorm the Woodcutter');
       if (gorm) trainWith(gorm);
@@ -594,7 +596,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     onDeath: () => respawnWin.show(),
     onLevelUp: () => { hero.levelUp(levelFx); showChar(); hud.setInventory(invc.view()); savePos(); online?.sendInfo(invc.gear(), combat!.progress.level); },
     onKill: (m) => {
-      if (m.kind === 'shark') return;                                     // tonie – bez łupu
+      if (m.kind === 'pirate_ship') {                                      // skarb z ładowni – od razu do sakiewki, reszta tonie
+        invc.gold += BALANCE.pirates.gold; hud.setGold(invc.gold); invc.onChange(false);
+        floaters.add(hero.sx, hero.sy - 56, `+${BALANCE.pirates.gold} gold`, '#ffd84a'); sfx.play('coin');
+        hud.say('<span style="color:#ffde78">The pirate ship sinks! Its treasure is yours.</span>');
+      }
+      if (isSeaMob(m.kind)) return;                                        // tonie – bez łupu
       killed(m, rollLoot(m.kind, invc.stats.luck, lootRng));
     },
   }, invc);
@@ -2181,12 +2188,19 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     knivesWin.challenge();
   }
 
+  /** Bogumił sprzedaje ale (i mówi jedną z kwestii) */
+  function innTrade(n: Npc) {
+    market = null; ellieShop = false; openShop(true);
+    const line = n.speak(); floaters.say(npcAnchor(n), n.name, line); hud.say(line, n.name);
+  }
   /** kupiec / karczmarz: handel albo rozmowa */
   function useNpc(n: Npc) {
     combat!.stand();
     hero.path = [];
     hero.faceTo(n.u, n.v);
-    if (n.role === 'inn') { market = null; ellieShop = false; openShop(true); const line = n.speak(); floaters.say(npcAnchor(n), n.name, line); hud.say(line, n.name); return; }
+    const inn = n.role === 'inn' ? innDialog(jobs, jobCtx(), char.cls, char.race) : null;
+    if (inn) { sfUi.show(inn); return; }                               // Bogumił: jad skorpiona, obok – handel
+    if (n.role === 'inn') { innTrade(n); return; }
     if (n.role === 'shop' && sfTalk('mailo')) return;                  // quest: Mailo warzy miksturę uspokajającą
     market = null;
     ellieShop = false;
@@ -2973,6 +2987,14 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
           if (a === 'hunt') P.wait = 0.01;
           return { wait: P.wait, hunter: P.hunter?.id ?? null, list: P.sharks.map((m) => ({ id: m.id, hp: m.hp, state: m.state, g: [...m.pos], seen: !!mobs.view(m.id) })) };
         }
+        case 'pirates': {
+          const R = mobs.raider;
+          if (a === 'off' || a === 'on') mobs.raiderOff = a === 'off';
+          if (Array.isArray(a)) R.put([a[0], a[1]], a[2] ?? 0);
+          if (a === 'sink' || a === 'slay') combat!.hit(a === 'sink' ? R.ship : R.pirate, 99999, { sure: true });
+          const o = (m: Mob) => ({ id: m.id, hp: m.hp, state: m.state, g: [...m.pos], atkT: m.atkT, seen: !!mobs.view(m.id) });
+          return { ship: o(R.ship), pirate: o(R.pirate), heading: R.heading, along: R.along };
+        }
         case 'ghostChest': openGhostChest(); return { ...ghostState };
         case 'ghost': return { ...ghostState };
         case 'meremor': if (a) { mereState.stage = a as MeremorState['stage']; renderMere(); } return { ...mereState, asking, waiting: !!askWait, seer: staff.find((x) => x.n.name === 'Dagastus') ? { ...(({ u, v }) => ({ u, v }))(staff.find((x) => x.n.name === 'Dagastus')!.n) } : null };
@@ -3018,6 +3040,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const ppos: [number, number] = [world.cx * C + hero.u, world.cy * C + hero.v];
       mobEvents.length = 0;
       mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.indoors && !peaceful, h: heroH(), aggroCap: combat.aggroCap, flying: !!hero.flying }, mobEvents);
+      mobs.updatePirates(dt, { pos: ppos, alive: !combat.dead && !world.indoors && !peaceful, aggroCap: combat.aggroCap }, mobEvents);
       for (const e of mobEvents) combat.onMobEvent(e);
       combat.update(dt);
       jumpCd = Math.max(0, jumpCd - dt);
@@ -3316,7 +3339,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       for (const id of near) {
         if (mobXray.has(id)) continue;
         const v = mobs.view(id), m = mobs.mobs.get(id);
-        if (!v || !m || m.kind === 'shark') continue;
+        if (!v || !m || isSeaMob(m.kind)) continue;
         const tg = { view: v.c, body: v.s, frame: () => v.frame, kind: 'mob' as const, source: mobs.sheetOf(m) };
         mobXray.set(id, tg);
         xray.add(tg);

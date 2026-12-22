@@ -34,6 +34,7 @@ const PACKS = {
   goblin_shaman: { dir: 'mobs/goblin', file: (d: string) => `goblin_shaman_${d}.png`, json: 'goblin_shaman.json' },
   scorpion: { dir: 'mobs/desert', file: (d: string) => `scorpion_${d}.png`, json: 'scorpion.json' },
   worm: { dir: 'mobs/desert', file: (d: string) => `worm_${d}.png`, json: 'worm.json' },
+  pirate: { dir: 'mobs/pirate', file: (d: string) => `pirate_${d}.png`, json: 'pirate.json' },
   bandit_archer: { dir: 'mobs/bandit', file: (d: string) => `bandit_archer_${d}.png`, json: 'bandit_archer.json' },
 } as const;
 export type StripPack = keyof typeof PACKS;
@@ -50,6 +51,7 @@ const EMISSIVE_OF: Partial<Record<StripPack, Set<number>>> = {
   bat: rgb([255, 214, 110]),
   vampire: rgb([255, 66, 56], [255, 64, 56], [255, 120, 100], [255, 137, 120], [255, 170, 150]),
   wraith: rgb([150, 240, 240], [96, 210, 226]),
+  pirate: rgb([255, 64, 40], [80, 160, 230], [132, 206, 250], [196, 240, 255], [170, 90, 230], [176, 86, 236], [198, 180, 255], [188, 108, 242], [176, 96, 230], [136, 64, 196]),
   goblin: rgb([250, 214, 60]),
   goblin_sniper: rgb([120, 220, 255], [60, 170, 240]),
   goblin_shaman: rgb([250, 214, 60], [220, 255, 170], [160, 250, 110], [100, 210, 70]),

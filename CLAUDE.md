@@ -36,6 +36,7 @@ Opis stanu gry jest w `docs/claude/`. Przed pracą w danym obszarze przeczytaj o
 - `docs/claude/online.md` – wspólny świat: serwer Colyseus (`npm run server`), protokół, widok innych graczy.
 - `docs/claude/rzemiosla.md` – łowienie, ścinanie, górnictwo, kowalstwo, stocznia, łódź, poziomy rzemiosł i trenerzy.
 - `docs/claude/panel.md` – panel superadmina (`admin/`, `server/admin.ts`): logowanie z kodem, kary, dziennik, zgłoszenia błędów, połączenie z serwerem gry.
+- `docs/claude/wdrozenie.md` – instrukcja wdrożenia: strona, gra i serwer na VPS (DNS, Caddy, PostgreSQL, kopie, aktualizacja).
 - `docs/claude/ui_dzwiek.md` – HUD, minimapa, okno ekwipunku, skrzynia, sklep i okno handlu, muzyka i dźwięki, Tavern Siege.
 
 ## Najbliższe zadania: prototyp v0.1

@@ -83,3 +83,12 @@ describe('zapis', () => {
     expect(st.upsert(char('x'))).toBe(false);
   });
 });
+
+describe('mana Czarodzieja', () => {
+  it('rośnie z poziomem i Inteligencją: ok. 3000 na 99 poziomie przy 99 INT, na 1. poziomie jak u innych', () => {
+    const a = { ...baseAttributes('human', 'wizard'), ene: 99 };
+    expect(Math.abs(derived(a, 'wizard', 99).mana - 3000)).toBeLessThanOrEqual(5);
+    expect(derived(a, 'wizard', 1).mana).toBe(derived(a, 'healer', 1).mana);
+    expect(derived(a, 'healer', 99).mana).toBe(515);
+  });
+});

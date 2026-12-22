@@ -253,8 +253,8 @@ export class Arcana {
   summonNow(el: Elem | 'off') { if (el === 'off') { for (const q of this.pets) this.kill(q); return; } void loadElemental(el).then(() => this.summon(el)); }
   private summon(el: Elem) {
     const c = this.c, k = 1 + c.extra(`${el}elem` as SkillId) * E.perRank, d = E[el], p = c.heroPos();
-    // ten sam żywioł – nowy zastępuje starego
-    for (const q of this.pets) if (q.el === el && q.anim !== 'death') this.kill(q);
+    // jeden żywiołak naraz – nowy zastępuje poprzedniego
+    for (const q of this.pets) this.kill(q);
     const slot = this.pets.filter((q) => q.anim !== 'death').length;
     const pos = this.near(p, slot);
     const view = new Container(), spr = new Sprite(), bar = new Graphics();
@@ -268,7 +268,7 @@ export class Arcana {
     sfx.play(el === 'fire' ? 'fire' : el === 'earth' ? 'quake' : 'magic');
     this.say(`${el[0].toUpperCase() + el.slice(1)} Elemental!`, '#' + TINT[el].toString(16).padStart(6, '0'));
   }
-  /** miejsce przy bohaterze dla żywiołaka nr slot (po bokach i z tyłu) */
+  /** miejsce przy bohaterze dla żywiołaka nr slot (z boku albo z tyłu) */
   private near(p: Vec, slot: number): Vec {
     const a = [2.4, -0.8, 0.8, 3.9][slot % 4];
     return [p[0] + Math.cos(a) * E.follow, p[1] + Math.sin(a) * E.follow];

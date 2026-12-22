@@ -209,6 +209,8 @@ export const BALANCE = {
   /** postać */
   startPoints: 10,
   pointsPerLevel: 5,
+  /** dodatkowa mana Czarodzieja za punkt Inteligencji na każdy poziom powyżej 1. (99 poziom i 99 INT = 3000 many) */
+  wizardMana: 0.2561,
   /** obrażenia gracza = broń + atrybut × mnożnik: wręcz (i pięści) Siła, na odległość (łuk) Zręczność, magia Energia */
   attrDamage: { melee: 1, ranged: 1, magic: 0.5 },
   maxLevel: 99,

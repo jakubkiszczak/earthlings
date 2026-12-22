@@ -214,9 +214,11 @@ test('czarodziej: żywiołaki ziemi, ognia, wody i powietrza; Spowolnienie, Ła�
   expect(await game(page, () => window.__game!.casting())).toBe(true);
   await casting();
   await expect.poll(() => game(page, () => window.__game!.pets().length), LONG).toBe(1);
-  // pozostałe trzy bez rzucania (to samo przywołanie)
-  await page.evaluate(() => { for (const el of ['fire', 'water', 'air']) window.__game!.summon(el); });
-  await expect.poll(() => game(page, () => window.__game!.pets().filter((p) => p.anim !== 'death').length), LONG).toBe(4);
+  // pozostałe bez rzucania (to samo przywołanie): żyje tylko ostatni, poprzedni umiera
+  for (const el of ['water', 'air', 'fire']) {
+    await page.evaluate((e) => window.__game!.summon(e), el);
+    await expect.poll(() => game(page, () => window.__game!.pets().filter((p) => p.anim !== 'death').map((p) => p.el).join()), LONG).toBe(el);
+  }
   await expect.poll(() => game(page, () => window.__game!.pets().every((p) => p.anim !== 'summon')), LONG).toBe(true);
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/um_zywiolaki.png' });

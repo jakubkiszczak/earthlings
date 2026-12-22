@@ -224,7 +224,7 @@ export function maxHp(cls: ClassId | LockedClassId, level: number, vit: number):
 export function derived(a: Attributes, cls: ClassId | LockedClassId, level = 1): Derived {
   return {
     hp: maxHp(cls, level, a.vit),
-    mana: 20 + 5 * a.ene,
+    mana: Math.round(20 + 5 * a.ene + (cls === 'wizard' ? BALANCE.wizardMana * a.ene * (level - 1) : 0)),
     manaRegen: 1 + a.ene / 20,
   };
 }

@@ -19423,11 +19423,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/render_giant.py",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "cdfa3f6ef1b04188"
+   "sha256": "d462e07c20fa2714"
   },
   {
    "path": "assets/art/hero_races/halfgiant_kolos.png",
@@ -19455,11 +19455,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/render_giant.py",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "dff0dfee088065dc"
+   "sha256": "8af5b2c3bc5aa7f0"
   },
   {
    "path": "assets/art/hero_races/halfgiant_w_kolos.png",
@@ -19487,11 +19487,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/render_giant.py",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "61b7a7cfc29772cb"
+   "sha256": "1ae840bf151af9ff"
   },
   {
    "path": "assets/art/hero_races/halfgiant_wodz.png",
@@ -19503,11 +19503,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/render_giant.py",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "037866d330c04ca5"
+   "sha256": "9431e626d9dd8aff"
   },
   {
    "path": "assets/art/hero_races/halfling_assassin_f.png",
@@ -23615,6 +23615,786 @@
    },
    "status": "approved",
    "sha256": "db6470be563455a6"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_barbarzynca_tree.png",
+   "role": "hero_races",
+   "size": [
+    1768,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/render_giant.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "219447633774a5d0"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_w_barbarzynca_tree.png",
+   "role": "hero_races",
+   "size": [
+    1768,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/render_giant.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0da3bca5fc5e6236"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_kolos_tree.png",
+   "role": "hero_races",
+   "size": [
+    1768,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/render_giant.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "542179e16fed8bcc"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_w_kolos_tree.png",
+   "role": "hero_races",
+   "size": [
+    1768,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/render_giant.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7a75185b8719c113"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_wodz_tree.png",
+   "role": "hero_races",
+   "size": [
+    1768,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/render_giant.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "171b15965eb47bde"
+  },
+  {
+   "path": "assets/art/hero_races/halfgiant_w_wodz_tree.png",
+   "role": "hero_races",
+   "size": [
+    1768,
+    1408
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/render_giant.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "366741df28086bdc"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_E.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2f8cfaab94d9baca"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_E_przod.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c41175d3960a5f42"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_N.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b55803fcb34f4712"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_NE.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8185b77c745839cb"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_NE_przod.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "61888465a8fe32b9"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_NW.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "72ec8236e49e4bdd"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_NW_przod.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "47149bc6d593cdaa"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_N_przod.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c8b6dd8f04fd5465"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_S.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "309253369671f914"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_SE.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c8d6f4aaabf607c0"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_SE_przod.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a336516427e61230"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_SW.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f6315b68c7d95716"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_SW_przod.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3c6748d30d137231"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_S_przod.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "17e3371d4344fd95"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_W.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0024b52f6d89b0ac"
+  },
+  {
+   "path": "assets/art/siege/mob_balon_W_przod.png",
+   "role": "siege",
+   "size": [
+    7392,
+    424
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a9d7e37ef43751fb"
+  },
+  {
+   "path": "assets/art/siege/balon.json",
+   "role": "siege",
+   "source": {
+    "kind": "generated",
+    "tool": "paczka 04_maszyny_obleznicze",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bda75f96de1a345f"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion.json",
+   "role": "mob",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0ad6663c1fc87160"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion_E.png",
+   "role": "mob",
+   "size": [
+    5376,
+    140
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3bec0ca37f8f2bb2"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion_N.png",
+   "role": "mob",
+   "size": [
+    5376,
+    140
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "33c83a54868f1311"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion_NE.png",
+   "role": "mob",
+   "size": [
+    5376,
+    140
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "87a46fa99f3275d7"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion_NW.png",
+   "role": "mob",
+   "size": [
+    5376,
+    140
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4deee13f6d6ce36f"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion_S.png",
+   "role": "mob",
+   "size": [
+    5376,
+    140
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2811f3b441934a2f"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion_SE.png",
+   "role": "mob",
+   "size": [
+    5376,
+    140
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "70054eddcd769000"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion_SW.png",
+   "role": "mob",
+   "size": [
+    5376,
+    140
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "78b1fdd9ddb77a8c"
+  },
+  {
+   "path": "assets/art/mobs/desert/scorpion_W.png",
+   "role": "mob",
+   "size": [
+    5376,
+    140
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "483f97eac09c5ee9"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm.json",
+   "role": "mob",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "86d3f610ee817d35"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm_E.png",
+   "role": "mob",
+   "size": [
+    5336,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3f562da42287516e"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm_N.png",
+   "role": "mob",
+   "size": [
+    5336,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0167b9905db7749e"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm_NE.png",
+   "role": "mob",
+   "size": [
+    5336,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a73391a8992107c5"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm_NW.png",
+   "role": "mob",
+   "size": [
+    5336,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9ccd920cc93f5d58"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm_S.png",
+   "role": "mob",
+   "size": [
+    5336,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "35f925596850edad"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm_SE.png",
+   "role": "mob",
+   "size": [
+    5336,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c811ade7b2fcfce7"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm_SW.png",
+   "role": "mob",
+   "size": [
+    5336,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7b9d06e8b6dedc34"
+  },
+  {
+   "path": "assets/art/mobs/desert/worm_W.png",
+   "role": "mob",
+   "size": [
+    5336,
+    176
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/desert_mobs.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "152569d00abcfde1"
+  },
+  {
+   "path": "assets/art/npc/npc_walle.json",
+   "role": "npc",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5ac13fb88650bc25"
+  },
+  {
+   "path": "assets/art/npc/npc_walle_E.png",
+   "role": "npc",
+   "size": [
+    960,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e1a315fe75c3ff81"
+  },
+  {
+   "path": "assets/art/npc/npc_walle_N.png",
+   "role": "npc",
+   "size": [
+    960,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "938c08010dab8b9c"
+  },
+  {
+   "path": "assets/art/npc/npc_walle_NE.png",
+   "role": "npc",
+   "size": [
+    960,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "211066b1768ec9d5"
+  },
+  {
+   "path": "assets/art/npc/npc_walle_NW.png",
+   "role": "npc",
+   "size": [
+    960,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dc8e82ace47f9a07"
+  },
+  {
+   "path": "assets/art/npc/npc_walle_S.png",
+   "role": "npc",
+   "size": [
+    960,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d5ff89637698a902"
+  },
+  {
+   "path": "assets/art/npc/npc_walle_SE.png",
+   "role": "npc",
+   "size": [
+    960,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "623704bb7ca08a13"
+  },
+  {
+   "path": "assets/art/npc/npc_walle_SW.png",
+   "role": "npc",
+   "size": [
+    960,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ccf82cc09a0fe275"
+  },
+  {
+   "path": "assets/art/npc/npc_walle_W.png",
+   "role": "npc",
+   "size": [
+    960,
+    128
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/orc_guard.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6c10cc7b32e61ff6"
   }
  ]
 }

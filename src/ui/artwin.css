@@ -38,3 +38,7 @@
 .map .wmlegend { color: #3a2414; text-shadow: none; font-size: 11px; line-height: 13px; }
 .map .wmlegend i { display: inline-block; width: 6px; height: 6px; transform: rotate(45deg); margin: 0 6px 1px 3px; background: #ffde78; box-shadow: 0 0 0 1px #2a1a0e; }
 .map .wmlegend i.danger { background: #d8463a; } .map .wmlegend i.work { background: #7ac0f0; } .map .wmlegend i.you { background: #3ac04a; border-radius: 50%; }
+.skilltree .stnode.drag { cursor: grab; }
+/* przeciąganie umiejętności: taca nad oknem drzewka, miejsca podświetlone */
+body.skilldrag #hud .hg:has(.tray) { z-index: 60; }
+body.skilldrag #hud .tray .skill { box-shadow: 0 0 0 1px #ffe28c; }

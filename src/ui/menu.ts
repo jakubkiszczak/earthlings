@@ -39,7 +39,7 @@ export const lookOf = (c: Pick<SavedChar, 'race' | 'cls' | 'look'>) => ({ race: 
 export const legacyLook = (c: Pick<SavedChar, 'race' | 'cls' | 'look'>): CharLook => ({
   race: c.race, cls: c.cls, build: 'normal',
   hair: ({ black: 'black', platinum: 'white', gray: 'white', blond: 'blond' } as const)[c.look.hairColor as 'black'] ?? 'brown',
-  beard: ({ stubble: 'short', medium: 'short', long: 'long', mustache: 'mustache' } as const)[c.look.beard as 'long'] ?? 'none',
+  beard: ({ stubble: 'short', medium: 'short', long: 'long', mustache: 'mustache' } as const)[c.look.beard.split(':')[0] as 'long'] ?? 'none',
 });
 type PreviewLook = Omit<ReturnType<typeof lookOf>, 'cls'> & { cls: ClassId | LockedClassId; gear?: Gear; /** wersja półolbrzyma */ kind?: string };
 export const titleOf = (c: Pick<SavedChar, 'race' | 'cls'>) => `${RACES[c.race].name} · ${CLASSES[c.cls].name}`;

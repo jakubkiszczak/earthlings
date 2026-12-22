@@ -17,7 +17,8 @@ export interface Catapult {
   /** naładowanie 0–1 */
   load: number;
 }
-export interface Stone { from: Vec; to: Vec; t: number; time: number }
+export interface Stone { from: Vec; to: Vec; t: number; time: number;
+  /** co leci: kamień (domyślnie), bomba z balonu, wyrwane drzewo (look – klatki atlasu) */ kind?: 'bomb' | 'tree'; look?: string[] }
 
 /** wear – zużycie z zapisu (0 – nowa, 1 – zniszczona) */
 export function newCatapult(item: string, g: Vec, a: number, wear = 0): Catapult {

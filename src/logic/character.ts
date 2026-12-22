@@ -129,7 +129,7 @@ export const GENDERS: { id: Gender; name: string }[] = [{ id: 'male', name: 'Mal
 export const SKINS: { id: Skin; name: string; swatch: string }[] = [
   { id: 'warm', name: 'Tanned', swatch: '#da945c' }, { id: 'fair', name: 'Fair', swatch: '#f6d4aa' }, { id: 'dark', name: 'Dark', swatch: '#6a3e24' },
 ];
-/** fryzury: 4 z paczki na płeć (items.json → appearance.hair_styles), łysa i odmiany „<baza>:<odmiana>” (paperdoll modHair) – po 30 */
+/** fryzury: 4 z paczki na płeć (items.json → appearance.hair_styles), łysa i odmiany „<baza>:<odmiana>” (chars/hairstyle.ts) – po 30 */
 const BASE_HAIR: Record<Gender, [string, string][]> = {
   male: [['short', 'Short'], ['buzz', 'Buzz cut'], ['long', 'Long'], ['ponytail', 'Ponytail']],
   female: [['long', 'Long'], ['ponytail', 'Ponytail'], ['bob', 'Bob'], ['bun', 'Bun']],
@@ -185,6 +185,9 @@ export const classInfo = (race: Race, cls: ClassId) => (race === 'minotaur' && c
 export const BEARDS: { id: string; name: string }[] = [
   { id: 'none', name: 'No beard' }, { id: 'stubble', name: 'Stubble' }, { id: 'medium', name: 'Medium' },
   { id: 'long', name: 'Long beard' }, { id: 'mustache', name: 'Moustache' },
+  // odmiany rysowane kodem (src/chars/hairstyle.ts)
+  { id: 'medium:goatee', name: 'Goatee' }, { id: 'medium:chops', name: 'Mutton chops' }, { id: 'mustache:horseshoe', name: 'Horseshoe moustache' },
+  { id: 'long:full', name: 'Full beard' }, { id: 'long:braided', name: 'Braided beard' }, { id: 'long:forked', name: 'Forked beard' },
 ];
 
 /** punkty do rozdzielenia przy tworzeniu postaci */

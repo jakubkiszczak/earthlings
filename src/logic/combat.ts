@@ -6,7 +6,7 @@ import { clearLine } from './nav';
 import { EXP_TO_NEXT, kitOf, levelCurve, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
 export type MobKind = 'shark' | 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
-  | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman';
+  | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman' | 'scorpion' | 'worm';
 export type Vec = [number, number];
 
 export interface MobDef {
@@ -38,6 +38,8 @@ export interface MobDef {
   poison?: boolean;
   /** posąg (golem): budzi się, gdy gracz podejdzie na tyle tekseli */
   wake?: number;
+  /** zakopuje się w piasku (skorpion): szybkość pod ziemią, z jakiej odległości wychodzi, kiedy znowu się zakopuje */
+  burrow?: { speed: number; out: number; lose: number; stay: number };
   /** mieszkaniec obozu: w spoczynku siedzi przy ogniu; na tyle tekseli odchodzi od obozu, potem wraca */
   camp?: number;
   /** strzela z dystansu (zdarzenie shoot zamiast attack) */
@@ -219,6 +221,9 @@ export interface Mob {
   dormant?: boolean;
   order?: number;
   wakeT?: number;
+  /** skorpion: ile s trwa jeszcze zakopywanie i od ilu s jest na powierzchni (zakopany = dormant) */
+  digT?: number;
+  upT?: number;
   /** atak z opóźnionym trafieniem (hitAt): czeka na zadanie obrażeń */
   hitDue?: boolean;
   /** obóz bandytów: numer obozu, kierunek patrzenia na ogień, czy siedzi, czas siadania / siedzenia i wstawania (s; −1 – nie wstaje) */
@@ -253,6 +258,7 @@ export function makeMob(id: number, kind: MobKind, cell: [number, number], home:
     id, kind, level, cell, home: [home[0], home[1]], pos: [home[0], home[1]], hp: mobDef({ kind, level }).hp, state: 'idle',
     stun: 0, atkCd: 0, atkT: -1, deadT: 0, wander: null, wanderT: 2, rest: null, burn: 0, burnAcc: 0, heroDmg: 0, knock: null, face: [1, 0], moving: false, unreachT: 0,
     ...(MOBS[kind].wake ? { dormant: true, wakeT: -1, fixed: true, face: [0, 1] as Vec } : {}),
+    ...(MOBS[kind].burrow ? { dormant: true, wakeT: -1, digT: 0, upT: 0 } : {}),
   };
 }
 
@@ -266,15 +272,19 @@ export function makeBandit(id: number, cell: [number, number], seat: Vec, fire: 
   return Object.assign(m, { variant: archer ? 'archer' : 'club', fixed: true, campId, seatFace: face, face: [face[0], face[1]], seated: true, sitT: SIT_TIME, riseT: -1 });
 }
 /** gdy jeden bandyta z obozu goni bohatera, wstają też pozostali (o ile bohater jest niedaleko obozu) */
-export function alertCamp(bandits: Mob[], player: Vec) {
+export function alertCamp(bandits: Mob[], player: Vec, flying = false) {
   for (const a of bandits) {
     if (a.state !== 'chase') continue;
-    for (const b of bandits) if (b !== a && b.campId === a.campId && b.state === 'idle' && dist(b.home, player) <= mobDef(b).aggro * 1.5) b.state = 'chase';
+    for (const b of bandits) if (b !== a && (!flying || mobDef(b).ranged) && b.campId === a.campId && b.state === 'idle' && dist(b.home, player) <= mobDef(b).aggro * 1.5) b.state = 'chase';
   }
 }
 
 /** czas przebudzenia golema (s) – animacja awaken paczki */
 export const GOLEM_WAKE_TIME = 1.1;
+/** skorpion: wyjście z piasku (s) – animacja awaken paczki; zakopanie – dig */
+export const EMERGE_TIME = 0.45;
+export const DIG_TIME = 0.36;
+export const wakeTime = (k: MobKind) => (MOBS[k].burrow ? EMERGE_TIME : GOLEM_WAKE_TIME);
 /** golem rozpada się w gruz (s) – po tym czasie leży gruz; składanie przed odrodzeniem trwa tyle samo */
 export const GOLEM_BREAK_TIME = 0.94;
 
@@ -292,6 +302,38 @@ export function wakeNextGolem(golems: Mob[], player: Vec, alive = true): Mob | n
   return null;
 }
 
+/** skorpion znika w piasku: nietykalny (dormant), przez DIG_TIME s kopie w miejscu */
+export function bury(m: Mob) {
+  m.dormant = true; m.wakeT = -1; m.digT = DIG_TIME; m.upT = 0; m.atkT = -1; m.hitDue = false; m.moving = false; m.wander = null; m.path = undefined;
+}
+
+/** skorpion pod piaskiem: czeka w kopczyku, podchodzi do bohatera i wychodzi tuż przy nim */
+function underground(m: Mob, def: MobDef, dt: number, player: PlayerSense, aggro: number, walk: (gu: number, gv: number) => boolean, rng: Rng,
+  heightAt?: (gu: number, gv: number) => number, nav?: Nav) {
+  const B = def.burrow!, dp = dist(m.pos, player.pos), dh = dist(m.pos, m.home);
+  if ((m.digT ?? 0) > 0) { m.digT = Math.max(0, m.digT! - dt); return; }
+  const seen = player.alive && player.aggroCap !== 0;
+  if (m.state !== 'chase') {
+    m.hp = Math.min(def.hp, m.hp + def.hp * 0.2 * dt);
+    if (seen && dp < aggro && (player.h == null || !heightAt || Math.abs(heightAt(m.pos[0], m.pos[1]) - player.h) <= MOB_MAX_DH)) m.state = 'chase';
+    else if (dh > 40) {
+      m.state = 'return';
+      m.moving = pursue(m, m.home, B.speed * dt, dt, walk, rng, nav);
+      m.stuckT = m.moving ? 0 : (m.stuckT ?? 0) + dt;
+      if (m.stuckT > 1.5) { m.pos = [m.home[0], m.home[1]]; m.stuckT = 0; m.path = undefined; }
+    } else m.state = 'idle';
+    return;
+  }
+  if (!seen || dp > MOB_LEASH) { m.state = 'return'; m.unreachT = 0; m.path = undefined; return; }
+  faceTo(m, player.pos);
+  const level = player.h == null || !heightAt || Math.abs(heightAt(m.pos[0], m.pos[1]) - player.h) <= MOB_MAX_DH;
+  if (dp <= B.out && level) { m.dormant = false; m.wakeT = 0; m.upT = 0; m.atkCd = 0.15; m.path = undefined; m.unreachT = 0; return; }
+  m.moving = pursue(m, player.pos, B.speed * dt, dt, walk, rng, nav);
+  // nie może dojść (woda, skarpa) – po chwili rezygnuje
+  m.unreachT = m.moving && dp > B.out ? 0 : m.unreachT + dt;
+  if (m.unreachT > MOB_GIVE_UP) { m.state = 'return'; m.unreachT = 0; }
+}
+
 /** krok ruchu z omijaniem przeszkód (ślizg wzdłuż osi); zwraca czy się ruszył */
 export function stepToward(pos: Vec, target: Vec, maxStep: number, walk: (gu: number, gv: number) => boolean): boolean {
   const dx = target[0] - pos[0], dy = target[1] - pos[1], d = Math.hypot(dx, dy);
@@ -305,7 +347,7 @@ export function stepToward(pos: Vec, target: Vec, maxStep: number, walk: (gu: nu
 }
 
 export type MobEvent =
-  | { type: 'attack'; mob: Mob; dmg: number; dmgType?: DmgType; poison?: boolean }
+  | { type: 'attack'; mob: Mob; dmg: number; dmgType?: DmgType; poison?: boolean; /** pocisk – dosięga też balonu */ air?: boolean }
   | { type: 'shoot'; mob: Mob; dmg: number }
   | { type: 'heal'; mob: Mob; target: Mob; amount: number }
   | { type: 'respawn'; mob: Mob };
@@ -316,6 +358,8 @@ export interface PlayerSense {
   h?: number;
   /** podziemia: czy z punktu widać bohatera (ściany zasłaniają); bez tego – zawsze widać */
   sees?: (from: Vec) => boolean;
+  /** bohater leci balonem: dosięgną go tylko strzelający, różnica wysokości nie ma znaczenia */
+  flying?: boolean;
   /** najdalsza odległość zauważenia (niziołek – 5 kafli; 0 – Kamuflaż: potwory nie widzą i przestają gonić) */
   aggroCap?: number;
 }
@@ -328,6 +372,7 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   if (m.darkWeak && m.darkWeak > 0) m.darkWeak = Math.max(0, m.darkWeak - dt);
   // spowolnienie: cały krok AI (ruch, zamach, odstęp ataków) idzie wolniej
   if (m.slow && m.slow > 0) { m.slow = Math.max(0, m.slow - dt); if (m.state !== 'dead') dt *= 1 - BALANCE.skills.slow.cut; }
+  if (player.flying && !def.ranged && player.aggroCap !== 0) player = { ...player, aggroCap: 0 };      // balonu nie dosięgnie – traci bohatera z oczu
   const aggro = Math.min(def.aggro, player.aggroCap ?? Infinity);
   m.moving = false;
   if (m.atkT >= 0) {
@@ -351,11 +396,12 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
     }
     return;
   }
+  if (def.burrow && m.dormant) { underground(m, def, dt, player, aggro, walk, rng, heightAt, nav); return; }
   // golem: posąg stoi; przebudzenie (animacja), potem od razu pościg
   if (m.dormant) return;
   if (m.wakeT != null && m.wakeT >= 0) {
     m.wakeT += dt;
-    if (m.wakeT >= GOLEM_WAKE_TIME) { m.wakeT = -1; m.state = 'chase'; }
+    if (m.wakeT >= wakeTime(m.kind)) { m.wakeT = -1; m.state = 'chase'; }
     return;
   }
   // odrzut
@@ -374,9 +420,14 @@ export function updateMob(m: Mob, dt: number, player: PlayerSense, walk: (gu: nu
   m.atkCd = Math.max(0, m.atkCd - dt);
   const dp = dist(m.pos, player.pos), dh = dist(m.pos, m.home);
   // gracz na murze / skarpie: potwór na dole go nie dosięgnie
-  const reachable = player.h == null || !heightAt || Math.abs(heightAt(m.pos[0], m.pos[1]) - player.h) <= MOB_MAX_DH;
+  const reachable = player.flying || player.h == null || !heightAt || Math.abs(heightAt(m.pos[0], m.pos[1]) - player.h) <= MOB_MAX_DH;
 
   if (m.seated) m.sitT = (m.sitT ?? 0) + dt;
+  // skorpion: gdy walka ustała albo bohater odszedł, zakopuje się i dalej idzie pod piaskiem
+  if (def.burrow) {
+    m.upT = (m.upT ?? 0) + dt;
+    if (!rooted && m.atkT < 0 && (m.state !== 'chase' || !player.alive || player.aggroCap === 0 || (m.upT > def.burrow.stay && dp > def.burrow.lose))) { bury(m); return; }
+  }
 
   if (m.state === 'return') {
     m.hp = Math.min(def.hp, m.hp + def.hp * 0.5 * dt);
@@ -531,6 +582,7 @@ export function leech(m: Mob): number {
 
 /** uspokojenie po śmierci gracza: koniec pościgu, pełne zdrowie, potwór zostaje tam, gdzie stoi (bez powrotu i teleportu) */
 export function calmMob(m: Mob) {
+  if (MOBS[m.kind].burrow && m.state !== 'dead') { if (!m.dormant) bury(m); if (m.state === 'chase') m.state = 'return'; m.heroDmg = 0; return; }   // skorpion wraca pod piaskiem
   if (MOBS[m.kind].wake && m.state !== 'dead') { m.state = 'return'; m.atkT = -1; m.hitDue = false; m.wakeT = -1; return; }   // golem wraca na cokół
   if (m.seatFace && m.state === 'chase') { m.state = 'return'; m.atkT = -1; m.hitDue = false; m.unreachT = 0; m.heroDmg = 0; m.riseT = -1; m.seated = false; m.detour = undefined; return; }   // bandyta wraca do ognia
   if (m.seatFace) return;
@@ -687,6 +739,7 @@ export const BIOME_MOBS: Record<string, Partial<Record<MobKind, number>>> = {
   darkforest: { zombie: 0.5, skeleton: 0.3, wolf: 0.2 },
   cemetery: { zombie: 1 },
   crags: { skeleton: 0.5, zombie: 0.5 },
+  desert: { scorpion: 0.75, worm: 0.25 },
 };
 
 export function pickKind(biome: string, r: number): MobKind | null {

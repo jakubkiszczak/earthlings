@@ -9,6 +9,7 @@
 
 ## Co jest wspólne, a co nie (kroki 1 i 2)
 - Wspólne od kroku 2: potwory (ruch, atak, zdrowie, odradzanie), ich obrażenia, exp, łup, party, strażnicy (jako zasada dla potworów), strzał z katapulty i pomoc przy niej.
+- Mieszkańcy Stilden walczący z potworami za murami (`folk` w konstruktorze `MobWorld`, opis w `miasto.md`) zadają obrażenia na serwerze, tak jak strażnicy.
 - Wspólne: obecność, ruch, wygląd i wyposażenie, poziom, pasek zdrowia (gdy ranny), łódź, czat ogólny z dymkami, gracze na minimapie.
 - Nadal u każdego osobno (w zapisie postaci, nie we wspólnym świecie): złoto, skrzynie, zadania, NPC, drzewa i złoża, rekiny, ściany ognia (zadają obrażenia przez `act`, ale potwór z serwera ich nie omija). Postać żyje w `localStorage`, więc poziom, wyposażenie, Szczęście i zdrowie maksymalne serwer bierze od gracza na słowo do kroku 3 (konta i baza); obrażenia przycina do możliwych (`BALANCE.online.mobs.hit`).
 
@@ -40,6 +41,7 @@
 ## Wiadomości
 - Gra → serwer: wejście (`JoinOptions`), `pose`, `info` (wyposażenie, poziom), `chat` (tekst albo `{ party, text }`), `sense`, `act` (trafienia i efekty), `aid`, `stone`, `take`, `party`, `powder`, `ask` (pytanie do Dagastusa, tylko z wnętrza katedry).
 - Serwer → gra: `hello` (liczba graczy), `snap` (`enter`, `leave`, `poses`), `chat`, `sys`, `fix` (cofnięcie postaci), `mobs`, `mobev`, `reward`, `loot`, `took`, `aid`, `stone`, `party`, `invite`, `oracle`.
+- Poza (`Pose`): `bl` – balon gracza (miejsce, kierunek, klatka, wysokość, czy w koszu), `tr` – drzewo nad głową półolbrzyma (klatki atlasu). `stone` ma opcjonalne 6. pole: `bomb` albo `tree:<klatki>` – wygląd pocisku; obrażenia jak zwykle przez `act`.
 - Odmowy: 4001 – złe dane, 4002 – imię zajęte; zamknięcie 4100 – ta sama postać weszła z innej karty (stara karta gra dalej solo). `key` (id postaci z zapisu) jest tajny, nie trafia do innych.
 
 ## Zasady, o których łatwo zapomnieć

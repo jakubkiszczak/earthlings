@@ -54,7 +54,7 @@ export class WorldRoom extends Room {
     this.world = new Presence(opts.map);
     if (opts.mobs) {
       const W = opts.mobs;
-      this.mobs = new MobWorld(W.mobs, W.cells, W.dungeons, W.guards, Math.random);
+      this.mobs = new MobWorld(W.mobs, W.cells, W.dungeons, W.guards, Math.random, W.folk);
       this.mobs.onKill = (m) => this.killed(m);
     }
     this.combatMessages();
@@ -211,7 +211,7 @@ export class WorldRoom extends Room {
     const list: Fighter[] = [];
     for (const c of this.clients) {
       const p = this.world.pose(c.sessionId), i = this.world.info(c.sessionId);
-      if (p && i) list.push({ id: c.sessionId, g: globalOf(p, this.world.map.size), h: p.h, alive: p.hp > 0, level: i.level, cap: this.senses.get(c.sessionId)?.cap });
+      if (p && i) list.push({ id: c.sessionId, g: globalOf(p, this.world.map.size), h: p.h, alive: p.hp > 0, level: i.level, cap: this.senses.get(c.sessionId)?.cap, fly: p.bl?.[5] === 1 });
     }
     for (const [to, msg] of M.tick(dt, list)) {
       if (to) { this.to(to, 'mobev', msg); continue; }
@@ -253,7 +253,7 @@ export class WorldRoom extends Room {
     // kamień z katapulty: widzą go gracze w pobliżu (obrażenia liczy strzelec – wiadomość act)
     this.onMessage('stone', (c, raw) => {
       const g = this.at(c.sessionId), t = now();
-      if (!g || !Array.isArray(raw) || raw.length !== 5 || !raw.every((x) => typeof x === 'number' && Number.isFinite(x)) || t - (this.stoneT.get(c.sessionId) ?? -9) < 1) return;
+      if (!g || !Array.isArray(raw) || !(raw.length === 5 || (raw.length === 6 && typeof raw[5] === 'string' && /^(bomb|tree:[\w,]{1,80})$/.test(raw[5]))) || !raw.slice(0, 5).every((x) => typeof x === 'number' && Number.isFinite(x)) || t - (this.stoneT.get(c.sessionId) ?? -9) < 1) return;
       if (Math.hypot(raw[0] - g[0], raw[1] - g[1]) > 300 || Math.hypot(raw[2] - raw[0], raw[3] - raw[1]) > 900 || raw[4] < 0.1 || raw[4] > 5) return;
       this.stoneT.set(c.sessionId, t);
       for (const o of this.clients) { const q = o === c ? null : this.at(o.sessionId); if (q && Math.hypot(q[0] - g[0], q[1] - g[1]) < O.sight) o.send('stone', raw); }

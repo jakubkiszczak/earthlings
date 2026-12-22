@@ -4,7 +4,7 @@ import { Texture } from 'pixi.js';
 export type DisguiseKind = 'bush' | 'rock' | 'grave' | 'barrel' | 'stump';
 const KIND: Record<string, DisguiseKind> = {
   meadow: 'bush', forest: 'bush', river: 'bush', hills: 'rock', crags: 'rock', pass: 'rock', peaks: 'rock', hollows: 'stump', darkforest: 'stump',
-  cemetery: 'grave', ruins: 'grave', town: 'barrel', port: 'barrel', sea: 'rock', dungeon: 'rock', interior: 'barrel',
+  cemetery: 'grave', ruins: 'grave', desert: 'rock', town: 'barrel', port: 'barrel', sea: 'rock', dungeon: 'rock', interior: 'barrel',
 };
 const W = 44, H = 40;
 const cache = new Map<DisguiseKind, Texture>();

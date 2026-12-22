@@ -78,6 +78,7 @@ export const ICONS2 = {
 /** ikona przedmiotu: z zestawu HUD (legacy) albo rysowana */
 export function itemIcon(id: string, legacy: Record<string, string>): string {
   if (id.startsWith('catapult')) return ICON_CATAPULT;
+  if (id.startsWith('balloon')) return ICON_BALLOON;
   if (id === 'axe') return ICON_AXE;
   if (id === 'wood') return ICON_WOOD;
   if (id === 'lentil') return ICON_LENTIL;
@@ -544,6 +545,14 @@ export const ICON_CATAPULT = icon((px) => {
   for (let i = 0; i < 4; i++) px(10 + (i >> 1), 5 + i, '#6a4420');
   for (let i = 0; i < 7; i++) { px(8 - i, 8 - Math.floor(i * 0.7), '#c08848'); }
   px(1, 3, '#b0b4bc'); px(2, 3, '#8a8e98'); px(1, 2, '#d0d4dc'); px(2, 2, '#b0b4bc'); px(3, 3, '#6a4420');
+});
+
+/** balon bojowy: czerwono-kremowa powłoka w pasy, liny i wiklinowy kosz */
+export const ICON_BALLOON = icon((px) => {
+  const W = [2, 3, 4, 4, 4, 4, 3, 2];                                 // połowa szerokości powłoki w wierszach 0–7
+  W.forEach((w, y) => { for (let x = -w; x < w; x++) { const s = Math.floor((x + 8) / 2) % 2; px(7 + x, y, s ? (x < 0 ? '#e85a48' : '#b8302c') : x < 0 ? '#f6ead0' : '#d2bf98'); } });
+  px(5, 8, '#8a5a34'); px(8, 8, '#8a5a34'); px(6, 8, '#ffb040'); px(7, 8, '#ffb040'); px(5, 9, '#c8a050'); px(8, 9, '#c8a050');
+  for (let x = 5; x <= 8; x++) { px(x, 10, '#6a3c20'); px(x, 11, x % 2 ? '#d8b060' : '#b08840'); px(x, 12, x % 2 ? '#b08840' : '#d8b060'); }
 });
 
 // ------------------------------------------------------------------ ikony umiejętności z drzewka

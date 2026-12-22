@@ -12,7 +12,7 @@ test('sterowanie: WSAD, skok spacją (3 kafle), LPM – atak w stronę kursora, 
   // W – w górę ekranu: u i v maleją po równo (widok północny)
   const a = await page.evaluate(() => window.__game!.hero());
   await page.keyboard.down('w');
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(350);          // krótko – przy pełnych 60 kl./s dalej stoi już przeszkoda
   await page.keyboard.up('w');
   const b = await page.evaluate(() => window.__game!.hero());
   expect(b.u).toBeLessThan(a.u - 5);

@@ -1,10 +1,14 @@
 // Mieszkańcy miasta (NPC): stoją przy straganach / fontannie, odwracają się do gracza, po kliknięciu mówią.
-import { Container, Sprite, type Text } from 'pixi.js';
+import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
 import { depthOf, screenDir } from '../world/view';
 import { CharSheet } from '../chars/sheet';
 import { npcSheet, OCT8 } from '../chars/npcpack';
-import type { Vec } from '../logic/combat';
+import { minotaurLoaded, minotaurSheet, type MinoLook } from '../chars/minotaur';
+import { damageMob, type Mob, type Vec } from '../logic/combat';
+import { defenderOf, pickFoe, type DefenderDef } from '../logic/towndefence';
+import type { Floaters } from '../ui/floaters';
+import type { MobManager } from './mobs';
 import type { CraftId } from '../logic/crafting';
 import type { Atlas } from '../render/atlas';
 import type { World } from '../world/world';
@@ -19,9 +23,19 @@ export interface FolkDef {
   /** trener rzemiosła (jednego albo kilku: Golin – górnictwo i kowalstwo, Stephen – łowienie, kapitan Borro – szkutnictwo) */
   train?: CraftId | CraftId[];
 }
+/** Gorm the Woodcutter: minotaur z toporem (sama podstawa arkuszy), siwiejąca sierść i zielona przepaska drwala */
+export const GORM_LOOK: MinoLook = { kit: 'npc', fur: 'grey', horns: 'both', loin: 'green' };
+/** walka w obronie miasta: cel, odstęp do ciosu, czas zamachu, droga do potwora (globalnie) */
+interface Fight { def: DefenderDef; target: number | null; cd: number; atkT: number; path: Vec[]; pathT: number; pos0: Vec; moving: boolean; dist: number }
+/** rzucony pocisk: z ręki do potwora w locie `T` s */
+interface Shot { g: Graphics; from: Vec; h0: number; mob: Mob; t: number; T: number; dmg: number; spin: boolean; line: boolean }
+const SHOT_T = 0.38, SWING = 0.4;
 interface Walk { route: Vec[]; ri: number; path: Vec[]; wait: number; pause: number; speed: number; dist: number; moving: boolean }
 interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk; off: Vec
   /** Golin: gest (gładzenie brody, drapanie) – nazwa, czas od początku; do następnego gestu (s) */
+  fight?: Fight; fighting: boolean;
+  /** wysokość postaci (px) – kliknięcie i dymek */
+  tall: number;
   fidget?: { name: string; t: number } | null; fidgetIn?: number }
 /** postacie z paczek z własną pętlą idle i jednorazowymi gestami (czasy klatek z npc_<nazwa>.json): idle – n klatek po s
  *  sekund, gesty co every[0]–every[1] s. Golin: gładzenie brody, drapanie; Stephen (wędkarz): pętla czekania na branie,
@@ -41,12 +55,17 @@ export class Townfolk {
   readonly folk: Folk[] = [];
   private t = 0;
 
-  constructor(private readonly world: World, atlas: Atlas, layer: Container, defs: FolkDef[]) {
+  private readonly shots: Shot[] = [];
+  /** potwór dobity przez mieszkańca (gracz dostaje doświadczenie wg zbitego zdrowia) */
+  onKill?: (m: Mob) => void;
+
+  constructor(private readonly world: World, atlas: Atlas, private readonly layer: Container, private readonly mobs: MobManager, private readonly floaters: Floaters, defs: FolkDef[]) {
     const C = world.size;
     for (const def of defs) {
-      // z paczki NPC: starzec → czarodziej, kobieta → czarodziejka, straganiarka (z karczmarki), strażnik bez hełmu na murze
-      const pack = npcSheet(def.kind === 'elder' ? 'czarodziej' : def.kind === 'vendor' ? 'straganiarka' : def.kind === 'guard' ? 'straznik_bez_helmu'
-        : def.kind === 'fisher' ? 'rybak' : def.kind === 'woodcutter' ? 'drwal' : def.kind === 'smith' ? 'golin'
+      // z paczki NPC: starzec → czarodziej, kobieta → czarodziejka, straganiarka (z karczmarki), Walle – ork w zbroi strażnika; drwal Gorm – minotaur
+      const mino = def.kind === 'woodcutter' && minotaurLoaded(false, GORM_LOOK) ? minotaurSheet(false, { weapon: 1 }, GORM_LOOK) : null;
+      const pack = mino ?? npcSheet(def.kind === 'elder' ? 'czarodziej' : def.kind === 'vendor' ? 'straganiarka' : def.kind === 'guard' ? 'walle'
+        : def.kind === 'fisher' ? 'rybak' : def.kind === 'smith' ? 'golin'
           : def.kind === 'captain' ? 'kapitan' : def.kind === 'angler' ? 'wedkarz' : 'czarodziejka');
       const sheet = pack ?? new CharSheet({
         race: 'human', cls: 'warrior', hair: def.kind === 'elder' ? 'white' : 'brown', build: 'thin',
@@ -58,7 +77,10 @@ export class Townfolk {
       const label = nameLabel(def.name);
       c.addChild(sh, s, label);
       layer.addChild(c);
-      this.folk.push({ label, def, pos: [def.cx * C + def.u, def.cy * C + def.v], face: [...def.face] as Vec, c, s, sheet, e8: !!pack, frame: '', line: 0, off: [0, 0] });
+      this.folk.push({ label, def, pos: [def.cx * C + def.u, def.cy * C + def.v], face: [...def.face] as Vec, c, s, sheet, e8: !!pack, frame: '', line: 0, off: [0, 0],
+        fighting: false, tall: mino || def.kind === 'guard' ? 80 : 66 });
+      const d = def.cx === 1 && def.cy === 1 ? defenderOf(def.kind) : null, f = this.folk[this.folk.length - 1];
+      if (d) f.fight = { def: d, target: null, cd: 0, atkT: -1, path: [], pathT: 0, pos0: [f.pos[0], f.pos[1]], moving: false, dist: 0 };
     }
   }
 
@@ -98,16 +120,21 @@ export class Townfolk {
   /** p – pozycja gracza (globalnie): mieszkańcy w pobliżu stają i patrzą na niego */
   update(dt: number, p: Vec) {
     this.t += dt;
+    this.shotStep(dt);
     const C = this.world.size;
     for (const f of this.folk) {
       const on = !this.world.inInterior && this.world.isLoaded(Math.floor(f.pos[0] / C), Math.floor(f.pos[1] / C));
       f.c.visible = on;
       if (!on) continue;
       const dx = p[0] - f.pos[0], dy = p[1] - f.pos[1];
-      const near = Math.hypot(dx, dy) < 90 && !FIXED_FACE.includes(f.def.kind);
-      if (f.walk && !near) this.walkStep(f, f.walk, dt);
+      const fight = !!f.fight && this.fightStep(f, f.fight, dt);
+      f.fighting = fight;
+      const near = !fight && Math.hypot(dx, dy) < 90 && !FIXED_FACE.includes(f.def.kind);
+      if (fight) { if (f.walk) { f.walk.moving = false; f.walk.path = []; f.walk.wait = 1; } }
+      else if (f.walk && !near) this.walkStep(f, f.walk, dt);
       else if (f.walk) f.walk.moving = false;
-      if (near) f.face = [dx, dy];
+      if (fight) { /* patrzy na potwora albo na drogę */ }
+      else if (near) f.face = [dx, dy];
       else if (!f.walk) f.face = [...f.def.face] as Vec;
       // wysokość terenu pod stopami (strażnik stoi na murze); poza siatką chodzenia – poziom gruntu
       const gu = f.pos[0] + f.off[0], gv = f.pos[1] + f.off[1];          // z zejściem w bok przy mijaniu (passing.ts)
@@ -117,10 +144,105 @@ export class Townfolk {
       const [sdx, sdy] = screenDir(f.face[0], f.face[1]);
       const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
       const dir = f.e8 ? OCT8[oct] : OCT_DIR[oct];
-      const name = f.walk?.moving ? `hero_${dir}_walk${Math.floor(f.walk.dist / 6) % 4}`
+      const F = f.fight, swing = F && F.atkT >= 0 ? (F.atkT < SWING * 0.45 ? 'atk0' : 'atk1') : '';
+      const name = F && swing && f.sheet.has(`hero_${dir}_${swing}`) ? `hero_${dir}_${swing}`
+        : F?.moving ? `hero_${dir}_walk${Math.floor(F.dist / 7) % 4}` : f.walk?.moving ? `hero_${dir}_walk${Math.floor(f.walk.dist / 6) % 4}`
         : PACK_ANIM[f.def.kind] && f.e8 ? this.packFrame(f, PACK_ANIM[f.def.kind]!, dir, dt) : `hero_${dir}_idle${Math.floor(this.t * 1.3 + f.def.u * 0.01) % 2}`;
+      // bez klatek ciosu (Golin): krótkie doskoczenie do potwora
+      const hop = F && swing && !f.sheet.has(`hero_${dir}_${swing}`) ? Math.sin((F.atkT / SWING) * Math.PI) * 5 : 0, hl = Math.hypot(sdx, sdy) || 1;
+      f.s.position.set(Math.round((sdx / hl) * hop), Math.round((sdy / hl) * hop));
       if (name !== f.frame) { f.sheet.setFrame(f.s, name); f.frame = name; }
       f.s.scale.x = !f.e8 && oct >= 3 && oct <= 5 ? -1 : 1;
+    }
+  }
+
+  /** krok do punktu po drodze z siatki miasta; false – brak drogi albo już na miejscu */
+  private go(f: Folk, F: Fight, to: Vec, dt: number): boolean {
+    const W = this.world, C = W.size, cx = f.def.cx, cy = f.def.cy;
+    if (W.cx !== cx || W.cy !== cy) return false;
+    F.pathT -= dt;
+    if (F.pathT <= 0 || !F.path.length) {
+      if (F.pathT > 0) return false;
+      F.pathT = 0.6;
+      const p = W.grid.pathTo(f.pos[0] - cx * C, f.pos[1] - cy * C, to[0] - cx * C, to[1] - cy * C);
+      F.path = (p ?? []).map(([a, b]) => [cx * C + a, cy * C + b] as Vec);
+    }
+    let sp = F.def.speed * dt;
+    const s0 = sp;
+    while (sp > 0 && F.path.length) {
+      const [tu, tv] = F.path[0], du = tu - f.pos[0], dv = tv - f.pos[1], d = Math.hypot(du, dv);
+      if (d > 0.01) f.face = [du, dv];
+      if (d <= sp) { f.pos = [tu, tv]; F.path.shift(); sp -= d; } else { f.pos = [f.pos[0] + (du / d) * sp, f.pos[1] + (dv / d) * sp]; sp = 0; }
+    }
+    F.dist += s0 - sp;
+    F.moving = sp < s0;
+    return F.moving;
+  }
+
+  /** obrona miasta: do potwora, cios albo rzut; po walce powrót na miejsce. true – zajęty walką */
+  private fightStep(f: Folk, F: Fight, dt: number): boolean {
+    F.moving = false;
+    F.cd = Math.max(0, F.cd - dt);
+    if (F.atkT >= 0) { F.atkT += dt; if (F.atkT > SWING) F.atkT = -1; }
+    const m = this.world.inInterior ? null : pickFoe(F.def, F.pos0, this.mobs.alive(), F.target);
+    if (!m) {
+      if (F.target != null) { F.target = null; F.path = []; F.pathT = 0; }
+      if (F.atkT >= 0) return true;
+      // spacerujący wracają na trasę sami, reszta – na swoje miejsce
+      if (f.walk || Math.hypot(f.pos[0] - F.pos0[0], f.pos[1] - F.pos0[1]) < 3) return false;
+      return this.go(f, F, F.pos0, dt);
+    }
+    F.target = m.id;
+    const du = m.pos[0] - f.pos[0], dv = m.pos[1] - f.pos[1], d = Math.hypot(du, dv);
+    if (d > F.def.reach && F.atkT < 0 && F.def.speed > 0) { this.go(f, F, m.pos, dt); return true; }
+    f.face = [du, dv];
+    F.path = []; F.pathT = 0;
+    if (F.cd > 0 || d > F.def.reach) return true;
+    F.cd = F.def.every;
+    F.atkT = 0;
+    if (F.def.shot) this.shoot(f, m, F.def);
+    else this.strike(m, F.def.dmg);
+    return true;
+  }
+
+  private strike(m: Mob, dmg: number) {
+    if (m.state === 'dead') return;
+    const [x, y] = this.world.toScreenGlobal(m.pos[0], m.pos[1]);
+    this.floaters.add(x, y - (m.kind === 'wolf' ? 22 : 44), String(dmg), '#b8f0a0', true);
+    if (!this.mobs.net && damageMob(m, dmg)) this.onKill?.(m);      // online obrażenia liczy serwer
+  }
+
+  private shoot(f: Folk, m: Mob, def: DefenderDef) {
+    const g = new Graphics();
+    if (def.shot === 'spear') g.rect(-13, -1, 22, 2).fill(0x8a5e36).rect(9, -2, 5, 4).fill(0xc8d0dc).rect(14, -1, 3, 2).fill(0xf4f8fc);
+    else if (def.shot === 'apple') g.rect(-3, -2, 6, 5).fill(0xc83a32).rect(-2, -3, 4, 7).fill(0xc83a32).rect(-2, -2, 2, 2).fill(0xf08a78).rect(0, -5, 1, 2).fill(0x5a3a22);
+    else {
+      const [a, b] = def.shot === 'bolt' ? [0x5a7cf0, 0xd8e4ff] : [0xe078c8, 0xffe0f6];
+      g.rect(-5, -3, 10, 6).fill({ color: a, alpha: 0.6 }).rect(-3, -5, 6, 10).fill({ color: a, alpha: 0.6 }).rect(-2, -2, 4, 4).fill(b);
+    }
+    this.layer.addChild(g);
+    this.shots.push({ g, from: [f.pos[0], f.pos[1]], h0: (this.world.heightGlobal(f.pos[0], f.pos[1]) || FLOOR) + 42, mob: m, t: -SWING * 0.4, T: SHOT_T, dmg: def.dmg, spin: def.shot === 'apple', line: def.shot === 'spear' });
+    g.visible = false;
+  }
+
+  private shotStep(dt: number) {
+    const C = this.world.size;
+    for (let i = this.shots.length - 1; i >= 0; i--) {
+      const s = this.shots[i], k = (s.t += dt) / s.T;
+      if (k >= 1 || this.world.inInterior) { s.g.destroy(); this.shots.splice(i, 1); this.strike(s.mob, s.dmg); continue; }
+      s.g.visible = k >= 0;
+      if (k < 0) continue;
+      const at = (q: number): [number, number] => {
+        const u = s.from[0] + (s.mob.pos[0] - s.from[0]) * q, v = s.from[1] + (s.mob.pos[1] - s.from[1]) * q;
+        const h1 = (this.world.heightGlobal(s.mob.pos[0], s.mob.pos[1]) || FLOOR) + 18;
+        return this.world.toScreenGlobalH(u, v, s.h0 + (h1 - s.h0) * q + (s.line || s.spin ? 26 * 4 * q * (1 - q) : 0));
+      };
+      const [x, y] = at(k), [x2, y2] = at(Math.min(1, k + 0.05));
+      s.g.position.set(Math.round(x), Math.round(y));
+      if (s.line) s.g.rotation = Math.atan2(y2 - y, x2 - x);
+      else if (s.spin) s.g.rotation = Math.floor(k * 8) * Math.PI / 4;
+      const u = s.from[0] + (s.mob.pos[0] - s.from[0]) * k, v = s.from[1] + (s.mob.pos[1] - s.from[1]) * k;
+      s.g.zIndex = Math.round(depthOf(u - this.world.cx * C, v - this.world.cy * C)) * 10 + 60;
     }
   }
 
@@ -149,7 +271,7 @@ export class Townfolk {
   at(wx: number, wy: number): Folk | null {
     for (const f of this.folk) {
       if (!f.c.visible) continue;
-      if (Math.abs(wx - f.c.x) <= 18 && wy <= f.c.y + 2 && wy >= f.c.y - 68) return f;
+      if (Math.abs(wx - f.c.x) <= 18 && wy <= f.c.y + 2 && wy >= f.c.y - f.tall - 2) return f;
     }
     return null;
   }

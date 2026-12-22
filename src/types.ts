@@ -9,7 +9,7 @@ export interface Band { z: number; x: number; y: number; ax: number; ay: number;
 /** big – mocniejsza, ciepła poświata (pochodnie i świece w karczmie) */
 export interface WorldEnt { k: string; s: string[]; x: number; y: number; z: number; ph?: number; big?: number; /** głębokość rysowania inna niż z (np. bar karczmy i to, co za nim) */ zd?: number }
 
-export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string; /** za barierą mgły – tylko portalem, bez sąsiadów */ isolated?: boolean;
+export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string; /** za barierą mgły (Open Sea i pustynia) – sąsiadują tylko ze sobą */ isolated?: boolean;
   /** komórka-rama: sam teren gór za krańcem lądu (widać ją jako sąsiada, wejść się nie da) */ frame?: boolean }
 export interface CellPos { cx: number; cy: number; u: number; v: number }
 
@@ -66,9 +66,11 @@ export interface WorldInfo {
   streamH?: number;
   /** wysepki na morzu: [u, v, promień] globalnie – bez potworów */
   seaIslands?: [number, number, number][];
-  /** koniec morza (globalne v): dalej gęsta mgła, przez którą łódź płynie do fogBank (komórka odosobniona) */
+  /** koniec wód przybrzeżnych (globalne v): dalej gęsta mgła, przez którą łódź płynie do fogBank (prostokąt komórek w × h) */
   seaEnd?: number;
-  fogBank?: { cx: number; cy: number };
+  fogBank?: { cx: number; cy: number; w?: number; h?: number };
+  /** v (globalnie), przy którym na zachodniej (w) i wschodniej (e) krawędzi obszaru za mgłą zaczyna się ląd */
+  bankCoast?: { w: number; e: number };
   /** v (globalnie), od którego na zachodniej (w) i wschodniej (e) krawędzi świata zaczyna się morze – tam stoi mgła */
   fogEdge?: { w: number; e: number };
   /** krawędzie lądu na krańcu świata (odcinki po 64 teksele, globalnie): normalna na zewnątrz, teren przy krawędzi lo..hi */
@@ -179,6 +181,8 @@ export interface GameBridge {
   bindOptions(key: import('./logic/actions').BindKey): { action: import('./logic/actions').ActionId; name: string; icon: string; hud?: string; current?: boolean }[];
   /** przypisanie akcji do przycisku myszy / miejsca tacy (null – wyczyść) */
   bind(key: import('./logic/actions').BindKey, action: import('./logic/actions').ActionId | null): void;
+  /** umiejętność przeciągnięta z drzewka na miejsce tacy (nieznana albo spoza klasy – nic) */
+  bindSkill(key: import('./logic/actions').BindKey, id: string): void;
   /** kliknięcie w panelu ekwipunku: założony przedmiot (klucz miejsca) albo plecak (indeks) */
   invClick(kind: 'eq' | 'bag', key: string | number): void;
   /** klik w stos plecaka: mikstura – wypij, jedzenie – zjedz */

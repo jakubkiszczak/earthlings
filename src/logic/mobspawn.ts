@@ -17,7 +17,7 @@ export interface SpawnMap {
 export interface DungeonSpawn { group: string; level: number; mobs: { kind: string; u: number; v: number }[] }
 
 /** komórki bez potworów z losowania */
-export const quietBiome = (biome: string) => biome === 'interior' || biome === 'town' || biome === 'peaks';
+export const quietBiome = (biome: string) => biome === 'interior' || biome === 'town' || biome === 'peaks' || biome === 'sea';
 const onIsland = (W: SpawnMap, gu: number, gv: number) => (W.info.seaIslands ?? []).some(([u, v, r]) => Math.hypot(gu - u, gv - v) < r);
 
 /** test „w ogrodzeniu cmentarza” (lokalne u, v komórki cx, cy), null gdy cmentarz nie sięga tej komórki */
@@ -58,7 +58,7 @@ export function seedCell(c: { cx: number; cy: number; biome: string }, W: SpawnM
     }
     return out;
   }
-  const rng = seeded(c.cx * 7919 + c.cy * 104729 + 17), n = BALANCE.mobsPerCell;
+  const rng = seeded(c.cx * 7919 + c.cy * 104729 + 17), n = c.biome === 'desert' ? BALANCE.desertPerCell : BALANCE.mobsPerCell;
   const walk = (u: number, v: number) => { const g = at(u, v); return W.land(c.cx, c.cy, u, v) && !onIsland(W, g[0], g[1]) && !calmZone(g[0], g[1]); };
   // cmentarzysko: 2/3 potworów komórki w ogrodzeniu
   const cem = cemIn(W, c.cx, c.cy);
@@ -76,7 +76,7 @@ export function seedCell(c: { cx: number; cy: number; biome: string }, W: SpawnM
   CAMPS.forEach((camp, k) => {
     if (Math.floor(camp.g[0] / C) !== c.cx || Math.floor(camp.g[1] / C) !== c.cy) return;
     const fire = campPoint(camp, 'fire');
-    CAMP_SEATS.forEach((seat, i) => out.push(makeBandit(id(), cell, campPoint(camp, seat), fire, k, i === 0, rollLevel(zoneLevels('camp'), lrng))));
+    CAMP_SEATS.forEach((seat, i) => out.push(makeBandit(id(), cell, campPoint(camp, seat), fire, k, i === 0, rollLevel(zoneLevels(c.biome === 'desert' ? 'desertcamp' : 'camp'), lrng))));
   });
   return out;
 }

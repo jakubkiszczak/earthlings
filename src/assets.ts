@@ -53,18 +53,53 @@ const rotFile = (file: string, r: number) => (r && file !== 'walk.png' ? file.re
 // ---------------------------------------------------------------- dekodowanie w workerze
 type Box = [number, number, number, number];
 type PixReq = { op?: 'pixels' | 'rgba'; box?: boolean; crop?: Box; thumb?: boolean };
+/** kolejność dekodowania: 0 – komórka, na którą czeka gracz; 1 – sąsiedzi; 2 – widoki po obrocie na zapas */
+export type Prio = 0 | 1 | 2;
+/** zamówienie jednej komórki: kolejność można podnieść w trakcie (obrót przed końcem dekodowania na zapas), `dead` – już niepotrzebne */
+export interface Lane { prio: Prio; dead?: boolean }
+export class Cancelled extends Error {}
 type PixReply = { id: number; w: number; h: number; data: Uint8ClampedArray; box: Box | null; thumb?: ImageBitmap; error?: string };
-let worker: Worker | null | undefined;
 let nextId = 1;
 const waiting = new Map<number, (r: PixReply) => void>();
-function pixWorker(): Worker | null {
-  if (worker !== undefined) return worker;
+/** pula workerów (dekodowanie kilku dużych obrazów naraz) i kolejka zadań – pilne wyprzedzają te na zapas */
+interface Slot { w: Worker; busy: number }
+interface Job { id: number; lane: Lane; msg: object }
+const POOL = Math.max(2, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 4) - 2));
+/** zadania naraz w workerze: jedno liczy, drugie w tym czasie się pobiera */
+const PER_WORKER = 2;
+let pool: Slot[] | null | undefined;
+const jobs: Job[] = [];
+const CANCEL = 'cancelled';
+/** po zmianie kolejności albo odwołaniu zamówienia */
+export const repump = () => pump();
+function pump() {
+  while (jobs.length && pool) {
+    const s = pool.reduce((a, b) => (b.busy < a.busy ? b : a));
+    if (s.busy >= PER_WORKER) return;
+    let k = 0;
+    for (let i = 1; i < jobs.length; i++) if (jobs[i].lane.prio < jobs[k].lane.prio) k = i;
+    const j = jobs[k];
+    // na zapas: zostawia wolne miejsce dla pilnych
+    if (!j.lane.dead && j.lane.prio === 2 && pool.reduce((n, x) => n + x.busy, 0) >= POOL) return;
+    jobs.splice(k, 1);
+    const done = waiting.get(j.id)!;
+    if (j.lane.dead) { waiting.delete(j.id); done({ id: j.id, error: CANCEL } as PixReply); continue; }
+    s.busy++;
+    waiting.set(j.id, (r) => { s.busy--; done(r); pump(); });
+    s.w.postMessage(j.msg);
+  }
+}
+function pixPool(): Slot[] | null {
+  if (pool !== undefined) return pool;
   try {
     if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') throw new Error('no OffscreenCanvas');
-    worker = new Worker(new URL('./world/pixels.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent<PixReply>) => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); f?.(e.data); };
-  } catch { worker = null; }
-  return worker;
+    pool = Array.from({ length: POOL }, () => {
+      const w = new Worker(new URL('./world/pixels.worker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = (e: MessageEvent<PixReply>) => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); f?.(e.data); };
+      return { w, busy: 0 };
+    });
+  } catch { pool = null; }
+  return pool;
 }
 
 /** to samo co worker, na głównym wątku (przeglądarka bez OffscreenCanvas albo błąd workera) */
@@ -101,12 +136,12 @@ async function decodeHere(url: string, q: PixReq): Promise<Omit<PixReply, 'id'>>
 }
 
 /** obraz zdekodowany w workerze (bez workera – na głównym wątku); url względny wobec strony */
-export async function decodeImage(url: string, q: PixReq = {}): Promise<Omit<PixReply, 'id'>> {
+export async function decodeImage(url: string, q: PixReq = {}, lane: Lane = { prio: 0 }): Promise<Omit<PixReply, 'id'>> {
   const abs = new URL(url, location.href).href;
-  const w = pixWorker();
-  if (w) {
-    const r = await new Promise<PixReply>((res) => { const id = nextId++; waiting.set(id, res); w.postMessage({ id, url: abs, ...q }); });
+  if (pixPool()) {
+    const r = await new Promise<PixReply>((res) => { const id = nextId++; waiting.set(id, res); jobs.push({ id, lane, msg: { id, url: abs, ...q } }); pump(); });
     if (!r.error) return r;
+    if (r.error === CANCEL) throw new Cancelled();
     console.warn(`Worker failed (${r.error}) – decoding on the main thread`);
   }
   return decodeHere(abs, q);
@@ -114,19 +149,19 @@ export async function decodeImage(url: string, q: PixReq = {}): Promise<Omit<Pix
 
 const toPix = (r: { w: number; h: number; data: Uint8ClampedArray }): Pix => ({ w: r.w, h: r.h, data: new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.length) });
 
-export async function loadCell(c: CellInfo, r = 0): Promise<CellAssets> {
+export async function loadCell(c: CellInfo, r = 0, lane: Lane = { prio: 0 }): Promise<CellAssets> {
   const url = (k: CellImage) => assetUrl(cellPath(c, rotFile(CELL_IMAGES[k], r)));
   // woda: najpierw water_a (prostokąt wody), potem water_b przycięte do tego samego prostokąta
-  const water = decodeImage(url('water_a'), { op: 'rgba', box: true }).then(async (a) => {
+  const water = decodeImage(url('water_a'), { op: 'rgba', box: true }, lane).then(async (a) => {
     const bx = a.box ?? [0, 0, -1, -1];
     if (bx[2] < 0) return { box: bx, a: null, b: null };
-    const b = await decodeImage(url('water_b'), { op: 'rgba', crop: bx });
+    const b = await decodeImage(url('water_b'), { op: 'rgba', crop: bx }, lane);
     return { box: bx, a: toPix(a), b: toPix(b) };
   });
   const [meta, walk, pick, wat, ground, bands] = await Promise.all([
     loadJson<CellMeta>(cellPath(c, rotFile('meta.json', r))),
-    decodeImage(url('walk')), decodeImage(url('pick')), water,
-    decodeImage(url('ground'), { op: 'rgba', thumb: true }), decodeImage(url('bands'), { op: 'rgba' }),
+    decodeImage(url('walk'), {}, lane), decodeImage(url('pick'), {}, lane), water,
+    decodeImage(url('ground'), { op: 'rgba', thumb: true }, lane), decodeImage(url('bands'), { op: 'rgba' }, lane),
   ]);
   return {
     meta: meta as CellMeta,

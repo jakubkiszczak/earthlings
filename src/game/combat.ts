@@ -71,6 +71,8 @@ export interface CombatDeps {
   aim?: () => Vec;
   /** wstrząs kamery (trzęsienie ziemi) */
   shake?: (time: number, amp: number) => void;
+  /** bohater w balonie: trafienie w powłokę zamiast w bohatera (true – przejęte) */
+  airHit?: (dmg: number) => boolean;
 }
 
 export class PlayerCombat {
@@ -769,7 +771,54 @@ export class PlayerCombat {
   /** strzały bandytów: lecą za bohaterem, trafienie jak cios potwora (unik, parowanie, pancerz) */
   private readonly foeShots: { pos: Vec; from: Vec; h0: number; mob: Mob; dmg: number; g: Graphics }[] = [];
 
+  /** jad robali w locie: tor od paszczy do miejsca, w którym stał bohater w chwili splunięcia */
+  private readonly venoms: { from: Vec; to: Vec; h0: number; h1: number; t: number; mob: Mob; dmg: number; g: Graphics; mark: Graphics }[] = [];
+  get venomCount() { return this.venoms.length; }
+  private spit(m: Mob, dmg: number) {
+    const g = new Graphics(), mark = new Graphics(), to = this.heroPos(), W = this.d.world, l = Math.hypot(...m.face) || 1;
+    const from: Vec = [m.pos[0] + (m.face[0] / l) * 52, m.pos[1] + (m.face[1] / l) * 52];
+    g.zIndex = 1e9 - 2; mark.zIndex = 5;
+    this.d.layer.addChild(mark, g);
+    this.venoms.push({ from, to: [to[0], to[1]], h0: W.heightGlobal(...m.pos) + 44, h1: W.heightGlobal(...to) + (this.d.hero.flying ? this.d.hero.flying.lift + 30 : 0), t: 0, mob: m, dmg, g, mark });
+    sfx.play('spit');
+  }
+  private updateVenom(dt: number) {
+    const V = BALANCE.venomSpit, W = this.d.world;
+    for (let i = this.venoms.length - 1; i >= 0; i--) {
+      const s = this.venoms[i], air = s.h1 - W.heightGlobal(...s.to) > 20;
+      s.t += dt;
+      const k = Math.min(1, s.t / V.fly), far = !W.mobCell(W.cx, W.cy) || Math.hypot(s.to[0] - this.heroPos()[0], s.to[1] - this.heroPos()[1]) > 1400;
+      const [mx, my] = W.toScreenGlobal(...s.to), T = s.t * 9;
+      s.g.clear(); s.mark.clear();
+      if (far || s.t > V.fly + 0.5) { s.g.destroy(); s.mark.destroy(); this.venoms.splice(i, 1); continue; }
+      if (s.t < V.fly) {
+        // znak na ziemi: zielony krąg, który się domyka
+        if (!air) s.mark.ellipse(mx, my, V.radius, V.radius / 2).fill({ color: 0x6cc82a, alpha: 0.12 + 0.16 * k }).ellipse(mx, my, V.radius, V.radius / 2).stroke({ width: 1, color: 0xc4ff6e, alpha: 0.85 })
+          .ellipse(mx, my, V.radius * (1 - k) + 2, (V.radius * (1 - k)) / 2 + 1).stroke({ width: 1, color: 0x96ec4a, alpha: 0.6 });
+        const at = (q: number) => W.toScreenGlobalH(s.from[0] + (s.to[0] - s.from[0]) * q, s.from[1] + (s.to[1] - s.from[1]) * q, s.h0 + (s.h1 - s.h0) * q + Math.sin(Math.PI * q) * 90);
+        for (let j = 5; j >= 1; j--) { const [x, y] = at(Math.max(0, k - j * 0.022)); s.g.circle(Math.round(x + Math.sin(T + j * 2)), Math.round(y + j), Math.max(1, 5 - j)).fill({ color: j > 2 ? 0x50962a : 0x7ad03a, alpha: 0.9 - j * 0.13 }); }
+        const [x, y] = at(k).map(Math.round);
+        s.g.circle(x, y, 7).fill(0x2a5a12).circle(x, y, 6).fill(0x6cc82a).circle(x - 1, y - 1, 4).fill(0x96ec4a).rect(x - 3, y - 3, 2, 2).fill(0xf0ffaa);
+        continue;
+      }
+      if (s.dmg) {
+        const p = this.heroPos(), hit = !this.dead && Math.hypot(p[0] - s.to[0], p[1] - s.to[1]) <= V.radius + (air ? 24 : 0) && !!this.d.hero.flying === air;
+        sfx.play('splat');
+        if (hit) this.onMobEvent({ type: 'attack', mob: s.mob, dmg: s.dmg, dmgType: 'magic', poison: true, air: true });
+        s.dmg = 0;
+      }
+      // rozbryzg
+      const q = (s.t - V.fly) / 0.5;
+      if (!air) s.mark.ellipse(mx, my, V.radius * 0.8, V.radius * 0.4).fill({ color: 0x50962a, alpha: 0.6 * (1 - q) });
+      for (let j = 0; j < 12; j++) {
+        const a = (j / 12) * Math.PI * 2 + s.to[0], r = V.radius * (0.4 + 0.8 * q) * (0.6 + ((j * 7) % 5) / 10), up = Math.sin(Math.PI * Math.min(1, q + 0.1)) * (10 + ((j * 5) % 7) * 2);
+        s.g.rect(Math.round(mx + Math.cos(a) * r) - 1, Math.round(my + (Math.sin(a) * r) / 2 - up - (air ? s.h1 - W.heightGlobal(...s.to) : 0)) - 1, 2, 2).fill({ color: j % 3 ? 0x96ec4a : 0xc4ff6e, alpha: 1 - q });
+      }
+    }
+  }
+
   private foeShoot(m: Mob, dmg: number) {
+    if (mobDef(m).missile === 'venom') { this.spit(m, dmg); return; }
     const g = new Graphics();
     g.zIndex = 1e9 - 2;
     this.d.layer.addChild(g);
@@ -785,12 +834,12 @@ export class PlayerCombat {
       if (gone || l <= step + 4) {
         s.g.destroy();
         this.foeShots.splice(i, 1);
-        if (!gone) this.onMobEvent({ type: 'attack', mob: s.mob, dmg: s.dmg, dmgType: kind === 'fireball' ? 'fire' : 'arrow' });
+        if (!gone) this.onMobEvent({ type: 'attack', mob: s.mob, dmg: s.dmg, dmgType: kind === 'fireball' ? 'fire' : 'arrow', air: true });
         continue;
       }
       s.pos[0] += (dx / l) * step; s.pos[1] += (dy / l) * step;
       const done = Math.hypot(s.pos[0] - s.from[0], s.pos[1] - s.from[1]), k = done / (done + l);
-      const [x, y] = this.d.world.toScreenGlobalH(s.pos[0], s.pos[1], s.h0 + (this.d.world.heightGlobal(p[0], p[1]) - s.h0) * k);
+      const [x, y] = this.d.world.toScreenGlobalH(s.pos[0], s.pos[1], s.h0 + (this.d.world.heightGlobal(p[0], p[1]) + (this.d.hero.flying ? this.d.hero.flying.lift + 40 : 0) - s.h0) * k);
       const [rx, ry] = screenDir(dx, dy), sl = Math.hypot(rx, ry) || 1, ux = (rx / sl) * 11, uy = (ry / sl) * 11;
       if (kind === 'fireball') {
         // kula ognia szamana: jądro, płomień i ogon iskier (zielonkawy żar jak kula jego laski)
@@ -814,6 +863,7 @@ export class PlayerCombat {
       return;
     }
     if (e.type !== 'attack' || this.dead) return;
+    if (this.d.hero.flying) { if (e.air) this.d.airHit?.(e.dmg); return; }       // w balonie: tylko pociski, w powłokę
     if (e.dmgType === 'arrow') sfx.sample('miecz_cios', 0.5);
     else if (e.dmgType === 'fire') sfx.play('fire');
     else if (e.mob.kind === 'bat') sfx.play('squeak');
@@ -1212,6 +1262,7 @@ export class PlayerCombat {
     for (let i = 0; i < this.cds.length; i++) this.cds[i] = Math.max(0, this.cds[i] - dt);
     this.updateShots(dt);
     this.updateFoeShots(dt);
+    this.updateVenom(dt);
     this.updateCast(dt);
     this.drawCastUi();
     this.drawQuake(dt);

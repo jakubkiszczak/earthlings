@@ -1,6 +1,6 @@
 // Wczytanie mapy dla serwera: siatki chodzenia komórek z assets/generated/world, poprawione o budowle stawiane kodem.
 import { existsSync, readFileSync } from 'node:fs';
-import { STRUCTS } from '../src/data/structures';
+import { STRUCT_FOLK, STRUCTS } from '../src/data/structures';
 import { MobMap, type CellGrid } from '../src/logic/mobmap';
 import type { DungeonSpawn, SpawnInfo } from '../src/logic/mobspawn';
 import { INTERIOR_CX, onlineMap, type OnlineMap, type RawWorld } from '../src/logic/online';
@@ -13,6 +13,8 @@ export interface ServerWorld {
   dungeons: { cx: number; cy: number; d: DungeonSpawn }[];
   /** posterunki strażników miasta (globalnie) */
   guards: [number, number][];
+  /** mieszkańcy miasta (walczą z potworami za murami) */
+  folk: { kind: string; g: [number, number] }[];
   /** komórka wnętrza katedry (rozmowa z Dagastusem) */
   cathedral: { cx: number; cy: number } | null;
   /** skrzynie w podziemiach: id → poziom podziemi */
@@ -21,7 +23,7 @@ export interface ServerWorld {
 type Raw = Omit<RawWorld, 'cells' | 'interiors'> & SpawnInfo & {
   cells: { cx: number; cy: number; biome: string; dir: string; frame?: unknown }[];
   interiors?: Record<string, { dir: string; dungeon?: DungeonSpawn & { chests?: { id: string }[] } }>;
-  seaH?: number; streamH?: number; guards?: { cx: number; cy: number; u: number; v: number }[];
+  seaH?: number; streamH?: number; guards?: { cx: number; cy: number; u: number; v: number }[]; folk?: { cx: number; cy: number; u: number; v: number; kind: string }[];
 };
 
 export function loadWorld(root: URL): ServerWorld {
@@ -55,5 +57,6 @@ export function loadWorld(root: URL): ServerWorld {
     map: onlineMap(raw as unknown as RawWorld), mobs: new MobMap(C, raw, grids, [raw.seaH, raw.streamH].filter((h): h is number => h != null)),
     cells: cells.map(({ cx, cy, biome }) => ({ cx, cy, biome })), dungeons,
     guards: (raw.guards ?? []).map((g) => [g.cx * C + g.u, g.cy * C + g.v]),
+    folk: [...(raw.folk ?? []), ...STRUCT_FOLK].filter((f) => f.cx === 1 && f.cy === 1).map((f) => ({ kind: f.kind, g: [f.cx * C + f.u, f.cy * C + f.v] })),
   };
 }

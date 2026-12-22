@@ -1,7 +1,8 @@
 """Mapa świata dla okna M: rzut izometryczny całego świata (jak widok gry) w 4 obrotach, pomniejszony: 1 piksel = K tekseli.
 Teren z tools/worldgen.py (layout), drzewa z props_in, poza światem przezroczysto (pergamin okna), morze przy SEA_END
 rozpływa się w mgle. Bez napisów – nazwy i znaczniki rysuje gra (src/ui/worldmap.ts).
-Zapisuje assets/generated/map/map_{0..3}.png i map.json (przesunięcie początku układu dla każdego obrotu).
+Drugi obraz (south) – Open Sea i pustynia za mgłą.
+Zapisuje assets/generated/map/{map,south}_{0..3}.png i map.json (przesunięcie początku układu dla każdego obrotu).
 .venv/bin/python tools/map_image.py"""
 import json
 import sys
@@ -20,15 +21,20 @@ import terrain as TR     # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / 'assets' / 'generated' / 'map'
 C, S, K = WG.C, 10, 20                    # komórka; próbka terenu i piksel mapy (teksele)
-U0, U1, V0, V1 = WG.G0 * C, WG.G1 * C, (WG.G0 - 2) * C, (WG.G1 + 2) * C
+MAIN = (WG.G0 * C, WG.G1 * C, (WG.G0 - 2) * C, (WG.G1 + 2) * C)
+B = WG.BANK
+SOUTH = (B['cx'] * C, (B['cx'] + B['w']) * C, B['cy'] * C, (B['cy'] + B['h']) * C)
 
 
-def terrain():
+def terrain(south=False):
     """kolor (RGBA) i wysokość próbek świata, widok z góry"""
+    U0, U1, V0, V1 = SOUTH if south else MAIN
     gu, gv = np.meshgrid(np.arange(U0 + S / 2, U1, S, dtype=np.float32), np.arange(V0 + S / 2, V1, S, dtype=np.float32))
     H, MAT, _ = WG.layout(gu, gv, base_out={})
     fog = np.clip((gv - (WG.SEA_END - 260)) / 260, 0, 1) * (gv < WG.G1 * C + C)      # morze niknie we mgle
     inw = WG.in_world(gu, gv) & ((gv < WG.SEA_END) | (gv >= (WG.G1 + 1) * C))
+    if south:
+        fog, inw = np.clip((V0 + 260 - gv) / 260, 0, 1), np.ones(gu.shape, bool)
     # paleta: trawa wg krainy, reszta wg materiału
     pal = {0: ((74, 130, 48), (96, 154, 56)), 1: ((88, 102, 54), (106, 120, 64)), 2: ((38, 82, 44), (50, 100, 50))}
     ci, cj = np.floor(gu / C).astype(int), np.floor(gv / C).astype(int)
@@ -41,9 +47,12 @@ def terrain():
         img[pid == p] = a
         img[(pid == p) & n] = b
     col = {TR.DIRT: (150, 112, 66), TR.PATH: (204, 178, 132), TR.PAVE: (176, 160, 138), TR.WATER: (40, 104, 168),
-           TR.WALL: (150, 140, 132), TR.STONE: (126, 118, 114), TR.ROOF: (190, 84, 48)}
+           TR.WALL: (150, 140, 132), TR.STONE: (126, 118, 114), TR.ROOF: (190, 84, 48), TR.SAND: (216, 170, 104)}
     for k, c in col.items():
         img[MAT == k] = c
+    if south:                                                          # piaskowiec gór i wydmy
+        img[(MAT == TR.STONE) & (gv > V0 + 3 * C)] = (168, 104, 62)
+        img[(MAT == TR.SAND) & (WG.vnoise(gu, gv, 90, 19) > 0.55)] = (204, 156, 92)
     north = NO.in_north(gu, gv)
     img[north & (MAT == TR.GRASS)] = (70, 84, 76)
     for b in WG.town_buildings():
@@ -56,7 +65,7 @@ def terrain():
     img[sea & (d >= 4) & (d < 9)] = (58, 130, 186)
     # drzewa (kropki koron)
     tree = np.zeros(H.shape, bool)
-    for (kind, idx, u, v) in WG.props_in(U0 + 8, V0 + 8, U1 - 8, V1 - 8):
+    for (kind, idx, u, v) in [] if south else WG.props_in(U0 + 8, V0 + 8, U1 - 8, V1 - 8):
         j, i = int((v - V0) // S), int((u - U0) // S)
         if kind == 'tree' and MAT[j, i] == TR.GRASS and H[j, i] >= WG.BASE and not (C < u < 2 * C and C < v < 2 * C) \
                 and float(WG.road_dist(np.array([u]), np.array([v]))[0]) > 40 and v < WG.river_v(u) - 94:
@@ -112,14 +121,17 @@ def render(r, gu, gv, img, H, a):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    data = terrain()
-    meta = dict(k=K, base=48, views=[])
-    for r in range(4):
-        im, o = render(r, *data)
-        Image.fromarray(im).save(OUT / f'map_{r}.png', optimize=True)
-        meta['views'].append(dict(size=[im.shape[1], im.shape[0]], origin=o))
-        print(r, im.shape, o, flush=True)
-    json.dump(meta, open(OUT / 'map.json', 'w'))
+    metas = []
+    for name in ('map', 'south'):
+        data = terrain(name == 'south')
+        meta = dict(k=K, base=48, views=[])
+        for r in range(4):
+            im, o = render(r, *data)
+            Image.fromarray(im).save(OUT / f'{name}_{r}.png', optimize=True)
+            meta['views'].append(dict(size=[im.shape[1], im.shape[0]], origin=o))
+            print(name, r, im.shape, o, flush=True)
+        metas.append(meta)
+    json.dump({**metas[0], 'south': metas[1]}, open(OUT / 'map.json', 'w'))
 
 
 if __name__ == '__main__':

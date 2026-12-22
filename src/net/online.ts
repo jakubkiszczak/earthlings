@@ -36,7 +36,7 @@ export interface OnlineHooks {
   loot(l: LootMsg): void;
   took(t: { id: number; part: number; by: string }): void;
   aid(a: { from: string; kind: 'heal' | 'bless'; n: number }): void;
-  stone(s: [number, number, number, number, number]): void;
+  /** [z u, v, do u, v, czas, czym: 'bomb' | 'tree:klatki'] */ stone(s: [number, number, number, number, number, string?]): void;
   party(p: PartyMsg | null): void;
   invite(i: { from: string } & PartyRules): void;
   /** Kamuflaż, Szczęście i zdrowie maksymalne – do zauważania przez potwory, łupu i punktów za leczenie */
@@ -114,7 +114,7 @@ export class Online {
   sendActs(a: Acts) { this.room?.send('act', a); }
   sendTake(id: number, part: number) { this.room?.send('take', [id, part]); }
   sendAid(to: string, kind: 'heal' | 'bless', n: number) { this.room?.send('aid', { to, kind, n }); }
-  sendStone(s: number[]) { this.room?.send('stone', s); }
+  sendStone(s: (number | string)[]) { this.room?.send('stone', s); }
   sendParty(op: Record<string, unknown>) { this.room?.send('party', op); }
   sendPowder() { this.room?.send('powder'); }
   sendInfo(gear: GearTiers, level: number) { this.room?.send('info', { gear, level }); }

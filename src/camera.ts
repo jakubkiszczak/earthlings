@@ -7,16 +7,20 @@ const ZOOMS = [1.25, 2, 3, 4, 5, 6];
 export class Camera {
   x = 0;
   y = 0;
-  zoom: number;
+  /** przybliżenie wybrane kółkiem */
+  private level: number;
+  /** lot balonem 0–1: oddalenie o cały stopień (skala na pełnej wysokości jest całkowita) – z góry widać więcej terenu */
+  air = 0;
+  get zoom() { const far = this.level <= 2 ? 1 : this.level - 1; return this.level + (far - this.level) * this.air; }
 
   /** granice obrazu (null = bez ograniczeń, kamera zawsze na postaci) */
   private bounds: { w: number; h: number } | null = null;
 
   constructor() {
-    this.zoom = Math.max(2, Math.min(5, Math.floor(Math.min(innerWidth / 330, innerHeight / 200))));
+    this.level = Math.max(2, Math.min(5, Math.floor(Math.min(innerWidth / 330, innerHeight / 200))));
     addEventListener('wheel', (e) => {
-      const i = ZOOMS.indexOf(this.zoom);
-      this.zoom = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, (i < 0 ? 1 : i) + (e.deltaY < 0 ? 1 : -1)))];
+      const i = ZOOMS.indexOf(this.level);
+      this.level = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, (i < 0 ? 1 : i) + (e.deltaY < 0 ? 1 : -1)))];
     }, { passive: true });
   }
 

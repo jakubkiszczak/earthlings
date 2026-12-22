@@ -4,13 +4,14 @@
 // i fall0..7 (rozpad na kości); bard także play0..3 / sing0..3 (gra na lutni stojąc) i splay0..3 / ssing0..3 (na siedząco).
 import { artUrl } from '../ui/art';
 import type { CharFrames, FrameData } from './chargen';
+import { cellReader } from './cellreader';
 import { PlayerSheet } from './doll';
 
 export type NpcName = 'mailo' | 'strider' | 'straznik' | 'czarodziej' | 'czarodziejka' | 'szkielet' | 'zombie' | 'karczmarz' | 'karczmarka' | 'sklepikarz' | 'bard'
-  | 'straznik_bez_helmu' | 'straganiarka' | 'rybak' | 'drwal' | 'tyson' | 'golin' | 'kapitan' | 'wedkarz';
-const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu', 'strider', 'mailo', 'golin', 'kapitan', 'wedkarz'];
+  | 'straznik_bez_helmu' | 'straganiarka' | 'rybak' | 'walle' | 'tyson' | 'golin' | 'kapitan' | 'wedkarz';
+const NPCS: NpcName[] = ['straznik', 'czarodziej', 'czarodziejka', 'szkielet', 'zombie', 'karczmarz', 'karczmarka', 'sklepikarz', 'bard', 'straznik_bez_helmu', 'strider', 'mailo', 'golin', 'kapitan', 'wedkarz', 'walle'];
 /** postacie bez własnych plików: arkusze innej postaci + zmiana wyglądu przy wczytaniu (straganiarka = karczmarka) */
-const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka', rybak: 'sklepikarz', drwal: 'karczmarz', tyson: 'straznik_bez_helmu' };
+const ALIAS: Partial<Record<NpcName, NpcName>> = { straganiarka: 'karczmarka', rybak: 'sklepikarz', tyson: 'straznik_bez_helmu' };
 type Swap = [number[], number[]][];
 /** trenerzy rzemiosła: zamiana kolorów ubrania w całej klatce i włosów / brody w wierszach głowy (pliki paczki bez zmian) */
 const TRAINER_LOOK: Partial<Record<NpcName, { all: Swap; head: Swap }>> = {
@@ -19,12 +20,6 @@ const TRAINER_LOOK: Partial<Record<NpcName, { all: Swap; head: Swap }>> = {
     all: [[[118, 38, 54], [40, 96, 104]], [[88, 26, 40], [28, 70, 80]], [[148, 54, 68], [58, 130, 134]], [[60, 16, 28], [18, 48, 56]], [[180, 78, 90], [96, 170, 170]]],
     head: [[[98, 70, 48], [150, 150, 156]], [[76, 52, 36], [118, 118, 126]], [[124, 92, 64], [184, 184, 190]], [[54, 36, 26], [84, 84, 92]],
       [[150, 116, 84], [214, 214, 220]], [[84, 56, 38], [126, 126, 134]], [[60, 40, 30], [92, 92, 100]]],
-  },
-  // drwal (z karczmarza-krasnoluda): zielona koszula, ciemne włosy i broda
-  drwal: {
-    all: [[[42, 62, 90], [40, 76, 40]], [[74, 104, 142], [80, 130, 64]], [[56, 82, 116], [56, 100, 50]]],
-    head: [[[194, 84, 36], [92, 60, 40]], [[198, 62, 18], [80, 50, 32]], [[234, 98, 30], [120, 80, 52]], [[66, 22, 10], [34, 22, 16]], [[220, 116, 58], [132, 92, 62]],
-      [[146, 38, 12], [62, 40, 26]], [[156, 58, 24], [70, 46, 30]], [[255, 190, 108], [160, 120, 84]], [[110, 38, 16], [48, 32, 22]]],
   },
 };
 function trainerLook(px: Uint8ClampedArray, w: number, h: number, L: { all: Swap; head: Swap }) {
@@ -42,7 +37,7 @@ function trainerLook(px: Uint8ClampedArray, w: number, h: number, L: { all: Swap
 }
 const src = (n: NpcName) => ALIAS[n] ?? n;
 /** postacie z własnym opisem animacji (npc/npc_<nazwa>.json); pozostałe – npc/npc.json */
-const OWN_META: NpcName[] = ['zombie', 'strider', 'mailo', 'golin', 'kapitan', 'wedkarz'];
+const OWN_META: NpcName[] = ['zombie', 'strider', 'mailo', 'golin', 'kapitan', 'wedkarz', 'walle'];
 const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] as const;
 
 interface PackMeta {
@@ -99,9 +94,6 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
   const [cw, ch] = M.cell, [ax, ay] = M.feet_anchor;
   const names: string[] = [];
   const data = new Map<string, FrameData>();
-  const c = document.createElement('canvas');
-  c.width = cw; c.height = ch;
-  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   const anims: [string, number[]][] = Object.entries(ANIM_PREFIX).map(([k, p]) => [p, M.animations[k] ?? []]);
   // „dead” – leżące ciało; gdy paczka ma osobno animację śmierci (zombie), ta idzie jako fall0..
   if (M.animations.dead) anims.push(['dead', M.animations.dead], ['fall', M.animations.death ?? []]);
@@ -112,7 +104,7 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
   if (n === 'bard') anims.push(...BARD_EXTRA);
   if (M.fidgets) anims.push(...Object.entries(M.fidgets));
   for (const d of DIRS) {
-    const img = images.get(`${src(n)}_${d}`)!;
+    const img = images.get(`${src(n)}_${d}`)!, cell = cellReader(img, cw, ch);
     for (const [p, frames] of anims) {
       frames.forEach((fi0, k) => {
         // karczmarka i Liwia (czarodziejka): klatki SW idle1 (i u Liwii SW sit1) w paczce są bez większości sukni
@@ -120,11 +112,9 @@ export function npcSheet(n: NpcName, prefix = 'hero'): PlayerSheet | null {
         const bad = d === 'SW' && k === 1 && ((src(n) === 'karczmarka' && p === 'idle') || (n === 'czarodziejka' && (p === 'idle' || p === 'sit')));
         const fi = bad ? frames[0] : fi0;
         if ((fi + 1) * cw > img.width) return;
-        ctx.clearRect(0, 0, cw, ch);
-        ctx.drawImage(img, fi * cw, 0, cw, ch, 0, 0, cw, ch);
         const name = p === 'dead' ? `${prefix}_${d}_dead` : `${prefix}_${d}_${p}${k}`;
         names.push(name);
-        const px = new Uint8ClampedArray(ctx.getImageData(0, 0, cw, ch).data);
+        const px = cell(fi * cw, 0);
         if (n === 'czarodziej' && p !== 'dead' && p !== 'fall') robeEnhance(px, cw, ch, p === 'walk' ? k : -1);
         if (src(n) === 'karczmarka' && p !== 'dead') stockings(px, cw, ch);
         if (n === 'straganiarka') vendorLook(px, cw, ch, d.startsWith('N'));        // ciemna karnacja, białe włosy z kokiem
@@ -337,18 +327,13 @@ export function wolfSheet(): PlayerSheet | null {
   const cw = M.frame_w, ch = M.frame_h, [ax, ay] = M.anchor;
   const names: string[] = [];
   const data = new Map<string, FrameData>();
-  const c = document.createElement('canvas');
-  c.width = cw; c.height = ch;
-  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   for (const [k, a] of Object.entries(M.anims)) {
-    const img = wolfImgs.get(k)!;
+    const cell = cellReader(wolfImgs.get(k)!, cw, ch);
     M.directions.forEach((d, row) => {
       for (let f = 0; f < a.frames; f++) {
-        ctx.clearRect(0, 0, cw, ch);
-        ctx.drawImage(img, f * cw, row * ch, cw, ch, 0, 0, cw, ch);
         const name = `wolf_${d}_${WOLF_PREFIX[k] ?? k}${f}`;
         names.push(name);
-        data.set(name, { w: cw, h: ch, ax, ay, px: new Uint8ClampedArray(ctx.getImageData(0, 0, cw, ch).data) });
+        data.set(name, { w: cw, h: ch, ax, ay, px: cell(f * cw, row * ch) });
       }
     });
   }

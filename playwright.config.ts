@@ -6,8 +6,9 @@ export default defineConfig({
   timeout: 90_000,
   // CI renderuje bez GPU (kilka klatek/s, szybkość maszyn różna) – test, który przekroczył limit czasu, dostaje do 2 powtórek
   retries: process.env.CI ? 2 : 0,
+  // E2E_GPU=1 – lokalnie na Macu grafika z karty (dużo szybciej); CI renderuje programowo
   // muzyka wioski: w testach bez wymogu kliknięcia przed odtworzeniem dźwięku
-  use: { baseURL: 'http://localhost:4174', viewport: { width: 1280, height: 800 }, launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } },
+  use: { baseURL: 'http://localhost:4174', viewport: { width: 1280, height: 800 }, launchOptions: { args: ['--autoplay-policy=no-user-gesture-required', ...(process.env.E2E_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [])] } },
   webServer: [
     {
       command: 'npx vite preview --port 4174 --strictPort',

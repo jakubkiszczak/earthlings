@@ -8,6 +8,8 @@ import { loadTime, wearOf, type Catapult, type Stone } from '../logic/catapult';
 import type { Vec } from '../logic/combat';
 import { depthOf, screenDir } from '../world/view';
 import type { World } from '../world/world';
+import type { Atlas } from '../render/atlas';
+import { uprootedTree } from './uproot';
 
 const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] as const;
 interface Meta { cell: [number, number]; feet_anchor: [number, number]; frames: number; frame_times: number[]; animations: Record<'idle' | 'move' | 'attack' | 'death', number[]> }
@@ -59,11 +61,12 @@ export class SiegeView {
   destroy() { this.s.destroy(); this.shadow.destroy(); }
 }
 
-/** kamień w locie i wybuch ziemi po upadku */
+/** pocisk w locie (kamień, bomba z balonu, wyrwane drzewo) i wybuch ziemi po upadku */
 export class StoneFx {
   private readonly g = new Graphics();
-  private readonly list: { s: Stone; hit: (at: Vec) => void; done: boolean }[] = [];
-  constructor(private readonly world: World) {}
+  private readonly list: { s: Stone; hit: (at: Vec) => void; done: boolean; tree?: Container }[] = [];
+  /** atlas – klatki drzew (tylko dla lecących drzew) */
+  constructor(private readonly world: World, private readonly atlas?: Atlas) {}
   add(s: Stone, hit: (at: Vec) => void) { this.list.push({ s, hit, done: false }); }
   get flying() { return this.list.some((x) => !x.done); }
   update(dt: number) {
@@ -74,24 +77,44 @@ export class StoneFx {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const { s, hit } = this.list[i];
       s.t += dt;
-      if (s.t < K.delay) continue;                                   // ramię dopiero uderza w belkę
-      const p = Math.min(1, (s.t - K.delay) / (s.time - K.delay));
+      const delay = s.kind ? 0 : K.delay;
+      if (s.t < delay) continue;                                     // ramię dopiero uderza w belkę
+      const p = Math.min(1, (s.t - delay) / (s.time - delay));
       if (p < 1) {
         const u = s.from[0] + (s.to[0] - s.from[0]) * p, v = s.from[1] + (s.to[1] - s.from[1]) * p;
         const [x, y] = W.toScreenGlobal(u, v), d = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]);
+        if (s.kind === 'tree') {
+          if (!this.list[i].tree && this.atlas) this.list[i].tree = uprootedTree(this.atlas, s.look ?? []);
+          const T = this.list[i].tree, a = W.toScreenGlobal(s.from[0], s.from[1]), b = W.toScreenGlobal(s.to[0], s.to[1]);
+          g.ellipse(Math.round(x), Math.round(y), 26, 11).fill({ color: 0x000000, alpha: 0.3 });
+          if (T) {
+            if (T.parent !== W.layer) W.layer.addChild(T);
+            T.zIndex = 1e9 - 2;
+            T.position.set(Math.round(x), Math.round(y - 78 * (1 - p) - Math.sin(p * Math.PI) * (26 + d * 0.22)));
+            T.rotation = (b[0] < a[0] ? -1 : 1) * p * Math.PI * 2;
+          }
+          continue;
+        }
+        if (s.kind === 'bomb') {
+          const X = Math.round(x), Y = Math.round(y), z = Math.round((BALANCE.balloon.alt + 24) * (1 - p * p));
+          g.ellipse(X, Y, 4 + p * 4, 2 + p * 2).fill({ color: 0x000000, alpha: 0.35 });
+          g.circle(X, Y - z, 7).fill(0x14110f).circle(X, Y - z, 6).fill(0x3c3a44).rect(X - 4, Y - z - 4, 3, 3).fill(0x8a8894).rect(X - 1, Y - z - 10, 2, 4).fill(0xc8a050).rect(X - 1, Y - z - 12, 2, 2).fill(p % 0.2 < 0.1 ? 0xffe27a : 0xff8a3a);
+          continue;
+        }
         const X = Math.round(x), Y = Math.round(y), z = Math.round(70 * (1 - p) + Math.sin(p * Math.PI) * d * 0.4);
         g.ellipse(X, Y, 7, 3).fill({ color: 0x000000, alpha: 0.3 });
         g.circle(X, Y - z, 7).fill(0x3a3640).circle(X, Y - z, 6).fill(0x8a8690).rect(X - 4, Y - z - 4, 4, 3).fill(0xc8c4cc);
         continue;
       }
-      if (!this.list[i].done) { this.list[i].done = true; hit(s.to); }
+      if (!this.list[i].done) { this.list[i].done = true; this.list[i].tree?.destroy({ children: true }); this.list[i].tree = undefined; hit(s.to); }
       const q = (s.t - s.time) / 0.6;
       if (q >= 1) { this.list.splice(i, 1); continue; }
       const [x, y] = W.toScreenGlobal(s.to[0], s.to[1]);
       for (let k = 0; k < 26; k++) {                                 // pierścień kurzu i odłamki
         const an = k * 2.4, r = K.radius * (0.35 + 0.65 * q) * (0.6 + ((k * 37) % 10) / 25), h = k % 2 ? Math.sin(q * Math.PI) * (14 + (k % 5) * 6) : 0;
+        const c = s.kind === 'tree' ? (k % 3 ? 0x4e8a34 : 0x8a5a30) : s.kind === 'bomb' ? (k % 3 ? 0xffb040 : 0x4a4650) : k % 2 ? 0x6a6470 : 0xb89a70;
         const n = k % 2 ? 3 : 4;
-        g.rect(Math.round(x + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * 0.5 - h), n, n).fill({ color: k % 2 ? 0x6a6470 : 0xb89a70, alpha: 1 - q });
+        g.rect(Math.round(x + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * 0.5 - h), n, n).fill({ color: c, alpha: 1 - q });
       }
     }
   }

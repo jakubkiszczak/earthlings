@@ -61,6 +61,8 @@ function need(l: PackLook, preview: boolean): string[] {
   for (const k of kinds) if (k) out.push(weaponFile(l, k));
   if (!preview && PLAY[l.race]?.includes(l.cls)) out.push(`${bodyFile(l)}_act`);
   if (!preview && SHOOT[l.race]?.includes(l.cls)) out.push(`${bodyFile(l)}_shoot`);
+  // półolbrzym z drzewem (wyrywanie, niesienie, rzut)
+  if (!preview && l.race === 'halfgiant') out.push(`${bodyFile(l)}_tree`, `${weaponFile(l, l.kind ?? GIANT_KINDS[0].id)}_tree`);
   return out;
 }
 /** arkusze strzału z paczki: ork-łowca (łuk), niziołek-bard (kusza) */
@@ -107,20 +109,21 @@ export function packSheet(l: PackLook, gear: Partial<Gear>): PackSheet {
   const k = weaponOf(l, gear), weap = k ? ready.get(weaponFile(l, k)) : undefined, tier = Number(gear.weapon) || 0;
   const [cw, ch] = D.cell, data = new Map<string, ReturnType<typeof trim>>();
   const put = (n: string, im: Img, f: [number, number]) => data.set(n, trim(im, f[0], f[1]));
+  /** nakładka broni w barwie jej poziomu */
+  const arm = (im: Img, w: Uint8ClampedArray) => { for (let p = 0; p < w.length; p += 4) if (w[p + 3]) { const c = steel(w[p], w[p + 1], w[p + 2], tier); im.px[p] = c[0]; im.px[p + 1] = c[1]; im.px[p + 2] = c[2]; im.px[p + 3] = w[p + 3]; } };
   const act = ready.get(`${bodyFile(l)}_act`), shoot = ready.get(`${bodyFile(l)}_shoot`);
+  const tree = l.race === 'halfgiant' ? ready.get(`${bodyFile(l)}_tree`) : undefined, treeW = tree && k ? ready.get(`${weaponFile(l, k)}_tree`) : undefined;
   // półolbrzym: w podglądzie wystarczą pierwsze klatki (stanie, chód, cios)
   const names = l.race === 'halfgiant' ? NAMES.slice(0, 8) : NAMES;
   ROWS.forEach((d, row) => {
     names.forEach((n, i) => {
       const im = cut(body, cw, ch, i, row);
-      if (weap) {
-        const w = cut(weap, cw, ch, i, row).px;
-        for (let p = 0; p < w.length; p += 4) if (w[p + 3]) { const c = steel(w[p], w[p + 1], w[p + 2], tier); im.px[p] = c[0]; im.px[p + 1] = c[1]; im.px[p + 2] = c[2]; im.px[p + 3] = w[p + 3]; }
-      }
+      if (weap) arm(im, cut(weap, cw, ch, i, row).px);
       put(`hero_${d}_${n}`, im, D.feet);
       // teleport (czarodziej, mroczny rycerz): rozpad i składanie z klatki stania
       if (!i && (kitOf(l.cls) === 'wizard' || kitOf(l.cls) === 'darkknight')) teleportStrip(onDoll(im, D.feet), DIRS8.indexOf(d) + 7).forEach((t, j) => put(`hero_${d}_tp${j}`, t, TP));
     });
+    if (tree) for (let i = 0; i < 13; i++) { const im = cut(tree, cw, ch, i, row); if (treeW) arm(im, cut(treeW, cw, ch, i, row).px); put(`hero_${d}_tree${i}`, im, D.feet); }
     if (act) for (let i = 0; i < 26; i++) put(`hero_${d}_${i < 19 ? `fish${i}` : `chop${i - 19}`}`, cut(act, ...ACT, i, row), ACT_FEET);
     if (shoot) for (let i = 0; i < 4; i++) put(`hero_${d}_shoot${i}`, cut(shoot, cw, ch, i, row), D.feet);
   });

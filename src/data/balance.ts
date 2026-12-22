@@ -33,6 +33,13 @@ export const BALANCE = {
       atkAnim: 0.73, hitAt: 0.25, respawn: 150, ranged: true, missile: 'bolt' },
     goblin_shaman: { name: 'Goblin Shaman', level: 15, hp: 150, dmg: 50, exp: 300, speed: 46, aggro: 240, atkEvery: 2.6, range: 176, def: 0,
       atkAnim: 0.7, hitAt: 0.36, respawn: 150, ranged: true, missile: 'fireball', heals: true },
+    /** pustynia. Skorpion: czeka zakopany w piasku (burrow), pod ziemią podchodzi z szybkością burrow.speed i wychodzi, gdy do
+     *  bohatera zostanie burrow.out tekseli; na powierzchni zakopuje się znowu, gdy bohater odejdzie dalej niż burrow.lose
+     *  (najwcześniej po burrow.stay s). Robal: ledwo pełza, pluje jadem na 10 kafli (venomSpit) */
+    scorpion: { name: 'Giant Scorpion', level: 30, hp: 500, dmg: 100, exp: 900, speed: 62, aggro: 224, atkEvery: 1.9, range: 46, def: 25,
+      atkAnim: 0.66, hitAt: 0.27, respawn: 120, poison: true, burrow: { speed: 88, out: 52, lose: 130, stay: 4 } },
+    worm: { name: 'Giant Sandworm', level: 30, size: 'heavy', hp: 2000, dmg: 160, exp: 3000, speed: 9, aggro: 352, atkEvery: 3.6, range: 320, def: 20,
+      atkAnim: 1, hitAt: 0.52, respawn: 240, poison: true, ranged: true, missile: 'venom' },
     /** rekin (src/logic/sharks.ts): w wodzie nie da się z nim walczyć – tylko z lądu (łuk, czary); ugryzienie co atkEvery s */
     shark: { name: 'Shark', level: 10, hp: 300, dmg: 50, exp: 300, speed: 46, aggro: 0, atkEvery: 5, range: 0, def: 10, respawn: 180 },
   },
@@ -45,6 +52,8 @@ export const BALANCE = {
   /** pociski goblinów (teksele/s); kula ognia szamana podpala bohatera: burnDps obrażeń na sekundę przez burnTime s */
   boltSpeed: 400,
   shamanFire: { speed: 230, burnDps: 10, burnTime: 2 },
+  /** jad robala: leci fly sekund w miejsce, w którym stał bohater; rani, gdy bohater jest wtedy najwyżej radius tekseli od niego */
+  venomSpit: { fly: 2, radius: 30 },
   /** szaman co every s leczy najciężej rannego goblina w promieniu radius o pct jego maksymalnego zdrowia (nie siebie) */
   shamanHeal: { every: 3, pct: 0.5, radius: 224 },
   /** rzadki łup z wampira (szansa stała, bez premii ze Szczęścia) */
@@ -58,6 +67,8 @@ export const BALANCE = {
   /** odporność potworów na rodzaj obrażeń (0.3 = −30%): szkielet – strzały i broń obuchowa (maczuga) */
   mobResist: { skeleton: { arrow: 0.3, blunt: 0.3 }, golem: { fire: 0.5, arrow: 0.5 } } as Partial<Record<string, Partial<Record<'slash' | 'blunt' | 'arrow' | 'magic' | 'fire' | 'earth' | 'water' | 'dark', number>>>>,
   mobsPerCell: 20,
+  /** pustynia: ile potworów w komórce (3 z 4 to skorpiony; obozy osobno) */
+  desertPerCell: 14,
   respawn: 30,
   /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
   mobMaxHeightDiff: 30,
@@ -86,6 +97,15 @@ export const BALANCE = {
     aid: { range: 420, every: 0.8 } },
   /** strażnicy miasta: promień od posterunku, prędkość, obrażenia, odstęp ciosów (s) */
   guards: { range: 230, speed: 70, hit: 80, every: 0.8 },
+  /** mieszkańcy walczący z potworami, które weszły za mury (src/logic/towndefence.ts), wg rodzaju postaci */
+  townDefence: {
+    guard: { notice: 700, reach: 700, dmg: 140, every: 1.6, speed: 0, shot: 'spear' },          // Walle z muru
+    woodcutter: { notice: 480, reach: 40, dmg: 160, every: 1.1, speed: 80 },                    // Gorm, topór
+    smith: { notice: 420, reach: 34, dmg: 130, every: 1.0, speed: 60 },                         // Golin, młot
+    elder: { notice: 420, reach: 260, dmg: 170, every: 1.8, speed: 50, shot: 'bolt' },          // Mitrandus
+    woman: { notice: 380, reach: 240, dmg: 110, every: 1.5, speed: 50, shot: 'spark' },         // Liwia
+    vendor: { notice: 260, reach: 200, dmg: 25, every: 1.0, speed: 40, shot: 'apple' },         // Amara
+  },
   /** party: najwięcej osób, zasięg podziału (teksele), największa różnica poziomów przy równym podziale expa, ważność zaproszenia (s);
    *  punkty wsparcia: za wyleczone zdrowie, część obrażeń osoby pod Błogosławieństwem, część zdrowia potwora za sekundę osłabienia,
    *  najwięcej punktów wsparcia za jednego potwora (część jego zdrowia) */
@@ -101,7 +121,7 @@ export const BALANCE = {
   jumpCooldown: 5,
   /** skok po terenie (px; taras ma 24): najwyżej tyle w górę; zejście bez skoku z tylu; upadek z więcej niż safe zabiera
    *  perTerrace zdrowia maksymalnego za każdy kolejny taras */
-  terrain: { jumpUp: 24, stepDown: 24, fall: { safe: 48, perTerrace: 0.1 } },
+  terrain: { jumpUp: 24, stepDown: 24, stepUp: 24, climb: { time: 0.28, speed: 0.55 }, fall: { safe: 48, perTerrace: 0.1 } },
   bowRange: 180,
   /** zasięg laski czarodzieja (teksele), +1 kafel za 10 Energii ponad 25 */
   staffRange: 208,                 // 160 × 1,3 – zasięg czarów o 30% większy
@@ -227,12 +247,12 @@ export const BALANCE = {
    *  Zręczność i Zwinność: base + per × poziom (+ poprawka rodzaju). zones – zakresy poziomów krain (biom), cells – wyjątki */
   mobLevels: {
     hp: { mul: 45, pow: 1.3 }, dmg: { mul: 30, pow: 1.3 }, exp: { mul: 16, pow: 1.1 },
-    dex: { base: 10, per: 0.8, kind: { bat: 8, golem: -12, zombie: -6, goblin_sniper: 8 } as Record<string, number> },
-    agi: { base: 5, per: 0.55, kind: { bat: 20, vampire: 12, wraith: 8, wolf: 2, zombie: -6, golem: -16 } as Record<string, number> },
+    dex: { base: 10, per: 0.8, kind: { bat: 8, golem: -12, zombie: -6, goblin_sniper: 8, worm: 6 } as Record<string, number> },
+    agi: { base: 5, per: 0.55, kind: { bat: 20, vampire: 12, wraith: 8, wolf: 2, zombie: -6, golem: -16, worm: -18 } as Record<string, number> },
     zones: { meadow: [1, 3], forest: [2, 6], river: [4, 8], hills: [6, 10], ruins: [8, 12], cemetery: [12, 16], darkforest: [14, 20],
-      crags: [18, 26], hollows: [24, 30], pass: [32, 38], camp: [10, 14], sea: [10, 14],
+      crags: [18, 26], hollows: [24, 30], pass: [32, 38], camp: [10, 14], sea: [10, 14], desert: [30, 30], desertcamp: [28, 32],
       crypt1: [40, 46], crypt2: [50, 58], cave1: [44, 50], cave2: [56, 64], cave3: [68, 76], ship1: [84, 92] } as Record<string, [number, number]>,
-    cells: { '1,5': [78, 84] } as Record<string, [number, number]>,
+    cells: {} as Record<string, [number, number]>,
   },
   /** exp potrzebny na poziomie L, żeby awansować (indeks = poziom; po awansie licznik od zera).
    *  Poziomy 1–4 liczone w wilkach z łąki (najsłabszy, poziom 1: 45 exp): 2 wilki na 2. poziom, 6 na 3., 20 na 4., 50 na 5.;
@@ -257,7 +277,7 @@ export const BALANCE = {
   hpPotChance: 0.2,
   mpPotChance: 0.15,
   itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25, bandit: 0.06,
-    vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08, shark: 0 },
+    vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08, shark: 0, scorpion: 0.1, worm: 0.3 },
   /** trucizna pająka: obrażenia co sekundę przez time s (kolejne ugryzienie odnawia czas) */
   poison: { dps: 6, time: 6 },
   /** Szczęście: +2% złota i szansy na przedmiot za punkt */
@@ -308,7 +328,17 @@ export const BALANCE = {
   /** warsztat oblężniczy: koszt katapulty; etapy: tolerancja odłożenia belki (px), napięcie na szarpnięcie korbą, opadanie
    *  napięcia na s, żółte i zielone pole (powyżej – lina pęka), najdalszy strzał próbny (px) */
   siegeworks: { catapult: { gold: 400, mats: { wood: 40, rope: 12, iron_bar: 8, nails: 40 }, exp: 1000 },
+    balloon: { gold: 900, mats: { canvas: 10, wicker: 8, rope: 20, oil: 4, wood: 20 }, exp: 1600 },
     snap: 14, tap: 0.12, decay: 0.2, yellow: 0.45, green: [0.62, 0.86], maxRange: 330 },
+  /** półolbrzym wyrywa drzewa (src/logic/uproot.ts): czas (s) przy drzewie 1 poziomu, +10% czasu i obrażeń za każdy wyższy poziom,
+   *  wymagana Siła (30, +7 za poziom), zasięg rzutu w kaflach (+1 za każde 15 Siły ponad 60), obrażenia dmg + Siła, bok kwadratu
+   *  rażenia (kafle), ogłuszenie (s), szansa na drewno, prędkość lotu (teksele/s) */
+  uproot: { time: 3, perLevel: 0.1, str: 30, strPerLevel: 7, range: 6, rangeFrom: 60, rangePer: 15, dmg: 200, area: 4, stun: 3, wood: 0.1, speed: 330 },
+  /** balon bojowy (src/logic/balloon.ts): pompowanie (s), prędkość (× chód) wg klasy jakości, wysokość lotu (px), wznoszenie (s),
+   *  wytrzymałość powłoki wg klasy (strzały wrogów), po zestrzeleniu: część maks. zdrowia bohatera i czas łatania (s);
+   *  bomby: przerwa (s), promień (teksele), obrażenia z poziomem, czas spadania (s) */
+  balloon: { setup: 5, speed: [1.35, 1.45, 1.55, 1.7], alt: 200, rise: 2.2, hp: [600, 900, 1300, 1800], crash: 0.25, patch: 60, reach: 100, base: 40, slope: 14,
+    bomb: { every: 30, radius: 64, dmg: 70, dmgPerLevel: 11, fall: 0.8 } },
   /** pas przy krawędzi komórki miasta, który leży już za murem (teksele) */
   townMargin: 56,
   /** katapulta w polu (src/logic/catapult.ts): rozstawianie (s), wytrzymałość × klasa, zużycie na strzał; ładowanie (s), prędkość pchania

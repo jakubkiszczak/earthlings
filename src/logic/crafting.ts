@@ -160,6 +160,6 @@ export function tierText(id: CraftId, L: number): string {
     case 'mining': return ORES.find((o) => o.lvl === L)?.name ?? 'New ores – coming soon';
     case 'smithing': return L === 1 ? 'Iron Nails (1 bar → 50 nails)' : 'New recipes – coming soon';
     case 'shipbuilding': return L === 1 ? 'Rowboat' : 'Bigger boats – coming soon';
-    case 'siegecraft': return L === 1 ? 'Catapult' : 'New siege engines – coming soon';
+    case 'siegecraft': return L === 1 ? 'Catapult, War Balloon' : 'New siege engines – coming soon';
   }
 }

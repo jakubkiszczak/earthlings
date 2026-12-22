@@ -3,14 +3,19 @@ import type { MapPlace, MapState } from '../ui/worldmap';
 import type { WorldInfo } from '../types';
 import { CAMPS, CAVE_MOUTH, FORGE, GHOST_DOOR, PORT, WORKSHOP } from './structures';
 
-/** nazwy krain w środku komórek; morze podpisane raz */
-export function mapRegions(info: WorldInfo): MapState['regions'] {
+/** nazwy krain w środku komórek; morze podpisane raz. Za mgłą (south) – po jednym napisie na krainę z wielu komórek */
+export function mapRegions(info: WorldInfo, south = false): MapState['regions'] {
   const C = info.cellSize;
-  return info.cells.filter((c) => !c.frame && (c.biome !== 'sea' || c.cx === 1))
+  if (south) {
+    const by = new Map<string, [number, number][]>();
+    for (const c of info.cells) if (c.isolated && !c.frame) by.set(c.name, [...(by.get(c.name) ?? []), [(c.cx + 0.5) * C, (c.cy + 0.5) * C]]);
+    return [...by].map(([name, p]) => ({ name, g: [0, 1].map((k) => p.reduce((a, q) => a + q[k], 0) / p.length) as [number, number] }));
+  }
+  return info.cells.filter((c) => !c.frame && !c.isolated && (c.biome !== 'sea' || c.cx === 1))
     .map((c) => ({ name: c.name, g: [(c.cx + 0.5) * C, (c.cy + (c.biome === 'sea' ? 0.25 : 0.5)) * C] as [number, number], town: c.biome === 'town' }));
 }
 
-export function mapPlaces(info: WorldInfo): MapPlace[] {
+export function mapPlaces(info: WorldInfo, south = false): MapPlace[] {
   const C = info.cellSize, out: MapPlace[] = [];
   const g = (p: { cx: number; cy: number; u: number; v: number }): [number, number] => [p.cx * C + p.u, p.cy * C + p.v];
   const I = info.interiors ?? {};
@@ -22,5 +27,6 @@ export function mapPlaces(info: WorldInfo): MapPlace[] {
   if (I.cave1?.door) out.push({ name: 'Ironroot Cave', kind: 'danger', g: CAVE_MOUTH.g });
   out.push({ name: 'The Ghost Ship', kind: 'danger', g: GHOST_DOOR });
   for (const c of CAMPS) out.push({ name: 'Bandit camp', kind: 'danger', g: c.g });
-  return out;
+  // wszystko za mgłą leży na południe od końca wód przybrzeżnych
+  return out.filter((p) => p.g[1] > (info.seaEnd ?? Infinity) === south);
 }

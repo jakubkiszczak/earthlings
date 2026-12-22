@@ -122,10 +122,12 @@ it('wspólny świat: tylko z kontem, dane postaci z bazy; łup z potwora da się
   await expect(enter({ token: 'zmyślony', char: g.id })).rejects.toMatchObject({ code: NEED_ACCOUNT });
 
   const t2 = await join('Henia'), h: SavedChar = (await api('POST', '/characters', hero('Świadek'), t2)).j;
-  const room = await enter({ token: t, char: g.id }), other = await enter({ token: t2, char: h.id }), seen: PlayerInfo[] = [];
+  const room = await enter({ token: t, char: g.id }), seen: PlayerInfo[] = [];
   const got: { reward: { mob: number; exp: number }[]; loot: { roll: { gold: number } }[]; mobs: { in: { id: number }[] }[] } = { reward: [], loot: [], mobs: [] };
-  other.onMessage('*', (k, m) => { if (k === 'snap') seen.push(...(m as Snapshot).enter); });
+  // nasłuch od razu po wejściu: potwory w zasięgu serwer wysyła raz, a wejście drugiego gracza może potrwać
   room.onMessage('*', (k, m) => { if (k === 'reward' || k === 'loot' || k === 'mobs') got[k].push(m as never); });
+  const other = await enter({ token: t2, char: h.id });
+  other.onMessage('*', (k, m) => { if (k === 'snap') seen.push(...(m as Snapshot).enter); });
   await expect.poll(() => seen.length, { timeout: 5000 }).toBeGreaterThan(0);
   expect(seen[0]).toMatchObject({ name: 'Łowczyni', race: 'human', cls: 'warrior', level: 1 });
   expect(JSON.stringify(seen)).not.toContain(t);

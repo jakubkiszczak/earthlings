@@ -7,7 +7,7 @@ import type { TreeRef, World } from '../world/world';
 
 const FALL_TIME = 0.9;
 
-interface Felled { until: number }
+interface Felled { until: number; /** wyrwane – dół zamiast pieńka */ hole?: boolean }
 const STUMP = 'stump';
 
 export class TreeManager {
@@ -38,7 +38,15 @@ export class TreeManager {
     const o = tr.obj;
     if (o.destroyed) return;
     let stump = o.children.find((c) => c.label === STUMP) as Graphics | undefined;
-    if (on && !stump) {
+    if (on && stump) { stump.destroy(); stump = undefined; }           // poprzednio mogło być ścięte, teraz wyrwane (albo odwrotnie)
+    if (on && this.down.get(tr.id)?.hole) {
+      stump = new Graphics()
+        .ellipse(0, 0, 13, 6).fill(0x5a3c22)
+        .ellipse(0, 0, 9, 4).fill(0x24150c)
+        .rect(-15, -2, 4, 3).fill(0x7a5230).rect(10, 1, 5, 3).fill(0x7a5230).rect(-6, 4, 3, 2).fill(0x7a5230).rect(3, -6, 4, 2).fill(0x6a4628);
+      stump.label = STUMP;
+      o.addChild(stump);
+    } else if (on) {
       stump = new Graphics()
         .ellipse(0, 0, 8, 4).fill(0x3a2412)
         .rect(-6, -5, 12, 5).fill(0x6c4422)
@@ -115,6 +123,13 @@ export class TreeManager {
     const f: Felled = { until: this.t + FALL_TIME + BALANCE.treeRespawn };
     this.down.set(tr.id, f);
     this.falling.push({ tree: tr, t: 0, dir: Math.random() < 0.5 ? -1 : 1 });
+  }
+
+  /** drzewo wyrwane z korzeniami (półolbrzym): znika od razu, zostaje dół po korzeniach; odrasta jak ścięte */
+  uproot(tr: TreeRef) {
+    if (this.chopping?.tree === tr) this.cancel();
+    this.down.set(tr.id, { until: this.t + BALANCE.treeRespawn, hole: true });
+    this.setDown(tr, true);
   }
 
   update(dt: number) {

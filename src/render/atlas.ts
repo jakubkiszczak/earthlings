@@ -27,6 +27,7 @@ export class Atlas implements FrameSource {
     return t;
   }
 
+  has(name: string): boolean { return name in this.frames; }
   frame(name: string): FrameRect {
     const f = this.frames[name];
     if (!f) throw new Error(`Brak ramki w atlasie: ${name}`);

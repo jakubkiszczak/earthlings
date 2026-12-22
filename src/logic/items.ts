@@ -154,6 +154,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   // katapulta z warsztatu oblężniczego (4 klasy jakości)
   ...SIEGE_CLASSES.map((b, i) => I({ id: `catapult${i + 1}`, name: `${b.name} Catapult`, slot: 'tool', tier: i < 2 ? 1 : i < 3 ? 2 : 3, level: 1, value: 800 + i * 400,
     desc: `A catapult from the siege workshop, taken apart for transport (durability ${Math.round(b.durability * 100)}%). Set it up on open ground outside town, push it (WSAD), aim and fire stones. A second player makes it load and roll faster.`, quest: true })),
+  // balon bojowy z warsztatu oblężniczego (4 klasy jakości)
+  ...SIEGE_CLASSES.map((b, i) => I({ id: `balloon${i + 1}`, name: `${b.name} War Balloon`, slot: 'tool', tier: i < 2 ? 1 : i < 3 ? 2 : 3, level: 1, value: 1500 + i * 700,
+    desc: `A war balloon, folded with its wicker basket (flies ${Math.round((BALANCE.balloon.speed[i] - 1) * 100)}% faster than you walk). Inflate it on open ground outside town, press F to take off, WSAD to fly over walls, trees and water, LMB to drop a bomb, F to land.`, quest: true })),
   // skrzynia na wraku statku-widma
   I({ id: 'spyglass', name: 'Spyglass', slot: 'tool', tier: 2, level: 1, value: 300, desc: 'A brass spyglass from a ghost ship. The lenses are still clear.', quest: true }),
   I({ id: 'sea_map', name: 'Unreadable Map', slot: 'tool', tier: 3, level: 1, value: 1, desc: 'A sea-stained map with strange symbols. Maybe Mitrandus can read it.', quest: true, special: true }),
@@ -371,7 +374,7 @@ export const HP_POT_CHANCE = BALANCE.hpPotChance;
 export const MP_POT_CHANCE = BALANCE.mpPotChance;
 export const ITEM_CHANCE: Record<MobKind, number> = BALANCE.itemChance;
 /** wagi poziomów przedmiotów (1, 2, 3) wg potwora */
-const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { shark: [1, 0, 0], wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], vampire: [0.05, 0.4, 0.55], wraith: [0.2, 0.5, 0.3], bat: [0.8, 0.18, 0.02], goblin: [0.35, 0.45, 0.2], goblin_sniper: [0.35, 0.45, 0.2], goblin_shaman: [0.35, 0.45, 0.2], bandit: [0.35, 0.45, 0.2] };
+const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { shark: [1, 0, 0], wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], vampire: [0.05, 0.4, 0.55], wraith: [0.2, 0.5, 0.3], bat: [0.8, 0.18, 0.02], goblin: [0.35, 0.45, 0.2], goblin_sniper: [0.35, 0.45, 0.2], goblin_shaman: [0.35, 0.45, 0.2], bandit: [0.35, 0.45, 0.2], scorpion: [0.2, 0.5, 0.3], worm: [0.05, 0.45, 0.5] };
 
 export interface LootRoll { gold: number; hpPot: boolean; mpPot: boolean; item: string | null; /** materiały (bandyci) */ mats?: string[] }
 

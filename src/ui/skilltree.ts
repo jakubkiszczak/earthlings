@@ -11,7 +11,7 @@ interface Layout extends ArtLayout {
   tree: { box: number[]; top: number; row: number; slot: number; plate: number[]; x0: number; x1: number };
   info: number[];
 }
-export interface TreeOwner { cls: ClassId; race: Race; className: string; level: number; state: SkillState; icon: (id: NodeId) => string }
+export interface TreeOwner { cls: ClassId; race: Race; className: string; level: number; state: SkillState; icon: (id: NodeId) => string; /** opanowana umiejętność, którą można położyć na tacy */ bindable: (id: NodeId) => boolean }
 /** wiersze widoczne naraz (tyle tabliczek poziomu ma tło okna) */
 const ROWS = 5;
 
@@ -44,7 +44,7 @@ export class SkillTreeWindow extends ArtWindow<Layout> {
   protected render() {
     const L = this.L;
     if (!L) return;
-    const { cls, race, className, level, state, icon } = this.who(), T = L.tree, S = T.slot, tree = treeOf(cls, race);
+    const { cls, race, className, level, state, icon, bindable } = this.who(), T = L.tree, S = T.slot, tree = treeOf(cls, race);
     const step = (T.x1 - T.x0) / (BRANCHES * 2), seen = (n: TreeNode) => n.row >= this.first && n.row < this.first + ROWS;
     const pos = (n: TreeNode): [number, number] => [Math.round(T.x0 + (n.branch * 2 + n.place) * step + 3), T.top + (n.row - this.first) * T.row];
     // linie zależności: szare, a przy opanowanym rodzicu – złote; przycięte do widocznych wierszy
@@ -90,6 +90,17 @@ export class SkillTreeWindow extends ArtWindow<Layout> {
       if (n.level !== TIER_LEVELS[n.row] && !r) b.append(el('span', 'stneed', `lv ${n.level}`));
       b.addEventListener('click', () => { this.sel = this.sel === n.id ? null : n.id; this.render(); });
       b.addEventListener('dblclick', () => { this.sel = n.id; this.onLearn(n.id); this.render(); });
+      // przeciągnięcie na tacę (src/ui/hud.ts przyjmuje `skill:<id>`); na czas przeciągania taca jest nad oknem
+      if (bindable(n.id)) {
+        b.draggable = true; im.draggable = false;
+        b.classList.add('drag');
+        b.addEventListener('dragstart', (e) => {
+          e.dataTransfer?.setData('text/plain', `skill:${n.id}`);
+          if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setDragImage(im, im.width / 2, im.height / 2); }
+          setTimeout(() => document.body.classList.add('skilldrag'));
+        });
+        b.addEventListener('dragend', () => document.body.classList.remove('skilldrag'));
+      }
       b.addEventListener('mouseenter', () => this.info(n));
       b.addEventListener('mouseleave', () => this.info(by.get(this.sel ?? ('' as NodeId)) ?? null));
     }
@@ -102,7 +113,7 @@ export class SkillTreeWindow extends ArtWindow<Layout> {
     const head = `<b style="font-size:16px">${className}</b> <span class="dim">level ${level}</span><br>Skill points: <b>${pts}</b><br><br>`;
     const btn = this.learnBtn;
     btn.style.display = n && !n.soon ? '' : 'none';
-    if (!n) { this.text.innerHTML = `${head}Choose a skill to learn it or to raise its rank. Every level gives you ${BALANCE.skillPointsPerLevel} skill point.<br><br>A line shows which skill you need first – it turns gold when you have it.<br><br><span class="dim">Scroll to see higher levels. New skills go to the first free key of your skill bar.</span>`; return; }
+    if (!n) { this.text.innerHTML = `${head}Choose a skill to learn it or to raise its rank. Every level gives you ${BALANCE.skillPointsPerLevel} skill point.<br><br>A line shows which skill you need first – it turns gold when you have it.<br><br><span class="dim">Scroll to see higher levels. New skills go to the first free key of your skill bar. Drag a learned skill onto any slot of the bar to put it there.</span>`; return; }
     const i = nodeInfo(n.id), r = rankOf(state.ranks, n.id), can = canLearn(n, level, state);
     btn.disabled = !can;
     btn.textContent = r >= MAX_RANK ? 'Highest rank' : pts < 1 ? 'No skill points' : r ? `Raise to rank ${r + 1}` : 'Learn';

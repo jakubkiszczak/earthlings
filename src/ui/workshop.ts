@@ -1,6 +1,7 @@
 // Okno warsztatu oblężniczego w Stilden (paczka 02_minigra_warsztat_oblezniczy): wybór machiny i koszt, potem 3 etapy po 20 s:
 // 1) rama – przeciągnij belki na obrysy, 2) zwijanie lin – SPACJA w rytm, napięcie w zielonym polu (za mocno – lina pęka),
 // 3) próbny strzał – kąt strzałkami albo myszą, SPACJA: siła; liczy się najlepszy z 3 strzałów. Logika: src/logic/siegeworks.ts.
+import { assetUrl } from '../assets';
 import { BALANCE } from '../data/balance';
 import { boatClassOf } from '../logic/shipyard';
 import { MACHINES, MACHINES_SOON, SIEGE_CLASSES, SIEGE_STAGES, beamScore, shotRange, shotScore, siegeExp, siegeMissing, siegeScore, windTap, type SiegeRecipe, type SiegeStage } from '../logic/siegeworks';
@@ -23,6 +24,8 @@ const BEAMS: Beam[] = [
   { tx: 142, ty: 149, len: 56, deg: 26, sx: 352, sy: 132 },
   { tx: 190, ty: 130, len: 56, deg: 26, sx: 300, sy: 146 },
 ];
+let balloonImgs: HTMLImageElement[] | null = null;
+const BALLOON = () => (balloonImgs ??= ['mob_balon_SE', 'mob_balon_SE_przod'].map((n) => { const i = new Image(); i.src = assetUrl(`art/siege/${n}.png`); return i; }));
 const TURNS = 12, SHOTS = 3;
 const GROUND = 188, MUZZLE: [number, number] = [84, 150];
 
@@ -73,6 +76,8 @@ export class WorkshopWindow extends MiniWindow {
   }
 
   protected button(act: string) {
+    const pick = act.startsWith('pick:') && this.mode === 'select' ? MACHINES.find((m) => m.id === act.slice(5)) : undefined;
+    if (pick) { this.recipe = pick; this.render(); return; }
     if (act === 'leave' || act === 'take') this.close();
     else if (act === 'build') {
       if (siegeMissing(this.recipe, this.h.have(), (m) => this.h.nameOf(m)).length) return;
@@ -212,6 +217,10 @@ export class WorkshopWindow extends MiniWindow {
   }
 
   private img(name: string, x: number, y: number) { const i = mgImage(name); if (i.complete && i.naturalWidth) this.ctx.drawImage(i, Math.round(x), Math.round(y)); }
+  /** balon w oknie: klatka 8 (na ziemi) z arkusza gry, tył i przód kosza */
+  private balloon(cx: number, y: number) {
+    for (const im of BALLOON()) if (im.complete && im.naturalWidth) this.ctx.drawImage(im, 8 * 352, 0, 352, 424, Math.round(cx - 176), y - 386, 352, 424);
+  }
   private foot(name: string, cx: number, y: number) { const i = mgImage(name); this.img(name, cx - i.naturalWidth / 2, y - i.naturalHeight); }
 
   /** belka pikselami (bez wygładzania): pasy drewna wzdłuż, ciemny kontur; ghost – sam przerywany obrys */
@@ -232,7 +241,8 @@ export class WorkshopWindow extends MiniWindow {
   private draw() {
     const c = this.ctx, st = this.mode === 'stage' ? this.stage.id : this.mode;
     this.img(st === 'shot' ? 'siege_field' : 'siege_bg', 0, 0);
-    if (st === 'select') { this.foot('catapult_cocked', 178, 196); return; }
+    if (st === 'select') { this.recipe.id === 'balloon' ? this.balloon(178, 204) : this.foot('catapult_cocked', 178, 196); return; }
+    if (st === 'result' && this.recipe.id === 'balloon') { this.balloon(318, 204); return; }
     if (st === 'result') { this.foot('catapult_cocked', 310, 190); return; }
     if (st === 'frame') {
       BEAMS.forEach((b, i) => { if (!this.placed[i]) this.beam(b.tx, b.ty, b.len, b.deg, true); });
@@ -275,12 +285,12 @@ export class WorkshopWindow extends MiniWindow {
       const miss = siegeMissing(r, have, (m) => this.h.nameOf(m));
       const row = (name: string, need: number, has: number) => `<div class="mgrow"><span>${esc(name)}</span><b class="${has >= need ? 'mggreen' : 'mgred'}">${has}</b><span>/ ${need}</span></div>`;
       this.ui.innerHTML = `<div class="mgp mgt" style="left:4px;top:4px;width:210px">SIEGE WORKSHOP – CHOOSE A MACHINE</div>`
-        + `<div style="left:4px;top:30px;display:flex;flex-direction:column;gap:4px">${MACHINES.map((b) => `<div class="mgcard on" style="width:84px"><div class="mgt">${esc(b.name)}</div><div class="mgdim">Siegecraft ${b.lvl}</div></div>`).join('')}`
+        + `<div style="left:4px;top:30px;display:flex;flex-direction:column;gap:4px">${MACHINES.map((b) => `<div class="mgcard${b === r ? ' on' : ''}" data-act="pick:${b.id}" style="width:84px;cursor:pointer"><div class="mgt">${esc(b.name)}</div><div class="mgdim">Siegecraft ${b.lvl}</div></div>`).join('')}`
         + `${MACHINES_SOON.map((n) => `<div class="mgcard" style="width:84px;opacity:.75"><div class="mgt">${n}</div><div class="mgdim">coming soon</div></div>`).join('')}</div>`
         + `<div class="mgp" style="left:250px;top:30px;width:138px"><div class="mgt">${esc(r.name.toUpperCase())} – YOU NEED</div>`
         + row('Gold', r.gold, have.gold) + Object.entries(r.mats).map(([m, n]) => row(this.h.nameOf(m), n, have.mats[m] ?? 0)).join('')
         + row('Siegecraft level', r.lvl, have.lvl)
-        + `<div class="mgdim" style="margin-top:3px">~60 s, 3 stages. The build always succeeds – your skill decides how sturdy the machine is. Reward: ${r.exp} exp.</div>`
+        + `<div class="mgdim" style="margin-top:3px">~60 s, 3 stages. The build always succeeds – your skill decides how ${r.id === 'balloon' ? 'fast the balloon flies' : 'sturdy the machine is'}. Reward: ${r.exp} exp.</div>`
         + `<div class="${miss.length ? 'mgred' : 'mggreen'}" style="margin-top:2px">${miss.length ? `Missing: ${esc(miss.join(', '))}` : 'Everything is ready.'}</div></div>`
         + `<button class="mgbtn" data-act="build" style="left:250px;top:204px"${miss.length ? ' disabled' : ''}>PAY AND BUILD</button>`
         + `<button class="mgbtn alt" data-act="leave" style="left:354px;top:204px">LEAVE</button>`;
@@ -304,9 +314,9 @@ export class WorkshopWindow extends MiniWindow {
       + `<div class="mgbig ${k === 3 ? 'mggold' : ''}" style="position:static;${k === 3 ? '' : 'color:#402a1a;text-shadow:none'}">${esc(B.name.toUpperCase())} ${esc(this.recipe.name.toUpperCase())}!</div>`
       + `<div class="mgbig" style="position:static;color:#402a1a;text-shadow:none">SCORE ${sc}%</div>`
       + SIEGE_STAGES.map((s) => `<div class="mgrow"><span>${s.name} (${Math.round(s.weight * 100)}%)</span><b>${this.scores[s.id]}%</b><span></span></div>`).join('')
-      + `<div class="mgrow"><span>Durability</span><b>${Math.round(B.durability * 100)}%</b><span></span></div>`
+      + (this.recipe.id === 'balloon' ? `<div class="mgrow"><span>Flight speed</span><b>+${Math.round((BALANCE.balloon.speed[k] - 1) * 100)}%</b><span></span></div>` : `<div class="mgrow"><span>Durability</span><b>${Math.round(B.durability * 100)}%</b><span></span></div>`)
       + `<div class="mgp" style="position:static;margin-top:4px;background:#ffd048">${esc(this.result)}</div>`
       + `<div class="mgdim" style="margin-top:3px">Flimsy 0–49% · Solid 50–74% · Sturdy 75–89% · Masterwork 90–100% (extra exp: ${siegeExp(this.recipe, 3)})</div></div>`
-      + `<button class="mgbtn" data-act="take" style="left:286px;top:204px">TAKE THE CATAPULT</button>`;
+      + `<button class="mgbtn" data-act="take" style="left:286px;top:204px">TAKE THE ${esc(this.recipe.id.toUpperCase())}</button>`;
   }
 }

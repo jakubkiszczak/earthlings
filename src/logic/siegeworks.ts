@@ -14,9 +14,10 @@ export interface SiegeRecipe { id: string; name: string; lvl: number; gold: numb
 const K = BALANCE.siegeworks;
 export const MACHINES: SiegeRecipe[] = [
   { id: 'catapult', name: 'Catapult', lvl: 1, gold: K.catapult.gold, mats: { ...K.catapult.mats }, exp: K.catapult.exp, out: (k) => `catapult${k + 1}` },
+  { id: 'balloon', name: 'War Balloon', lvl: 1, gold: K.balloon.gold, mats: { ...K.balloon.mats }, exp: K.balloon.exp, out: (k) => `balloon${k + 1}` },
 ];
 /** machiny z paczki, których jeszcze nie da się zbudować */
-export const MACHINES_SOON = ['Siege Ladder', 'Battering Ram', 'War Balloon'];
+export const MACHINES_SOON = ['Siege Ladder', 'Battering Ram'];
 export const SIEGE_CLASSES = BOAT_CLASSES;
 
 export function siegeMissing(r: SiegeRecipe, have: { gold: number; mats: Record<string, number>; lvl: number }, nameOf: (m: string) => string = (m) => m): string[] {

@@ -1,5 +1,6 @@
 // Wspólny świat (etap 2, krok 1): wiadomości między grą a serwerem, sprawdzanie danych od gracza i stan obecnych postaci.
 // Czysta logika bez grafiki i bez sieci – używa jej serwer (server/), a typów i stałych także klient (src/net/).
+import { inBank, type Bank } from './cells';
 import { MAX_LEVEL, RACES, CLASSES, classAllowed, nameError, normalizeLook, type ClassId, type Look, type Race } from './character';
 import { BALANCE } from '../data/balance';
 
@@ -25,6 +26,8 @@ export interface Pose extends Place {
   hp: number;
   /** katapulta gracza: u, v (globalnie), kąt (rad), klatka; pomaga przy maszynie innego gracza (id) */
   sg?: [number, number, number, number]; help?: string;
+  /** balon: u, v (globalnie), kierunek (oktant), klatka, wysokość (px), 1 – gracz w koszu; tr – drzewo nad głową półolbrzyma (klatki atlasu po przecinku) */
+  bl?: [number, number, number, number, number, 0 | 1]; tr?: string;
 }
 export interface GearTiers { weapon: number; shield: number; armor: number; legs: number; helm: number; boots: number; gloves: number; wkind?: 'staff' | 'mace' | 'bow' | 'sword' }
 export interface PlayerInfo { id: string; name: string; race: Race; cls: ClassId; look: Look; gear: GearTiers; level: number }
@@ -49,7 +52,10 @@ export function cleanPose(raw: unknown, size: number): Pose | null {
   const s = Array.isArray(o.sg) && o.sg.length === 4 && o.sg.every((x) => num(x, -1e5, 1e6) !== null) ? (o.sg as number[]) : null;
   // maszyna tylko blisko właściciela, klatka z paczki
   const sg = s && Math.hypot(s[0] - cx * size - u, s[1] - cy * size - v) < 900 && num(s[3], 0, 14) !== null ? s : null;
+  const q = Array.isArray(o.bl) && o.bl.length === 6 && o.bl.every((x) => num(x, -1e5, 1e6) !== null) ? (o.bl as number[]) : null;
+  const bl = q && Math.hypot(q[0] - cx * size - u, q[1] - cy * size - v) < 900 && num(q[2], 0, 7) !== null && num(q[3], 0, 20) !== null && num(q[4], 0, 300) !== null && num(q[5], 0, 1) !== null ? q : null;
   const more = { ...(sg ? { sg: [Math.round(sg[0]), Math.round(sg[1]), Math.round(sg[2] * 100) / 100, Math.round(sg[3])] as [number, number, number, number] } : {}),
+    ...(bl ? { bl: bl.map(Math.round) as NonNullable<Pose['bl']> } : {}), ...(typeof o.tr === 'string' && /^[\w,]{1,80}$/.test(o.tr) ? { tr: o.tr } : {}),
     ...(typeof o.help === 'string' && o.help.length <= 32 ? { help: o.help } : {}) };
   return { ...more, t: Math.round(t * 1000) / 1000, cx, cy, u: r1(u), v: r1(v), h: Math.round(h), z: Math.round(z), f, a: o.a, k, boat: o.boat === true, up: o.up === true, hp: Math.round(hp * 100) / 100 };
 }
@@ -112,12 +118,12 @@ export interface OnlineMap {
   cells: Set<string>;
   passages: Passage[];
   seaEnd?: number;
-  fogBank?: { cx: number; cy: number };
+  fogBank?: Bank;
 }
 interface RawInterior { spawn: number[]; exit: number[]; parent?: string; door?: { cx: number; cy: number; u: number; v: number }; back?: number[] }
 export interface RawWorld {
   cellSize: number; cells: { cx: number; cy: number; frame?: unknown }[]; interiors?: Record<string, RawInterior>;
-  start: Place; respawn?: Place; shop?: Place; seaEnd?: number; fogBank?: { cx: number; cy: number };
+  start: Place; respawn?: Place; shop?: Place; seaEnd?: number; fogBank?: Bank;
 }
 const cellKey = (cx: number, cy: number) => `${cx},${cy}`;
 
@@ -143,10 +149,10 @@ export function onlineMap(w: RawWorld): OnlineMap {
 export const globalOf = (p: Place, size: number): [number, number] => [p.cx * size + p.u, p.cy * size + p.v];
 const dist = (a: Place, b: Place, size: number) => { const [x, y] = globalOf(a, size), [s, t] = globalOf(b, size); return Math.hypot(x - s, y - t); };
 const inside = (p: Place) => p.cx >= INTERIOR_CX;
-const bankOf = (m: OnlineMap, p: Place) => !!m.fogBank && p.cx === m.fogBank.cx && p.cy === m.fogBank.cy;
-/** ten sam obszar: świat ciągły, jedno wnętrze albo Fog Bank */
+const bankOf = (m: OnlineMap, p: Place) => inBank(m.fogBank, p.cx, p.cy);
+/** ten sam obszar: świat ciągły, jedno wnętrze albo Open Sea z pustynią */
 const sameSpace = (m: OnlineMap, a: Place, b: Place) =>
-  (inside(a) || inside(b) || bankOf(m, a) || bankOf(m, b) ? a.cx === b.cx && a.cy === b.cy : true);
+  (inside(a) || inside(b) ? a.cx === b.cx && a.cy === b.cy : bankOf(m, a) === bankOf(m, b));
 
 /** czy wolno przenieść się z a do b przejściem (portal, odrodzenie, zwój, mgła na morzu) */
 export function passageOk(m: OnlineMap, a: Place, b: Place): boolean {
@@ -154,7 +160,7 @@ export function passageOk(m: OnlineMap, a: Place, b: Place): boolean {
   if (m.passages.some((p) => near(p.to, b) && (!p.from || near(p.from, a)))) return true;
   if (!m.fogBank || m.seaEnd == null || inside(a) || inside(b)) return false;
   const atSea = (p: Place) => !bankOf(m, p) && p.cy * m.size + p.v > m.seaEnd! - O.fog && p.cy * m.size + p.v <= m.seaEnd! + O.fog;
-  const atBank = (p: Place) => bankOf(m, p) && p.v < O.fog;
+  const atBank = (p: Place) => bankOf(m, p) && p.cy === m.fogBank!.cy && p.v < O.fog;
   return (atSea(a) && atBank(b)) || (atBank(a) && atSea(b));
 }
 

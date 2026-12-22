@@ -49,6 +49,9 @@ export const CAMPS: StructDef[] = [
   { id: 'camp', g: [368, 960], side: 0, spots: CAMP_SPOTS, clear: 250 }, // Oldwood (0,0)
   { id: 'camp', g: [-976, 3600], side: 0, spots: CAMP_SPOTS, clear: 250 }, // Mournwood (-1,2)
   { id: 'camp', g: [3184, 4416], side: 0, spots: CAMP_SPOTS, clear: 112 }, // Driftwood Coast (2,3)
+  { id: 'camp', g: [1700, 11060], side: 0, spots: CAMP_SPOTS, clear: 250 }, // Sunscar Desert (1,8)
+  { id: 'camp', g: [3330, 11000], side: 0, spots: CAMP_SPOTS, clear: 250 }, // Sunscar Desert (2,8)
+  { id: 'camp', g: [2660, 12170], side: 0, spots: CAMP_SPOTS, clear: 250 }, // Sunscar Desert (2,9)
 ];
 /** wylot jaskini Ironroot u południowych stóp Stormhornu (model: tools/cavemouth.py); portal – tools/dungeons.py CAVE_DOOR */
 export const CAVE_MOUTH: StructDef = { id: 'cavemouth', g: [4512, 1180], side: 0, spots: {} };
@@ -65,11 +68,11 @@ export function calmZone(gu: number, gv: number): boolean {
   return du > -400 && du < 400 && dv > -400 && dv < 360;
 }
 
-/** statek-widmo (1,2× paczki) w Fog Bank (komórka 1,5, za mgłą): środek kadłuba na linii wody, dziób w stronę −u,
- * rufa osadzona na zachodnim brzegu wyspy na środku komórki (tools/worldgen.py FOG_ISLAND, GHOST_G); kolizja – elipsa */
-export const GHOST = { g: [1806, 7028] as [number, number], heading: [-1, 0] as [number, number], half: [154, 54] as [number, number] };
+/** statek-widmo (1,2× paczki) na Open Sea (komórka 2,6, za mgłą): środek kadłuba na linii wody, dziób w stronę −u,
+ * rufa osadzona na zachodnim brzegu wyspy (tools/worldgen.py FOG_ISLAND, GHOST_G); kolizja – elipsa */
+export const GHOST = { g: [3006, 8628] as [number, number], heading: [-1, 0] as [number, number], half: [154, 54] as [number, number] };
 /** portal do wnętrza (na brzegu wyspy przy rufie) – to samo co interiors.ghostship.door w world.json (GHOST_DOOR_G) */
-export const GHOST_DOOR: [number, number] = [1964, 6992];
+export const GHOST_DOOR: [number, number] = [3164, 8592];
 
 /** trasa kapitana Borro po molo (lokalnie w komórce 1,3): od wejścia z nabrzeża do głowicy */
 export const CAPTAIN_ROUTE: [number, number][] = [[-10.15, -7], [-10.15, 33.6], [-5.6, 42], [-10.15, 33.6]].map(([x, y]) => {

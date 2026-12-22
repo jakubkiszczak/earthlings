@@ -34,6 +34,9 @@ export class SharkPack {
     this.sharks = Array.from({ length: S.count }, (_, i) => makeMob(firstId + i, 'shark', [0, 0], [0, 0]));
   }
 
+  /** rekiny rozpływają się od nowa po morzu, na którym jest bohater (przeprawa przez mgłę) */
+  scatter() { this.placed = false; this.hunter = null; this.wait = null; }
+
   /** zwraca true, gdy rekin właśnie ugryzł bohatera */
   update(dt: number, e: SharkEnv): boolean {
     if (!this.placed) { this.placed = true; for (const m of this.sharks) this.place(m, e); }

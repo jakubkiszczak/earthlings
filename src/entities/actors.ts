@@ -83,6 +83,8 @@ const SHOT_HOLD = 0.35;
 
 /** zIndex bohatera w bramie (nad wszystkim w warstwie głębi) */
 const GATE_TOP = 1e9;
+/** postać w koszu balonu: nad murami i budynkami (tył balonu o 1 niżej, przód o 1 wyżej) */
+export const FLY_Z = 1e9 + 10;
 
 /** promień kadłuba łodzi (teksele) – tyle wody wokół środka łodzi musi być wolne */
 export const BOAT_HULL = 28;
@@ -169,7 +171,7 @@ export class Hero {
     this.upper = false;
     this.path = [];
     this.jumpS = null;
-    this.dropZ = 0;
+    this.dropZ = 0; this.climbZ = 0; this.climbT = 0; this.flyH = null;
     this.trail.length = 0;
     this.seat = null;
   }
@@ -248,6 +250,11 @@ export class Hero {
 
   /** pcha machinę: miejsce ustawia gra, tu tylko chód (prędkość w tekselach na s; 0 – stoi) i kierunek patrzenia (układ świata) */
   crewing: { dir: [number, number]; speed: number } | null = null;
+  /** półolbrzym z drzewem (arkusz *_tree): 'hold' – stoi albo idzie z drzewem nad głową, liczba – klatka wyrywania i rzutu */
+  carry: 'hold' | number | null = null;
+  /** w balonie (src/game/balloon.ts): uniesienie postaci nad ziemię (px), prędkość (× chód), dokąd wolno lecieć */
+  flying: { lift: number; speed: number; can: (u: number, v: number) => boolean } | null = null;
+  private flyH: number | null = null;
   /** ruch klawiszami (WSAD): kierunek w układzie świata (wektor jednostkowy) albo null */
   move: [number, number] | null = null;
   /** skok (paczka glastemia_skok): fazy i wysokość z w logic/jump.ts; w powietrzu postać leci po prostej from → to */
@@ -267,10 +274,13 @@ export class Hero {
   }
   private jumpZ = 0;
   /** uniesienie nad podstawę (px): skok albo siedzisko – dla innych graczy */
-  get lift() { return this.jumpZ + (this.seat && this.sitting ? this.seat.lift : 0); }
+  get lift() { return this.jumpZ + (this.seat && this.sitting ? this.seat.lift : 0) + (this.flying?.lift ?? 0); }
   /** schodzenie z tarasu bez skoku: ile px nad ziemią jeszcze jest postać i prędkość spadania */
   private dropZ = 0;
   private dropV = 0;
+  /** wchodzenie na taras bez skoku: ile px pod docelową wysokością jeszcze jest postać i pozostały czas (s) – idzie wtedy wolniej */
+  private climbZ = 0;
+  climbT = 0;
   /** wolno zejść o taras niżej zwykłym krokiem (świat i podziemia; w budynkach nie) */
   canDrop = true;
   /** odległość cienia od podstawy postaci (px ekranu) – w skoku i spadaniu cień leży na ziemi */
@@ -307,7 +317,9 @@ export class Hero {
       const tol = WorldGrid.isSwim(h) || WorldGrid.isSwim(h0) ? 16 : 8;
       // w dół: także z krawędzi tarasu; w górę – tylko skokiem albo łagodnym zboczem
       const down = this.canDrop && !WorldGrid.isSwim(h) ? BALANCE.terrain.stepDown : tol;
-      return h > 0 && (h0 === 0 || (h - h0 <= tol && h0 - h <= Math.max(tol, down))) ? false : null;
+      // na niewielkie wzniesienie (jeden taras) wchodzi sam, zwalniając (climbT); w budynkach i z wody – nie
+      const up = this.canDrop && !WorldGrid.isSwim(h) && !WorldGrid.isSwim(h0) ? Math.max(tol, BALANCE.terrain.stepUp) : tol;
+      return h > 0 && (h0 === 0 || (h - h0 <= up && h0 - h <= Math.max(tol, down))) ? false : null;
     };
     for (const [a, b] of [[du, dv], [du, 0], [0, dv]] as [number, number][]) {
       const r = (a || b) ? ok(this.u + a, this.v + b) : null;
@@ -315,6 +327,7 @@ export class Hero {
         this.u += a; this.v += b; this.upper = r;
         const fall = h0 - grid.heroCellH(this.u, this.v, r);
         if (h0 > 0 && fall > 16) { this.dropZ += fall; this.dropV = 0; }
+        if (h0 > 0 && fall < -8 && fall >= -BALANCE.terrain.stepUp) { this.climbZ -= fall; this.climbT = BALANCE.terrain.climb.time; }
         return true;
       }
     }
@@ -388,8 +401,21 @@ export class Hero {
       const [sdx, sdy] = screenDir(this.crewing.dir[0], this.crewing.dir[1]);
       if (Math.hypot(sdx, sdy) > 0.2) this.faceScreen(sdx, sdy);
     }
+    if (this.climbT > 0) {
+      const k = Math.min(1, dt / this.climbT);
+      this.climbZ -= this.climbZ * k;
+      this.climbT = Math.max(0, this.climbT - dt);
+    } else this.climbZ = 0;
     let jf = -1;
-    if (this.jumpS) {
+    if (this.flying) {
+      this.path = []; this.jumpS = null; this.dropZ = this.climbZ = 0; this.upper = false;
+      if (this.move) {
+        const sp = HERO_SPEED * this.flying.speed * dt, [a, b] = [this.move[0] * sp, this.move[1] * sp];
+        for (const [du, dv] of [[a, b], [a, 0], [0, b]]) if ((du || dv) && this.flying.can(this.u + du, this.v + dv)) { this.u += du; this.v += dv; this.moving = true; break; }
+        const [sdx, sdy] = screenDir(this.move[0], this.move[1]);
+        if (Math.hypot(sdx, sdy) > 0.2) this.faceScreen(sdx, sdy);
+      }
+    } else if (this.jumpS) {
       // skok: przysiad, lot (pozycja po prostej wg czasu lotu, wysokość z fizyki), lądowanie, powrót
       const J = this.jumpS, ev = stepJump(J.st, Math.min(dt, 0.05), J.cfg);
       if (J.st.phase === 'air' || ev.includes('landed')) {
@@ -402,7 +428,7 @@ export class Hero {
       if (!isJumping(J.st)) { this.jumpS = null; jf = -1; }
     } else if (this.move && this.holdT <= 0 && !this.rooted) {
       this.path = [];
-      const sp = HERO_SPEED * speed * dt;
+      const sp = HERO_SPEED * speed * (this.climbT > 0 ? BALANCE.terrain.climb.speed : 1) * dt;
       if (this.stepMove(grid, this.move[0] * sp, this.move[1] * sp)) {
         this.walkDist += sp;
         this.moving = true;
@@ -436,7 +462,7 @@ export class Hero {
     const atkF = e8 && 'has' in this.sheet && (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_shoot0`) ? `shoot${k4}` : e8 && this.glowT > 0 ? `pow${k4}`
       : e8 && this.swing ? ((this.sheet as { swing?: string[] }).swing ?? SWING)[Math.min(3, SWING_T.findIndex((x) => this.attackT < x))] : this.attackT < 0.14 ? `${e8 ? 'atk' : g}0` : `${e8 ? 'atk' : g}1`;
     const fi = this.attackT >= 0 ? atkF : this.parryT > 0 && e8 ? 'pow0'
-      : this.moving ? `walk${Math.floor(this.walkDist / WALK_STRIDE) % 4}` : `idle${Math.floor(at * 1.6) % 2}`;
+      : this.moving && !this.flying ? `walk${Math.floor(this.walkDist / WALK_STRIDE) % 4}` : `idle${Math.floor(at * 1.6) % 2}`;
     const hasJ = jf >= 0 && (!('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(`hero_${this.dir}_jump${jf}`));
     const has0 = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);
     // czar (oś czasu z paczki) i teleport czarodzieja mają pierwszeństwo przed zwykłym atakiem
@@ -446,6 +472,7 @@ export class Hero {
       : !this.dead && this.tpFrame >= 0 && has0(`hero_${this.dir}_tp${this.tpFrame}`) ? `tp${this.tpFrame}`
       : !this.dead && this.castFrame && has0(`hero_${this.dir}_${this.castFrame}`) ? this.castFrame : null;
     this.frameName = this.dead ? (e8 ? `hero_${this.dir}_dead` : 'hero_dead') : this.boating ? (has0(`hero_${this.dir}_row0`) ? `hero_${this.dir}_row${this.rowK < 0 ? 1 : this.rowK}` : `hero_${this.dir}_sit0`)
+      : this.carry !== null && has0(`hero_${this.dir}_tree0`) ? `hero_${this.dir}_tree${this.carry !== 'hold' ? this.carry : this.moving ? 6 + Math.floor(this.walkDist / WALK_STRIDE) % 4 : 4 + Math.floor(at * 1.6) % 2}`
       : this.sitting ? `hero_${this.dir}_sit${Math.floor(at * 1.2) % 2}`
       : spellF ? `hero_${this.dir}_${spellF}` : hasJ ? `hero_${this.dir}_jump${jf}` : `hero_${this.dir}_${fi}`;
     this.sheet.setFrame(this.a.s, this.frameName);
@@ -455,13 +482,19 @@ export class Hero {
     // (postać „przeskakuje”); roundPixels i tak przyciąga do pikseli ekranu
     const [x, ground, z] = this.place(grid);
     // skok między tarasami: podstawa (kamera, kontener) płynie od wysokości odbicia do lądowania, cień zostaje na ziemi
-    let y = ground - this.dropZ;
+    let y = ground - this.dropZ + this.climbZ;
+    // balon płynie nad przeszkodami: podstawa podąża łagodnie za wysokością terenu (pola bez wysokości – mury, drzewa – pomija)
+    if (this.flying) {
+      const h = grid.heightAt(this.u, this.v), c = grid.cellH(...grid.cellOf(this.u, this.v));
+      this.flyH = this.flyH === null ? h : c > 0 ? this.flyH + (h - this.flyH) * (1 - Math.exp(-3 * dt)) : this.flyH;
+      y = grid.toScreenAt(this.u, this.v, this.flyH, true)[1];
+    } else this.flyH = null;
     if (this.jumpS) {
       const J = this.jumpS, base = J.dh * (J.st.phase === 'air' ? Math.min(1, J.st.airT / J.air) : J.st.phase === 'anticipation' ? 0 : 1);
       y = grid.toScreenAt(this.u, this.v, J.h0 + base, true)[1];
       this.jumpZ = Math.round(J.st.z - base);
     }
-    this.shadowDy = ground - y;
+    this.shadowDy = ground + this.climbZ - y;
     this.sx = x;
     this.sy = y;
     // przy katapulcie: postać przechylona ku belce (ręce na maszynie), przy pchaniu i obracaniu lekko kołysze się w rytm kroków
@@ -473,7 +506,7 @@ export class Hero {
     this.a.c.position.set(this.sx + lx, this.sy + ly);
     // na ławce zawsze przed nią (siedzisko z drugiej strony zasłaniałoby postać)
     // na pomoście nad bramą – zawsze nad murem i basztami; w przejściu pod nim zwykła głębia (mur zasłania, kontur Xray)
-    this.a.c.zIndex = grid.inGateZone(this.u, this.v, this.upper) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);
+    this.a.c.zIndex = this.flying ? FLY_Z : grid.inGateZone(this.u, this.v, this.upper) ? GATE_TOP : z + (this.seat?.front && this.sitting ? 100 : 0);
     const swim = this.swimming && !this.dead && !this.boating;
     // klatki z paczki akcji (pływanie: unoszenie się 4 kl./s, kraul 7 kl./s; ścinanie: 7 klatek o różnym czasie)
     const has = (n: string) => !('has' in this.sheet) || (this.sheet as { has(n: string): boolean }).has(n);
@@ -497,16 +530,16 @@ export class Hero {
     } else this.chopT = 0;
     this.swim.set(swim && !swimPack, t);
     const shadow = this.a.c.children[0] as Sprite;
-    shadow.visible = !swim && !this.boating && !(this.tpFrame >= 2 && this.tpFrame <= 5);   // cień – nie na wodzie ani w słupie światła teleportu; w skoku maleje
+    shadow.visible = !swim && !this.boating && !this.flying && !(this.tpFrame >= 2 && this.tpFrame <= 5);   // cień – nie na wodzie ani w słupie światła teleportu; w skoku maleje
     shadow.y = Math.round(this.shadowDy);
     const sh = shadowFor(this.jumpZ);
     shadow.alpha = this.jumpZ > 0 ? sh.alpha / 0.45 : 1;
     shadow.scale.set(this.jumpZ > 0 ? sh.scale : 1);
-    this.a.s.y = (swim && !swimPack ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.boating ? this.boatSeat[1] : this.seat && this.sitting ? -this.seat.lift : 0) - this.jumpZ;
+    this.a.s.y = (swim && !swimPack ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.boating ? this.boatSeat[1] : this.seat && this.sitting ? -this.seat.lift : 0) - this.jumpZ - (this.flying?.lift ?? 0);
     this.a.s.x = this.boating ? this.boatSeat[0] : 0;
     // znacznik nad głową: na siedzisku razem z uniesieniem postaci, nad niższą (siedzącą) głową
     const seatUp = this.seat && this.sitting ? this.seat.lift - 16 : 0;
-    this.headMark.position.set(0, ((this.sheet as { markY?: number }).markY ?? -74) - seatUp + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
+    this.headMark.position.set(0, ((this.sheet as { markY?: number }).markY ?? -74) - seatUp - (this.flying?.lift ?? 0) + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
     this.mask.visible = !!this.disguise && !this.dead;
     if (this.disguise) this.mask.texture = this.disguise;
     this.a.s.visible = !this.mask.visible;

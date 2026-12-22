@@ -5,8 +5,12 @@ import { ArtWindow, at, el, type ArtLayout } from './artwin';
 
 interface Layout extends ArtLayout { map: number[] }
 interface Meta { k: number; base: number; views: { size: [number, number]; origin: [number, number] }[] }
+/** map.json: główny świat i `south` – Open Sea z pustynią (za mgłą) */
+interface Maps extends Meta { south?: Meta }
 export interface MapPlace { name: string; kind: 'town' | 'work' | 'danger'; g: [number, number] }
 export interface MapState {
+  /** bohater jest za mgłą – mapa Open Sea i pustyni */
+  south?: boolean;
   rot: number; hero: [number, number]; here: string;
   regions: { name: string; g: [number, number]; town?: boolean }[]; places: MapPlace[];
 }
@@ -18,7 +22,8 @@ export function mapPoint(m: Meta, r: number, u: number, v: number): [number, num
 }
 
 export class WorldMapWindow extends ArtWindow<Layout> {
-  private meta: Meta | null = null;
+  private maps: Maps | null = null;
+  private get meta(): Meta | null { return (this.state().south && this.maps?.south) || this.maps; }
   private readonly img = el('img', 'wmimg');
   private readonly body = el('div');
   private readonly hero = el('div', 'wmhero');
@@ -29,7 +34,7 @@ export class WorldMapWindow extends ArtWindow<Layout> {
   }
 
   protected async build(L: Layout) {
-    this.meta = (await (await fetch(assetUrl('generated/map/map.json'))).json()) as Meta;
+    this.maps = (await (await fetch(assetUrl('generated/map/map.json'))).json()) as Maps;
     this.img.alt = ''; this.img.draggable = false;
     const legend = at(el('div', 'it wmlegend', '<i class="you"></i>You<br><i></i>Town<br><i class="work"></i>Work and travel<br><i class="danger"></i>Danger'), L.map[0] + 8, L.map[1] + 6);
     this.root.append(this.img, legend, at(this.body, 0, 0), this.hero);
@@ -44,7 +49,7 @@ export class WorldMapWindow extends ArtWindow<Layout> {
   protected render() {
     if (!this.L || !this.meta) return;
     const s = this.state(), r = s.rot % 4, v = this.meta.views[r], [x0, y0] = this.off();
-    const src = assetUrl(`generated/map/map_${r}.png`);
+    const src = assetUrl(`generated/map/${s.south && this.maps?.south ? 'south' : 'map'}_${r}.png`);
     if (!this.img.src.endsWith(src)) this.img.src = src;
     at(this.img, x0, y0, v.size[0], v.size[1]);
     this.body.replaceChildren();

@@ -80,7 +80,7 @@ describe('poziomy potworów', () => {
   });
   it('krainy: przy mieście poziomy 1–3, statek-widmo najtrudniejszy, losowanie w zakresie', () => {
     expect(zoneLevels('meadow')).toEqual([1, 3]);
-    expect(zoneLevels('river', 1, 5)[0]).toBeGreaterThan(zoneLevels('river', 1, 3)[1]);
+    expect(zoneLevels('desert')[0]).toBeGreaterThan(zoneLevels('river', 1, 3)[1]);
     expect(zoneLevels('ship1')[1]).toBeLessThanOrEqual(MAX_LEVEL);
     const r = seeded(5), z = zoneLevels('crypt2');
     for (let i = 0; i < 200; i++) { const l = rollLevel(z, r); expect(l).toBeGreaterThanOrEqual(z[0]); expect(l).toBeLessThanOrEqual(z[1]); }

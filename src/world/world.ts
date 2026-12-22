@@ -3,7 +3,7 @@
 // Przejście przez krawędź przestawia środek bez przeładowania obrazu (płynnie), brakujących sąsiadów doczytuje w tle.
 import { treeKindOf } from '../logic/crafting';
 import { BufferImageSource, Container, Graphics, Sprite, Texture, TextureSource } from 'pixi.js';
-import { loadCell, prefetchCell, type CellAssets, type Pix } from '../assets';
+import { Cancelled, loadCell, prefetchCell, repump, type CellAssets, type Lane, type Pix } from '../assets';
 import { subTexture, type Atlas } from '../render/atlas';
 import { createWater } from '../render/water';
 import type { CellInfo, CellMeta, InteriorInfo, WorldInfo } from '../types';
@@ -17,11 +17,11 @@ export const depthZ = (z: number, offset: number) => z * 10 + offset;
 
 /** obiekt warstwy głębi: pozycja bazowa (w komórce), z, prostokąt względem pozycji (do wykrywania zasłaniania) */
 /** noOcc – nie zasłania postaci w sensie konturu Xray (cienkie ozdoby wysoko, np. sznury z lampionami) */
-export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number; noOcc?: boolean; /** położenie globalne (ukrywanie pod budowlami) */ g?: [number, number] }
+export interface Item { obj: Container; x: number; y: number; z: number; bx0: number; by0: number; bx1: number; by1: number; noOcc?: boolean; /** położenie globalne (ukrywanie pod budowlami) */ g?: [number, number]; /** w warstwie głębi (blisko ekranu – World.cull) */ on?: boolean }
 /** drzewo w świecie (do ścinania): id z pozycji globalnej (to samo we wszystkich widokach), kontener i obrys */
 /** donica z kwiatami (zrywanie – src/game/planters.ts); id z pozycji globalnej, `k` – wariant grafiki (planter{k} / planter_e{k}) */
 export interface PlanterRef { id: string; gu: number; gv: number; s: Sprite; k: string }
-export interface TreeRef { id: string; gu: number; gv: number; obj: Container; bx0: number; by0: number; bx1: number; by1: number; /** rodzaj (ścinanie: poziom i drewno) */ kind: string }
+export interface TreeRef { id: string; gu: number; gv: number; obj: Container; bx0: number; by0: number; bx1: number; by1: number; /** nazwy klatek w atlasie (pień, korona) */ look: string[]; /** rodzaj (ścinanie: poziom i drewno) */ kind: string }
 
 const BUCKET = 128;
 const EMPTY = new Uint8Array(0);
@@ -33,6 +33,8 @@ const NOPIX: Pix = { w: 0, h: 0, data: EMPTY };
 const bufSource = (p: Pix) => new BufferImageSource({ resource: p.data, width: p.w, height: p.h, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'nearest', autoGenerateMipmaps: false });
 
 interface LoadedCell {
+  /** prostokąt wszystkich obiektów w układzie komórki, jej przesunięcie w warstwie i czy coś z niej jest w warstwie (World.cull) */
+  box: [number, number, number, number]; ox: number; oy: number; shown: boolean;
   info: CellInfo;
   meta: CellMeta;
   assets: CellAssets;
@@ -58,6 +60,10 @@ interface LoadedCell {
 
 const key = (cx: number, cy: number) => `${cx},${cy}`;
 const INTERIOR_BASE = 100;
+
+/** dekodować widoki po obrocie na zapas? Tylko tam, gdzie jest na to pamięć (telefony i słabe komputery – same pliki) */
+const SPARE_VIEWS = typeof navigator !== 'undefined' && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) >= 8
+  && !(typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
 
 /** komórka doczytana, gdy środek już się przesunął dalej – pomijana */
 class StaleCell extends Error {}
@@ -95,13 +101,13 @@ export class World {
   get size() { return this.info.cellSize; }
   get gridSize() { return this.info.grid; }
 
-  /** bieżąca komórka leży za barierą mgły (Fog Bank) – bez sąsiadów i przejść przez krawędź */
+  /** bieżąca komórka leży za barierą mgły (Open Sea, pustynia) */
   get isolated() { return !!this.cellAt(this.cx, this.cy)?.isolated; }
-  /** czy dwie komórki należą do tej samej grupy (kwadrat 3×3 albo ta sama odosobniona) */
+  /** czy dwie komórki należą do tej samej grupy (główny świat albo obszar za mgłą) */
   private sameGroup(a: CellInfo, cx: number, cy: number) {
     const b = this.cellAt(cx, cy);
     if (a.cx >= INTERIOR_BASE || cx >= INTERIOR_BASE) return true;
-    return a.isolated || b?.isolated ? a.cx === cx && a.cy === cy : true;
+    return !b || !!a.isolated === !!b.isolated;
   }
 
   cellAt(cx: number, cy: number): CellInfo | undefined {
@@ -137,16 +143,31 @@ export class World {
   /** bieżąca komórka (zawsze wczytana) */
   get current(): LoadedCell { return this.cells.get(key(this.cx, this.cy))!; }
   /**
-   * pomijanie rysowania obiektów poza ekranem (prostokąt w pikselach warstwy świata + margines): tylko flaga `renderable`,
-   * więc widoczność logiczna (wnętrza, ścięte drzewa, zasłanianie) się nie zmienia. Wywoływane kilka razy na sekundę.
+   * w warstwie głębi są tylko obiekty blisko ekranu (prostokąt w pikselach warstwy świata + margines); pozostałe czekają poza
+   * nią – Pixi sortuje i przegląda co klatkę wszystkie dzieci warstwy, a w kilku komórkach jest ich kilkadziesiąt tysięcy.
+   * Widoczność logiczna (`visible`: wnętrza, ścięte drzewa) i zasłanianie (siatka kubełków) od tego nie zależą.
+   * Wywoływane kilka razy na sekundę oraz zaraz po `cullDirty` (nowa albo przesunięta komórka).
    */
+  cullDirty = true;
+  private lastCull = [0, 0, 0, 0];
   cull(x0: number, y0: number, x1: number, y1: number) {
     const PAD = 160;
+    // kamera prawie nie drgnęła od ostatniego przeglądu – zapas marginesu wystarcza
+    const L = this.lastCull;
+    if (!this.cullDirty && Math.abs(x0 - L[0]) < 24 && Math.abs(y0 - L[1]) < 24 && Math.abs(x1 - L[2]) < 24 && Math.abs(y1 - L[3]) < 24) return;
+    this.lastCull = [x0, y0, x1, y1];
     x0 -= PAD; y0 -= PAD; x1 += PAD; y1 += PAD;
+    this.cullDirty = false;
     for (const c of this.cells.values()) {
+      // cała komórka poza ekranem i nic z niej nie zostało w warstwie
+      const near = c.ox + c.box[2] >= x0 && c.ox + c.box[0] <= x1 && c.oy + c.box[3] >= y0 && c.oy + c.box[1] <= y1;
+      if (!near && !c.shown) continue;
+      c.shown = near;
       for (const it of c.items) {
-        const o = it.obj, x = o.x, y = o.y;
-        o.renderable = x + it.bx1 >= x0 && x + it.bx0 <= x1 && y + it.by1 >= y0 && y + it.by0 <= y1;
+        const o = it.obj, x = it.x + c.ox, y = it.y + c.oy, on = x + it.bx1 >= x0 && x + it.bx0 <= x1 && y + it.by1 >= y0 && y + it.by0 <= y1;
+        if (on === !!it.on) continue;
+        it.on = on;
+        if (on) this.layer.addChild(o); else this.layer.removeChild(o);
       }
     }
   }
@@ -363,13 +384,15 @@ export class World {
     for (const c of this.cells.values()) this.place(c);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const nb = this.cellAt(cx + dx, cy + dy);
-      if ((dx || dy) && nb && !toInterior && !nb.isolated && !this.cellAt(cx, cy)?.isolated) {
-        void this.ensure(cx + dx, cy + dy).catch((e) => { if (!(e instanceof StaleCell)) console.error(e); });
+      if ((dx || dy) && nb && !toInterior && this.sameGroup(nb, cx, cy)) {
+        void this.ensure(cx + dx, cy + dy).catch((e) => { if (!(e instanceof StaleCell || e instanceof Cancelled)) console.error(e); });
       }
     }
     // pozostałe widoki bieżącej komórki – w tle, po sąsiadach
+    for (const k of [...this.spare.keys()]) if (!k.startsWith(`${key(cx, cy)}/`)) { this.spare.get(k)!.lane.dead = true; this.spare.delete(k); }
+    repump();
     clearTimeout(this.prefetchT);
-    this.prefetchT = setTimeout(() => this.prefetchViews(), 2500);
+    this.prefetchT = setTimeout(() => this.prefetchViews(), 1200);
   }
   private prefetchT: ReturnType<typeof setTimeout> | undefined;
 
@@ -393,7 +416,29 @@ export class World {
   prefetchViews() {
     const info = this.cellAt(this.cx, this.cy);
     if (!info || this.inInterior) return;
-    for (let r = 0; r < 4; r++) if (r !== this.rot) prefetchCell(info, r);
+    // widoki po obrocie w lewo i w prawo – zdekodowane na zapas (obrót bez czekania); przeciwny – same pliki
+    for (const d of [1, 3]) {
+      const r = (this.rot + d) % 4, k = `${key(info.cx, info.cy)}/${r}`;
+      if (!SPARE_VIEWS) { prefetchCell(info, r); continue; }
+      if (this.spare.has(k)) continue;
+      const lane: Lane = { prio: 2 }, p = loadCell(info, r, lane);
+      this.spare.set(k, { p, lane });
+      p.catch(() => { if (this.spare.get(k)?.p === p) this.spare.delete(k); });
+    }
+    prefetchCell(info, (this.rot + 2) % 4);
+  }
+  /** zdekodowane widoki bieżącej komórki po obrocie (ok. 70 MB pamięci na widok) – zużywane przy obrocie, zwalniane po zmianie komórki */
+  private readonly spare = new Map<string, { p: Promise<CellAssets>; lane: Lane }>();
+  /** komórki w trakcie dekodowania (odwoływane przy zmianie widoku) */
+  private readonly lanes = new Set<Lane>();
+  /** komórka ze stosu na zapas albo z dysku */
+  private fetchCell(info: CellInfo, r: number, urgent: boolean): Promise<CellAssets> {
+    const k = `${key(info.cx, info.cy)}/${r}`, s = this.spare.get(k);
+    this.spare.delete(k);                                         // piksele są jednorazowe (zwalniane po wysłaniu na GPU)
+    if (s) { s.lane.prio = urgent ? 0 : 1; repump(); return s.p.catch(() => loadCell(info, r)); }
+    const lane: Lane = { prio: urgent ? 0 : 1 };
+    this.lanes.add(lane);
+    return loadCell(info, r, lane).finally(() => this.lanes.delete(lane));
   }
 
   /** komórki świata odłożone na czas pobytu we wnętrzu (ukryte, nie zwalniane) */
@@ -436,20 +481,25 @@ export class World {
 
   /** usuwa wszystkie wczytane komórki (zmiana widoku) */
   private dropAll() {
+    for (const l of this.lanes) l.dead = true;
+    repump();
     for (const c of this.cells.values()) this.unload(c);
     this.cells.clear();
     this.loading.clear();
   }
 
   update(t: number, dt: number) {
-    if (this.trash.length) this.flushTrash(150);
+    if (this.trash.length) this.flushTrash(400);
     // bieżąca komórka zawsze widoczna (np. sąsiad, na którego weszliśmy, zanim jego tekstury zdążyły pójść na GPU)
     if (this.pending.size) { const cur = this.cells.get(key(this.cx, this.cy)); if (cur && this.pending.has(cur)) { this.flushUploads(cur); this.setCellShown(cur, true); } }
     for (const c of this.cells.values()) {
       c.water.update(t, dt);
-      for (const w of c.sway) w.s.x = Math.round(Math.sin(t * 1.3 + w.ph) * w.amp);
-      for (const l of c.glows) l.g.alpha = 0.8 + 0.2 * Math.sin(t * 7.3 + l.ph) * Math.sin(t * 2.1 + l.ph * 2);
+      if (!c.shown) continue;                                     // nic z komórki nie jest blisko ekranu
+      // tylko obiekty będące w warstwie (World.cull)
+      for (const w of c.sway) if (w.s.parent?.parent) w.s.x = Math.round(Math.sin(t * 1.3 + w.ph) * w.amp);
+      for (const l of c.glows) if (l.g.parent?.parent) l.g.alpha = 0.8 + 0.2 * Math.sin(t * 7.3 + l.ph) * Math.sin(t * 2.1 + l.ph * 2);
       for (const sm of c.smokes) {
+        if (!sm.g.parent?.parent) continue;
         // dym z komina: kłęby unoszą się, rosną i znikają, wiatr znosi je w prawo
         const g = sm.g.clear();
         for (let i = 0; i < 9; i++) {
@@ -547,7 +597,7 @@ export class World {
       const r = VIEW.r;
       // komórka, na którą wchodzimy, buduje się od razu; sąsiedzi – po jednej na klatkę (bez zacięć przy przejściu)
       const urgent = !this.cells.size || (cx === this.want.cx && cy === this.want.cy);
-      p = loadCell(info, info.biome === 'interior' ? 0 : r).then((assets) => (urgent ? assets : this.buildSlot().then(() => assets))).then((assets) => {
+      p = this.fetchCell(info, info.biome === 'interior' ? 0 : r, urgent).then((assets) => (urgent ? assets : this.buildSlot().then(() => assets))).then((assets) => {
         this.loading.delete(k);
         if (r !== VIEW.r) throw new StaleCell();                    // w międzyczasie zmieniono widok
         // w międzyczasie środek mógł odjechać – wtedy nie budujemy
@@ -667,7 +717,7 @@ export class World {
         // widok → lokalne (u, v) świata: odwrotny obrót; id z pozycji globalnej (stałe przy obrocie widoku)
         const [lu, lv] = rotLocal(u, v, C, (4 - (meta.rot ?? 0)) % 4);
         const gu = info.cx * C + lu, gv = info.cy * C + lv;
-        trees.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, obj: c, bx0, by0, bx1, by1, kind: treeKindOf(e.s[0] ?? '') });
+        trees.push({ id: `${Math.round(gu / 4)},${Math.round(gv / 4)}`, gu, gv, obj: c, bx0, by0, bx1, by1, look: e.s, kind: treeKindOf(e.s[0] ?? '') });
       }
       // łóżko z woźnicą (piętro karczmy, quest „The Stone Face”): gra podmienia klatkę leży / siedzi
       if (e.s[0] === 'bed_coach_lie') this.coachBed = c.children[0] as Sprite;
@@ -683,8 +733,9 @@ export class World {
       items.push({ obj: s, x: a.x, y: a.y, z: depthZ(a.z, 1), bx0: 0, by0: 0, bx1: a.w, by1: a.h });
       return { s, f, fps: a.fps, ph: (i * 0.37) % 1, k: 0 };
     });
-    for (const it of items) this.layer.addChild(it.obj);
-    const cell: LoadedCell = { anims, info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], thumb: assets.thumb, trees, planters };
+    const box: LoadedCell['box'] = [1e9, 1e9, -1e9, -1e9];
+    for (const it of items) { box[0] = Math.min(box[0], it.x + it.bx0); box[1] = Math.min(box[1], it.y + it.by0); box[2] = Math.max(box[2], it.x + it.bx1); box[3] = Math.max(box[3], it.y + it.by1); }
+    const cell: LoadedCell = { box, ox: 0, oy: 0, shown: false, anims, info, meta, assets, ground, water, items, sway, glows, torches, smokes, sources: [groundSrc, bandsSrc], thumb: assets.thumb, trees, planters };
     this.onTrees?.(trees);
     return cell;
   }
@@ -749,10 +800,14 @@ export class World {
     const ox = (dx - dy) * C, oy = ((dx + dy) * C) / 2, oz = (dx + dy) * C * 10;
     c.ground.position.set(ox, oy);
     c.water.sprite.position.set(ox, oy);
-    for (const it of c.items) {
+    this.cullDirty = true;
+    c.ox = ox; c.oy = oy;
+    // przy równej głębi decyduje kolejność z komórki, nie kolejność dodania do warstwy (World.cull) – ułamek poniżej skoku głębi
+    const N = c.items.length;
+    c.items.forEach((it, i) => {
       it.obj.position.set(it.x + ox, it.y + oy);
-      it.obj.zIndex = it.z + oz;
-    }
+      it.obj.zIndex = it.z + oz - (N - i) * 1e-6;
+    });
   }
 
   /**

@@ -30,7 +30,7 @@ export class CharSheet implements FrameSource {
     const c = document.createElement('canvas');
     c.width = cols * cell;
     c.height = rows * cell;
-    const ctx = c.getContext('2d')!;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
     names.forEach((n, i) => {
       const f = data.get(n)!;
       const x = (i % cols) * cell + 1, y = Math.floor(i / cols) * cell + 1;

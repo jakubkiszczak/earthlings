@@ -4,6 +4,7 @@ import { BALANCE } from '../data/balance';
 import { calmZone } from '../data/structures';
 import { alertCamp, calmMob, damageMob, leech, mobDef, shamanHeals, updateMob, wakeNextGolem, type DmgType, type Mob, type MobEvent, type MobKind, type Rng, type Vec } from './combat';
 import type { MobMap } from './mobmap';
+import { defenderOf, Defender, inTown } from './towndefence';
 import { respawnSpot, seedCell, seedDungeon, type DungeonSpawn } from './mobspawn';
 import { clearLine, navPath } from './nav';
 
@@ -14,6 +15,8 @@ export interface Fighter {
   id: string; g: Vec; h: number; alive: boolean; level: number;
   /** najdalsza odległość zauważenia (Kamuflaż – 0); brak – zwykła */
   cap?: number;
+  /** leci balonem – atakują go tylko strzelający */
+  fly?: boolean;
 }
 export interface WorldMob extends Mob { tgt?: string; score: Map<string, number>; /** punkty wsparcia już przyznane */ support: Map<string, number>; atkN: number }
 
@@ -42,31 +45,33 @@ export class MobWorld {
   private readonly budget = new Map<string, { n: number; t: number }>();
   private readonly buffs = new Map<string, { by: string; until: number }>();
   private readonly guards: { g: Vec; cd: number; target: number | null }[];
+  private readonly folk: Defender[];
   private time = 0;
   private fighters = new Map<string, Fighter>();
   /** zabity potwór z wkładem graczy */
   onKill: (m: WorldMob) => void = () => undefined;
 
-  constructor(readonly map: MobMap, cells: { cx: number; cy: number; biome: string }[], dungeons: { cx: number; cy: number; d: DungeonSpawn }[], guards: Vec[], private readonly rng: Rng) {
+  constructor(readonly map: MobMap, cells: { cx: number; cy: number; biome: string }[], dungeons: { cx: number; cy: number; d: DungeonSpawn }[], guards: Vec[], private readonly rng: Rng, folk: { kind: string; g: Vec }[] = []) {
     const id = () => this.nextId++;
     const add = (l: Mob[]) => { for (const m of l) this.mobs.set(m.id, Object.assign(m, { score: new Map<string, number>(), support: new Map<string, number>(), atkN: 0 })); };
     for (const c of cells) add(seedCell(c, map, id));
     for (const x of dungeons) add(seedDungeon(x.d, x.cx, x.cy, map.size, id));
     this.guards = guards.map((g) => ({ g, cd: 0, target: null }));
+    this.folk = folk.flatMap((f) => { const d = defenderOf(f.kind); return d ? [new Defender(d, f.g)] : []; });
   }
 
   private inside(m: Mob) { return m.cell[0] >= 100; }
 
   /** kogo goni potwór: największy wkład w zasięgu, potem dotychczasowy cel, potem najbliższy */
   private target(m: WorldMob): Fighter | null {
-    const ok = (f?: Fighter) => (f?.alive && f.cap !== 0 && Math.hypot(f.g[0] - m.pos[0], f.g[1] - m.pos[1]) <= BALANCE.mobLeash + 40 ? f : null);
+    const ranged = !!mobDef(m).ranged, ok = (f?: Fighter) => (f?.alive && f.cap !== 0 && (ranged || !f.fly) && Math.hypot(f.g[0] - m.pos[0], f.g[1] - m.pos[1]) <= BALANCE.mobLeash + 40 ? f : null);
     let best: Fighter | null = null, top = 0;
     for (const [id, s] of m.score) { const f = ok(this.fighters.get(id)); if (f && s > top) { top = s; best = f; } }
     if (best) return best;
     if (m.state === 'chase' && m.tgt) { const f = ok(this.fighters.get(m.tgt)); if (f) return f; }
     let near = Infinity;
     for (const f of this.fighters.values()) {
-      if (!f.alive) continue;
+      if (!f.alive || (f.fly && !ranged)) continue;
       const d = Math.hypot(f.g[0] - m.pos[0], f.g[1] - m.pos[1]);
       if (d < near) { near = d; best = f; }
     }
@@ -93,20 +98,23 @@ export class MobWorld {
     const awake = list.filter((f) => f.alive && f.cap !== 0);
     const bandits = live.filter((m) => m.kind === 'bandit'), golems = live.filter((m) => m.kind === 'golem');
     for (const f of awake) {
-      if (bandits.length) alertCamp(bandits, f.g);
-      if (golems.length) wakeNextGolem(golems, f.g);
+      if (bandits.length) alertCamp(bandits, f.g, f.fly);
+      if (golems.length && !f.fly) wakeNextGolem(golems, f.g);
     }
     const ev: MobEvent[] = [];
     shamanHeals(live.filter((m) => m.kind.startsWith('goblin')), dt, ev);
     for (const e of ev) if (e.type === 'heal') { (e.mob as WorldMob).atkN++; out.push([null, { t: 'heal', id: e.mob.id, target: e.target.id, dmg: e.amount }]); }
     this.guard(dt, live);
+    // mieszkańcy bronią miasta
+    const raid = live.filter((m) => inTown(m.pos));
+    for (const f of this.folk) { const m = f.step(dt, raid); if (m) this.hurt(m, f.def.dmg); }
     return out;
   }
 
   private step(m: WorldMob, dt: number, f: Fighter | null, out: [string | null, MobMsg][], nav?: (a: Vec, b: Vec) => Vec[] | null | undefined) {
     const ev: MobEvent[] = [], M = this.map, dungeon = this.inside(m), was = m.atkT;
     const pos: Vec = f ? f.g : [-1e6, -1e6];
-    updateMob(m, dt, { pos, alive: !!f, h: f?.h, aggroCap: f?.cap, sees: dungeon && f ? (from) => clearLine(from, pos, M.sight, 0) : undefined },
+    updateMob(m, dt, { pos, alive: !!f, h: f?.h, aggroCap: f?.cap, flying: f?.fly, sees: dungeon && f ? (from) => clearLine(from, pos, M.sight, 0) : undefined },
       M.walk, this.rng, ev, M.height, dungeon ? undefined : calmZone, nav);
     if (m.atkT >= 0 && (was < 0 || m.atkT < was)) m.atkN++;
     for (const e of ev) {

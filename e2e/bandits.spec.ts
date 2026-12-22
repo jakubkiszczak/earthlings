@@ -15,7 +15,7 @@ test('obóz bandytów: siedzą przy ogniu, wstają i walczą, 300 exp, łup z ma
   await page.waitForFunction(() => window.__game!.cell().name === 'Dark Forest' && !window.__game!.busy());
 
   // trzech przy ognisku: łucznik i dwie maczugi (obóz w Dark Forest, lokalnie 1040, 464)
-  await page.waitForFunction(() => (window.__game!.north('bandits') as unknown[]).length >= 3, null, { timeout: 30_000 });
+  await page.waitForFunction(() => (window.__game!.north('bandits') as { u: number; v: number }[]).filter((b) => Math.hypot(b.u - 1040, b.v - 464) < 200).length >= 3, null, { timeout: 30_000 });
   const camp = (await bandits(page)).sort((a, b) => Math.hypot(a.u - 1040, a.v - 464) - Math.hypot(b.u - 1040, b.v - 464)).slice(0, 3);
   expect(camp.map((b) => b.variant).sort()).toEqual(['archer', 'club', 'club']);
   expect(camp.every((b) => b.seated && b.state === 'idle')).toBe(true);

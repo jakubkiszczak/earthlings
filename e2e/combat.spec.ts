@@ -4,7 +4,7 @@ import { enterGame, keepAlive } from './helpers';
 /** wejście na Łąki (wilki) – z dala od strumienia (v ≈ 600–710), bohater obok najbliższego wilka; zwraca id wilka */
 async function nearWolf(page: Page): Promise<number> {
   await page.evaluate(() => window.__game!.warp(1, -1, 640, 400));
-  await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().filter((m) => m.kind === 'wolf' && m.v > 0 && m.v < 540).length > 2, null, { timeout: 60_000 });
   const wolf = await page.evaluate(() => {
     const g = window.__game!;
     // wilk bez innych potworów w pobliżu (także miejsca maga 240 tekseli dalej) – drugi wilk przerywałby rzucanie czaru

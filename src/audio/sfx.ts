@@ -4,7 +4,7 @@
 
 export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry' | 'quake'
-  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'die_bandit' | 'die_vampire' | 'die_wraith' | 'die_bat' | 'die_goblin' | 'die_goblin_sniper' | 'die_goblin_shaman' | 'die_shark' | 'bite' | 'squeak' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
+  | 'heal' | 'click' | 'die_wolf' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'die_bandit' | 'die_vampire' | 'die_wraith' | 'die_bat' | 'die_goblin' | 'die_goblin_sniper' | 'die_goblin_shaman' | 'die_scorpion' | 'die_worm' | 'spit' | 'splat' | 'burrow' | 'die_shark' | 'bite' | 'squeak' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
 
 import { assetUrl } from '../assets';
 
@@ -219,6 +219,11 @@ class Sfx {
       case 'squeak': this.tone('square', 2300 + Math.random() * 500, 3000, 0.06, 0.035); this.tone('square', 2900, 2200, 0.06, 0.03, 0.07); break;
       case 'die_goblin': case 'die_goblin_sniper': case 'die_goblin_shaman':
         this.tone('sawtooth', 620, 240, 0.28, 0.1); this.tone('square', 470, 180, 0.24, 0.05, 0.05); this.noise(300, 100, 0.2, 0.16, 0.3); break;
+      case 'die_scorpion': this.noise(2600, 700, 0.5, 0.14); this.tone('square', 320, 90, 0.35, 0.06); break;
+      case 'die_worm': this.tone('sawtooth', 150, 38, 1.3, 0.18); this.noise(500, 90, 1.2, 0.18, 0.1); break;
+      case 'spit': this.noise(700, 1900, 0.28, 0.16); this.tone('sine', 190, 90, 0.3, 0.12); break;
+      case 'splat': this.noise(1500, 260, 0.35, 0.2); this.tone('sine', 140, 60, 0.2, 0.1); break;
+      case 'burrow': this.noise(1100, 420, 0.5, 0.13); break;
       case 'die_shark': this.noise(700, 160, 0.6, 0.28, 0, 0.7); this.tone('sine', 120, 45, 0.5, 0.2); break;
       // ugryzienie rekina: kłapnięcie i wzburzona woda
       case 'bite': this.noise(2400, 500, 0.07, 0.35, 0, 2); this.tone('square', 130, 60, 0.12, 0.18); this.noise(900, 220, 0.45, 0.26, 0.05, 0.7); break;

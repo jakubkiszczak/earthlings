@@ -75,6 +75,12 @@ describe('wspólny świat – ruch', () => {
     expect(w.move('a', pose({ ...raw.fogBank!, u: 600, v: 126 }), 0.1)).toBe('ok');
     expect(w.move('a', pose({ cx: 1, cy, u: 600, v: y - cy * map.size - 60 }), 0.2)).toBe('ok');
   });
+  it('Open Sea i pustynia to jeden ciągły obszar, a na przybrzeżne morze nie da się z niego przeskoczyć', () => {
+    const w = new Presence(map);
+    w.join('a', join('Anna', { cx: 1, cy: 7, u: 640, v: 1270, boat: true }), 0);
+    expect(w.move('a', pose({ cx: 1, cy: 8, u: 640, v: 5 }), 0.1)).toBe('ok');
+    expect(w.move('a', pose({ cx: 1, cy: 4, u: 600, v: 600 }), 0.2)).not.toBe('ok');
+  });
 });
 
 describe('wspólny świat – kto kogo widzi', () => {

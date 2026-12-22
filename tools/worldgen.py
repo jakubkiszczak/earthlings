@@ -28,6 +28,7 @@ import props2                 # noqa: E402
 import tavern2                # noqa: E402
 import quest_props            # noqa: E402
 import props_north            # noqa: E402
+import desert as DE
 import north as NO            # noqa: E402
 import mountains as MT        # noqa: E402
 import terrain as TR          # noqa: E402
@@ -70,6 +71,8 @@ BIOMES = {
     # otwarte morze na południe od lądu (SEA_CELLS) – bez obiektów i potworów
     'sea':        dict(pal=0, hi=0.84, top=2.0, lo=-1.0, tree=0.0, bush=0.0, rock=0.0, dark=0.1),
     # góry za krańcem lądu (komórki-ramy, FRAMES): sama skała, bez obiektów
+    # pustynia za morzem (tools/desert.py) – własne ukształtowanie i obiekty
+    'desert':     dict(pal=0, hi=2.0, top=2.0, lo=-1.0, tree=0.0, bush=0.0, rock=0.0, dark=0.0),
     'peaks':      dict(pal=0, hi=2.0, top=2.0, lo=-1.0, tree=0.0, bush=0.0, rock=0.0, dark=0.9),
 }
 PALS = [K.G, K.GD, K.GN]
@@ -84,13 +87,15 @@ CELLS = {
     (2, 2): ('Highlands', 'hills'), (3, 2): ('Eagle Peaks', 'crags'),
     (-1, 3): ('Graveyard', 'cemetery'), (0, 3): ('Windy Shore', 'river'), (1, 3): ('Riverbank', 'river'),
     (2, 3): ('Driftwood Coast', 'river'), (3, 3): ('Crags', 'crags'),
-    **{(i, 4): ('Open Sea', 'sea') for i in range(G0, G1)},   # drugi rząd morza (do SEA_END)
-    (1, 5): ('Fog Bank', 'river'),
+    **{(i, 4): ('Coastal Waters', 'sea') for i in range(G0, G1)},   # drugi rząd morza (do SEA_END)
+    **{(i, j): ('Open Sea', 'sea') for i in (1, 2) for j in (5, 6, 7)},          # za mgłą: wielkie morze, dalej pustynia
+    **{(i, j): ('Sunscar Desert', 'desert') for i in (1, 2) for j in (8, 9)},
     **NO.CELLS,                          # północ za klifem: Spider Hollows (1,-2), Shadow Pass (1,-3)
 }
 # komórki odosobnione: poza kwadratem świata 3×3, za barierą mgły – wchodzi się tylko portalem (łodzią); siatka chodzenia
 # i sąsiedzi tylko w obrębie własnej komórki
-ISOLATED = {(1, 5)}
+ISOLATED = {(i, j) for i in (1, 2) for j in range(5, 10)}
+BANK = dict(cx=1, cy=5, w=2, h=5)          # prostokąt komórek za mgłą (Open Sea i pustynia) – world.json fogBank
 # otwarte morze: komórki głównej grupy na południe od kwadratu świata; pływać da się do SEA_END (dalej sama mgła)
 SEA_CELLS = [(i, 4) for i in range(G0, G1)]
 SEA_END = G1 * C + 740
@@ -110,7 +115,7 @@ def in_group(gu, gv, ci, cj):
     """punkt osiągalny z komórki (ci, cj): kwadrat 3×3 albo – dla odosobnionej – tylko ona sama"""
     a, b = np.floor(np.asarray(gu) / C), np.floor(np.asarray(gv) / C)
     if (ci, cj) in ISOLATED:
-        return (a == ci) & (b == cj)
+        return (a >= BANK['cx']) & (a < BANK['cx'] + BANK['w']) & (b >= BANK['cy']) & (b < BANK['cy'] + BANK['h'])
     m = (a >= G0) & (b >= G0) & (a < G1) & (b < G1)
     for (i, j) in EXTRA:                                 # północ i otwarte morze należy do głównej grupy (przejścia przez krawędzie)
         m = m | ((a == i) & (b == j))
@@ -121,6 +126,9 @@ def in_group(gu, gv, ci, cj):
 # gra wczytuje je jak zwykłych sąsiadów, więc za krawędzią widać dalszy ciąg terenu zamiast pustki
 FRAMES = sorted({(i + di, j + dj) for (i, j) in CELLS if (i, j) not in ISOLATED
                  for di in (-1, 0, 1) for dj in (-1, 0, 1)} - set(CELLS) - {(i, j) for i in range(G0 - 1, G1 + 1) for j in range(G1 - 1, G1 + 2)})
+# góry wokół pustyni
+DESERT_FRAMES = [(i, j) for j in (8, 9, 10) for i in (0, 1, 2, 3) if (i, j) not in CELLS]
+FRAMES = FRAMES + DESERT_FRAMES
 ALL_CELLS = {**CELLS, **{f: ('Peaks', 'peaks') for f in FRAMES}}
 WORLD_RECTS = [(G0 * C, G0 * C, G1 * C, G1 * C)] + [(i * C, j * C, (i + 1) * C, (j + 1) * C) for (i, j) in sorted(NO.CELLS)]
 PEAK_STEP = 18                           # teksele na poziom (24 px) – strome tarasy gór za krańcem lądu
@@ -228,9 +236,10 @@ FISH_SEA = [(1350, 1, None), (380, 1, None), (1884, 2, 3336.0 + C), (2500, 4, No
 PORT_SEG = ((1890.0, 3100.0 + C), (1884.0, 3290.0 + C))
 PORT_CLEAR = 330
 GHOST_C = (1888.0, 3648.0 + C)          # dawne miejsce statku-widma (wolne od skał – rozmieszczenie skał bez zmian)
-# Fog Bank (komórka 1,5): wyspa na środku, statek-widmo rufą na jej zachodnim brzegu (src/data/structures.ts GHOST)
-FOG_ISLAND = (2050.0, 4480.0 + 2 * C, 130.0)
-GHOST_G = (1806.0, 4468.0 + 2 * C)
+# Open Sea za mgłą (komórki 1…2 × 5…7): wyspa na wschodzie środkowego rzędu, statek-widmo rufą na jej zachodnim brzegu (src/data/structures.ts GHOST)
+GHOST_SHIFT = (1200.0, 1600.0)            # przesunięcie wyspy ze statkiem z dawnego środka Fog Bank (kształt brzegu bez zmian)
+FOG_ISLAND = (2050.0 + GHOST_SHIFT[0], 4480.0 + 2 * C + GHOST_SHIFT[1], 130.0)
+GHOST_G = (1806.0 + GHOST_SHIFT[0], 4468.0 + 2 * C + GHOST_SHIFT[1])
 GHOST_DOOR_G = (GHOST_G[0] + 158.0, GHOST_G[1] - 36.0)
 # przejście przez mgłę (tylko łodzią): Open Sea przy SEA_END ↔ północny skraj Fog Bank; SAIL_U – szlak bez skał
 SAIL_U, SAIL_W = 1920.0, 150.0
@@ -362,24 +371,22 @@ def sea_features():
 
 
 def fog_features():
-    """wyspa na środku Fog Bank i skały wokół (deterministycznie; z dala od statku, portalu i krawędzi)"""
+    """Open Sea za mgłą: wyspa ze statkiem-widmem, wysepki i skały (deterministycznie; z dala od statku, wejścia i krawędzi)"""
     rng = np.random.default_rng(1313)
-    u0, v0 = 1 * C, (G1 + 1) * C
+    u0, v0, u1, v1 = 1 * C, 5 * C, 3 * C, 8 * C + 60
     iu, iv, iR = FOG_ISLAND
     out = [(iu, iv, iR, 'island', BASE, 131313)]
-    for kind, n, (r0, r1), gap in (('rock', 9, (14, 30), 80), ('pebble', 18, (4, 9), 30)):
+    for kind, n, (r0, r1), gap in (('island', 5, (60, 105), 420), ('rock', 34, (14, 34), 80), ('pebble', 70, (4, 9), 30)):
         placed_, tries = 0, 0
-        while placed_ < n and tries < 3000:
+        while placed_ < n and tries < 6000:
             tries += 1
             R = float(rng.uniform(r0, r1))
-            u, v = float(rng.uniform(u0 + 90, u0 + C - 90)), float(rng.uniform(v0 + 150, v0 + C - 90))
-            if np.hypot(u - iu, v - iv) < iR + R + 120:
-                continue
-            if abs(v - GHOST_G[1]) < 54 + R + 60 and GHOST_G[0] - 154 - R - 60 < u < GHOST_G[0] + 154:
+            u, v = float(rng.uniform(u0 + 90 + R, u1 - 90 - R)), float(rng.uniform(v0 + 260, v1 - R))
+            if np.hypot(u - iu, v - iv) < iR + R + 120 or (abs(v - GHOST_G[1]) < 54 + R + 60 and GHOST_G[0] - 154 - R - 60 < u < GHOST_G[0] + 154):
                 continue
             if any(np.hypot(u - a, v - b) < R + r_ + gap for (a, b, r_, _, _, _) in out):
                 continue
-            hgt = SEA_H + int(rng.uniform(16, 22 + R * 1.1)) if kind == 'rock' else SEA_H + int(rng.uniform(9, 14))
+            hgt = BASE if kind == 'island' else SEA_H + int(rng.uniform(16, 22 + R * 1.1)) if kind == 'rock' else SEA_H + int(rng.uniform(9, 14))
             out.append((u, v, R, kind, hgt, int(rng.integers(1 << 30))))
             placed_ += 1
     return out
@@ -1032,6 +1039,8 @@ def north_cliff_v(gu):
 def sea_shape(gu, gv, f):
     """odległość względna od środka obiektu morza (< 1 – w środku), brzeg poszarpany szumem"""
     u, v, R, kind, _, sd = f
+    if sd == 131313:                                      # wyspa ze statkiem: brzeg jak w dawnym miejscu
+        gu, gv, u, v = gu - GHOST_SHIFT[0], gv - GHOST_SHIFT[1], u - GHOST_SHIFT[0], v - GHOST_SHIFT[1]
     jag = 0.22 if kind == 'island' else 0.32
     n = (vnoise(gu, gv, max(4.0, R * 0.45), sd % 997) - 0.5) * 2 * jag + (vnoise(gu, gv, max(2.0, R * 0.18), sd % 991 + 7) - 0.5) * jag * 0.6
     return np.hypot(gu - u, (gv - v) * (1.0 if kind == 'island' else 1.15)) / R - n
@@ -1281,16 +1290,20 @@ def layout(gu, gv, base_out=None):
     MAT[cliff & (MAT == TR.PATH)] = TR.GRASS
     # północ: wąwóz przez klif, Spider Hollows i Shadow Pass (tarasy skalne, kotliny)
     NO.apply(gu, gv, H, MAT, cliff, TR)
+    DE.apply(gu, gv, H, MAT, TR)                         # pustynia za Open Sea
     # za krańcem lądu: dalszy ciąg terenu – strome góry (beyond_land); morze ciągnie się dalej (sea_beyond)
     out = ~in_world(gu, gv)
-    sb = sea_beyond(gu, gv)
-    ob = out & ~sb
+    dm = DE.mountains(gu, gv)                            # ściany wokół pustyni
+    sb = sea_beyond(gu, gv) & ~dm
+    ob = out & ~sb & ~dm
     B = np.zeros(gu.shape, np.int32)
+    if dm.any():
+        H[dm], MAT[dm], B[dm] = DE.rise(gu[dm].astype(np.float64), gv[dm].astype(np.float64), TR)
     if ob.any():
         Hb, Mb, Bb = beyond_land(gu[ob], gv[ob])
         H[ob], MAT[ob], B[ob] = Hb, Mb, Bb
     if base_out is not None:
-        base_out.update(B=B, ob=ob)
+        base_out.update(B=B, ob=ob | dm)
     H[sb] = SEA_H                                        # morze ciągnie się pod mgłą (bez wodospadu na krawędzi)
     MAT[sb] = TR.WATER
     return H, MAT, buildings
@@ -1342,6 +1355,7 @@ def build_sprites():
     spr['weaponrack'] = props2.iso_face(*props2.weapon_rack(), along='u')        # przy tylnej ścianie v
     spr.update(shop2.all_sprites())                                              # regały, okna sklepu, lada, skrzynie
     spr.update(lanterns.build(rot_pt, BASE)[0])                                  # sznury z lampionami nad placem
+    spr.update(DE.sprites(rgba))                                                 # pustynia: kaktusy, palmy, kości, piaskowiec
     spr.update(props_north.all_sprites(rgba))                                    # góry północy: uschłe drzewa, czaszki, pajęczyny
     spr.update(quest_props.sprites())                                         # muchomory, krzaki z jagodami (quest)
     spr.update(stage2.all_sprites())                                             # karczma: świece, kandelabry, scena
@@ -1543,7 +1557,7 @@ def north_props_in(gu0, gv0, gu1, gv1):
 
 
 # ------------------------------------------------------------------ zapis warstw komórki (świat i wnętrza)
-def save_water(d, R, kind, pu_l, pv_l, sfx=''):
+def save_water(d, R, kind, pu_l, pv_l, sfx='', coarse=False):
     """Dane wody do animacji na CPU: water_a (indeks koloru, fazy fal), water_b (piana)."""
     HSd, Wd = kind.shape
     wm = kind == TR.WATER
@@ -1555,6 +1569,8 @@ def save_water(d, R, kind, pu_l, pv_l, sfx=''):
     wr[..., 0] = np.where(wm, np.clip(B_ * 18 + 1, 1, 255), 0)
     wr[..., 1] = np.where(wm, np.clip(WF * 255, 0, 255), 0)
     wr[..., 2] = np.where(wm, np.clip(WF2 * 255, 0, 255), 0)
+    if coarse:                                    # wielkie morze za mgłą: grubsza kwantyzacja faz fal – mniejsze pliki
+        wr[..., 1:] = np.where(wm[..., None], wr[..., 1:] // 4 * 4 + 2, 0)
     wq = np.where(wm, np.clip((Q + 4) * 20, 0, 255), 0).astype(np.uint8)
     Image.fromarray(wr).save(d / f'water_a{sfx}.png', optimize=True)
     Image.fromarray(wq).save(d / f'water_b{sfx}.png', optimize=True)
@@ -1569,7 +1585,7 @@ def save_layers(d, R, img, kind, dep, H, pu_l, pv_l, Mg, no_occ=None, pick=None,
     base_rgba = np.zeros((HSd, Wd, 4), np.uint8)
     base_rgba[..., :3] = np.clip(img, 0, 255)
     base_rgba[..., 3] = np.where(land, 255, 0)
-    Image.fromarray(base_rgba).save(d / f'ground{sfx}.webp', lossless=True, quality=100, method=6)
+    Image.fromarray(base_rgba).save(d / f'ground{sfx}.webp', lossless=True, quality=75, method=4)   # method 6 – 25× wolniej, a plik mniejszy o 5%
     raised = H > ndi.minimum_filter(H, size=129)
     occ = land & ((kind == TR.CLIFF_KIND) | raised[pv_l, pu_l])
     if no_occ is not None:
@@ -1606,7 +1622,7 @@ def save_layers(d, R, img, kind, dep, H, pu_l, pv_l, Mg, no_occ=None, pick=None,
     for (b, x0, y0, ax, ay, t) in placed_b:
         atl[ay:ay + t.shape[0], ax:ax + t.shape[1]] = t
         bands.append(dict(z=int(b) * BW - 2 * Mg, x=int(x0), y=int(y0), ax=int(ax), ay=int(ay), w=int(t.shape[1]), h=int(t.shape[0])))
-    Image.fromarray(atl).save(d / f'bands{sfx}.webp', lossless=True, quality=100, method=6)
+    Image.fromarray(atl).save(d / f'bands{sfx}.webp', lossless=True, quality=75, method=4)   # method 6 – 25× wolniej, a plik mniejszy o 5%
 
     # ---- mapa wyboru (piksel → teksel lokalny + OFF) i siatka chodzenia
     pk = np.full((HSd, Wd), 0xFFFFFF, np.int64)
@@ -1618,7 +1634,7 @@ def save_layers(d, R, img, kind, dep, H, pu_l, pv_l, Mg, no_occ=None, pick=None,
 
 
 # ------------------------------------------------------------------ komórka
-def peak_caps(Pg, Qg, Ug, Vg, Br, r):
+def peak_caps(Pg, Qg, Ug, Vg, Br, r, world=None):
     """Najwyższe góry za krańcem lądu w danym obrocie widoku: (1) szczyt mieści się w obrazie komórki-właściciela
     (głębokość punktu w jej widoku + zapas – jak _hcap w north.py), (2) góra przed światem (bliżej kamery) nie zasłania
     bohatera: wierzch nie wyżej niż stopy na najniższym (na ekranie) punkcie świata za nią w tej samej kolumnie ±24 px."""
@@ -1628,7 +1644,7 @@ def peak_caps(Pg, Qg, Ug, Vg, Br, r):
     S0 = (Pg + Qg).astype(np.float64)
     occ = np.full(Pg.shape, np.inf)
     rects = []
-    for (u0, v0, u1, v1) in WORLD_RECTS:
+    for (u0, v0, u1, v1) in world or WORLD_RECTS:
         (pa, qa), (pb, qb) = rot_pt(u0, v0, r), rot_pt(u1 - 1, v1 - 1, r)
         rects.append((min(pa, pb), max(pa, pb), min(qa, qb), max(qa, qb)))
     # kolumny obok: im dalej w bok od świata na ekranie, tym wyżej (łagodne zbocze zamiast pionowej ściany)
@@ -1655,7 +1671,9 @@ def gen_cell(ci, cj, sizes):
     B, ob = bo['B'], bo['ob']
     # poza grupą komórek (za barierą mgły, np. Riverbank widziany z Fog Bank i odwrotnie) – gładkie morze: skały i wysepki
     # sąsiada wystawałyby ponad mgłę (pasma głębi są nad warstwą mgły)
-    og = ~in_group(gu, gv, ci, cj) & (in_world(gu, gv) | sea_beyond(gu, gv))
+    og = ~in_group(gu, gv, ci, cj) & (in_world(gu, gv) | sea_beyond(gu, gv)) & ~ob
+    if (ci, cj) in DESERT_FRAMES:                         # ramy pustyni widzą morze i ląd za mgłą
+        og = np.zeros(H.shape, bool)
     H[og] = SEA_H
     MAT[og] = TR.WATER
     gui, gvi = gu.astype(np.int64), gv.astype(np.int64)
@@ -1700,6 +1718,14 @@ def gen_cell(ci, cj, sizes):
         if kind in ('deadtree', 'skull', 'rock') and (not Hpad[lv, lu] or bo['mpath'][lv, lu]):
             continue
         if any(abs(u - p_[2]) < 18 and abs(v - p_[3]) < 18 for p_ in placed):
+            continue
+        placed.append((kind, idx, u, v, lu, lv))
+    # pustynia: kaktusy, uschłe drzewa, skały, kości, palmy w oazie
+    for (kind, idx, u, v) in DE.props_in(ou - M + 4, ov - M + 4, ou + C + M - 4, ov + C + M - 4) if cj >= 7 else []:
+        lu, lv = int(u - ou + M), int(v - ov + M)
+        q = 3 if kind in ('drybush', 'skull', 'bush') else 6
+        w_ = H[lv - q:lv + q + 1, lu - q:lu + q + 1], MAT[lv - q:lv + q + 1, lu - q:lu + q + 1]
+        if ob[lv, lu] or not np.isin(w_[1], (TR.SAND, TR.GRASS)).all() or int(w_[0].max()) - int(w_[0].min()) > 9:
             continue
         placed.append((kind, idx, u, v, lu, lv))
     # wysepki na morzu: kilka krzewów i kamieni (bez drzew – za blisko wody)
@@ -1748,7 +1774,9 @@ def gen_cell(ci, cj, sizes):
             add('bush', [f'bush{idx}'], u, v, ph=round(float(rr.random() * 6.28), 3), sh=(R_ * 0.4, 1, R_, R_ * 0.4, 0.65))
         elif kd_ == 'deadtree':
             add('prop', [f'deadtree{idx}'], u, v, sh=(9, 0, 22, 8, 0.5))
-        elif kd_ in ('skull', 'web'):
+        elif kd_ in ('cactus', 'palm'):
+            add('prop', [f'{kd_}{idx}'], u, v, sh=(6, 0, 15, 6, 0.6) if kd_ == 'cactus' else (12, 0, 30, 11, 0.62))
+        elif kd_ in ('skull', 'web', 'ribs', 'drybush', 'drock'):
             add('prop', [f'{kd_}{idx}'], u, v)
         else:
             add('prop', [f'rock{idx}'], u, v)
@@ -1874,12 +1902,20 @@ def gen_cell(ci, cj, sizes):
         obr = ob[IV, IU]
         if obr.any():                                    # góry za krańcem lądu: niższe tam, gdzie zasłoniłyby grę
             Br = B[IV, IU]
-            capr = peak_caps(Pg[obr], Qg[obr], Ug[obr], Vg[obr], Br[obr], r)
+            capr = peak_caps(Pg[obr], Qg[obr], Ug[obr], Vg[obr], Br[obr], r, [DE.RECT, DE.SEA_RECT] if cj >= 7 else None)
             hb = Br[obr]
             hq = hb + 24 * np.floor(np.maximum(0, capr - hb) / 24).astype(np.int32)
+            if cj >= 7:                                  # pustynia: wielkie pionowe bloki z wąskimi półkami zamiast drobnych schodków
+                blk = 168
+                sh_ = (vnoise(Ug[obr], Vg[obr], 52, 78) * 0.7 + vnoise(Ug[obr], Vg[obr], 15, 79) * 0.3) * blk
+                hq = hb + np.maximum(0, np.floor((np.maximum(0, capr - hb) - sh_) / blk) * blk + sh_ * 0.35).astype(np.int32) // 12 * 12
+                hq = np.where(capr - hb < sh_, hb, np.minimum(hq, np.maximum(hb, capr)).astype(np.int32))
             Hr = Hr.copy()
             Hr[obr] = np.minimum(Hr[obr], hq)
-        R = TR.render(Pg, Qg, Hr, MATr, [rot_building(b, r) for b in buildings], PALS, W, HS, X0, Y0, seed=ci * 3 + cj, gpid=gpr)
+            if cj >= 7:                                  # bez cienkich, osobno stojących słupków skały
+                up = np.where(obr, Hr - Br, 0)
+                Hr = np.where(obr, Br + np.minimum(up, ndi.grey_opening(up, size=(44, 44))), Hr)
+        R = TR.render(Pg, Qg, Hr, MATr, [rot_building(b, r) for b in buildings], PALS, W, HS, X0, Y0, seed=ci * 3 + cj, gpid=gpr, sandy=(Vg >= DE.V0) if cj >= 7 else None)
         img, dep, kind = R['img'], R['dep'], R['kind']
         # poza światem: przezroczyście (w grze widać tam niebo)
 
@@ -1932,7 +1968,7 @@ def gen_cell(ci, cj, sizes):
         Uw, Vw = rot_pt(R['pu'], R['pv'], (4 - r) % 4)
         pick_u = np.clip(Uw - ou + M, 0, N - 1); pick_v = np.clip(Vw - ov + M, 0, N - 1)
         sfx = '' if r == 0 else f'_r{r}'
-        save_water(d, R, kind, ip_l, iq_l, sfx)
+        save_water(d, R, kind, ip_l, iq_l, sfx, coarse=cj >= 5)
         # góry za krańcem lądu bez pasm głębi (przed światem przycięte poniżej stóp, za nim leżą za wszystkim) – tylko teren
         bands, AW, AH = save_layers(d, R, img, kind, dep, Hr, ip_l, iq_l, M, no_occ=(under_bridge | ob)[IV, IU], pick=(pick_u, pick_v), sfx=sfx)
         total_bands += len(bands)
@@ -1958,13 +1994,14 @@ def gen_cell(ci, cj, sizes):
     Mc = MAT[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     Gc = gu[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC], gv[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]
     walk = np.isin(Mc, TR.WALKABLE) & (Hc < BASE + 60)
+    walk |= (Mc == TR.SAND) & ~ob[CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC]           # wydmy i wzgórza pustyni
     walk |= bo['mwalk'][CELLW // 2::CELLW, CELLW // 2::CELLW][:NC, :NC] & np.isin(Mc, TR.WALKABLE + [TR.STONE])   # góry
     walk |= town_wall(*Gc)[1]                                                     # chodnik na murze i schody
     walk &= in_group(Gc[0], Gc[1], ci, cj)                 # bariera mgły: poza swoją grupą komórek nie da się wejść
     walk &= (Gc[1] > north_cliff_v(Gc[0]) + 4) | NO.walk_ok(*Gc)           # płaskowyż nad klifem – niedostępny (poza wąwozem)
     walk &= ~NO.face_block(*Gc)                                              # ściana z kamienną twarzą w Przesmyku
     for (kd_, idx, u, v, lu, lv) in placed:
-        if kd_ in ('skull', 'web', 'bush'):               # czaszki, pajęczyny i małe krzaki nie zagradzają drogi (postać i katapulta przechodzą)
+        if kd_ in ('skull', 'web', 'bush', 'drybush'):               # czaszki, pajęczyny i małe krzaki nie zagradzają drogi (postać i katapulta przechodzą)
             continue
         r = 2 if kd_ == 'tree' else 1
         cic, cjc = lu // CELLW, lv // CELLW
@@ -2635,7 +2672,8 @@ def main():
     world['fogEdge'] = dict(w=round(float(river_v(np.array([G0 * C + 0.0]))[0]) - 44, 1), e=round(float(river_v(np.array([G1 * C - 1.0]))[0]) - 44, 1))
     world.pop('fogPortals', None)
     world['seaEnd'] = SEA_END                                      # koniec morza (globalne v): dalej mgła, łodzią – do fogBank
-    world['fogBank'] = dict(cx=1, cy=5)
+    world['fogBank'] = BANK
+    world['bankCoast'] = dict(w=round(float(DE.coast(DE.U0)), 1), e=round(float(DE.coast(DE.U1 - 1)), 1))   # brzeg pustyni na skrajach (koniec mgły)
     world['span'] = [G0, G1]                                       # zakres komórek świata (bariera mgły, tło)
     world['peaks'] = MT.summits()
     world['streamH'] = STREAM_H                                    # lustro strumienia (pływanie)
@@ -2665,7 +2703,7 @@ def main():
     if ship_int or 'ghostship' in ints:
         # statek-widmo rozbity przy wysepce w Fog Bank (src/data/structures.ts – GHOST_DOOR): portal na brzegu przy rufie;
         # pod pokładem 3 szkielety i 3 upiory (środkowe i ostatnie pomieszczenie), chłodne światło z furt działowych
-        ints['ghostship'] = dict(ship_int or ints['ghostship'], door=dict(cx=1, cy=5, u=GHOST_DOOR_G[0] - C, v=GHOST_DOOR_G[1] - 5 * C), back=[18.0, 10.0],
+        ints['ghostship'] = dict(ship_int or ints['ghostship'], door=dict(cx=int(GHOST_DOOR_G[0] // C), cy=int(GHOST_DOOR_G[1] // C), u=GHOST_DOOR_G[0] % C, v=GHOST_DOOR_G[1] % C), back=[18.0, 10.0],
                                  dungeon=dict(group='ship', level=1, chests=[],
                                               mobs=[dict(kind=k_, u=u_, v=v_) for (k_, u_, v_) in GH_MOBS],
                                               lights=[[GH_ROOM * (k_ + 0.5), 90.0, 170.0, 1] for k_ in range(3)]))

@@ -1,12 +1,12 @@
 // Mgła na krańcu świata (zamiast urwiska w pustkę): za końcem morza (`seaEnd`) woda ciągnie się dalej, ale przykrywa ją
 // gęsta mgła (chmury pixel art kodem, powoli dryfują). Skraj bez żadnej linii: falująca krawędź i rozrzucone kłęby, coraz
-// rzadsze w stronę bohatera. W komórce odosobnionej (Fog Bank) mgła otacza cały jej kwadrat. Rysowane w warstwie
+// rzadsze w stronę bohatera. Na Open Sea mgła stoi od północy, zachodu i wschodu – aż do wybrzeża pustyni. Rysowane w warstwie
 // `World.fogLayer`: nad terenem i wodą, pod obiektami.
 import { Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { World } from '../world/world';
 
 /** odcinek skraju (globalnie) i kierunek, w którym leży mgła */
-interface Edge { a: [number, number]; b: [number, number]; n: [number, number] }
+interface Edge { a: [number, number]; b: [number, number]; n: [number, number]; /** mgła kończy się na lądzie (góry) – bez przedłużenia za koniec b */ stop?: boolean }
 
 const FAR = 2400;
 
@@ -97,8 +97,8 @@ export class FogBank {
     const w = this.world, C = w.size, [g0, g1] = w.info.span ?? [0, w.gridSize];
     if (w.inInterior) return [];
     if (w.isolated) {
-      const u0 = w.cx * C, v0 = w.cy * C, u1 = u0 + C, v1 = v0 + C;
-      return [{ a: [u0, v0], b: [u1, v0], n: [0, -1] }, { a: [u0, v1], b: [u1, v1], n: [0, 1] }, { a: [u0, v0], b: [u0, v1], n: [-1, 0] }, { a: [u1, v0], b: [u1, v1], n: [1, 0] }];
+      const B = w.info.fogBank ?? { cx: w.cx, cy: w.cy }, u0 = B.cx * C, u1 = u0 + (B.w ?? 1) * C, v0 = B.cy * C, end = v0 + (B.h ?? 1) * C, k = w.info.bankCoast ?? { w: end, e: end };
+      return [{ a: [u0, v0], b: [u1, v0], n: [0, -1] }, { a: [u0, v0], b: [u0, k.w], n: [-1, 0], stop: true }, { a: [u1, v0], b: [u1, k.e], n: [1, 0], stop: true }];
     }
     const W0 = g0 * C, S = g1 * C, V = S - C, end = w.info.seaEnd ?? S, e = w.info.fogEdge ?? { w: V, e: V };
     return [{ a: [W0, end], b: [S, end], n: [0, 1] }, { a: [W0, e.w], b: [W0, end], n: [-1, 0] }, { a: [S, e.e], b: [S, end], n: [1, 0] }];
@@ -113,7 +113,7 @@ export class FogBank {
     const P = (u: number, v: number) => w.toScreenGlobalH(u, v, h);
     const m = this.mask.clear();
     let used = 0;
-    for (const { a, b, n } of edges) {
+    for (const { a, b, n, stop } of edges) {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
       const mid = (hero[0] - a[0]) * d[0] + (hero[1] - a[1]) * d[1];                      // rzut bohatera na skraj
       // falująca krawędź gęstej mgły, dalej w głąb – pełne krycie (rogi: pas dłuższy o FAR)
@@ -122,7 +122,8 @@ export class FogBank {
       pts.push(...out(-FAR, 0));
       const s0 = Math.max(0, Math.floor((mid - NEAR) / WAVE) * WAVE), s1 = Math.min(L, mid + NEAR);
       for (let s = s0; s <= s1; s += WAVE) pts.push(...out(s, Math.sin(s * 0.031 + t * 0.35) * 14 + Math.sin(s * 0.083 - t * 0.22) * 9));
-      pts.push(...out(L + FAR, 0), ...out(L + FAR, FAR), ...out(-FAR, FAR));
+      const E = stop ? L : L + FAR;
+      pts.push(...out(E, 0), ...out(E, FAR), ...out(-FAR, FAR));
       m.poly(pts).fill(0xffffff);
       if (Math.abs((hero[0] - a[0]) * n[0] + (hero[1] - a[1]) * n[1]) > NEAR) continue;
       ROWS.forEach((row, ri) => {

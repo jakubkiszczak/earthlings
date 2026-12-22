@@ -67,7 +67,7 @@ const idle = (page: Page) => expect.poll(() => page.evaluate(() => /_idle/.test(
 const LONG = { timeout: 60_000 };
 async function toWolves(page: Page) {
   await page.evaluate(() => { window.__game!.peace(true); return window.__game!.warp(1, -1, 640, 400); });
-  await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().length > 5, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__game!.cell().name === 'Meadows' && !window.__game!.busy() && window.__game!.mobs().filter((m) => m.kind === 'wolf' && m.v > 0 && m.v < 540).length > 2, null, { timeout: 60_000 });
   // pusty kawałek łąki: pozostałe potwory daleko, żeby cele były tylko te postawione przez test
   await page.evaluate(() => {
     const g = window.__game!, w = g.mobs().filter((m) => m.kind === 'wolf' && m.v < 540).sort((a, b) => Math.hypot(a.u - 640, a.v - 400) - Math.hypot(b.u - 640, b.v - 400))[0];
@@ -87,6 +87,9 @@ test('drzewko: nauka za punkty, nowa umiejętność na pasku, zapis', async ({ p
   await page.locator('.stlearn').click();
   await expect(page.locator('.stnode[data-id="double"] .strank')).toHaveText('2/5');
   await page.screenshot({ path: 'test-results/drzewko.png' });
+  // przeciągnięcie umiejętności z okna na tacę
+  await page.locator('.stnode[data-id="double"]').dragTo(page.locator('.tray .skill[data-key="5"]'));
+  expect((await game(page, () => window.__game!.binds()))['5']).toBe('double');
   await page.keyboard.press('n');
   await master(page);
   const s = await game(page, () => window.__game!.skills());

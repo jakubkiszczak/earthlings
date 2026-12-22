@@ -312,7 +312,20 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     b.addEventListener('mouseleave', () => { frame.src = hudArt(sk.active ? 'slot_selected' : 'slot_normal'); });
     b.addEventListener('click', (e) => { e.stopPropagation(); openPicker(k, b); });
     b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); game.bind(k, null); });
-    tip(b, () => (sk.n ? `<b class="t-rare">${sk.n}</b> <span class="t-dim">[${keyLabel(k)}]</span><br>${sk.mp ? `Mana: ${sk.mp} · ` : ''}${sk.cd ? `Cooldown: ${sk.cd} s` : ''}<br><span class="t-dim">${sk.d}</span><br><span class="t-dim">Click to change · right-click to clear</span>`
+    // umiejętność przeciągnięta z drzewka (N)
+    const over = (e: DragEvent) => { if (!document.body.classList.contains('skilldrag')) return; e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; frame.src = hudArt('slot_hover'); };
+    b.addEventListener('dragenter', over);
+    b.addEventListener('dragover', over);
+    b.addEventListener('dragleave', () => { frame.src = hudArt(sk.active ? 'slot_selected' : 'slot_normal'); });
+    b.addEventListener('drop', (e) => {
+      const id = /^skill:(\w+)$/.exec(e.dataTransfer?.getData('text/plain') ?? '')?.[1];
+      frame.src = hudArt(sk.active ? 'slot_selected' : 'slot_normal');
+      if (!id) return;
+      e.preventDefault(); e.stopPropagation();
+      sfx.play('click');
+      game.bindSkill(k, id);
+    });
+    tip(b, () => (sk.n ? `<b class="t-rare">${sk.n}</b> <span class="t-dim">[${keyLabel(k)}]</span><br>${sk.mp ? `Mana: ${sk.mp} · ` : ''}${sk.cd ? `Cooldown: ${sk.cd} s` : ''}<br><span class="t-dim">${sk.d}</span><br><span class="t-dim">Click to change · right-click to clear · drag skills here from the skill tree (N)</span>`
       : `<span class="t-dim">Empty slot [${keyLabel(k)}]<br>Click to assign</span>`));
     trayEl.append(b);
     SK.set(k, sk);

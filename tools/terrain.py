@@ -8,8 +8,11 @@ from pixelkit import ramp, hsh, vnoise, fbm, vor
 
 GRASS, DIRT, PATH, WALL, PAVE, WATER, ROOF, WOOD = 0, 1, 2, 3, 4, 5, 6, 7
 STONE = 8            # naga skała (skały na morzu): spękany kamień, nie do chodzenia
-WALKABLE = [GRASS, DIRT, PATH, PAVE, WOOD]
+SAND = 9             # piasek pustyni (tools/desert.py)
+WALKABLE = [GRASS, DIRT, PATH, PAVE, WOOD, SAND]
 CLIFF_KIND = 10
+SA = K.hexs(['#94603a', '#ac7642', '#bb8548', '#d3a05c', '#e4b973', '#f0cf8e', '#f9e4b0'])               # piasek
+SS = K.hexs(['#341a14', '#562c20', '#7a412a', '#9c5a36', '#ba7544', '#d19258', '#e3b078', '#f2cf9c'])    # piaskowiec
 
 RF = K.hexs(['#2e1610', '#4e2216', '#72301c', '#963f22', '#b4522a', '#cc6a34', '#e08844', '#f0aa62'])   # dachówka (ciepła terakota)
 RB = K.hexs(['#1c140e', '#33241a', '#4a3424', '#62462e', '#7a5a3a', '#94704a', '#ae885a'])   # gont brązowy
@@ -32,7 +35,7 @@ ROOFS = {'flat': 0, 'gable_u': 1, 'gable_v': 2, 'hip': 3}
 WD = K.hexs(['#24160c', '#432914', '#673e1c', '#8a5626', '#ad7034', '#cc8c46'])               # deski
 
 
-def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=None, wood_axis='u', dry=False):
+def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=None, wood_axis='u', dry=False, sandy=None):
     """gu, gv – globalne współrzędne tekseli (N×N), H – wysokości (int), MAT – materiały,
     buildings – lista dict(u0, u1, v0, v1, base, door, window) w tych samych współrzędnych co gu/gv.
     grass_pals – lista palet trawy, gpid – indeks palety dla każdego teksela (N×N).
@@ -94,6 +97,17 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
     peb = hsh(u, v, 141)
     di = np.where(peb > 0.94, di + 1.6, np.where(peb < 0.05, di - 1.2, di))
     top[m] = ramp(K.DR, di[m], True, SX[m], SY[m])
+    # piasek: zmarszczki od wiatru, światło na stokach (jasne od lewej-góry, ciemne zawietrzne), ziarna
+    m = MAT == SAND
+    if m.any():
+        Hf = ndi.gaussian_filter(H.astype(np.float32), 3)
+        slope = np.gradient(Hf, axis=1) - 0.55 * np.gradient(Hf, axis=0)
+        w_ = (u * 0.55 + v * 0.83) + 9 * vnoise(u, v, 34, 151) + 3 * vnoise(u, v, 11, 152)
+        rip = np.sin(w_ * 2 * np.pi / 9)
+        ki = 3.7 + 0.45 * rip * (0.4 + vnoise(u, v, 60, 153)) + 0.9 * (K.stretch(fbm(u, v, 155)) - 0.5) + np.clip(slope * 1.9, -1.7, 1.5) - 1.2 * ao - 1.1 * shadow
+        gr = hsh(u, v, 154)
+        ki = np.where(gr > 0.985, ki - 1.4, np.where(gr < 0.02, ki + 0.9, ki))
+        top[m] = ramp(SA, ki[m], True, SX[m], SY[m])
     # bruk (Voronoi)
     F1, F2, CID, DX, DY = vor(u, v, 7.0, 0)
     mortar = (F2 - F1) < 1.3
@@ -130,6 +144,10 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         si = np.where(hsh(u, v, 91) > 0.985, si + 2.2, si)
         top[m] = ramp(K.RK, si[m], True, SX[m], SY[m])
         lich = m & (vnoise(u, v, 7, 92) > 0.72) & (hsh(u, v, 93) > 0.4) & ~((sF2 - sF1) < 0.9)
+        if sandy is not None and (m & sandy).any():                  # pustynia: piaskowiec, bez porostów
+            mw_ = m & sandy
+            top[mw_] = ramp(SS, (si + 1.0)[mw_], True, SX[mw_], SY[mw_])
+            lich &= ~sandy
         top[lich] = ramp(K.G, (1.6 + 1.0 * hsh(u, v, 94) - shadow)[lich], True, SX[lich], SY[lich])
     # budynki: mapa id, parametry (dach, ściany, drzwi, okna)
     BID = np.full((N, N), -1, np.int16)
@@ -263,6 +281,39 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         ri = np.where(z < 5, ri - 1.2, ri)
         ri = np.where((mat == STONE) & (z < 52), ri - 1.1, ri)       # mokry pas skał morskich przy tafli
         rock = ramp(K.RK, ri, True, xs, ys)
+        if sandy is not None:
+            wa_c = sandy[m]
+            if wa_c.any():
+                # piaskowiec: poziome warstwy, pionowe rysy; niskie progi na wydmach – sam piasek
+                zl = z + 5 * vnoise(along, z, 40, 161)
+                lay = hsh(np.floor(zl / 9), 162) * 1.7 - 0.9 * ((zl % 9) < 1.4) + 0.5 * ((zl % 9) > 7.4)
+                ver = vnoise(along, z * 0.12, 13, 163)
+                si_ = 2.0 + lay + 2.2 * (ver - 0.45) - 1.5 * (np.abs(ver - 0.5) < 0.035) + 1.5 * fls + 0.35 * ri - 1.2 * (z < 60) * (z > 40)
+                rock = np.where(wa_c[:, None], ramp(SS, si_, True, xs, ys), rock)
+                low_ = wa_c & (mat == SAND) & (drop[m] <= 6)
+                rock = np.where(low_[:, None], top[m] * 0.95, rock)
+
+        def finish(col, lz):
+            # wodospad na krawędzi świata
+            fall = mat == WATER
+            if fall.any():
+                fi = 3.2 + 2.6 * hsh(np.floor(along / 2), np.floor(z / 5), 77) + 2.0 * (k < 3) - 0.6 * (~fl)
+                col = np.where(fall[:, None], ramp(K.WA, fi, True, xs, ys), col)
+            # mech i trawa zwisająca nad klifem
+            gtop = ((mat == GRASS) | (mat == DIRT))
+            if sandy is not None:
+                gtop &= ~sandy[m]
+            fringe = 2 + np.floor(4 * hsh(np.floor(along / 2), 11)) + np.where(hsh(np.floor(along / 2), 12) > 0.93, 3 + 6 * hsh(np.floor(along / 2), 13), 0)
+            moss = gtop & (k <= fringe) & (not dry)
+            mosscol = ramp(grass_pal, 3.6 - k * 0.35 - 1.0 * (~fl), True, xs, ys)
+            col = np.where(moss[:, None], mosscol, col)
+            mossy = (not dry) & gtop & (k > fringe) & (mossn2[m] > 0.62) & (k < 14) & ~mort & (lz > 0.45)
+            col = np.where(mossy[:, None], ramp(grass_pal, 2.8 + 1.4 * lz - 0.8 * (1 - fls), True, xs, ys), col)
+            recs.append((ys, xs, s_loc[m] * 2, col, np.full(n_, CLIFF_KIND, np.int8), U_, V_))
+        # same skały i piasek (bez murów i budynków) – pomiń kosztowne liczenie ścian
+        if not (bid >= 0).any() and not np.isin(mat, (WALL, PAVE, PATH, ROOF, WOOD)).any():
+            finish(rock.copy(), (z % 7) / 7)
+            continue
         # mur: nieregularne ciosy, różne wysokości rzędów, narożniki (węgary), mech u podstawy
         zb = z - bbase[bid]                               # wysokość nad podstawą budynku
         zr = np.where(bid >= 0, zb, z)
@@ -452,20 +503,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         col = np.where(knob[:, None], K.WL[6][None], col)
         col = np.where(iron[:, None], np.array([40, 36, 44], np.float32), col)
         col = np.where(win[:, None], wcol, col)
-        # wodospad na krawędzi świata
-        fall = mat == WATER
-        if fall.any():
-            fi = 3.2 + 2.6 * hsh(np.floor(along / 2), np.floor(z / 5), 77) + 2.0 * (k < 3) - 0.6 * (~fl)
-            col = np.where(fall[:, None], ramp(K.WA, fi, True, xs, ys), col)
-        # mech i trawa zwisająca nad klifem
-        gtop = (mat == GRASS) | (mat == DIRT)
-        fringe = 2 + np.floor(4 * hsh(np.floor(along / 2), 11)) + np.where(hsh(np.floor(along / 2), 12) > 0.93, 3 + 6 * hsh(np.floor(along / 2), 13), 0)
-        moss = gtop & (k <= fringe) & (not dry)
-        mosscol = ramp(grass_pal, 3.6 - k * 0.35 - 1.0 * (~fl), True, xs, ys)
-        col = np.where(moss[:, None], mosscol, col)
-        mossy = (not dry) & gtop & (k > fringe) & (mossn2[m] > 0.62) & (k < 14) & ~mort & (lz > 0.45)
-        col = np.where(mossy[:, None], ramp(grass_pal, 2.8 + 1.4 * lz - 0.8 * (1 - fls), True, xs, ys), col)
-        recs.append((ys, xs, s_loc[m] * 2, col, np.full(n_, CLIFF_KIND, np.int8), U_, V_))
+        finish(col, lz)
 
     Y = np.concatenate([r[0] for r in recs]); X = np.concatenate([r[1] for r in recs])
     D = np.concatenate([r[2] for r in recs]); C = np.concatenate([r[3] for r in recs]); KD = np.concatenate([r[4] for r in recs])

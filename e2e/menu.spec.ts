@@ -16,7 +16,7 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('sekret123');
   // do usuwania postaci: w sesji tylko skrót hasła (PBKDF2), nigdy samo hasło
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('sekret123');
-  expect(await page.evaluate(() => sessionStorage.getItem('glastemia.session'))).toContain('hash');
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('glastemia.session') ?? '')).toContain('hash');       // skrót liczy się chwilę
   await expect(page.getByRole('link', { name: 'Support us' })).toHaveAttribute('href', 'https://www.patreon.com/cw/glastemia');
   await page.screenshot({ path: 'test-results/menu_glowne.png' });
   // ustawienia gry: głośność muzyki i efektów zapisują się w przeglądarce
@@ -124,6 +124,7 @@ test('logowanie → menu → kreator → gra; zapis postaci i usuwanie', async (
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByLabel('Account password').fill('sekret123');
   await page.getByRole('button', { name: 'Delete forever' }).click();
+  await expect(page.locator('.stimer')).toBeVisible();                 // hasło sprawdza się chwilę (skrót)
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('earthlings.saves')!); s.chars[0].deleteAt = Date.now() + 1500; localStorage.setItem('earthlings.saves', JSON.stringify(s)); });
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Play' }).click();

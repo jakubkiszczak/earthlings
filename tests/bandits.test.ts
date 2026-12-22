@@ -93,8 +93,8 @@ describe('obozy bandytów', () => {
     expect(rollLoot('wolf', 0, () => 0.01).mats).toBeUndefined();
   });
 
-  it('sześć obozów (pierwsze dwa: Dark Forest i Hills), trzech bandytów, inne potwory trzymają się z dala', () => {
-    expect(CAMPS.map((c) => [Math.floor(c.g[0] / 1280), Math.floor(c.g[1] / 1280)])).toEqual([[3, -1], [3, 1], [2, -1], [0, 0], [-1, 2], [2, 3]]);
+  it('dziewięć obozów (pierwsze dwa: Dark Forest i Hills, trzy ostatnie na pustyni), trzech bandytów, inne potwory trzymają się z dala', () => {
+    expect(CAMPS.map((c) => [Math.floor(c.g[0] / 1280), Math.floor(c.g[1] / 1280)])).toEqual([[3, -1], [3, 1], [2, -1], [0, 0], [-1, 2], [2, 3], [1, 8], [2, 8], [2, 9]]);
     expect(CAMP_SEATS.length).toBe(3);
     for (const c of CAMPS) { expect(calmZone(...campPoint(c, 'fire'))).toBe(true); expect(calmZone(c.g[0] + 260, c.g[1])).toBe(false); }
   });

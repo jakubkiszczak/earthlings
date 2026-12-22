@@ -5,7 +5,9 @@ import type { Atlas } from '../render/atlas';
 import type { Xray, XrayTarget } from '../render/xray';
 import type { World } from '../world/world';
 import type { Boat } from './boat';
+import { BalloonView, basketLift, loadBalloon } from './balloon';
 import { loadSiege, SiegeView } from './catapult';
+import { HANDS, uprootedTree } from './uproot';
 import { CharSheet } from '../chars/sheet';
 import { dollReady, playerSheet, prepareLook } from '../chars/doll';
 import { loadMinotaur, minoKit, minotaurSheet } from '../chars/minotaur';
@@ -13,6 +15,7 @@ import { loadPack, packSheet } from '../chars/racepack';
 import { isPackRace } from '../logic/character';
 import { legacyLook, lookOf } from '../ui/menu';
 import { nameLabel } from '../ui/worldlabel';
+import { FLY_Z } from '../entities/actors';
 import { depthOf, dirOfOct } from '../world/view';
 import { globalOf, type PlayerInfo, type Pose, type Snapshot } from '../logic/online';
 
@@ -29,7 +32,7 @@ const GATE_TOP = 1e9 - 1;
 interface Shot { t: number; g: [number, number]; p: Pose }
 interface Other {
   info: PlayerInfo; key: string; sheet: CharSheet | null; shots: Shot[]; /** ostatni czas nadania i różnica zegarów (nasz − nadawcy) przy najszybszej dostawie */ sent: number; off: number;
-  c: Container; s: Sprite; shadow: Sprite; back: Sprite; front: Sprite; bar: Graphics; label: Text; /** katapulta tego gracza */ siege?: SiegeView; tg: XrayTarget | null; outlined: boolean;
+  c: Container; s: Sprite; shadow: Sprite; back: Sprite; front: Sprite; bar: Graphics; label: Text; /** katapulta tego gracza */ siege?: SiegeView; /** balon tego gracza; drzewo nad głową półolbrzyma */ balloon?: BalloonView; tree?: { k: string; c: Container }; tg: XrayTarget | null; outlined: boolean;
   frame: string; dist: number; at: [number, number]; hp: number; moving: boolean;
 }
 
@@ -135,6 +138,7 @@ export class OtherPlayers {
     this.all.delete(id);
     this.outline(o, false);
     o.siege?.destroy();
+    o.balloon?.destroy();
     o.c.destroy({ children: true });
     this.drop(o.key);
   }
@@ -172,6 +176,11 @@ export class OtherPlayers {
       const q = this.sample(o), sheet = o.sheet, sg = q?.p.sg;
       if (sg && !o.siege) { void loadSiege(); o.siege = new SiegeView(W); }
       o.siege?.draw(sg ? { g: [sg[0], sg[1]], a: sg[2], k: sg[3] } : null);
+      const bl = q?.p.bl;
+      if (bl && !o.balloon) { void loadBalloon(); o.balloon = new BalloonView(W); }
+      // balon na ziemi – z pozy; w locie razem z płynnym ruchem gracza
+      if (!bl || !q) o.balloon?.draw(null);
+      else o.balloon!.draw(bl[5] ? { g: q.g, dir: dirOfOct(bl[2]), k: bl[3], alt: Math.max(0, q.z - basketLift(dirOfOct(bl[2]), bl[3])), at: W.toScreenGlobalH(q.g[0], q.g[1], q.h) } : { g: [bl[0], bl[1]], dir: dirOfOct(bl[2]), k: bl[3], alt: 0 });
       o.c.visible = !!q && !!sheet;
       if (!q || !sheet) continue;
       if (o.c.parent !== W.layer) W.layer.addChild(o.c);
@@ -183,7 +192,7 @@ export class OtherPlayers {
       const [x, y] = W.toScreenGlobalH(g[0], g[1], q.h);
       o.c.position.set(x, y);
       const u = g[0] - W.cx * W.size, v = g[1] - W.cy * W.size;
-      o.c.zIndex = p.up && W.grid.inGateZone(u, v, true) ? GATE_TOP : W.deckZ(g[0], g[1]) ?? Math.round(depthOf(u, v)) * 10 + 6;
+      o.c.zIndex = p.bl?.[5] ? FLY_Z : p.up && W.grid.inGateZone(u, v, true) ? GATE_TOP : W.deckZ(g[0], g[1]) ?? Math.round(depthOf(u, v)) * 10 + 6;
       const dir = dirOfOct(p.f), n = this.frameOf(o, p, dir, sheet);
       if (n !== o.frame) { o.frame = n; sheet.setFrame(o.s, n); }
       o.s.tint = W.tintAt(g[0], g[1]);
@@ -195,7 +204,13 @@ export class OtherPlayers {
         for (const s of [o.back, o.front]) s.anchor.set(b.anchor[0], b.anchor[1]);
       }
       o.s.position.set(b ? b.seat[0] : 0, b ? b.seat[1] : -q.z);
-      o.shadow.visible = !b && !p.a.startsWith('swim');
+      o.shadow.visible = !b && !p.bl?.[5] && !p.a.startsWith('swim');
+      if ((p.tr ?? '') !== (o.tree?.k ?? '')) {
+        o.tree?.c.destroy({ children: true });
+        o.tree = p.tr ? { k: p.tr, c: uprootedTree(this.atlas, p.tr.split(',')) } : undefined;
+        if (o.tree) { o.tree.c.y = -HANDS; o.c.addChildAt(o.tree.c, 1); }
+      }
+      if (o.tree) o.tree.c.rotation = dir.endsWith('W') ? 0 : Math.PI;
       if (p.hp !== o.hp) { o.hp = p.hp; o.bar.visible = p.hp < 1 && p.hp > 0; (o.bar.children[0] as Graphics).scale.x = p.hp; }
       o.bar.y = -72 - q.z;
     }
@@ -212,7 +227,7 @@ export class OtherPlayers {
   /** chód i oddech liczone tutaj (płynnie), pozostałe klatki – z pozy; czego brak w arkuszu, zastępuje stanie */
   private frameOf(o: Other, p: Pose, dir: string, sheet: CharSheet): string {
     const t = this.t, k = p.a === 'walk' ? Math.floor(o.dist / WALK_STRIDE) % 4 : p.a === 'idle' ? Math.floor(t * 1.6) % 2
-      : p.a === 'swim' ? Math.floor(t * 7) % 8 : p.a === 'swimidle' ? Math.floor(t * 4) % 4 : p.a === 'sit' ? Math.floor(t * 1.2) % 2 : p.k;
+      : p.a === 'swim' ? Math.floor(t * 7) % 8 : p.a === 'swimidle' ? Math.floor(t * 4) % 4 : p.a === 'sit' ? Math.floor(t * 1.2) % 2 : p.a === 'tree' && p.k > 3 && p.k < 10 ? (o.moving ? 6 + Math.floor(o.dist / WALK_STRIDE) % 4 : 4 + Math.floor(t * 1.6) % 2) : p.k;
     for (const n of [`hero_${dir}_${p.a}${k}`, `hero_${dir}_${p.a}`, `hero_${dir}_idle0`, `hero_${p.a}`, 'hero_SE_idle0']) if (sheet.has(n)) return n;
     return o.frame;
   }

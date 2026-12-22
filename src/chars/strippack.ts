@@ -4,6 +4,7 @@
 // golema, jad pająka), rysowany nad nocnym filtrem Przesmyku.
 import { artUrl } from '../ui/art';
 import type { CharFrames, FrameData } from './chargen';
+import { cellReader } from './cellreader';
 import { PlayerSheet } from './doll';
 import { trim } from './paperdoll';
 
@@ -31,6 +32,8 @@ const PACKS = {
   goblin: { dir: 'mobs/goblin', file: (d: string) => `goblin_${d}.png`, json: 'goblin.json' },
   goblin_sniper: { dir: 'mobs/goblin', file: (d: string) => `goblin_sniper_${d}.png`, json: 'goblin_sniper.json' },
   goblin_shaman: { dir: 'mobs/goblin', file: (d: string) => `goblin_shaman_${d}.png`, json: 'goblin_shaman.json' },
+  scorpion: { dir: 'mobs/desert', file: (d: string) => `scorpion_${d}.png`, json: 'scorpion.json' },
+  worm: { dir: 'mobs/desert', file: (d: string) => `worm_${d}.png`, json: 'worm.json' },
   bandit_archer: { dir: 'mobs/bandit', file: (d: string) => `bandit_archer_${d}.png`, json: 'bandit_archer.json' },
 } as const;
 export type StripPack = keyof typeof PACKS;
@@ -87,18 +90,13 @@ export function stripSheet(k: StripPack): { sheet: PlayerSheet; glow: PlayerShee
   const M = metas.get(k);
   if (!M || M.directions.some((d) => !imgs.has(`${k}_${d}`))) return null;
   const [cw, ch] = M.cell, [ax, ay] = M.feet_anchor;
-  const c = document.createElement('canvas');
-  c.width = cw; c.height = ch;
-  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   const names: string[] = [], data = new Map<string, FrameData>();
   const emis = EMISSIVE_OF[k] ?? EMISSIVE;
   const gNames: string[] = [], gData = new Map<string, FrameData>();
   for (const d of M.directions) {
-    const img = imgs.get(`${k}_${d}`)!;
+    const cell = cellReader(imgs.get(`${k}_${d}`)!, cw, ch);
     for (let f = 0; f < M.frames; f++) {
-      ctx.clearRect(0, 0, cw, ch);
-      ctx.drawImage(img, f * cw, 0, cw, ch, 0, 0, cw, ch);
-      const px = new Uint8ClampedArray(ctx.getImageData(0, 0, cw, ch).data);
+      const px = cell(f * cw, 0);
       const name = `${k}_${d}_${f}`;
       names.push(name);
       data.set(name, trim({ w: cw, h: ch, px }, ax, ay));

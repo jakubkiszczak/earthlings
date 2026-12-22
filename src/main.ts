@@ -1,6 +1,6 @@
 // Glastemia – punkt wejścia: wczytanie danych, świat 3×3 (bieżąca komórka), pętla gry.
 import { Application, Graphics, Container, Rectangle, Sprite, Texture, TextureStyle, type TextureSource } from 'pixi.js';
-import { assetUrl, loadAssets, loadImage, type Assets } from './assets';
+import { assetUrl, loadAssets, loadImage, prefetchCell, type Assets } from './assets';
 import { CharSheet, type FrameSource } from './chars/sheet';
 import { CLASS_WEAPON, ITEMS, isFlyingPowder, isTownScroll, sanitizeInventory, type MaterialId } from './logic/items';
 import { CLASSES, EXP_TO_NEXT, isPackRace, kitOf } from './logic/character';
@@ -8,6 +8,7 @@ import type { SavedChar } from './logic/save';
 import { Account, GameStore } from './net/account';
 import { artUrl, loadArtManifest } from './ui/art';
 import { dollReady, heroActionsReady, loadDoll, loadHeroActions, playerSheet, prepareLook } from './chars/doll';
+import { GORM_LOOK } from './game/townfolk';
 import { loadMinotaur, minoKit, minotaurSheet } from './chars/minotaur';
 import { loadPack, packSheet } from './chars/racepack';
 import { DAGASTUS_INTRO, localHint } from './data/oracle';
@@ -40,8 +41,8 @@ import { Hero, Npc, HERO_SPEED, BOAT_HULL } from './entities/actors';
 import { Controls } from './input';
 import { fallDamagePct, planJump } from './logic/jump';
 import { WorldGrid } from './world/grid';
-import { BIND_KEYS, classActions, jumpDistance, sanitizeBinds, autoBind, type ActionId, type BindKey, type Binds } from './logic/actions';
-import { cellStep, fogCrossing, MAP_VERSION, migrateCell } from './logic/cells';
+import { BIND_KEYS, classActions, jumpDistance, sanitizeBinds, autoBind, validAction, type ActionId, type BindKey, type Binds } from './logic/actions';
+import { cellStep, fogCrossing, MAP_VERSION, migratePlace } from './logic/cells';
 import { SkillTreeWindow } from './ui/skilltree';
 import { WorldMapWindow } from './ui/worldmap';
 import { mapPlaces, mapRegions } from './data/mapplaces';
@@ -104,6 +105,10 @@ import { ShipyardWindow } from './ui/shipyard';
 import { WorkshopWindow } from './ui/workshop';
 import { KnivesWindow } from './ui/knives';
 import { SIEGE_CLASSES, siegeExp } from './logic/siegeworks';
+import { canUproot, clampThrow, inBlast, throwDamage, throwRange, uprootStr } from './logic/uproot';
+import { Uproot } from './game/uproot';
+import { altitude, balloonFrame, balloonHp, besideBasket, bombDamage, canLand, flySpeed, hitBalloon, isBalloon, newBalloon, startLanding, stepBalloon, takeOff, type Balloon } from './logic/balloon';
+import { BalloonView, basketLift, loadBalloon } from './game/balloon';
 import { CAPTAIN_ROUTE, GOLIN_ROUTE, STRUCT_FOLK } from './data/structures';
 import { rollOre, smeltable } from './logic/mining';
 import { QtyDialog } from './ui/qtydialog';
@@ -176,6 +181,9 @@ function invGear(c: SavedChar) {
 
 const TO_MENU_KEY = 'glastemia.toMenu';
 
+/** arkusze NPC i potworów wczytywane w tle od otwarcia menu */
+let packsP: Promise<void> = Promise.resolve();
+
 async function main() {
   TextureStyle.defaultOptions.scaleMode = 'nearest';
   const app = new Application();
@@ -200,9 +208,15 @@ async function main() {
   document.body.classList.add('in-menu');
   loadingScreen = new LoadingScreen();
   let started = false;
-  await Promise.all([loadArtManifest(), loadDoll(), loadHeroActions()]);
+  await loadArtManifest();
   // czcionka gry (Fira Sans Condensed) przed pierwszymi napisami Pixi
-  await Promise.all([loadNpcPack(), loadWolfPack(), loadStripPacks(), document.fonts.load("500 16px UI").catch(() => [])]);
+  // NPC i potwory (ok. 250 plików) nie są potrzebne w menu – wczytują się w tle, czeka na nie dopiero wejście do gry
+  const dollP = Promise.all([loadDoll(), loadHeroActions()]);
+  packsP = dollP.then(() => Promise.all([loadNpcPack(), loadWolfPack(), loadStripPacks()])).then(() => undefined);
+  packsP.catch(() => undefined);
+  // pliki miasta (tam zaczynają nowe postacie) do pamięci podręcznej, gdy gracz jest jeszcze w menu
+  void Promise.all([packsP, assetsP]).then(([, a]) => { const s = a.world.start, c = a.world.cells.find((x) => x.cx === s.cx && x.cy === s.cy); if (c && !started) prefetchCell(c, 0); }).catch(() => undefined);
+  await Promise.all([dollP, document.fonts.load("500 16px UI").catch(() => [])]);
   const menu = createMenu(store, (c) => {
     if (started) return;
     started = true;
@@ -262,13 +276,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** odrodzenie po śmierci – przy drzwiach katedry (starsze world.json: punkt startu) */
   const respawnAt = info.respawn ?? start;
   // zapis sprzed powiększenia mapy (bez `map`): krainy odsunęły się od miasta o komórkę
-  const pos = char.pos ? { ...char.pos, ...(([cx, cy]) => ({ cx, cy }))(migrateCell(char.pos.cx, char.pos.cy, char.map)) } : start;
+  const pos = char.pos ? migratePlace(char.pos, char.map, world.size) : start;
   // minotaur: gotowe arkusze z generatora (rogi i zestaw: topór – wojownik, łuk – łowca; przebarwiane wg przedmiotów i sierści),
   // pozostali – paper doll
   const mino = char.race === 'minotaur', minoF = char.look.gender === 'female';
   const minoLook = { fur: char.look.fur, horns: char.look.horns, eyes: char.look.eyes, loin: char.look.loin, scar: char.look.scar, kit: minoKit(char.cls), cls: char.cls };
   const pack = isPackRace(char.race) ? { race: char.race, cls: char.cls, gender: char.look.gender, kind: char.look.kind } : null;
-  await Promise.all([world.center(pos.cx, pos.cy), pack ? loadPack(pack) : mino ? loadMinotaur(minoF, minoLook) : prepareLook(lookOf(char))]);
+  await Promise.all([packsP, world.center(pos.cx, pos.cy), loadMinotaur(false, GORM_LOOK), pack ? loadPack(pack) : mino ? loadMinotaur(minoF, minoLook) : prepareLook(lookOf(char))]);
   // postać gracza: paper doll (8 kierunków, wymienne wyposażenie); bez paczki grafik – dawny generator
   const heroSheet = (gear: ReturnType<typeof invGear>) => (pack ? packSheet(pack, gear) : mino ? minotaurSheet(minoF, gear, minoLook)
     : dollReady() ? playerSheet(lookOf(char), gear) : new CharSheet({ ...legacyLook(char), gear }));
@@ -354,10 +368,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       refreshTray();
       savePos();
     },
+    bindSkill(key, id) { if (validAction(id, char.cls, char.race) && combat?.known(id)) this.bind(key, id); },
     invClick(kind, key) {
       // przy otwartym sklepie klik w plecaku odkłada przedmiot do okna handlu
       if (shop.open && kind === 'bag') { tradeAdd(`bag:${key}`); return; }
       const bid = kind === 'bag' ? invc.inv.bag[Number(key)] : null;
+      if (bid && isBalloon(bid)) { balloonClick(bid); return; }               // balon: napompuj / złóż
       if (bid && isCatapult(bid)) { catapultClick(bid); return; }             // katapulta: rozstaw / złóż
       if (bid && isBoatItem(bid)) { boatClick(bid); return; }                 // zwój łodzi: rozłóż / zwiń
       if (bid === 'sea_map') { hud.say(ghostState.map ? 'The map shows a sea route beyond the edge of the known world… The story continues soon.' : 'Strange signs and a coastline you do not know. Perhaps Mitrandus can read it.'); return; }
@@ -516,7 +532,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const floaters = new Floaters(document.querySelector<HTMLElement>('#hud')!);
   combat = new PlayerCombat(char, {
     world, hero, mobs, hud, floaters, effects, layer: world.layer, icons: assets.icons, spells: spellFx,
-    aim: () => aimPoint(), shake: (t, amp) => camera.shake(t, amp),
+    aim: () => aimPoint(), shake: (t, amp) => camera.shake(t, amp), airHit: (n) => balloonHit(n),
     moveTo: (u, v) => goToWorld(u, v, false),
     // po śmierci: okienko z przyciskiem „Respawn” – dopiero po kliknięciu odrodzenie przy drzwiach katedry
     onDeath: () => respawnWin.show(),
@@ -611,7 +627,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   });
 
   // drzewko umiejętności (N) i mapa świata (M)
-  const treeWin = new SkillTreeWindow(document.querySelector<HTMLElement>('#hud')!, () => ({ cls: char.cls, race: char.race, className: CLASSES[char.cls].name, level: combat!.progress.level, state: combat!.tree, icon: (id) => skillIcon(id, assets.icons) }), learnSkill);
+  const treeWin = new SkillTreeWindow(document.querySelector<HTMLElement>('#hud')!, () => ({ cls: char.cls, race: char.race, className: CLASSES[char.cls].name, level: combat!.progress.level, state: combat!.tree, icon: (id) => skillIcon(id, assets.icons), bindable: (id) => validAction(id, char.cls, char.race) && combat!.known(id) }), learnSkill);
   function learnSkill(id: NodeId): boolean {
     if (!combat!.learnSkill(id)) return false;
     const key = combat!.skills.some((s) => s.id === id) ? autoBind(binds, id as SkillId) : null;
@@ -622,10 +638,11 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   }
   const mapWin = new WorldMapWindow(document.querySelector<HTMLElement>('#hud')!, () => {
     const C = world.size, d = curDoor(), o = d ? outPos(d) : null;
+    const south = world.isolated || (!!o && !!world.cellAt(o.cx, o.cy)?.isolated);
     return {
-      rot: world.rot, here: world.name,
+      south, rot: world.rot, here: world.name,
       hero: o ? [o.cx * C + o.u, o.cy * C + o.v] : [world.cx * C + hero.u, world.cy * C + hero.v],
-      regions: mapRegions(info), places: mapPlaces(info),
+      regions: mapRegions(info, south), places: mapPlaces(info, south),
     };
   }, (n, f) => hud.tip(n, f));
 
@@ -800,6 +817,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let wantBench: SeatGoal | null = null;
   // ścinanie drzew (siekiera w plecaku)
   const trees = new TreeManager(world, world.layer);
+  /** półolbrzym: wyrywanie i rzucanie drzewami */
+  const up = new Uproot(world, atlas, hero, trees);
   const planters = new PlanterManager(world);
   let wantChop: ReturnType<typeof trees.at> = null;
   let chopSwing = 0;
@@ -859,6 +878,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** przerwanie ścinania (atak, umiejętność, unik, skok, ruch) – komunikat tylko, gdy postać rąbała */
   function stopChop() {
     wantChop = null;
+    if (up.pull && !up.lifting) { up.cancel(); hud.float('You let go of the tree', '#c8bca4'); }
     if (!trees.chopping) return;
     trees.cancel();
     hud.float('You stop chopping', '#c8bca4');
@@ -890,16 +910,62 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   }
   function goChop(tree: NonNullable<ReturnType<typeof trees.at>>) {
     trees.cancel();
+    if (canUproot(char.race)) {
+      // półolbrzym nie rąbie – wyrywa z korzeniami (Siła wg poziomu drzewa)
+      if (up.busy) return;
+      const need = uprootStr(treeLevel(tree));
+      if (invc.stats.attrs.str < need) { hud.float(`You need ${need} Strength to uproot this tree`, '#ffb08a'); return; }
+      walkToTree(tree);
+      return;
+    }
     if (!hasAxe()) { hud.float('You need an axe – buy one at the shop', '#ffb08a'); return; }
     const tl = treeLevel(tree);
     if (crafting.woodcutting.lvl < tl) { hud.float(`Requires Woodcutting level ${tl}`, '#ffb08a'); return; }
     if (axeReach() < tl) { hud.float(`Your axe is too weak for this tree (level ${tl})`, '#ffb08a'); return; }
+    walkToTree(tree);
+  }
+  function walkToTree(tree: NonNullable<ReturnType<typeof trees.at>>) {
     combat!.stand();
     combat!.setTarget(null);
     const C = world.size, tu = tree.gu - world.cx * C, tv = tree.gv - world.cy * C;
     const du = hero.u - tu, dv = hero.v - tv, l = Math.hypot(du, dv) || 1;
     wantChop = tree;
     goToWorld(tu + (du / l) * 20, tv + (dv / l) * 20, true);
+  }
+
+  /** cel rzutu drzewem: potwór pod kursorem albo punkt ziemi, przycięty do zasięgu z Siły */
+  const throwAim = () => clampThrow(heroG(), groundAim(heroG()), invc.stats.attrs.str);
+  function throwTree() {
+    const at = throwAim(), str = invc.stats.attrs.str;
+    hero.faceTo(at[0] - world.cx * world.size, at[1] - world.cy * world.size);
+    sfx.play('swing');
+    up.toss((h) => {
+      const from = heroG(), time = Math.max(0.35, dist(from, at) / BALANCE.uproot.speed), dmg = throwDamage(str, h.lvl);
+      online?.sendStone([...from, ...at, time, `tree:${h.look.join(',')}`.slice(0, 85)]);
+      stones.add({ from, to: at, t: 0, time, kind: 'tree', look: h.look }, () => {
+        sfx.play('quake');
+        if (!sfx.sample('tree_fall', 0.8)) sfx.play('die_skeleton');
+        camera.shake(0.35, 3);
+        const hitMobs = [...mobs.alive()].filter((m) => inBlast(at, [m.pos[0], m.pos[1]]));
+        hitMobs.forEach((m, i) => {
+          combat!.hit(m, dmg, { type: 'blunt', quiet: i > 0, sure: true });
+          if ((m.state as string) === 'dead') return;
+          m.stun = Math.max(m.stun, BALANCE.uproot.stun);
+          const [x, y] = world.toScreenGlobal(m.pos[0], m.pos[1]);
+          floaters.add(x, y - 66, 'stunned!', '#b0b0ff');
+        });
+      });
+    });
+  }
+  function uprootTick(dt: number, t: number) {
+    const c = combat!;
+    if (c.dead || world.inInterior || hero.swimming || hero.boating || hero.flying || c.sitting || siegeSetup || onager.manned || helping || scrollT >= 0 || boat.state === 'unpack') { if (up.busy) { up.cancel(); up.drop(); } }
+    const got = up.update(dt, t, up.held ? throwAim() : null);
+    if (!got) return;
+    if (!sfx.sample('tree_fall', 0.9)) sfx.play('quake');
+    camera.shake(0.25, 2);
+    if (lootRng() < BALANCE.uproot.wood) loot.spawn([got.tree.gu, got.tree.gv], { gold: 0, hpPot: false, mpPot: false, item: WOOD[got.lvl - 1].id });
+    hud.float('LMB throw · F put it down', '#ffe8a0');
   }
 
   // ---------------------------------------------------------------- kuźnia, port, wrak, górnictwo, łódź
@@ -1071,6 +1137,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   }
   /** klik w zwój łodzi w plecaku: rozwinięcie zwoju przy wodzie albo zwinięcie łodzi */
   function boatClick(id: string) {
+    if (landFirst()) return;
     if (boat.state === 'on') {
       const land = landNear(60), C = world.size;
       boat.pack();
@@ -1089,6 +1156,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unrolling the scroll', '#c8bca4'); return; }
     if (boat.busy) return;
+    if (ball) { hud.float('Pack your balloon first', '#ffb08a'); return; }          // naraz tylko jedno: balon albo łódź
     if (!boat.ready) { hud.float('The boat is not available', '#ffb08a'); return; }
     if (world.inInterior) { hud.float('You need open water to launch a boat', '#ffb08a'); return; }
     const w = waterNear(70);
@@ -1132,7 +1200,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (msg) hud.float('You stop reading the scroll', '#c8bca4');
   }
   function readTownScroll() {
-    if (busy || combat!.dead) return;
+    if (busy || combat!.dead || landFirst()) return;
     if (scrollT >= 0) { stopScroll(); return; }
     if (boat.state === 'unpack') { hud.float('Your hands are full', '#c8bca4'); return; }
     stopFishing(); stopChop(); stopMine(false);
@@ -1149,7 +1217,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let powderAt = -1e9;
   /** od razu, bez ekranu wczytywania: losowe miejsce tej samej komórki świata albo poziomu podziemi */
   function usePowder(): boolean {
-    if (busy || combat!.dead || !((invc.inv.mats.flying_powder ?? 0) > 0)) return false;
+    if (busy || combat!.dead || !((invc.inv.mats.flying_powder ?? 0) > 0) || landFirst()) return false;
     if (world.indoors) { hud.float('Not under a roof', '#c8bca4'); return false; }
     if (boat.state === 'unpack') { hud.float('Your hands are full', '#c8bca4'); return false; }
     const now = performance.now(), P = BALANCE.flyingPowder;
@@ -1319,7 +1387,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   function readSeaMap(person: NonNullable<ReturnType<typeof folk.at>>) {
     const line = 'Hmm… this is no ordinary map. The rest of this story is still being written – support us on Patreon to speed it up :)';
     ghostState.map = true;
-    floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, line);
+    floaters.say(() => [person.c.x, person.c.y - person.tall], person.def.name, line);
     hud.say(`${line} <a href="https://www.patreon.com/cw/glastemia" target="_blank" rel="noopener" style="color:#ffde78">patreon.com/cw/glastemia</a>`, person.def.name);
     savePos();
   }
@@ -1334,7 +1402,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const siegeGround = (u: number, v: number) => (world.landGlobal(u, v) && !insideTown(u, v) ? world.heightGlobal(u, v) : null);
   /** pomoc przy katapulcie innego gracza: jego id */
   let helping: string | null = null;
-  const atMachine = () => onager.manned || helping !== null;
+  const atMachine = () => onager.manned || helping !== null || !!hero.flying;
   const helperOf = () => (helping ? others?.list.find((o) => o.info.id === helping) : undefined);
   function helpTick() {
     const o = helperOf(), sg = o && others!.pose(o)?.sg;
@@ -1345,7 +1413,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hero.crewing = { dir: [Math.cos(c.a), Math.sin(c.a)], speed: o.moving ? HERO_SPEED * pushSpeed(2) : 0 };
     return true;
   }
-  function cancelSetup(msg = true) { if (!siegeSetup) return; siegeSetup = null; if (msg) hud.float('You stop setting up the catapult', '#c8bca4'); }
+  function cancelSetup(msg = true) { if (!siegeSetup) return; const id = siegeSetup.id; siegeSetup = null; if (msg) hud.float(isBalloon(id) ? 'You stop inflating the balloon' : 'You stop setting up the catapult', '#c8bca4'); }
   function leaveSiege() {
     if (!onager.manned) return;
     onager.manned = false;
@@ -1357,6 +1425,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     onager.pack();
   }
   function catapultClick(id: string) {
+    if (landFirst()) return;
     if (onager.cat) {
       const h = heroG(), c = onager.cat;
       if (Math.hypot(c.g[0] - h[0], c.g[1] - h[1]) > 160) { hud.float('Your catapult is too far away to pack it', '#ffb08a'); return; }
@@ -1370,7 +1439,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (busy || combat!.dead) return;
     if (boat.busy || hero.swimming) { hud.float('You need dry ground for a catapult', '#ffb08a'); return; }
     const h = heroG();
-    if (world.inInterior || world.isolated && !world.landGlobal(...h)) { hud.float('You need open ground for a catapult', '#ffb08a'); return; }
+    if (world.inInterior || !world.landGlobal(...h)) { hud.float('You need open ground for a catapult', '#ffb08a'); return; }
     if (insideTown(...h)) { hud.float('No siege machines inside the town walls', '#ffb08a'); return; }
     // miejsce przed bohaterem: najpierw tam, gdzie patrzy, potem dookoła
     const a0 = Math.atan2(hero.faceVec[1], hero.faceVec[0]), K = BALANCE.catapult;
@@ -1386,6 +1455,127 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     hud.float('Not enough level ground here', '#ffb08a');
   }
+  // ---------------------------------------------------------------- balon bojowy
+  let ball: Balloon | null = null;
+  const ballView = new BalloonView(world);
+  /** ostatnie miejsce na ziemi, na którym da się stanąć (zapis w locie, śmierć w powietrzu) */
+  let ballSafe: Vec = [0, 0];
+  let ballSay = 0;
+  const landFirst = () => { if (!hero.flying) return false; hud.float('Land the balloon first (F)', '#ffb08a'); return true; };
+  function balloonClick(id: string) {
+    if (landFirst()) return;
+    if (ball) {
+      if (dist(ball.g, heroG()) > 160) { hud.float('Your balloon is too far away to pack it', '#ffb08a'); return; }
+      ballRest.bomb = nowS() + ball.bombCd;
+      ball = null;
+      sfx.play('pickup');
+      hud.float('You let the air out and fold the balloon', '#c8e0ff');
+      return;
+    }
+    if (siegeSetup) { cancelSetup(); return; }
+    if (busy || combat!.dead) return;
+    if (boat.busy) { hud.float('Pack your boat first', '#ffb08a'); return; }
+    if (hero.swimming) { hud.float('You need dry ground for a balloon', '#ffb08a'); return; }
+    if (nowS() < ballRest.patch) { hud.float(`You are still patching the balloon (${Math.ceil(ballRest.patch - nowS())} s)`, '#ffb08a'); return; }
+    const h = heroG();
+    if (world.inInterior || world.inDungeon) { hud.float('You need the open sky for a balloon', '#ffb08a'); return; }
+    if (insideTown(...h)) { hud.float('No siege machines inside the town walls', '#ffb08a'); return; }
+    const a0 = Math.atan2(hero.faceVec[1], hero.faceVec[0]), K = BALANCE.balloon;
+    for (const r of [K.base + 16, K.base + 40]) for (const k of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const a = a0 + (k * Math.PI) / 4, g: Vec = [h[0] + Math.cos(a) * r, h[1] + Math.sin(a) * r];
+      if (!canLand(g, siegeGround)) continue;
+      stopFishing(); stopChop(); stopMine(false); stopScroll(false);
+      combat!.stand(); combat!.cancelCast(); hero.path = [];
+      hud.showInventory(false);
+      void loadBalloon();
+      siegeSetup = { id, t: 0, hp: combat!.hp, g, a };
+      return;
+    }
+    hud.float('Not enough level ground here', '#ffb08a');
+  }
+  /** dokąd wolno lecieć: istniejące komórki świata, bez ściany mgły na morzu */
+  function skyOk(u: number, v: number): boolean {
+    const C = world.size, gu = world.cx * C + u, gv = world.cy * C + v, M = 24;
+    const cell = (a: number, b: number) => { const c = world.cellAt(Math.floor(a / C), Math.floor(b / C)); return !!c && !c.frame && !!c.isolated === world.isolated; };
+    const fogged = world.isolated ? gv < (info.fogBank?.cy ?? 0) * C + 150 : info.seaEnd != null && gv > info.seaEnd - 150;
+    if (cell(gu - M, gv) && cell(gu + M, gv) && cell(gu, gv - M) && cell(gu, gv + M) && !fogged) return true;
+    if (ballSay <= 0) { ballSay = 3; hud.float('The wind turns you back', '#c8e0ff'); }
+    return false;
+  }
+  function flyBalloon() {
+    if (!ball || ball.state !== 'ground' || hero.boating || hero.swimming || atMachine()) return;
+    stopFishing(); stopChop(); stopMine(false); stopScroll(false);
+    combat!.stand(); combat!.cancelCast(); combat!.setTarget(null);
+    ballSafe = heroG();
+    hero.path = [];
+    hero.teleport([ball.g[0] - world.cx * world.size, ball.g[1] - world.cy * world.size]);
+    takeOff(ball);
+    hero.flying = { lift: basketLift(hero.dir, 8), speed: 0, can: skyOk };
+    sfx.play('fire');
+    hud.float('WSAD fly · LMB drop a bomb · F land', '#ffe8a0');
+  }
+  function landBalloon() {
+    if (!ball || ball.state !== 'fly') return;
+    if (insideTown(...heroG())) { hud.float('You cannot land inside the town walls', '#ffb08a'); return; }
+    if (!canLand(heroG(), siegeGround)) { hud.float('No level ground to land on here', '#ffb08a'); return; }
+    startLanding(ball);
+  }
+  function dropBomb(first: boolean) {
+    const b = ball!, K = BALANCE.balloon.bomb;
+    if (b.state !== 'fly') return;
+    if (b.bombCd > 0) { if (first) hud.float(`Next bomb in ${Math.ceil(b.bombCd)} s`, '#c8bca4'); return; }
+    if (insideTown(...heroG())) { if (first) hud.float('Not over the town!', '#ffb08a'); return; }
+    b.bombCd = K.every;
+    const at = heroG(), lvl = combat!.progress.level;
+    online?.sendStone([...at, ...at, K.fall, 'bomb']);
+    sfx.play('swing');
+    stones.add({ from: at, to: at, t: 0, time: K.fall, kind: 'bomb' }, () => {
+      sfx.play('quake');
+      camera.shake(0.3, 3);
+      [...mobs.alive()].forEach((m, i) => { const n = bombDamage(lvl, dist(m.pos, at)); if (n > 0) combat!.hit(m, n, { type: 'fire', quiet: i > 0, sure: true }); });
+    });
+  }
+  /** wyjście z kosza; safe – na ostatnie pewne miejsce (śmierć w powietrzu, przeniesienie) */
+  function leaveBalloon(safe: boolean) {
+    if (!hero.flying) return;
+    hero.flying = null;
+    const to = safe ? ballSafe : besideBasket(ball?.g ?? heroG(), siegeGround);
+    hero.teleport([to[0] - world.cx * world.size, to[1] - world.cy * world.size]);
+    if (safe) { if (ball) ballRest.bomb = nowS() + ball.bombCd; ball = null; }
+  }
+  /** pociski wrogów trafiają w powłokę; zestrzelony balon opada na ostatnie pewne miejsce i trzeba go połatać */
+  function balloonHit(dmg: number): boolean {
+    if (!hero.flying || !ball) return false;
+    sfx.sample('miecz_cios', 0.5);
+    floaters.add(hero.sx, hero.sy - seatLift() - 150, `-${Math.round(dmg)}`, '#ffb84a', true);
+    if (!hitBalloon(ball, dmg)) return true;
+    ballRest.patch = nowS() + BALANCE.balloon.patch;
+    leaveBalloon(true);
+    camera.shake(0.4, 4);
+    sfx.play('quake');
+    combat!.takeDamage(Math.max(1, Math.min(combat!.hp - 1, Math.round(combat!.hpMax * BALANCE.balloon.crash))), { drown: true });
+    hud.say('<span style="color:#ffb08a">Your balloon was shot down!</span> You crawl out of the wreck and start patching it.');
+    return true;
+  }
+  function balloonTick(dt: number, t: number) {
+    ballSay = Math.max(0, ballSay - dt);
+    if (ball && !invc.inv.bag.includes(ball.item)) { leaveBalloon(true); ball = null; }          // sprzedany albo odłożony
+    if (hero.flying && (combat!.dead || world.inInterior)) leaveBalloon(true);
+    if (!ball) { ballView.draw(null); return; }
+    if (hero.flying) {
+      ball.g = heroG();
+      if (canLand(ball.g, siegeGround)) ballSafe = ball.g;
+      const ev = stepBalloon(ball, dt);
+      if (ev === 'down') { leaveBalloon(false); sfx.play('dodge'); hud.float('You climb out of the basket', '#c8e0ff'); }
+    }
+    const f = hero.flying, k = balloonFrame(ball, !!f && hero.moving, t), alt = altitude(ball);
+    if (f) { f.lift = alt + basketLift(hero.dir, k); f.speed = ball.state === 'fly' ? flySpeed(ball.cls) : 0; ballDir = hero.dir; }
+    ballView.draw({ g: ball.g, dir: ballDir, k, alt, at: f ? [hero.sx, hero.sy] : undefined, hp: ball.hp / balloonHp(ball.item) });
+  }
+  let ballDir = 'SE';
+  /** po zdjęciu balonu: kiedy wolno rzucić następną bombę i kiedy powłoka będzie połatana (s zegara gry) */
+  const ballRest = { bomb: 0, patch: 0 };
+  const nowS = () => performance.now() / 1000;
   function manSiege() {
     if (!onager.cat || hero.boating || hero.swimming) return;
     combat!.stand(); combat!.cancelCast(); combat!.setTarget(null);
@@ -1395,11 +1585,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hud.float('WSAD push · mouse aim · LMB fire · F leave', '#ffe8a0');
   }
   /** cel katapulty: potwór pod kursorem albo punkt ziemi pod kursorem, liczony od maszyny (kamera stoi na niej, więc cel nie ucieka przy obrocie) */
-  function siegeAim(): Vec {
-    const c = onager.cat!, wx = Math.floor((controls.x - stage.x) / camera.zoom), wy = Math.floor((controls.y - stage.y) / camera.zoom), m = mobs.at(wx, wy);
+  const siegeAim = (): Vec => groundAim(onager.cat!.g);
+  /** potwór pod kursorem albo punkt ziemi pod kursorem liczony od miejsca o */
+  function groundAim(o: Vec): Vec {
+    const wx = Math.floor((controls.x - stage.x) / camera.zoom), wy = Math.floor((controls.y - stage.y) / camera.zoom), m = mobs.at(wx, wy);
     if (m) return [m.pos[0], m.pos[1]];
-    const [x, y] = world.toScreenGlobal(c.g[0], c.g[1]), [du, dv] = screenToWorld(wx - x, wy - y);
-    return [c.g[0] + du, c.g[1] + dv];
+    const [x, y] = world.toScreenGlobal(o[0], o[1]), [du, dv] = screenToWorld(wx - x, wy - y);
+    return [o[0] + du, o[1] + dv];
   }
   function fireSiege(first: boolean) {
     const c = onager.cat!;
@@ -1443,8 +1635,15 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       else {
         S.hp = c.hp;
         S.t += dt;
-        showUnroll(Math.min(1, S.t / K.setup), K.setup - S.t, 'Setting up the catapult', t);
-        if (S.t >= K.setup) {
+        const air = isBalloon(S.id), T = air ? BALANCE.balloon.setup : K.setup;
+        showUnroll(Math.min(1, S.t / T), T - S.t, air ? 'Inflating the balloon' : 'Setting up the catapult', t);
+        if (S.t >= T && air) {
+          ball = newBalloon(S.id, S.g, Math.max(0, ballRest.bomb - nowS()));
+          ballDir = hero.dir;
+          siegeSetup = null;
+          sfx.play('fire');
+          hud.float(`Your ${ITEMS[S.id].name} is ready! Press F next to it`, '#c8e0ff');
+        } else if (S.t >= T) {
           onager.cat = newCatapult(S.id, S.g, S.a, siegeWear[S.id] ?? 0);
           siegeSetup = null;
           sfx.play('pickup');
@@ -1535,7 +1734,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       boat.updateMoored(t, world.inInterior ? null : (gu, gv) => {
         const u = gu - world.cx * C, v = gv - world.cy * C;
         if (u < -C * 0.5 || v < -C * 0.5 || u > C * 1.5 || v > C * 1.5) return null;
-        if (!world.isLoaded(Math.floor(gu / C), Math.floor(gv / C))) return null;     // np. łódź w Riverbank, bohater w Fog Bank
+        if (!world.isLoaded(Math.floor(gu / C), Math.floor(gv / C))) return null;     // np. łódź w Riverbank, bohater za mgłą
         const [x, y] = world.toScreenGlobal(gu, gv);
         return [x, y, Math.round(depthOf(u, v)) * 10 + 6];
       });
@@ -1582,7 +1781,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   for (const g of guards.guards) xray.add({ view: g.c, body: g.s, frame: () => g.frame || 'hero_S_idle0', kind: 'npc', source: guards.sheet });
   const fountain = new Fountain(world, 1.5 * world.size, 1.5 * world.size);
   // Old Tomas zastąpiony w porcie przez Stephena (łowienie) i kapitana Borro (szkutnictwo, smoła i liny) – STRUCT_FOLK; Golin w kuźni
-  const folk = new Townfolk(world, atlas, world.layer, [...(info.folk ?? []).filter((f) => f.name !== 'Old Tomas'), ...STRUCT_FOLK]);
+  const folk = new Townfolk(world, atlas, world.layer, mobs, floaters, [...(info.folk ?? []).filter((f) => f.name !== 'Old Tomas'), ...STRUCT_FOLK]);
+  folk.onKill = guards.onKill;
   // arkusze strażników i mieszkańców na GPU zawczasu (po jednym na klatkę) – bez zacięcia, gdy miasto pierwszy raz jest widoczne
   for (const sh of new Set([guards.sheet, ...folk.folk.map((f) => f.sheet)])) if ('source' in sh) world.preUpload((sh as { source: TextureSource }).source);
   // spacery: Liwia bardzo powoli wokół fontanny, Mitrandus między fontanną a drzwiami katedry (15% szybkości bohatera)
@@ -1621,7 +1821,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // autozapis postaci (we wnętrzu – miejsce przed sklepem)
   const savePos = () => {
     const cd = curDoor();
-    const p = combat?.dead ? respawnAt : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
+    const C = world.size, sc = [Math.floor(ballSafe[0] / C), Math.floor(ballSafe[1] / C)];
+    const p = combat?.dead ? respawnAt : hero.flying ? { cx: sc[0], cy: sc[1], u: ballSafe[0] - sc[0] * C, v: ballSafe[1] - sc[1] * C } : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
     store.upsert({ ...char, binds, pos: p, map: MAP_VERSION, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState, meremor: mereState, chests: [...openedChests], siege: siegeWear }, crafting, tavern: tavernStats, skills: combat!.tree });
   };
@@ -1637,7 +1838,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     camera.snap(x, y - HERO_MID - seatLift());
   }
   /** uniesienie siedzącej postaci (ławka, krzesło, hoker) – paski HP/many i kamera idą z nią w górę */
-  function seatLift() { return hero.sitting && hero.seat ? hero.seat.lift : 0; }
+  function seatLift() { return hero.flying ? Math.round(hero.flying.lift) : hero.sitting && hero.seat ? hero.seat.lift : 0; }
   snapCamera();
   hud.zone(world.name);
 
@@ -1672,7 +1873,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   /** obrót widoku świata o 90° (wciśnięte kółko + ruch myszą w bok, albo , .); we wnętrzach wyłączony.
    *  Bez ekranu wczytywania: zdjęcie starego widoku zostaje na ekranie, potem skręca w stronę obrotu i znika,
-   *  a nowy widok wjeżdża z przeciwnej strony (0,45 s). */
+   *  a nowy widok wjeżdża z przeciwnej strony (0,32 s). */
   async function rotateView(dir: 1 | -1) {
     if (busy || world.inInterior) return;
     busy = true;
@@ -1693,7 +1894,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       console.error(err);
     } finally {
       busy = false;
-      const t0 = performance.now(), T = 450, A = (dir * 14 * Math.PI) / 180;
+      const t0 = performance.now(), T = 320, A = (dir * 14 * Math.PI) / 180;
       spin.pivot.set(W / 2, H / 2);
       spin.position.set(W / 2, H / 2);
       const anim = () => {
@@ -1730,6 +1931,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (moved) hud.zone(world.name);
       await Promise.all((curDoor()?.it.staff ?? []).flatMap((d) => (d.look ? [loadPack(d.look, true)] : [])));
       leaveSiege();
+      if (hero.flying) { hero.flying = null; ball = null; }
       hero.teleport(pos);
       effects.clearMark();
       combat?.setTarget(null);
@@ -1803,19 +2005,19 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (person.def.train) {                                             // trener rzemiosła: okno nauki
       craftWin.show({ ids: Array.isArray(person.def.train) ? person.def.train : [person.def.train], name: person.def.name, trade: person.def.shop === 'port' });
       trainerNear = person;
-      floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, folk.speak(person));
+      floaters.say(() => [person.c.x, person.c.y - person.tall], person.def.name, folk.speak(person));
       return;
     }
     if (person.def.name === 'Mitrandus' && invc.inv.bag.includes('sea_map') && dist(person.pos, heroG()) <= HEALER_TALK) { readSeaMap(person); return; }
     if (person.def.shop === 'market') {                                // straganiarka: handel jedzeniem i kwiatami
       market = person;
       openShop();
-      floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, person.def.lines[0]);
+      floaters.say(() => [person.c.x, person.c.y - person.tall], person.def.name, person.def.lines[0]);
       return;
     }
     const line = folk.speak(person);
     hud.say(line, person.def.name);
-    floaters.say(() => [person.c.x, person.c.y - 66], person.def.name, line);
+    floaters.say(() => [person.c.x, person.c.y - person.tall], person.def.name, line);
     if (person.def.heal && !combat!.dead) {
       combat!.restore();
       sfx.play('heal');
@@ -2065,8 +2267,16 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (busy || combat!.dead) return;
     // wybór celu: LPM – postać pod kursorem, PPM – anuluj
     if (pickSkill) { if (first && k === 'LMB') finishPick(); else if (first && k === 'RMB') setPick(null); return; }
-    if (k === 'LMB' && first && talkHovered()) return;
     const a = binds[k];
+    if (hero.flying && !a?.startsWith('pot:')) {
+      if (k === 'LMB') dropBomb(first); else if (first) hud.float('Not from the basket – land first (F)', '#c8bca4');
+      return;
+    }
+    if ((up.held || up.throwing || up.lifting) && !a?.startsWith('pot:')) {
+      if (first && k === 'LMB' && up.held) throwTree(); else if (first && up.held) hud.float('Throw the tree (LMB) or put it down (F)', '#c8bca4');
+      return;
+    }
+    if (k === 'LMB' && first && talkHovered()) return;
     if (atMachine() && !a?.startsWith('pot:')) {
       if (k === 'LMB' && onager.manned) fireSiege(first);
       else if (first) hud.float('Step away from the catapult first (F)', '#c8bca4');
@@ -2096,7 +2306,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   }
 
   function dash() {
-    if (busy || combat!.dead || hero.boating || atMachine()) return;
+    if (busy || combat!.dead || hero.boating || atMachine() || up.held || up.throwing || up.lifting) return;
     stopScroll();
     // wojownik (nie minotaur): przewrót; obrona mieczem zostaje pasywna
     // unik: w stronę ruchu (WSAD), a bez ruchu – w stronę kursora
@@ -2109,7 +2319,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   /** odnowienie skoku (s) – raz na BALANCE.jumpCooldown */
   let jumpCd = 0;
   function jumpNow() {
-    if (busy || combat!.dead || hero.jumping || combat!.dashing || atMachine()) return;
+    if (busy || combat!.dead || hero.jumping || combat!.dashing || atMachine() || up.held || up.throwing || up.lifting) return;
     if (jumpCd > 0) { hud.float(`Jump ready in ${Math.ceil(jumpCd)} s`, '#c8bca4'); return; }
     if (hero.swimming) { hud.float("You can't jump while swimming", '#9ad0ff'); return; }
     if (combat!.sitting) combat!.stand();
@@ -2145,6 +2355,10 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const d = Math.hypot(gx - h[0], gy - h[1]);
       if (d <= r) cands.push({ d, label, at: [gx, gy], run });
     };
+    if (hero.flying) return { label: ball?.state === 'fly' ? 'Land the balloon' : ball?.state === 'land' ? 'Landing…' : 'Taking off…', at: h, run: landBalloon };
+    if (up.held) return { label: 'Put the tree down', at: h, run: () => { up.drop(); sfx.play('dodge'); } };
+    if (up.pull || up.throwing) return null;
+    if (ball && !world.inInterior && !hero.boating && !hero.swimming) add(ball.g[0], ball.g[1], BALANCE.balloon.reach, 'Take off in the balloon', flyBalloon);
     if (npc && world.inInterior) {
       const n = npc;
       add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => useNpc(n));
@@ -2154,7 +2368,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => openStash());
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
     for (const c of interiorSeats()) add(c.g[0], c.g[1], 30, c.front ? 'Sit on the stool' : 'Sit on the chair', () => goChair(c));
-    for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, !hasAxe() ? 'Chop (needs an axe)' : crafting.woodcutting.lvl < treeLevel(t) ? `Chop (needs Woodcutting ${treeLevel(t)})` : t.kind === 'oak' ? 'Chop the oak' : 'Chop the tree', () => goChop(t));
+    for (const t of world.treeRefs()) if (trees.choppable(t) && !trees.isDown(t)) add(t.gu, t.gv, 46, canUproot(char.race) ? (invc.stats.attrs.str < uprootStr(treeLevel(t)) ? `Uproot (needs ${uprootStr(treeLevel(t))} Strength)` : t.kind === 'oak' ? 'Uproot the oak' : 'Uproot the tree') : !hasAxe() ? 'Chop (needs an axe)' : crafting.woodcutting.lvl < treeLevel(t) ? `Chop (needs Woodcutting ${treeLevel(t)})` : t.kind === 'oak' ? 'Chop the oak' : 'Chop the tree', () => goChop(t));
     for (const p of world.planterRefs()) if (!planters.isEmpty(p)) add(p.gu, p.gv, 44, 'Pick flowers', () => pickFlowers(p));
     for (const r of forage.refs()) add(r.gu, r.gv, r.kind === 'toad' ? 34 : 44, r.kind === 'toad' ? 'Pick the purple toadstool' : 'Pick red berries', () => pickForage(r));
     if (!world.inInterior && !hero.boating) {
@@ -2212,7 +2426,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const it = nearestInteract();
       if (it) it.run(); else hud.float('Nothing to interact with here', '#c8bca4');
     },
-    sit: () => { if (!busy && !combat!.dead && !hero.swimming) combat!.toggleSit(); },
+    sit: () => { if (!busy && !combat!.dead && !hero.swimming && !hero.flying && !up.busy) combat!.toggleSit(); },
     dash: () => dash(),
     rotate: (dir) => { void rotateView(dir); },
   });
@@ -2238,7 +2452,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
 
   // ---------------- wspólny świat (etap 2): inni gracze i czat; bez serwera gra solo jak dotąd
   others = new OtherPlayers(world, atlas, xray, boat);
-  const stones = new StoneFx(world);
+  const stones = new StoneFx(world, atlas);
   /** to, co inni gracze widzą z bohatera */
   const heroPose = (): Pose => {
     const g = heroG(), m = /^hero_(?:[A-Z]{1,2}_)?([a-z]+)(\d*)$/.exec(hero.frameName);
@@ -2248,6 +2462,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       h: Math.round(world.toScreenGlobalH(g[0], g[1], 0)[1] - hero.sy), z: lift, f: worldOct(hero.dir),
       a: m?.[1] ?? 'idle', k: Number(m?.[2] || 0), boat: hero.boating, up: hero.upper, hp: combat!.dead ? 0 : Math.max(0.01, Math.min(1, Math.round((combat!.hp / combat!.hpMax) * 100) / 100)),
       ...(onager.look ? { sg: [Math.round(onager.look.g[0]), Math.round(onager.look.g[1]), Math.round(onager.look.a * 100) / 100, onager.look.k] as [number, number, number, number] } : {}),
+      ...(ball ? { bl: [Math.round(ball.g[0]), Math.round(ball.g[1]), worldOct(ballDir), balloonFrame(ball, !!hero.flying && hero.moving, t), Math.round(altitude(ball)), hero.flying ? 1 : 0] as NonNullable<Pose['bl']> } : {}),
+      ...(up.held ? { tr: up.held.look.join(',').slice(0, 80) } : {}),
       ...(helping ? { help: helping } : {}),
     };
   };
@@ -2374,7 +2590,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       loot: (l) => loot.spawn(l.g, l.roll, l.shared ? l.id : undefined),
       took: (k) => { const d = loot.byNet(k.id, k.part); if (!d) return; if (k.by === online!.id) d.mine = true; else loot.take(d); },
       aid: (a) => { combat!.aided(a.kind, a.n); hud.say(a.kind === 'heal' ? `${plain(a.from)} heals you.` : `${plain(a.from)} blesses you.`); },
-      stone: (q) => stones.add({ from: [q[0], q[1]], to: [q[2], q[3]], t: 0, time: q[4] }, () => sfx.play('quake')),
+      stone: (q) => stones.add({ from: [q[0], q[1]], to: [q[2], q[3]], t: 0, time: q[4], ...(q[5] === 'bomb' ? { kind: 'bomb' as const } : q[5]?.startsWith('tree:') ? { kind: 'tree' as const, look: q[5].slice(5).split(',') } : {}) }, () => sfx.play('quake')),
       party: (p) => partyWin.set(p),
       invite: (i) => partyWin.invited(i),
       chat: (id, name, text, party) => {
@@ -2571,6 +2787,35 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
           if (a === 'hp' && onager.cat) onager.cat.hp = 1;
           return { setup: !!siegeSetup, manned: onager.manned, flying: onager.stones.flying, aimed: !!onager.cat && onager.manned && facing(onager.cat, siegeAim()), wear: { ...siegeWear }, cls: id ? catapultClass(id) : -1, cat: onager.cat && { ...onager.cat } };
         }
+        // miejsce przed tarasem (24 px wyżej o kafel dalej na północ, w osi v): stawia tam bohatera, zwraca wysokości
+        case 'terrace': {
+          const g = world.grid, H = (u: number, v: number) => { const c = g.cellH(...g.cellOf(u, v)); return c > 0 ? g.heightAt(u, v) : 0; };
+          for (let v = 200; v < world.size - 200; v += 16) for (let u = 200; u < world.size - 200; u += 16) {
+            const lo = H(u, v), hi = H(u, v - 48);
+            if (lo > 0 && Math.abs(hi - lo - 24) < 2 && [0, 16, 32].every((k) => Math.abs(H(u, v + k) - lo) < 1) && [48, 64, 80, 96].every((k) => Math.abs(H(u, v - k) - hi) < 1)
+              && [-24, 24].every((k) => H(u + k, v) === lo && Math.abs(H(u + k, v - 48) - hi) < 1)) { hero.teleport([u, v + 16]); snapCamera(); return { u, v, lo, hi }; }
+          }
+          return null;
+        }
+        case 'climb': return hero.climbT;
+        case 'uproot': {
+          if (a === 'throw') throwTree();
+          return { pulling: !!up.pull, p: up.pull ? up.pull.t / up.pull.T : 0, held: !!up.held, throwing: up.throwing, flying: stones.flying, frame: hero.frameName, range: throwRange(invc.stats.attrs.str) };
+        }
+        // pustynia (testy): potwory danego rodzaju w bieżącej grupie komórek, liczba plwocin w locie
+        case 'desert': { const C = world.size; return [...mobs.mobs.values()].filter((m) => m.kind === a && m.state !== 'dead' && m.pos[1] > 8 * C).map((m) => { const cx = Math.floor(m.pos[0] / C), cy = Math.floor(m.pos[1] / C);
+          return { id: m.id, kind: m.kind, state: m.state, dormant: !!m.dormant, waking: (m.wakeT ?? -1) >= 0, hp: m.hp, cx, cy, u: m.pos[0] - cx * C, v: m.pos[1] - cy * C }; }); }
+        case 'venoms': return combat.venomCount;
+        case 'balloon': {
+          const id = invc.inv.bag.find((x): x is string => isBalloon(x));
+          if (a === 'click') { if (id) balloonClick(id); return !!id; }
+          if (a === 'ready' && siegeSetup) siegeSetup.t = 99;
+          if (a === 'up') flyBalloon();
+          if (a === 'land') landBalloon();
+          if (a === 'bomb') dropBomb(true);
+          if (a === 'shot') balloonHit(1e6);
+          return { setup: !!siegeSetup, state: ball?.state ?? null, k: ball?.k ?? 0, g: ball?.g ?? null, flying: !!hero.flying, bombCd: ball?.bombCd ?? 0, hp: ball?.hp ?? 0, zoom: camera.zoom };
+        }
         case 'powder': if (a === 'give') { addMats('flying_powder', 1); return true; } if (a === 'use') { powderAt = -1e9; return usePowder(); } return invc.inv.mats.flying_powder ?? 0;
         case 'sharks': {
           const P = mobs.sharks;
@@ -2605,7 +2850,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (saveT > AUTOSAVE && !busy) { saveT = 0; savePos(); }
     // sterowanie: ruch WSAD (przerywa ścieżkę, wstaje z siedzenia), przytrzymane przyciski myszy powtarzają akcję
     if (!busy && !combat.dead) {
-      const md = combat.dashing ? null : moveDir();
+      const md = combat.dashing || up.lifting || up.throwing ? null : moveDir();
       if (md && combat.sitting) combat.stand();
       if (md) combat.more.stopFlurry();
       if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); stopMine(); stopScroll(); cancelSetup(); if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unpacking the boat', '#c8bca4'); } if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
@@ -2619,7 +2864,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       const C = world.size;
       const ppos: [number, number] = [world.cx * C + hero.u, world.cy * C + hero.v];
       mobEvents.length = 0;
-      mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.indoors && !peaceful, h: heroH(), aggroCap: combat.aggroCap }, mobEvents);
+      mobs.update(dt, { pos: ppos, alive: !combat.dead && !world.indoors && !peaceful, h: heroH(), aggroCap: combat.aggroCap, flying: !!hero.flying }, mobEvents);
       for (const e of mobEvents) combat.onMobEvent(e);
       combat.update(dt);
       jumpCd = Math.max(0, jumpCd - dt);
@@ -2630,7 +2875,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         markOffer.y = markTurnIn.y = bob;
       }
       // Chodzenie po wodzie: na powierzchni jak po lądzie
-      const onWater = !world.inInterior && !hero.upper && world.swimGlobal(gx + hero.u, world.cy * gC + hero.v);
+      const onWater = !world.inInterior && !hero.upper && !hero.flying && world.swimGlobal(gx + hero.u, world.cy * gC + hero.v);
       combat.more.onWater = onWater && !hero.boating;
       hero.swimming = onWater && (hero.boating || !combat.more.waterWalk);
       combat.swimming = hero.swimming && !hero.boating;
@@ -2644,9 +2889,12 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (mobs.sharks.hunter && !prey) hud.float('A shark is coming for you – get out of the water!', '#ff8a7a');
       if (biter) combat.sharkBite(biter);
       siegeTick(dt, t, pushDir);
+      uprootTick(dt, t);
       mobs.net?.flush(dt);
       hero.update(grid, t, at, dt, bridge.speed * (hero.boating ? BALANCE.boat.speed : hero.swimming ? 0.6 : 1 + (combat?.more.arc.airBuff ?? 0)));
       hero.canDrop = !world.indoors;
+      balloonTick(dt, t);
+      camera.air = ball && hero.flying ? altitude(ball) / BALANCE.balloon.alt : 0;
       if (hero.landed) {
         landDust(); sfx.play('dodge');
         // upadek z więcej niż dwóch tarasów boli (część zdrowia maksymalnego za każdy kolejny)
@@ -2659,7 +2907,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         if (f >= dustFrames.length) { d.s.destroy(); dusts.splice(i, 1); } else d.s.texture = dustFrames[f];
       }
       // podnoszenie łupu
-      if (!combat.dead) for (const d of loot.inReach([world.cx * C + hero.u, world.cy * C + hero.v])) {
+      if (!combat.dead && !hero.flying) for (const d of loot.inReach([world.cx * C + hero.u, world.cy * C + hero.v])) {
         // łup wspólny dla party: bierze ten, komu przyzna go serwer (wiadomość took)
         if (d.net && !d.mine) {
           if (!d.asked && online?.connected && !(d.item && !isMaterial(d.item) && invc.inv.bag.every((x) => x))) { d.asked = true; online.sendTake(d.net[0], d.net[1]); }
@@ -2679,17 +2927,17 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         else if (d.item) { if (!invc.addItem(d.item)) { loot.skip.add(d.id); continue; } hud.say(`You got: <span style="color:#a8e0ff">${d.item ? itemName(d.item) : ''}</span>`); }
         loot.take(d);
       }
-      // Fog Bank (za mgłą) – bez przejść przez krawędź; tylko przeprawa łodzią
-      const step = world.inInterior || world.isolated ? null : cellStep(world.cx, world.cy, hero.u, hero.v, world.size, world.gridSize,
-        (x, y) => { const c = world.cellAt(x, y); return !!c && !c.isolated && !c.frame; });
+      // przez krawędź tylko do komórek tej samej grupy; za mgłę (Open Sea, pustynia) – łodzią
+      const step = world.inInterior ? null : cellStep(world.cx, world.cy, hero.u, hero.v, world.size, world.gridSize,
+        (x, y) => { const c = world.cellAt(x, y); return !!c && !c.frame && !!c.isolated === world.isolated; });
       if (step) void cross(step.dx, step.dy);
     }
     fog.update(t, [world.cx * world.size + hero.u, world.cy * world.size + hero.v]);
     ravens.update(t, dt);
-    // mgła na końcu morza: łodzią przepływa się do Fog Bank i z powrotem (łódź razem z bohaterem)
+    // mgła na końcu morza: łodzią przepływa się na Open Sea i z powrotem (łódź razem z bohaterem)
     if (!busy && !world.inInterior && info.seaEnd != null && info.fogBank) {
       const to = fogCrossing(world.cx, world.cy, hero.u, hero.v, world.size, info.seaEnd, info.fogBank);
-      if (to && !hero.boating) hud.float('The fog is too thick to swim through. You need a boat', '#c8e0ff');
+      if (hero.flying) { /* balon zawraca przed mgłą (skyOk) */ } else if (to && !hero.boating) hud.float('The fog is too thick to swim through. You need a boat', '#c8e0ff');
       else if (to) { sfx.play('splash_big'); void jump(to.cx, to.cy, [to.u, to.v]); }
     }
     // portale (zasłonięte – mocny błękitny kontur nad światem)
@@ -2711,7 +2959,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         const ph = d.it.parent ? world.grid.heightAt(d.enter.u, d.enter.v) : TOWN_FLOOR;
         d.enter.update(t, ...world.grid.toScreenAt(pu, pv, ph), depthOf(d.enter.u, d.enter.v));
         portalOccluded(d.enter);
-        if (!busy && d.enter.check(hero.u, hero.v)) void jump(d.cell.cx, d.cell.cy, d.it.spawn);
+        if (!busy && !hero.flying && d.enter.check(hero.u, hero.v)) void jump(d.cell.cx, d.cell.cy, d.it.spawn);
       }
       const isIn = inside === d;
       d.exit.view.visible = isIn;
@@ -2808,8 +3056,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
         if (promptLabel.text !== t) promptLabel.text = t;
         const fl = world.indoors ? curDoor()?.it.floor ?? TOWN_FLOOR : world.inDungeon ? heroH() : world.heightGlobal(it.at[0], it.at[1]);
         const [px, py] = world.toScreenGlobalH(it.at[0], it.at[1], fl);
-        promptLabel.position.set(px, py - 74);
-        promptLabel.zIndex = 1e7;
+        promptLabel.position.set(px, hero.flying ? py - seatLift() + 62 : up.held ? py + 22 : py - 74);     // w balonie – pod koszem, z drzewem nad głową – pod nogami
+        promptLabel.zIndex = hero.flying ? 2e9 : 1e7;
         if (promptLabel.parent !== world.layer) world.layer.addChild(promptLabel);
       }
     }
@@ -2840,7 +3088,8 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     } else if (fished === false) floaters.add(hero.sx, hero.sy - 80, 'The fish got away', '#c8bca4');
     if (wantChop && !hero.path.length && !combat.dead) {
       const C = world.size, tu = wantChop.gu - world.cx * C, tv = wantChop.gv - world.cy * C;
-      if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop, gatherSpeed(crafting.woodcutting.lvl, treeLevel(wantChop))); chopSwing = 0; chopGreen = false; minigame.start(crafting.woodcutting.lvl); hud.float('Press SPACE when the marker is on green!', '#c8e0a0'); }
+      if (Math.hypot(hero.u - tu, hero.v - tv) < 36 && canUproot(char.race)) { hero.faceTo(tu, tv); up.start(wantChop, treeLevel(wantChop)); sfx.play('swing'); }
+      else if (Math.hypot(hero.u - tu, hero.v - tv) < 36) { hero.faceTo(tu, tv); trees.start(wantChop, gatherSpeed(crafting.woodcutting.lvl, treeLevel(wantChop))); chopSwing = 0; chopGreen = false; minigame.start(crafting.woodcutting.lvl); hud.float('Press SPACE when the marker is on green!', '#c8e0a0'); }
       wantChop = null;
     }
     if (trees.chopping) {
@@ -2877,7 +3126,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (!world.inInterior) {
       const ps: Passer[] = [];
       for (const g of guards.guards) if (g.c.visible) ps.push({ pos: g.pos, face: g.face, off: g.off, moving: g.moving });
-      for (const f of folk.folk) if (f.c.visible) ps.push({ pos: f.pos, face: f.face, off: f.off, moving: !!f.walk?.moving });
+      for (const f of folk.folk) if (f.c.visible) ps.push({ pos: f.pos, face: f.face, off: f.off, moving: f.fighting || !!f.walk?.moving });
       sidestep(ps, dt, (p, gu, gv) => Math.abs(world.heightGlobal(gu, gv) - world.heightGlobal(p.pos[0], p.pos[1])) < 3);
     }
     guards.update(dt);
@@ -2942,7 +3191,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     else camera.update(stage, app.screen, hero.sx, hero.sy - HERO_MID - seatLift(), dt);
     // rysowanie tylko obiektów blisko ekranu (10× na sekundę – kamera nie ucieka dalej niż margines)
     cullT -= dt;
-    if (cullT <= 0) {
+    if (cullT <= 0 || world.cullDirty) {
       cullT = 0.1;
       const z = camera.zoom;
       world.cull(-stage.x / z, -stage.y / z, (app.screen.width - stage.x) / z, (app.screen.height - stage.y) / z);

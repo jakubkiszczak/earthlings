@@ -13,7 +13,7 @@ import { animLength, stripFrame, stripMeta, stripSheet, type StripPack } from '.
 
 /** potwory o 20% większe od postaci */
 const MOB_SCALE = 1.2;
-import { alertCamp, calmMob, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, GOLEM_WAKE_TIME, wakeNextGolem, shamanHeals,
+import { alertCamp, calmMob, mobDef, RISE_TIME, SIT_TIME, GOLEM_BREAK_TIME, wakeTime, DIG_TIME, wakeNextGolem, shamanHeals,
   ATTACK_ANIM, CORPSE_TIME, damageMob, MOBS, seeded, updateMob, type Mob, type MobEvent, type PlayerSense, type Rng, type Vec,
 } from '../logic/combat';
 import type { Atlas } from '../render/atlas';
@@ -30,13 +30,15 @@ interface MobView { label: Text; c: Container; s: Sprite; bar: Graphics; ring: G
   /** poświata (oczy i runy golema, jad pająka) – w warstwie nad nocnym filtrem */
   g?: Sprite; gFrame?: string;
   /** wampir: postęp przemiany w nietoperza (s, 0 – postać, TRANSFORM – lot) */
-  form: number }
+  form: number;
+  /** skorpion: kiedy zaczął się zakopywać (zegar widoku) */
+  digAt?: number }
 
 /** czas przemiany wampira w nietoperza (2 klatki paczki) */
 const TRANSFORM = 0.28;
-const DUNGEON_PACKS: Partial<Record<Mob['kind'], StripPack>> = { vampire: 'vampire', wraith: 'wraith', bat: 'bat', goblin: 'goblin', goblin_sniper: 'goblin_sniper', goblin_shaman: 'goblin_shaman' };
+const DUNGEON_PACKS: Partial<Record<Mob['kind'], StripPack>> = { vampire: 'vampire', wraith: 'wraith', bat: 'bat', goblin: 'goblin', goblin_sniper: 'goblin_sniper', goblin_shaman: 'goblin_shaman', scorpion: 'scorpion', worm: 'worm' };
 /** wysokość paska zdrowia nad stopami i wielkość znacznika celu */
-const BAR_TOP: Partial<Record<Mob['kind'], number>> = { vampire: -70, wraith: -78, bat: -54, goblin: -48, goblin_sniper: -50, goblin_shaman: -58 };
+const BAR_TOP: Partial<Record<Mob['kind'], number>> = { vampire: -70, wraith: -78, bat: -54, goblin: -48, goblin_sniper: -50, goblin_shaman: -58, scorpion: -72, worm: -84 };
 
 /** paczka grafik potwora z paczek „pasek klatek na kierunek” (pająki, golem) */
 const stripPack = (m: Mob): StripPack | null => m.kind === 'golem' ? 'golem' : m.kind === 'spider' ? `spider_${m.variant ?? 'cave'}` as StripPack
@@ -142,7 +144,7 @@ export class MobManager {
   /** cios potwora w żywiołaka (zamiast zdarzenia ataku na bohatera) */
   onDecoyHit: ((m: Mob, dmg: number) => void) | null = null;
 
-  update(dt: number, player: { pos: Vec; alive: boolean; h?: number; aggroCap?: number }, out: MobEvent[]) {
+  update(dt: number, player: { pos: Vec; alive: boolean; h?: number; aggroCap?: number; flying?: boolean }, out: MobEvent[]) {
     this.lastT = this.t;
     this.t += dt;
     this.player = player.pos;
@@ -173,12 +175,12 @@ export class MobManager {
       this.sounds(m, dt);
     }
     const bandits = [...this.mobs.values()].filter((m) => m.kind === 'bandit' && this.active(m));
-    if (bandits.length && player.alive) alertCamp(bandits, player.pos);
+    if (bandits.length && player.alive) alertCamp(bandits, player.pos, player.flying);
     if (this.world.inDungeon) shamanHeals([...this.mobs.values()].filter((m) => m.kind.startsWith('goblin') && this.active(m)), dt, out);
     // golemy Przesmyku: budzą się po kolei, jeden naraz, gdy bohater podejdzie do posągu
     const golems = [...this.mobs.values()].filter((m) => m.kind === 'golem' && this.active(m));
     if (golems.length) {
-      const w = wakeNextGolem(golems, player.pos, player.alive && player.aggroCap !== 0);
+      const w = wakeNextGolem(golems, player.pos, player.alive && !player.flying && player.aggroCap !== 0);
       if (w) sfx.sample('ts_budowa_kamien', 0.9, this.dist(w));
     }
     // odrodzenie po 30 s w losowym miejscu swojej komórki
@@ -190,23 +192,26 @@ export class MobManager {
     }
   }
 
+  /** na którym morzu pływają rekiny (true – Open Sea) */
+  private sharkSea = false;
   /** tafla morza dla rekinów: wczytane komórki – z siatki chodzenia (z marginesem), pozostałe – z mapy świata i listy wysepek */
   private readonly shoal = (u: number, v: number): boolean => {
     const W = this.world, C = W.size, cx = Math.floor(u / C), cy = Math.floor(v / C), c = W.cellAt(cx, cy);
-    if (!c || (!c.isolated && v > (W.info.seaEnd ?? Infinity) - 40)) return false;      // dalej gęsta mgła
+    if (!c || c.frame || !!c.isolated !== W.isolated || (!c.isolated && v > (W.info.seaEnd ?? Infinity) - 40)) return false;      // dalej gęsta mgła
     if (W.isLoaded(cx, cy)) return W.seaGlobal(u, v) && W.seaGlobal(u + 10, v) && W.seaGlobal(u - 10, v) && W.seaGlobal(u, v + 10) && W.seaGlobal(u, v - 10);
     return c.biome === 'sea' && !(W.info.seaIslands ?? []).some(([a, b, r]) => Math.hypot(u - a, v - b) < r + 24);
   };
-  /** losowy punkt w prostokącie morza: wszystkie kolumny świata, od wybrzeża do końca morza */
+  /** losowy punkt w prostokącie morza, na którym jest bohater (przybrzeżne albo Open Sea) */
   private readonly anywhere: SharkEnv['anywhere'] = (rng) => {
-    const C = this.world.size, sea = this.world.info.cells.filter((c) => c.biome === 'sea');
+    const C = this.world.size, sea = this.world.info.cells.filter((c) => c.biome === 'sea' && !c.frame && !!c.isolated === this.world.isolated);
     const x0 = Math.min(...sea.map((c) => c.cx)) * C, x1 = (Math.max(...sea.map((c) => c.cx)) + 1) * C, y0 = (Math.min(...sea.map((c) => c.cy)) - 0.5) * C;
-    return [x0 + rng() * (x1 - x0), y0 + rng() * ((this.world.info.seaEnd ?? y0 + C) - y0)];
+    return [x0 + rng() * (x1 - x0), y0 + rng() * ((this.world.isolated ? (Math.max(...sea.map((c) => c.cy)) + 1) * C : this.world.info.seaEnd ?? y0 + C) - y0)];
   };
 
   /** rekiny co klatkę; swimming – bohater płynie wpław po morzu. Zwraca rekina, który właśnie ugryzł, albo null */
   updateSharks(dt: number, hero: Vec, swimming: boolean): Mob | null {
     if (this.world.inInterior || !this.world.info.cells.some((c) => c.biome === 'sea')) return null;
+    if (this.sharkSea !== this.world.isolated) { this.sharkSea = this.world.isolated; this.sharks.scatter(); }
     return this.sharks.update(dt, { hero, swimming, sea: this.shoal, anywhere: this.anywhere }) ? this.sharks.hunter : null;
   }
 
@@ -242,6 +247,7 @@ export class MobManager {
       if (m.kind === 'wolf') sfx.sample('wilk_warczenie', 0.9, this.dist(m));
       else if (m.kind === 'zombie') sfx.sample('zombie_jek', 0.9, this.dist(m));
       else if (m.kind === 'bat') sfx.play('squeak');
+      else if (m.kind === 'scorpion' && this.dist(m) < 420) sfx.play('burrow');
     }
     if (m.kind === 'zombie') {
       const t = (this.moanT.get(m.id) ?? 4 + this.rng() * 10) - dt;
@@ -265,7 +271,7 @@ export class MobManager {
         const ring = new Graphics();
         const sh = this.atlas.sprite('shadow');
         if (m.kind === 'wolf') sh.scale.set(1.3, 1);
-        if (m.kind === 'wraith' || m.kind === 'bat' || m.kind === 'shark') sh.visible = false;   // cień w grafice paczki
+        if (m.kind === 'wraith' || m.kind === 'bat' || m.kind === 'shark' || m.kind === 'scorpion' || m.kind === 'worm') sh.visible = false;   // cień w grafice paczki
         const s = new Sprite();
         const bar = new Graphics();
         const label = nameLabel(mobDef(m).name, 0xff8a7a);
@@ -299,7 +305,7 @@ export class MobManager {
       const meta = strip ? stripMeta(strip) : null;
       if (strip && meta) {
         // pająki i golem z paczek pasków: klatka wg animacji i czasów z JSON-u paczki
-        if (!dead && !m.dormant) v.dir = OCT8[oct8];
+        if (!dead && (!m.dormant || MOBS[m.kind].burrow)) v.dir = OCT8[oct8];
         else if (m.dormant && m.kind === 'golem') v.dir = 'S';
         name = `${strip}_${v.dir}_${this.stripIndex(m, meta, v)}`;
         flip = false;
@@ -336,6 +342,8 @@ export class MobManager {
         name = `${m.kind}_${OCT_DIR[oct]}_${act}`;
         flip = oct >= 3 && oct <= 5;
       }
+      // robal jest dłuższy niż kafel: głębia od najniższego punktu klatki, inaczej pasy piasku przed środkiem ciała ucinały ogon
+      if (m.kind === 'worm') { const [, , , h, , py] = sheet.frame(name); v.c.zIndex += (2 * Math.max(0, h - py) + 16) * 10; }
       if (name !== v.frame) {
         sheet.setFrame(v.s, name); v.frame = name;
         if (m.kind === 'skeleton' && /_walk[13]$/.test(name)) sfx.sample('szkielet_krok', 0.5, this.dist(m));
@@ -354,7 +362,7 @@ export class MobManager {
       v.ring.clear();
       if (!dead && this.target === m.id) {
         // wyraźny czerwony okrąg pod atakowanym celem: wypełnienie, gruby pierścień i pulsujący zewnętrzny
-        const big = m.kind === 'golem' ? 2.1 : m.kind === 'spider' ? 1.8 : m.kind === 'wolf' ? 17 / 13 : 1;
+        const big = m.kind === 'golem' ? 2.1 : m.kind === 'spider' || m.kind === 'scorpion' ? 1.8 : m.kind === 'worm' ? 2.4 : m.kind === 'wolf' ? 17 / 13 : 1;
         const rx = Math.round(13 * big * MOB_SCALE), ry = Math.round(6 * big * MOB_SCALE), p = 0.5 + 0.5 * Math.sin(this.t * 6);
         v.ring.ellipse(0, 0, rx, ry).fill({ color: 0xff2020, alpha: 0.22 })
           .ellipse(0, 0, rx, ry).stroke({ width: 2, color: 0xff2a2a, alpha: 0.95 })
@@ -379,8 +387,15 @@ export class MobManager {
       if (m.kind === 'golem' && resp && m.deadT > resp - GOLEM_BREAK_TIME) return stripFrame(M, 'death', resp - m.deadT, false);
       return stripFrame(M, 'death', m.deadT, false);
     }
+    if (m.dormant && MOBS[m.kind].burrow) {
+      // skorpion: zakopuje się, potem kopczyk – w miejscu albo sunący
+      if (v.digAt == null) v.digAt = v.frame && !v.frame.includes('undefined') ? this.t : -9;
+      const t = this.t - v.digAt;
+      return t < DIG_TIME ? stripFrame(M, 'dig', t, false) : m.moving ? stripFrame(M, 'burrow', this.t + ph, true) : M.animations.dormant[0];
+    }
+    v.digAt = undefined;
     if (m.dormant) return M.animations.dormant?.[0] ?? 0;
-    if (m.wakeT != null && m.wakeT >= 0) return stripFrame(M, 'awaken', (m.wakeT / GOLEM_WAKE_TIME) * animLength(M, 'awaken'), false);
+    if (m.wakeT != null && m.wakeT >= 0) return stripFrame(M, 'awaken', (m.wakeT / wakeTime(m.kind)) * animLength(M, 'awaken'), false);
     if (m.atkT >= 0) {
       const len = mobDef(m).atkAnim ?? ATTACK_ANIM;
       return stripFrame(M, 'attack', (m.atkT / len) * animLength(M, 'attack'), false);

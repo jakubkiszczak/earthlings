@@ -430,7 +430,11 @@ export class Hero {
     } else if (this.move && this.holdT <= 0 && !this.rooted) {
       this.path = [];
       const sp = HERO_SPEED * speed * (this.climbT > 0 ? BALANCE.terrain.climb.speed : 1) * dt;
-      if (this.stepMove(grid, this.move[0] * sp, this.move[1] * sp)) {
+      // krok w odcinkach po ≤ 3 teksele: przy małej liczbie klatek długi krok obejmowałby dwa stopnie schodów naraz (za wysoko – blokada)
+      const n = this.boating ? 1 : Math.max(1, Math.ceil(sp / 3)), climb0 = this.climbT;
+      let went = false;
+      for (let i = 0; i < n && this.stepMove(grid, this.move[0] * sp / n, this.move[1] * sp / n); i++) { went = true; if (this.climbT > climb0) break; }
+      if (went) {
         this.walkDist += sp;
         this.moving = true;
         this.trail.push([this.u, this.v]);

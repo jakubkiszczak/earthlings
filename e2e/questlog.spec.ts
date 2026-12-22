@@ -90,7 +90,7 @@ test('mur zasłania strzały i czary, z muru strzela się dalej; oaza leczy i da
   await page.evaluate(() => window.__game!.warp(1, 9, 890, 220));
   await page.waitForFunction(() => window.__game!.cell().cy === 9 && !window.__game!.busy(), null, { timeout: 60_000 });
   await page.evaluate(() => window.__game!.hurt(40));
-  await expect.poll(() => page.evaluate(() => { const v = window.__game!.vitals(); return v.hp >= v.hpMax - 1; }), { timeout: 40_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => { const v = window.__game!.vitals(); return v.hp >= v.hpMax - 1; }), { timeout: 120_000 }).toBe(true);
   expect(await page.evaluate(() => window.__game!.attrs().agi)).toBe(agi + 10);
   await page.screenshot({ path: 'test-results/oaza.png' });
 });

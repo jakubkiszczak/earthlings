@@ -59,3 +59,4 @@ Szczegóły przeniesione z CLAUDE.md (stan kodu). Po zmianach w tym obszarze akt
 - Oaza na pustyni (`BALANCE.oasis`, punkt jak `OASIS` w `tools/desert.py`): w promieniu 135 tekseli +300 zdrowia i many na minutę oraz +10 Zwinności na 30 s (odnawiane przy wodzie). Premie posiłku i oazy składa `applyBonus()`.
 - Mniej potworów: `BALANCE.mobThin` (wilki, skorpiony, sandwormy −30%) w `src/logic/mobspawn.ts`.
 - Ale (`BALANCE.ale`, od Bogumiła): kliknięcie w ekwipunku wypija kufel – 60 s Witalność +10, Zręczność −10 (nie niżej niż 1), unik −20 punktów procentowych (`PlayerCombat.aleT`, `Inventory.dodgeMod`), ikona premii w HUD; następny kufel tylko odnawia czas.
+- Krok WSAD dzielony na odcinki po ≤ 3 teksele (`Hero.update`): przy kilku klatkach na sekundę cały krok obejmował dwa stopnie schodów i bohater stawał w połowie.

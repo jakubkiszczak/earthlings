@@ -25,6 +25,7 @@ import type { InventoryController } from './inventory';
 import { NewSkills } from './newskills';
 import { isSuperPotion, type MaterialId } from '../logic/items';
 import { FISH_BY_ID } from '../logic/crafting';
+import { onTownWall, WALL, wallHit } from '../logic/townwall';
 
 /** sekundy w wodzie bez utraty zdrowia */
 export const SWIM_SAFE = 20;
@@ -35,6 +36,8 @@ const DEATH_DELAY = 2.5;
 /** pocisk: strzała, pocisk magii albo kula ognia (fire); czary z paczki – sprite (16 kierunków), stały czas lotu do celu */
 interface Projectile {
   pos: Vec; from: Vec; h0: number; target: number | null; dir: Vec; left: number; dmg: number; push: boolean; delay: number; g: Graphics; kind: 'arrow' | 'magic' | 'fire';
+  /** wystrzelony z muru albo z balonu – leci ponad murem */
+  over?: boolean;
   spr?: Sprite; sheet?: string; flight?: number; fps?: number; age?: number;
   /** Firebolt: spada z nieba na cel (czas lotu sky s) */
   sky?: number;
@@ -245,7 +248,25 @@ export class PlayerCombat {
   get bowShot() { return this.kit === 'hunter' && this.ranged; }
   /** czarodziej z laską: pocisk magii bez amunicji */
   get magic() { return this.kit === 'wizard' && this.inv.stats.staff; }
-  get range() { return this.magic ? staffRange(this.inv.stats.attrs.ene) : this.ranged ? bowRange(this.inv.stats.attrs.dex) : this.meleeRange; }
+  get range() { return this.magic ? staffRange(this.inv.stats.attrs.ene) : this.ranged ? bowRange(this.inv.stats.attrs.dex) * (this.onWall ? BALANCE.wallBowRange : 1) : this.meleeRange; }
+
+  // ---------------------------------------------------------------- mury jako przeszkoda dla strzał i czarów (src/logic/townwall.ts)
+  /** wysokość, na której stoi bohater (na pomoście nad bramą – wysokość pomostu) */
+  private get heroH() { const h = this.d.hero, C = this.d.world.size; return h.upper ? WALL.top : this.d.world.heightGlobal(this.d.world.cx * C + h.u, this.d.world.cy * C + h.v); }
+  /** bohater stoi na murze Stilden: łuk i kusza niosą dalej, strzela ponad murem */
+  get onWall() { return onTownWall(this.heroPos(), this.heroH); }
+  /** bohater strzela ponad murami (stoi na murze albo leci balonem) */
+  get above() { return !!this.d.hero.flying || this.onWall; }
+  /** część drogi a→b do pierwszego muru (w podziemiach – do ściany); null – droga wolna */
+  private stopAt(a: Vec, b: Vec): number | null {
+    const W = this.d.world;
+    if (!W.inDungeon) return W.inInterior ? null : wallHit(a, b);
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 4);
+    for (let i = 1; i <= n; i++) if (!W.sightGlobal(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) return (i - 1) / n;
+    return null;
+  }
+  /** czy z punktu a da się trafić w b: mur i ściana zasłaniają (ponad murem strzela tylko bohater na murze albo w balonie) */
+  clear(a: Vec, b: Vec): boolean { return this.above || this.stopAt(a, b) === null; }
   /** zasięg ciosu wręcz wg broni (krótki miecz 1 kafel, długi 2, …) */
   get meleeRange() { return meleeReach(this.inv.stats.weapon); }
 
@@ -362,7 +383,7 @@ export class PlayerCombat {
     let best: Mob | null = null, bs = 1e9;
     for (const m of this.d.mobs.alive()) {
       const dx = m.pos[0] - p[0], dy = m.pos[1] - p[1], d = Math.hypot(dx, dy);
-      if (d > range + 8) continue;
+      if (d > range + 8 || !this.clear(p, m.pos)) continue;
       const ang = d < 1 ? 0 : Math.acos(Math.max(-1, Math.min(1, (dx * ax + dy * ay) / (d * al))));
       if (melee) {
         if (ang > MELEE_ARC && d > 14) continue;
@@ -599,7 +620,12 @@ export class PlayerCombat {
   /** punkt celowania ograniczony do zasięgu (wzdłuż kierunku od bohatera) */
   clampAim(a: Vec, range: number): Vec {
     const p = this.heroPos(), dx = a[0] - p[0], dy = a[1] - p[1], d = Math.hypot(dx, dy);
-    return d <= range ? [a[0], a[1]] : [p[0] + (dx / d) * range, p[1] + (dy / d) * range];
+    const to: Vec = d <= range ? [a[0], a[1]] : [p[0] + (dx / d) * range, p[1] + (dy / d) * range];
+    // czar rzucony w mur spada tuż przed nim
+    const k = this.above ? null : this.stopAt(p, to);
+    if (k === null) return to;
+    const l = Math.min(d, range), q = Math.max(0, k - 8 / Math.max(8, l));
+    return [p[0] + (to[0] - p[0]) * q, p[1] + (to[1] - p[1]) * q];
   }
 
   /** Trzęsienie ziemi: obrażenia od ziemi wszystkim potworom w promieniu, małe przewrócone na 2 s, wstrząs i fala kurzu */
@@ -609,7 +635,7 @@ export class PlayerCombat {
     this.d.shake?.(0.6, 3);
     this.quakeFx = { t: 0, x: hero.sx, y: hero.sy };
     for (const m of [...this.d.mobs.alive()]) {
-      if (Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) > Q.radius) continue;
+      if (Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) > Q.radius || !this.clear(p, m.pos)) continue;
       if (isSmall(m.kind) && m.state !== 'dead') {
         m.stun = Math.max(m.stun, Q.stun);
         const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
@@ -727,7 +753,7 @@ export class PlayerCombat {
     }
     this.shots.push({
       pos: [p[0], p[1]], from: [p[0], p[1]], h0: this.d.world.heightGlobal(p[0], p[1]), target: m ? m.id : null, dir: [dx / l, dy / l],
-      left: this.range + 24, dmg: c.dmg, push: false, delay: 0, g, kind, spr, sheet: pj.sheet, flight: m ? pj.flight : undefined, fps: pj.fps, age: 0,
+      over: this.above, left: this.range + 24, dmg: c.dmg, push: false, delay: 0, g, kind, spr, sheet: pj.sheet, flight: m ? pj.flight : undefined, fps: pj.fps, age: 0,
       off0: [tx, ty], off1: [im.target_offset[0], im.target_offset[1]],
       impact: { sheet: im.sheet, frames: im.frames, fps: im.fps, cell: im.cell, off: im.target_offset },
     });
@@ -830,7 +856,8 @@ export class PlayerCombat {
     for (let i = this.foeShots.length - 1; i >= 0; i--) {
       const s = this.foeShots[i], p = this.heroPos();
       const dx = p[0] - s.pos[0], dy = p[1] - s.pos[1], l = Math.hypot(dx, dy), kind = mobDef(s.mob).missile, step = (kind === 'fireball' ? BALANCE.shamanFire.speed : kind === 'bolt' ? BALANCE.boltSpeed : BALANCE.banditArrowSpeed) * dt;
-      const gone = this.dead || !this.d.world.mobCell(this.d.world.cx, this.d.world.cy) || l > 900;
+      const next: Vec = l > step ? [s.pos[0] + (dx / l) * step, s.pos[1] + (dy / l) * step] : p;
+      const gone = this.dead || !this.d.world.mobCell(this.d.world.cx, this.d.world.cy) || l > 900 || (!this.above && this.stopAt(s.pos, next) !== null);
       if (gone || l <= step + 4) {
         s.g.destroy();
         this.foeShots.splice(i, 1);
@@ -1053,6 +1080,23 @@ export class PlayerCombat {
   private foeBurnDps: number = BALANCE.shamanFire.burnDps;
   private poisonAcc = 0;
 
+  /** woda z oazy: pozostałe sekundy premii do Zwinności; w oazie zdrowie i mana szybko wracają */
+  oasisT = 0;
+  private get atOasis() {
+    const O = BALANCE.oasis, p = this.heroPos();
+    return !this.d.world.inInterior && Math.hypot(p[0] - O.g[0], p[1] - O.g[1]) < O.radius;
+  }
+  /** premie do atrybutów razem: posiłek i oaza */
+  private applyBonus() {
+    const b: Partial<Record<AttrId, number>> = this.foodT > 0 ? { ...this.foodBonus } : {};
+    if (this.oasisT > 0) b.agi = (b.agi ?? 0) + BALANCE.oasis.agi;
+    this.inv.bonus = b;
+    this.inv.recompute();
+    this.clampVitals();
+    this.inv.onChange(false);
+  }
+  private foodBonus: Partial<Record<AttrId, number>> = {};
+
   /** posiłek z premią: nazwa (do buffa w HUD) */
   private foodName = '';
 
@@ -1078,9 +1122,8 @@ export class PlayerCombat {
     if (attrs) {
       this.foodT = (fd ? fd.time : f.time) ?? 60;
       this.foodName = fd?.name ?? 'Fish meal';
-      this.inv.bonus = { ...attrs };
-      this.inv.recompute();
-      this.inv.onChange(false);
+      this.foodBonus = { ...attrs };
+      this.applyBonus();
     }
     if (hp) { this.hp = Math.min(this.hpMax, this.hp + hp); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${hp}`, '#8ae07a'); }
     if (mana) { this.mana = Math.min(this.manaMax, this.mana + mana); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 40, `+${mana}`, '#8ab0ff'); }
@@ -1145,7 +1188,7 @@ export class PlayerCombat {
     for (const mm of this.d.mobs.alive()) {
       if (!isUndead(mm.kind)) continue;
       const d = Math.hypot(mm.pos[0] - aim[0], mm.pos[1] - aim[1]);
-      if (d < best && Math.hypot(mm.pos[0] - p[0], mm.pos[1] - p[1]) <= HEAL_RANGE) { best = d; m = mm; }
+      if (d < best && Math.hypot(mm.pos[0] - p[0], mm.pos[1] - p[1]) <= HEAL_RANGE && this.clear(p, mm.pos)) { best = d; m = mm; }
     }
     hero.attack(); hero.glow();
     if (m) {
@@ -1168,7 +1211,7 @@ export class PlayerCombat {
     if (!first) return false;
     const p = this.heroPos(), r = this.meleeRange + 10;
     const near = this.d.mobs.alive()
-      .filter((m) => m !== first && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= r)
+      .filter((m) => m !== first && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= r && this.clear(p, m.pos))
       .sort((a, b) => Math.hypot(a.pos[0] - p[0], a.pos[1] - p[1]) - Math.hypot(b.pos[0] - p[0], b.pos[1] - p[1]));
     const targets = [first, ...near].slice(0, CLEAVE_TARGETS);
     const parts = splitDamage(dmg, targets.length, this.rng);
@@ -1213,7 +1256,7 @@ export class PlayerCombat {
     this.d.layer.addChild(g);
     // wysokość lotu: od wysokości bohatera (np. na murze) do wysokości celu – strzała nie leci „po ziemi” pod murem
     const p = this.heroPos();
-    this.shots.push({ pos: p, from: [p[0], p[1]], h0: this.d.world.heightGlobal(p[0], p[1]), target: m ? m.id : null, dir, left: this.range + 24, dmg, push, delay, g, kind });
+    this.shots.push({ pos: p, from: [p[0], p[1]], h0: this.d.world.heightGlobal(p[0], p[1]), target: m ? m.id : null, dir, left: this.range + 24, dmg, push, delay, g, kind, over: this.above });
     if (kind !== 'arrow') { sfx.play(kind === 'fire' ? 'fire' : 'magic'); return; }     // magia bez amunicji
     sfx.play('bow');
     this.arrows = Math.max(0, this.arrows - 1);
@@ -1248,7 +1291,7 @@ export class PlayerCombat {
     }
     if (this.foodT > 0) {
       this.foodT = Math.max(0, this.foodT - dt);
-      if (!this.foodT) { this.inv.bonus = {}; this.inv.recompute(); this.clampVitals(); this.inv.onChange(false); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'the meal wears off', '#c8bca4'); }
+      if (!this.foodT) { this.applyBonus(); this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'the meal wears off', '#c8bca4'); }
     }
     if (this.blessT > 0) { this.blessT = Math.max(0, this.blessT - dt); if (!this.blessT) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 70, 'blessing fades', '#ffd84a'); }
     this.invuln = Math.max(0, this.invuln - dt);
@@ -1290,6 +1333,14 @@ export class PlayerCombat {
       }
       if (this.target != null) this.setTarget(null);
     } else { this.swimT = 0; this.drainT = 0; }
+    // oaza na pustyni: regeneracja i premia do Zwinności, odnawiana, dopóki bohater stoi przy wodzie
+    if (this.atOasis) {
+      const n = (BALANCE.oasis.perMin / 60) * dt;
+      this.hp = Math.min(this.hpMax, this.hp + n); this.mana = Math.min(this.manaMax, this.mana + n);
+      const fresh = this.oasisT <= 0;
+      this.oasisT = BALANCE.oasis.time;
+      if (fresh) { this.applyBonus(); this.d.hud.float(`The oasis refreshes you: +${BALANCE.oasis.agi} Agility`, '#8ae0f0'); }
+    } else if (this.oasisT > 0) { this.oasisT = Math.max(0, this.oasisT - dt); if (!this.oasisT) this.applyBonus(); }
     this.mana = Math.min(this.manaMax, this.mana + (this.inv.stats.manaRegen + (this.sitting ? sitRegen(this.manaMax) : 0)) * dt);
     this.hp = Math.min(this.hpMax, this.hp + (hpRegen(this.inv.stats.attrs.vit) + (this.sitting ? sitRegen(this.hpMax) : 0)) * dt);
     // odskok: szybki ruch po prostej, bez obrażeń
@@ -1359,6 +1410,7 @@ export class PlayerCombat {
         s.spr.position.set(Math.round(x + o0[0] + (o1[0] - o0[0]) * k), Math.round(y + o0[1] + (o1[1] - o0[1]) * k));
         continue;
       }
+      const was: Vec = [s.pos[0], s.pos[1]];
       let step = ARROW_SPEED * dt;
       let dx: number, dy: number, h: number, k = 0;
       if (m && s.target != null) {
@@ -1368,6 +1420,7 @@ export class PlayerCombat {
         if (s.flight != null) { step = s.flight > dt ? (dl * dt) / s.flight : dl + 5; s.flight -= dt; }
         if (dl <= step + 4) { this.landShot(i, m); continue; }
         s.pos[0] += (dx / dl) * step; s.pos[1] += (dy / dl) * step;
+        if (!s.over && this.stopAt(was, s.pos) !== null) { this.landShot(i, null); continue; }
         const done = Math.hypot(s.pos[0] - s.from[0], s.pos[1] - s.from[1]);
         k = done / (done + dl || 1);
         h = s.h0 + (this.d.world.heightGlobal(m.pos[0], m.pos[1]) - s.h0) * k;
@@ -1376,6 +1429,7 @@ export class PlayerCombat {
         [dx, dy] = s.dir;
         s.pos[0] += dx * step; s.pos[1] += dy * step;
         s.left -= step;
+        if (!s.over && this.stopAt(was, s.pos) !== null) { this.landShot(i, null); continue; }       // utkwiła w murze
         k = Math.min(1, 1 - s.left / (this.range + 24));
         const hitM = this.d.mobs.alive().find((mm) => Math.hypot(mm.pos[0] - s.pos[0], mm.pos[1] - s.pos[1]) < 12);
         if (hitM) { this.landShot(i, hitM); continue; }
@@ -1554,7 +1608,7 @@ export class PlayerCombat {
       S.hits++;
       const id = this.mino ? 'rotatoro' : 'whirl', R = this.mino ? BALANCE.rotatoro : BALANCE.skills.whirl, p = this.heroPos();
       this.d.effects.ring(0xd8b878);
-      const hitMobs = [...this.d.mobs.alive()].filter((m) => m.state !== 'dead' && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= R.radius);
+      const hitMobs = [...this.d.mobs.alive()].filter((m) => m.state !== 'dead' && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= R.radius && this.clear(p, m.pos));
       hitMobs.forEach((m, i) => this.hit(m, Math.round(this.roll() * R.mult * this.rankMul(id, BALANCE.skills.whirl.rank)), { melee: true, type: this.meleeType, quiet: i > 0 }));
       if (!hitMobs.length) sfx.play('swing');
     }
@@ -1614,8 +1668,9 @@ export class PlayerCombat {
     const h = this.d.hud;
     h.setVitals(this.hp, this.hpMax, this.mana, this.manaMax);
     h.setResting(this.sitting);
-    const bon = Object.entries(this.inv.bonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${ATTR_NAMES[k as AttrId]}`).join(', ');
+    const bon = Object.entries(this.foodBonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${ATTR_NAMES[k as AttrId]}`).join(', ');
     h.setBuff('food', this.foodT > 0 ? { icon: 'regen', name: `${this.foodName}: ${bon}`, time: String(Math.ceil(this.foodT)) } : null);
+    h.setBuff('oasis', this.oasisT > 0 ? { icon: 'regen', name: `Oasis water: +${BALANCE.oasis.agi} Agility, +${BALANCE.oasis.perMin} health and mana per minute by the water`, time: String(Math.ceil(this.oasisT)) } : null);
     h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${Math.round(this.blessPct * 100)}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
     h.setBuff('poison', this.poisonT > 0 ? { icon: 'curse', name: `Poisoned: ${BALANCE.poison.dps} damage per second`, time: String(Math.ceil(this.poisonT)), debuff: true } : null);
     h.setBuff('burn', this.burnT > 0 ? { icon: 'curse', name: `Burning: ${BALANCE.shamanFire.burnDps} damage per second`, time: String(Math.ceil(this.burnT)), debuff: true } : null);

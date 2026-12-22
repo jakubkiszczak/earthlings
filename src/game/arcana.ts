@@ -124,7 +124,7 @@ export class Arcana {
           const at = c.clampAim(aim, S.slow.range);
           c.faceAim(at); c.d.hero.attack(); sfx.play('quake');
           let n = 0;
-          for (const m of c.d.mobs.alive()) if (Math.abs(m.pos[0] - at[0]) <= S.slow.area && Math.abs(m.pos[1] - at[1]) <= S.slow.area) { this.slowMob(m, S.slow.areaTime); n++; }
+          for (const m of c.d.mobs.alive()) if (Math.abs(m.pos[0] - at[0]) <= S.slow.area && Math.abs(m.pos[1] - at[1]) <= S.slow.area && c.clear(at, m.pos)) { this.slowMob(m, S.slow.areaTime); n++; }
           this.say(`${s.name}!`, '#d8b878');
           if (!n) c.d.hud.float('No one in the area', '#c8bca4');
           return true;
@@ -213,7 +213,7 @@ export class Arcana {
     const c = this.c, C = S.chainlight, p = c.heroPos();
     const m0 = this.alive(c.d.mobs.mobs.get(first.id)) ? first : c.aimMob(c.d.aim?.() ?? first.pos, false, C.range);
     if (!m0) { c.d.hud.float('The lightning finds no one', '#c8bca4'); return; }
-    const rest = c.d.mobs.alive().filter((m) => m !== m0 && dist(m.pos, p) <= C.range).sort((a, b) => dist(a.pos, p) - dist(b.pos, p));
+    const rest = c.d.mobs.alive().filter((m) => m !== m0 && dist(m.pos, p) <= C.range && c.clear(p, m.pos)).sort((a, b) => dist(a.pos, p) - dist(b.pos, p));
     const chain = [m0, ...rest].slice(0, C.fall.length);
     const base = (c.weaponRoll() * C.mult + this.int * C.intMul) * c.rankMul('chainlight', C.rank);
     const pts: Vec[] = [p];
@@ -229,7 +229,7 @@ export class Arcana {
     let n = 0;
     for (const m of c.d.mobs.alive()) {
       const rx = m.pos[0] - p[0], ry = m.pos[1] - p[1], along = rx * u[0] + ry * u[1], side = Math.abs(-rx * u[1] + ry * u[0]);
-      if (along < -8 || along > G.len || side > G.half || isHeavy(m.kind)) continue;
+      if (along < -8 || along > G.len || side > G.half || isHeavy(m.kind) || !c.clear(p, m.pos)) continue;
       m.knock = { dir: [u[0], u[1]], left: G.push + c.extra('gale') * G.rank };
       provoke(m);
       if (n++ < 4) this.float(m.pos, 'blown away!', '#e8f4ff', 64);
@@ -337,7 +337,7 @@ export class Arcana {
       let goal: Vec | null = null;
       if (this.alive(m)) {
         this.face(q, m.pos);
-        if (dist(q.pos, m.pos) > q.range) goal = m.pos;
+        if (dist(q.pos, m.pos) > q.range || !c.clear(q.pos, m.pos)) goal = m.pos;
         else if (q.cd <= 0) { q.anim = 'attack'; q.t = 0; q.done.clear(); q.cd = q.every; this.drawPet(q); continue; }
       } else {
         const g = this.near(hero, q.slot);
@@ -408,7 +408,7 @@ export class Arcana {
       n.t += dt;
       const r = Math.min(1, n.t / I.grow) * I.radius;
       for (const m of c.d.mobs.alive()) {
-        if (n.hit.has(m.id) || dist(m.pos, n.at) > r) continue;
+        if (n.hit.has(m.id) || dist(m.pos, n.at) > r || !c.clear(n.at, m.pos)) continue;
         n.hit.add(m.id);
         c.hit(m, n.dmg, { type: 'water', sure: true, quiet: n.hit.size > 1 });
         if (m.state !== 'dead') { m.frozen = Math.max(m.frozen ?? 0, I.freeze); m.atkT = -1; m.hitDue = false; }
@@ -422,7 +422,7 @@ export class Arcana {
       b.t += dt;
       if (b.left > 0) {
         const nx = b.pos[0] + b.dir[0] * step, ny = b.pos[1] + b.dir[1] * step;
-        if (!c.d.world.mobWalk(nx, ny)) b.left = 0;
+        if (!c.d.world.mobWalk(nx, ny) || !c.clear(b.pos, [nx, ny])) b.left = 0;
         else { b.pos = [nx, ny]; b.left -= step; b.trail.push({ p: [nx, ny], t: 0 }); }
         for (const m of c.d.mobs.alive()) if (!b.hit.has(m.id) && dist(m.pos, b.pos) <= F.half) { b.hit.add(m.id); c.hit(m, b.dmg, { type: 'fire', ignite: true, sure: true, quiet: b.hit.size > 1 }); }
       }

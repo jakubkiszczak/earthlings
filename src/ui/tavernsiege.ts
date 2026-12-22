@@ -504,7 +504,7 @@ export class TavernSiegeWindow {
   }
 
   private renderChallenge() {
-    const st = this.h.stats(), stakes = stakesFor(this.h.level, this.h.gold());
+    const st = this.h.stats(), stakes = stakesFor(this.h.gold());
     this.box.innerHTML = `<canvas class="tscv" width="${W}" height="${H}"></canvas><div class="tspanel tschal">` +
       `<img class="tsportrait" src="${assetUrl('art/npc/npc_strider_portret_ramka.png')}" alt="">` +
       `<div class="tstitle gold">TAVERN SIEGE</div>` +

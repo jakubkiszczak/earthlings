@@ -65,9 +65,12 @@ export function seedCell(c: { cx: number; cy: number; biome: string }, W: SpawnM
   const pts = cem
     ? [...spawnPoints(C, Math.ceil(n * 2 / 3), (u, v) => walk(u, v) && cem(u, v), rng, 40), ...spawnPoints(C, Math.floor(n / 3), walk, rng)]
     : spawnPoints(C, n, walk, rng);
+  // przerzedzenie (mobThin): z każdego rodzaju odpada stała część, z przesunięciem zależnym od komórki – razem na mapie dokładnie tyle
+  const seen: Record<string, number> = {}, phase = seeded(c.cx * 7919 + c.cy * 104729 + 53)();
+  const thin = (kind: string) => { const k = BALANCE.mobThin[kind] ?? 0, n = seen[kind] ?? 0; seen[kind] = n + 1; return Math.floor((n + 1) * k + phase) > Math.floor(n * k + phase); };
   for (const p of pts) {
     const kind = pickKind(c.biome, rng());
-    if (!kind) continue;
+    if (!kind || thin(kind)) continue;
     const m = makeMob(id(), kind, cell, at(p[0], p[1]), rollLevel(zone, lrng));
     m.wanderT = rng() * 4;
     out.push(m);

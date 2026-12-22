@@ -1,0 +1,23 @@
+/* dziennik zadań (src/ui/questlog.ts): tekst atramentem na pergaminie */
+.questlog .qlhead { text-align: center; font-weight: 600; font-size: 15px; line-height: 18px; color: #5a2a14; text-shadow: none; }
+.questlog .qllist, .questlog .qlpage { position: absolute; overflow-y: auto; font-size: 13px; line-height: 16px; color: #3a2414; scrollbar-width: thin; scrollbar-color: #a07a4a transparent; }
+.questlog .qlrow { display: flex; align-items: center; gap: 6px; padding: 3px 4px; }
+.questlog .qlrow.sel { background: rgba(140, 90, 40, .22); box-shadow: inset 0 0 0 1px rgba(110, 66, 28, .5); }
+.questlog .qlrow.done { opacity: .6; }
+.questlog button { font: inherit; border: 0; padding: 0; cursor: pointer; }
+.questlog .qlname { flex: 1; text-align: left; background: none; color: #3a2414; }
+.questlog .qlname:hover { color: #8a3010; }
+.questlog .qlbox { flex: none; position: relative; width: 13px; height: 13px; background: #efe0b8; box-shadow: inset 0 0 0 1px #5a3a1e, inset 2px 2px 0 rgba(90, 58, 30, .25); }
+.questlog .qlbox.on::after, .questlog .qlbox.ok::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 7px; background: #b8862c; box-shadow: inset 1px 1px 0 #f0cc6a; }
+.questlog .qlbox.ok::after { background: #4a8a3a; box-shadow: inset 1px 1px 0 #90cc6a; }
+.questlog .qltitle { font-size: 16px; line-height: 19px; font-weight: 600; color: #6a2a10; }
+.questlog .qldim, .questlog .qlempty { color: #6e5234; }
+.questlog .qlsub { margin-top: 6px; font-weight: 600; color: #6a3a14; }
+.questlog p { margin: 4px 0; }
+.questlog .qlbtns { display: flex; gap: 6px; margin-top: 10px; }
+.questlog .qlbtn { padding: 4px 9px; color: #fff1c4; background: #6a3a22; box-shadow: inset 0 0 0 1px #c89a50, 0 0 0 1px #2a1408; }
+.questlog .qlbtn.nav { background: #285c3a; } .questlog .qlbtn.nav.on { background: #a06a14; }
+.questlog button:focus-visible { outline: 2px solid #a06a14; }
+/* mała strzałka: zadanie z włączoną nawigacją */
+.qlarrow { display: inline-block; width: 0; height: 0; border: 4px solid transparent; border-left: 7px solid #d8a020; border-right: 0; vertical-align: 0; }
+.qtracks { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 79px); max-width: calc(var(--s) * 150px); display: grid; gap: calc(var(--s) * 3px); pointer-events: none; }

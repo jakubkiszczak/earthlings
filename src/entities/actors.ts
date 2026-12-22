@@ -406,6 +406,7 @@ export class Hero {
       this.climbZ -= this.climbZ * k;
       this.climbT = Math.max(0, this.climbT - dt);
     } else this.climbZ = 0;
+    if (this.disguise) { this.path = []; this.move = null; }   // kamuflaż: stoi w miejscu
     let jf = -1;
     if (this.flying) {
       this.path = []; this.jumpS = null; this.dropZ = this.climbZ = 0; this.upper = false;

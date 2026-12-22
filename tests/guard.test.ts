@@ -101,9 +101,9 @@ describe('strażnik postępu', () => {
   });
 
   it('gra w karczmie: wygrana do podwójnej stawki minus udział karczmy', () => {
-    const c = char({ gold: 100, tavern: { games: 0, wins: 0, losses: 0 } }), paid = run(c, edit(c, { gold: 0 }));
+    const c = char({ gold: 100, tavern: { games: 0, wins: 0, losses: 0 } }), paid = run(c, edit(c, { gold: 75 }));   // stawka 25 (najwyższa ze Striderem)
     const won = (gold: number) => audit(paid.char, edit(paid.char, { gold, tavern: { games: 1, wins: 1, losses: 0 } }), none, null, paid.grants, chests);
-    expect(won(180).char.gold).toBeGreaterThan(100);
-    expect(won(5000).char.gold).toBeLessThanOrEqual(200);
+    expect(won(120).char.gold).toBeGreaterThan(100);
+    expect(won(5000).char.gold).toBeLessThanOrEqual(125);
   });
 });

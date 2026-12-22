@@ -30,11 +30,11 @@ const TABS: { label: string; filter: ChatChannel[] }[] = [
   { label: 'Guild', filter: ['guild', 'system'] },
 ];
 
-type ShortcutId = 'inventory' | 'attributes' | 'skilltree' | 'skills' | 'map' | 'friends' | 'chat' | 'settings' | 'bug';
+type ShortcutId = 'inventory' | 'attributes' | 'skilltree' | 'skills' | 'map' | 'questlog' | 'friends' | 'chat' | 'settings' | 'bug';
 const SHORTCUTS: { id: ShortcutId; key: string; name: string }[] = [
   { id: 'inventory', key: 'I', name: 'Inventory' }, { id: 'attributes', key: 'C', name: 'Attributes' },
   { id: 'skilltree', key: 'N', name: 'Skill tree' }, { id: 'skills', key: 'K', name: 'Crafting skills' },
-  { id: 'map', key: 'M', name: 'World map' }, { id: 'friends', key: 'P', name: 'Party' },
+  { id: 'map', key: 'M', name: 'World map' }, { id: 'questlog', key: 'J', name: 'Quest log' }, { id: 'friends', key: 'P', name: 'Party' },
   { id: 'chat', key: 'H', name: 'Chat' }, { id: 'settings', key: 'Esc', name: 'Settings' },
   { id: 'bug', key: '', name: 'Report a bug' },
 ];
@@ -118,22 +118,22 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
   hud.append(gTL, gBL, gBC);
 
   // ================= ramka postaci (lewy górny róg)
-  const plate = at(el('div', 'plate9 hit'), 3, 3, 176, 50);
+  const plate = at(el('div', 'plate9 hit'), 3, 3, 190, 50);
   // bez portretu: nazwa, paski i przyciski od lewej krawędzi ramki; poziom przy pasku doświadczenia
   const nameRow = at(el('div', 't pname'), 7, 3);
   const nameT = el('span', 'pn'), classT = el('span', 'pc');
   nameRow.append(nameT, classT);
-  const coin = at(img(hudArt('icons/gold')), 138, 6);
-  const goldT = at(el('div', 't r gold', '0'), 60, 3, 115);
+  const coin = at(img(hudArt('icons/gold')), 152, 6);
+  const goldT = at(el('div', 't r gold', '0'), 60, 3, 129);
   const bar = (x: number, y: number, w: number, h: number, cls: string) => {
     const b = at(el('div', 'bar ' + cls), x, y, w, h);
     const ghost = el('i', 'ghost'), fill = el('i', 'fill');
     b.append(ghost, fill);
     return { b, ghost, fill };
   };
-  const hpB = bar(7, 14, 169, 7, 'hp'), spB = bar(7, 22, 169, 7, 'sp'), expB = bar(7, 30, 169, 3, 'exp');
-  const hpT = at(el('div', 't c bt'), 7, 13, 169), spT = at(el('div', 't c bt'), 7, 21, 169);
-  const expT = at(el('div', 't r expp'), 120, 36, 55);
+  const hpB = bar(7, 14, 183, 7, 'hp'), spB = bar(7, 22, 183, 7, 'sp'), expB = bar(7, 30, 183, 3, 'exp');
+  const hpT = at(el('div', 't c bt'), 7, 13, 183), spT = at(el('div', 't c bt'), 7, 21, 183);
+  const expT = at(el('div', 't r expp'), 136, 36, 53);
   gTL.append(plate, nameRow, coin, goldT, hpB.b, spB.b, expB.b, hpT, spT, expT);
   tip(nameRow, () => `<b>${esc(st.name)}</b><br>${esc(st.title)} · level ${st.level}`);
   tip(hpB.b, () => `<b style="color:#ff6a6a">Health</b><br>${Math.round(st.hp)} / ${st.hpMax}`);
@@ -418,7 +418,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     el('div', 'hs-h', 'Sound effects'),
     slider('Sound effects volume', () => sfx.volume, (v) => sfx.setVolume(v)),
     mute('Mute sound effects', () => sfx.isMuted, (on) => sfx.setMuted(on)),
-    el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · N skill tree · K crafting · M map · H chat · , . rotate view'), bugBtn, exitBtn, closeSets,
+    el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · N skill tree · K crafting · M map · J quests · H chat · , . rotate view'), bugBtn, exitBtn, closeSets,
   );
   hud.append(sets);
   const setsOpen = (on: boolean) => { sets.classList.toggle('open', on); setBase('settings', on ? 'btn_active' : 'btn_normal'); };
@@ -432,6 +432,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     else if (id === 'skills') game.openCrafting();
     else if (id === 'skilltree') game.openSkillTree();
     else if (id === 'map') game.openMap();
+    else if (id === 'questlog') game.openQuestLog();
     else if (id === 'friends') api.onParty?.();
   }
 
@@ -483,6 +484,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     if (k === 'k') { shortcut('skills'); return; }
     if (k === 'n') { shortcut('skilltree'); return; }
     if (k === 'm') { shortcut('map'); return; }
+    if (k === 'j') { shortcut('questlog'); return; }
     if (k === 'p') { shortcut('friends'); return; }
     // klawisze tacy, ruch (WSAD), skok, interakcja (F) – obsługuje gra
   });

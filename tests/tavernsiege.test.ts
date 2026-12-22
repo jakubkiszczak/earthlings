@@ -64,8 +64,10 @@ describe('Tavern Siege', () => {
 
   it('zakład: wygrana = 2 × stawka − 5% karczmy, limit stawek wg poziomu i złota', () => {
     expect(payout(100)).toBe(190);
-    expect(maxStake(1)).toBe(100);
-    expect(maxStake(10)).toBe(5000);
-    expect(stakesFor(1, 60)).toEqual([10, 25, 50]);
+    expect(maxStake()).toBe(25);
+    expect(maxStake('players')).toBe(1000);
+    expect(stakesFor(60)).toEqual([5, 10, 25]);
+    expect(stakesFor(9, 'players')).toEqual([5]);
+    expect(stakesFor(1e6, 'players').at(-1)).toBe(1000);
   });
 });

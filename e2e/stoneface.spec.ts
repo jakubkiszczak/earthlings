@@ -31,7 +31,7 @@ test('quest „The Stone Face”: Liwia, Amara, Walle, Tyson, Ellie, Hanka, woź
   await choose(page, "I'll help");
   await choose(page, 'I will');
   expect((await state(page)).stage).toBe('active');
-  await expect(page.locator('.qtracker').nth(1)).toContainText('Ask Amara');
+  await expect(page.locator('.qtracker[data-q="stoneface"]')).toContainText('Ask Amara');
   // Amara → Walle
   await page.evaluate(() => window.__game!.talkTo('Amara'));
   await expect(page.locator('.qdialog.on')).toContainText('coachman');
@@ -123,7 +123,7 @@ test('quest „The Stone Face”: Liwia, Amara, Walle, Tyson, Ellie, Hanka, woź
   await choose(page, 'Brew the Calming Draught');
   expect((await page.evaluate(() => window.__game!.mats())).calm_draught).toBe(1);
   await choose(page, 'Thank you');
-  await expect(page.locator('.qtracker').nth(1)).toContainText('coachman');
+  await expect(page.locator('.qtracker[data-q="stoneface"]')).toContainText('coachman');
   // podanie mikstury → woźnica siada, część w mieście skończona
   await page.evaluate(() => { window.__game!.place(290, 210); window.__game!.goTo(290, 222); });
   await page.waitForFunction(() => window.__game!.cell().name === 'Stilden' && !window.__game!.busy(), null, { timeout: 40_000 });
@@ -144,7 +144,7 @@ test('quest „The Stone Face”: Liwia, Amara, Walle, Tyson, Ellie, Hanka, woź
   expect(await state(page)).toMatchObject({ stage: 'town', coach: 2 });
   expect((await page.evaluate(() => window.__game!.player())).exp).toBeGreaterThan(exp0);
   await choose(page, 'Rest now');
-  await expect(page.locator('.qtracker').nth(1)).toContainText('Tell Liwia');
+  await expect(page.locator('.qtracker[data-q="stoneface"]')).toContainText('Tell Liwia');
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/sf_pokoj_po.png' });
   expect(errors).toEqual([]);

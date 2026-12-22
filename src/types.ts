@@ -192,6 +192,7 @@ export interface GameBridge {
   /** drzewko umiejętności (N) i mapa świata (M) */
   openSkillTree(): void;
   openMap(): void;
+  openQuestLog(): void;
   /** dodanie punktu atrybutu */
   addPoint(attr: string): void;
   /** zapis i powrót do wyboru postaci */

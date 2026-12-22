@@ -2,6 +2,7 @@
 // Czysta logika: talia, tura (produkcja → zagranie albo odrzucenie karty), efekty, warunki wygranej, ruch przeciwnika (AI).
 import type { Rng } from './combat';
 
+import { BALANCE } from '../data/balance';
 export type Res = 'wood' | 'iron' | 'mana';
 export const RESOURCES: Res[] = ['wood', 'iron', 'mana'];
 
@@ -177,10 +178,11 @@ export function aiMove(g: Game, rng: Rng, level = 4): { index: number; discard: 
 // ------------------------------------------------------------------ zakład
 /** wygrana z puli: 2 × stawka minus prowizja karczmy */
 export const payout = (stake: number) => Math.floor(stake * 2 * (1 - RULES.houseCut));
-/** dostępne stawki dla poziomu i złota (limit rośnie z poziomem: 10–5000) */
-export const STAKES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
-export const maxStake = (level: number) => Math.min(5000, 100 * 2 ** Math.max(0, level - 1));
-export const stakesFor = (level: number, gold: number) => STAKES.filter((s) => s <= maxStake(level) && s <= gold);
+/** dostępne stawki: przeciw Striderowi do 25, między graczami do 1000 złota (BALANCE.stakes) */
+export const STAKES = [5, 10, 25, 50, 100, 250, 500, 1000];
+export type Rival = keyof typeof BALANCE.stakes;
+export const maxStake = (vs: Rival = 'npc') => BALANCE.stakes[vs];
+export const stakesFor = (gold: number, vs: Rival = 'npc') => STAKES.filter((s) => s <= maxStake(vs) && s <= gold);
 
 /** statystyki gier karczemnych postaci (do rankingu) */
 export interface TavernStats { games: number; wins: number; losses: number }

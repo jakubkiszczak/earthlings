@@ -6,11 +6,14 @@ import { BALANCE } from '../data/balance';
 import { capAllocation, EXP_TO_NEXT, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes } from './character';
 import { gainExp } from './combat';
 import { CRAFT_EXP, CRAFTS, craftActionExp, CRAFT_MAX, FISH_BY_ID, sanitizeCrafting, trainFee, WOOD } from './crafting';
-import { addToBag, CLASS_WEAPON, equipError, isEquip, isMaterial, ITEMS, MATERIALS, sanitizeInventory, SLOTS, type Inventory, type LootRoll } from './items';
+import { addToBag, equipError, isEquip, isMaterial, ITEMS, MATERIALS, rareWeapon, sanitizeInventory, SLOTS, type Inventory, type LootRoll } from './items';
+import { exploredFromSave, exploredToSave } from './explore';
+import { JOB_IDS, jobReward, jobsFromSave } from './jobs';
 import { meremorFromSave } from './meremor';
+import { logFromSave } from './questlog';
 import type { SavedChar } from './save';
 import { BOATS } from './shipyard';
-import { ELLIE, MARKET, OFFERS, PORT, potionSellPrice, sellPrice } from './shop';
+import { ELLIE, INN, MARKET, OFFERS, PORT, potionSellPrice, sellPrice } from './shop';
 import { MACHINES } from './siegeworks';
 import { sanitizeSkills } from './skilltree';
 import { SMITH_RECIPES } from './smithing';
@@ -62,7 +65,7 @@ export function reachable(c: Pick<SavedChar, 'level' | 'exp'>, g: Grants): numbe
 }
 
 const PRICE: Record<string, number> = {};
-for (const o of [...OFFERS, ...PORT, ...MARKET, ...ELLIE]) {
+for (const o of [...OFFERS, ...PORT, ...MARKET, ...ELLIE, ...INN]) {
   const id = o.arrows ? 'arrows' : o.item ?? o.mat;
   if (id) PRICE[id] = Math.min(PRICE[id] ?? Infinity, o.arrows ? o.price / o.arrows : o.price);
 }
@@ -91,12 +94,12 @@ const worth = (id: string) => (id === 'arrows' ? 0 : id === 'hpPot' || id === 'm
 
 const QUEST = { liwia: { gold: 100, item: 'ring2', exp: 300 } };
 const STAGES = { liwia: ['none', 'active', 'book', 'done'], stoneface: ['none', 'active', 'town'], meremor: ['none', 'active', 'scroll', 'done'] };
-interface Reward { exp: number; gold: number; items: Count; /** skrzynie: dowolny przedmiot poziomu 2–3 */ wild: number }
+interface Reward { exp: number; gold: number; items: Count; /** skrzynie: dowolny przedmiot poziomu 2–3 */ wild: number; /** PD ścinania (Gorm) */ woodcutting: number }
 
 /** zadania: skończonych nie da się cofnąć (ani oddać drugi raz); nagroda za to, co właśnie się skończyło */
 function quests(prev: unknown, next: unknown, cls: SavedChar['cls'], race: SavedChar['race'], chests: Record<string, number>): { q: Record<string, unknown>; r: Reward } {
   const P = (prev && typeof prev === 'object' ? prev : {}) as Record<string, any>, N = (next && typeof next === 'object' ? next : {}) as Record<string, any>;
-  const r: Reward = { exp: 0, gold: 0, items: {}, wild: 0 };
+  const r: Reward = { exp: 0, gold: 0, items: {}, wild: 0, woodcutting: 0 };
   const rank = (k: keyof typeof STAGES, o: unknown) => Math.max(0, STAGES[k].indexOf((o as { stage?: string } | undefined)?.stage ?? 'none'));
   const later = (k: keyof typeof STAGES) => (rank(k, N[k]) >= rank(k, P[k]) ? N[k] : P[k]);
   const q: Record<string, unknown> = { siege: N.siege };
@@ -115,9 +118,20 @@ function quests(prev: unknown, next: unknown, cls: SavedChar['cls'], race: Saved
   if (N.ghost?.chest && !P.ghost?.chest) {
     r.gold += 1000;
     for (const id of ['spyglass', 'sea_map']) add(r.items, id, 1);
-    const w = race === 'minotaur' && (cls === 'warrior' || cls === 'paladin') ? 'maxe3' : CLASS_WEAPON[cls].replace(/1$/, '3');
-    add(r.items, w, 1);
+    add(r.items, rareWeapon(cls, race), 1);
   }
+  // zlecenia Walle'a i Gorma: skończone zostaje skończone, nagroda raz; dziennik i odkryta mapa – tylko poprawny zapis
+  const j0 = jobsFromSave(P), j1 = jobsFromSave(N), at = ['none', 'active', 'done'];
+  for (const id of JOB_IDS) {
+    if (at.indexOf(j1[id].stage) < at.indexOf(j0[id].stage)) j1[id] = j0[id];
+    if (j1[id].stage !== 'done' || j0[id].stage === 'done') continue;
+    const w = jobReward(id, cls, race);
+    r.exp += w.exp; r.gold += w.gold; r.woodcutting += w.woodcutting;
+    for (const [k, n] of Object.entries(w.items)) add(r.items, k, n);
+  }
+  q.jobs = j1;
+  q.log = logFromSave(N);
+  q.map = exploredToSave(exploredFromSave(N));
   const had = new Set<string>(Array.isArray(P.chests) ? P.chests : []), now = new Set<string>(had);
   for (const id of Array.isArray(N.chests) ? N.chests : []) {
     if (typeof id !== 'string' || now.has(id) || !Object.hasOwn(chests, id)) continue;
@@ -177,7 +191,7 @@ export function audit(prev: SavedChar, next: SavedChar, stashPrev: Stash, stashN
   const tv0 = (prev.tavern ?? {}) as Count, tv1 = (next.tavern ?? {}) as Count;
   const games = Math.min(Math.max(0, int(tv1.games) - int(tv0.games)), Math.floor(g.play / G.game)), wins = Math.min(games, Math.max(0, int(tv1.wins) - int(tv0.wins)));
   g.play -= games * G.game;
-  const won = Math.min(wins * payout(maxStake(p.level)), payout(g.staked));
+  const won = Math.min(wins * payout(maxStake()), payout(g.staked));
   const surplus = () => Object.keys(have).reduce((s, id) => s + Math.max(0, have[id] - (wish[id] ?? 0)) * worth(id), 0);
   const pool = () => Object.entries(g.items).reduce((s, [id, n]) => s + n * worth(id), 0);
   const purse = () => prev.gold + r.gold + g.gold + won + surplus() + pool() - cost;
@@ -224,9 +238,9 @@ export function audit(prev: SavedChar, next: SavedChar, stashPrev: Stash, stashN
     const a = craft0[id], b = crafting[id];
     b.lvl = Math.max(a.lvl, b.lvl);
     const build = id === 'shipbuilding' || id === 'siegecraft', per = craftActionExp(Math.min(CRAFT_MAX, a.lvl), true);
-    const max = build ? craftBonus : Math.floor(g.craft / G.craft) * per, gain = Math.max(0, Math.min(b.exp - a.exp, max));
+    const max = build ? craftBonus : Math.floor(g.craft / G.craft) * per, gain = Math.max(0, Math.min(b.exp - a.exp, max + (id === 'woodcutting' ? r.woodcutting : 0)));
     if (b.exp - a.exp > gain) denied.push(`${id} exp`);
-    if (!build) g.craft -= Math.ceil(gain / per) * G.craft;
+    if (!build) g.craft -= Math.ceil(Math.max(0, gain - (id === 'woodcutting' ? r.woodcutting : 0)) / per) * G.craft;
     b.exp = a.exp + gain;
     while (b.lvl > a.lvl && b.exp < CRAFT_EXP[b.lvl - 1]) { b.lvl--; denied.push(`${id} level`); }
     for (let l = a.lvl + 1; l <= b.lvl; l++) cost += trainFee(l);

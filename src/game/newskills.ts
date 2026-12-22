@@ -20,7 +20,7 @@ const TOP = 1e9;
 
 /** czar z paskiem postępu: postać stoi, trafienie przerywa; na koniec done(aim) */
 interface Chant { def: SkillDef; t: number; need: number; aim: Vec; track: number; color: number; mark: Vec | null; done: (aim: Vec) => void }
-interface Orb { kind: 'paralyse' | 'pierce' | 'ice'; pos: Vec; h: number; dir: Vec; left: number; target: number | null; dmg: number; hit: Set<number>; g: Graphics; age: number }
+interface Orb { kind: 'paralyse' | 'pierce' | 'ice'; pos: Vec; h: number; dir: Vec; left: number; target: number | null; dmg: number; hit: Set<number>; g: Graphics; age: number; over: boolean }
 interface Wall { tiles: Vec[]; axis: Vec; t: number; dmg: number; hitAt: Map<number, number>; gs: Graphics[]; seed: number }
 interface Rain { at: Vec; t: number; dmg: number; g: Graphics }
 interface Rock { at: Vec; t: number; dmg: number; g: Graphics; boom: number }
@@ -256,18 +256,19 @@ export class NewSkills {
 
   private orb(kind: Orb['kind'], aim: Vec, m: Mob | null, dmg: number, left: number) {
     const p = this.c.heroPos(), dx = aim[0] - p[0], dy = aim[1] - p[1], l = Math.hypot(dx, dy) || 1;
-    this.orbs.push({ kind, pos: [p[0], p[1]], h: this.c.d.world.heightGlobal(p[0], p[1]), dir: [dx / l, dy / l], left, target: m ? m.id : null, dmg: Math.round(dmg), hit: new Set(), g: this.layer(TOP - 2), age: 0 });
+    this.orbs.push({ kind, pos: [p[0], p[1]], h: this.c.d.world.heightGlobal(p[0], p[1]), dir: [dx / l, dy / l], left, target: m ? m.id : null, dmg: Math.round(dmg), hit: new Set(), g: this.layer(TOP - 2), age: 0, over: this.c.above });
   }
   private updateOrbs(dt: number) {
     const c = this.c;
     for (let i = this.orbs.length - 1; i >= 0; i--) {
       const o = this.orbs[i], step = ARROW * (o.kind === 'paralyse' ? S.paralyse.speed : o.kind === 'ice' ? 1.4 : 1) * dt;
       o.age += dt;
+      const was: Vec = [o.pos[0], o.pos[1]];
       const t = o.target != null ? c.d.mobs.mobs.get(o.target) : undefined;
       if (t && t.state !== 'dead') { const dx = t.pos[0] - o.pos[0], dy = t.pos[1] - o.pos[1], l = Math.hypot(dx, dy) || 1; o.dir = [dx / l, dy / l]; }
       o.pos[0] += o.dir[0] * step; o.pos[1] += o.dir[1] * step; o.left -= step;
-      let gone = o.left <= 0;
-      for (const m of [...c.d.mobs.alive()]) {
+      let gone = o.left <= 0 || (!o.over && !c.clear(was, o.pos));
+      for (const m of gone ? [] : [...c.d.mobs.alive()]) {
         if (o.hit.has(m.id) || Math.hypot(m.pos[0] - o.pos[0], m.pos[1] - o.pos[1]) > Math.max(12, step)) continue;
         o.hit.add(m.id);
         this.orbHit(o, m);
@@ -322,7 +323,7 @@ export class NewSkills {
       if (t0 < R.fall && r.t >= R.fall) {
         sfx.play('hit');
         let n = 0;
-        for (const m of [...c.d.mobs.alive()]) if (Math.abs(m.pos[0] - r.at[0]) <= R.half && Math.abs(m.pos[1] - r.at[1]) <= R.half) c.hit(m, Math.round(r.dmg), { type: 'arrow', sure: true, quiet: n++ > 0 });
+        for (const m of [...c.d.mobs.alive()]) if (Math.abs(m.pos[0] - r.at[0]) <= R.half && Math.abs(m.pos[1] - r.at[1]) <= R.half && c.clear(r.at, m.pos)) c.hit(m, Math.round(r.dmg), { type: 'arrow', sure: true, quiet: n++ > 0 });
       }
       if (r.t > R.fall + 0.8) { r.g.destroy(); this.rains.splice(i, 1); continue; }
       const g = r.g.clear();
@@ -412,7 +413,7 @@ export class NewSkills {
     let n = 0;
     for (const m of [...c.d.mobs.alive()]) {
       const d = Math.hypot(m.pos[0] - r.at[0], m.pos[1] - r.at[1]);
-      if (d > M.radius || m.dormant) continue;
+      if (d > M.radius || m.dormant || !c.clear(r.at, m.pos)) continue;
       const core = d <= M.hit;
       c.hit(m, Math.round(r.dmg * (core ? 1 : M.shard)), { type: 'fire', ignite: core, quiet: n++ > 0 });
       if (m.state !== 'dead' && isSmall(m.kind)) { m.stun = Math.max(m.stun, M.stun); const [x, y] = this.screen(m.pos); c.d.floaters.add(x, y - 70, 'knocked down!', '#b0b0ff'); }

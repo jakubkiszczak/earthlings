@@ -225,7 +225,7 @@ export class KnivesWindow extends MiniWindow {
       return;
     }
     if (this.mode === 'stake') {
-      const st = stakesFor(this.h.level(), gold);
+      const st = stakesFor(gold);
       this.ui.innerHTML = `<div class="mgp" style="left:80px;top:26px;width:232px"><div class="mgbig" style="position:static;color:#402a1a;text-shadow:none">TAVERN KNIVES</div>`
         + `<div>3 rounds, 3 knives each. Rings: 10 / 25 / 50 / 100. The apple: +75. Knock out a rival's knife: +25.</div>`
         + `<div style="margin-top:2px">The mouse leads the swaying aim. Click to lock it, then HOLD and RELEASE in the green: too weak lands low, too strong bounces off.</div>`

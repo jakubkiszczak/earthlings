@@ -24395,6 +24395,49 @@
    },
    "status": "approved",
    "sha256": "6c10cc7b32e61ff6"
+  },
+  {
+   "path": "assets/art/ui/questlog/questlog.json",
+   "role": "ui",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/questbook_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "41c9048057cbe960"
+  },
+  {
+   "path": "assets/art/ui/questlog/questlog_bg.png",
+   "role": "ui",
+   "size": [
+    600,
+    400
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/questbook_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3d22625981ca2713"
+  },
+  {
+   "path": "assets/art/ui/hud/icons/questlog.png",
+   "role": "ui",
+   "size": [
+    12,
+    12
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/hud_v2/questbook_bg.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d82c8b3950c1e89a"
   }
  ]
 }

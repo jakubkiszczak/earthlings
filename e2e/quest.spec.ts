@@ -17,11 +17,11 @@ test('zadanie Liwii: okno dialogu, odmowa, przyjęcie, księga, nagroda', async 
   await page.evaluate(() => window.__game!.talkTo('Liwia'));
   await page.getByRole('button', { name: 'Accept' }).click();
   expect(await page.evaluate(() => window.__game!.quest())).toMatchObject({ stage: 'active', kills: 0, dialog: false });
-  await expect(page.locator('.qtracker').first()).toContainText('0/10');
+  await expect(page.locator('.qtracker[data-q="liwia"]')).toContainText('0/10');
   // księga (jak z 10. zombie) – podnosi się sama
   await page.evaluate(() => { window.__game!.questSetKills(10); window.__game!.questDropBook(); });
   await page.waitForFunction(() => window.__game!.quest().stage === 'book', null, { timeout: 30_000 });
-  await expect(page.locator('.qtracker').first()).toContainText('Bring the book back');
+  await expect(page.locator('.qtracker[data-q="liwia"]')).toContainText('Bring the book back');
   // oddanie: 100 złota, pierścień, 300 PD
   const gold0 = (await page.evaluate(() => window.__game!.inv())).gold;
   await page.evaluate(() => window.__game!.talkTo('Liwia'));
@@ -30,5 +30,5 @@ test('zadanie Liwii: okno dialogu, odmowa, przyjęcie, księga, nagroda', async 
   const inv = await page.evaluate(() => window.__game!.inv());
   expect(inv.gold).toBe(gold0 + 100);
   expect(inv.bag).toContain('ring2');
-  await expect(page.locator('.qtracker').first()).toBeHidden();
+  await expect(page.locator('.qtracker[data-q="liwia"]')).toBeHidden();
 });

@@ -31,6 +31,8 @@
 .map .wmname.town { font-size: 14px; font-weight: 600; color: #ffde78; }
 .map .wmpoi { width: 7px; height: 7px; transform: translate(-50%, -50%) rotate(45deg); background: #ffde78; box-shadow: 0 0 0 1px #2a1a0e; }
 .map .wmpoi.danger { background: #d8463a; } .map .wmpoi.work { background: #7ac0f0; }
+.map .wmpoi.quest, .map .wmlegend i.quest { background: #a03ae0; border-radius: 50%; transform: none; }
+.map .wmpoi.quest { width: 9px; height: 9px; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #2a0e3a, 0 0 0 2px #e0b0ff; }
 .map .wmpoi:hover { box-shadow: 0 0 0 1px #2a1a0e, 0 0 0 2px #fff; }
 .map .wmhero { width: 13px; height: 13px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #2a1a0e; background: #3ac04a;
   pointer-events: none; animation: wmpulse 1s steps(2) infinite; }
@@ -42,3 +44,5 @@
 /* przeciąganie umiejętności: taca nad oknem drzewka, miejsca podświetlone */
 body.skilldrag #hud .hg:has(.tray) { z-index: 60; }
 body.skilldrag #hud .tray .skill { box-shadow: 0 0 0 1px #ffe28c; }
+
+.map .wmlegend { padding: 2px 6px 3px 2px; background: rgba(226, 204, 160, .82); }

@@ -43,6 +43,13 @@ test('karczma: schody na piętro, korytarz z 8 pokojami, Tyson przed zamkniętym
   const door = (await page.evaluate(() => window.__game!.door('tavern')))!;
   await page.evaluate(([u, v]) => { window.__game!.place(u, v + 30); window.__game!.goTo(u, v); }, [door.u, door.v]);
   await page.waitForFunction(() => window.__game!.cell().name.endsWith('Inn') && !window.__game!.busy(), null, { timeout: 40_000 });
+  // podejście tuż przy poręczy (obok stopni) też prowadzi na górę
+  await page.evaluate(() => window.__game!.place(286, 30));
+  await page.keyboard.down('d'); await page.keyboard.down('s');
+  await page.waitForFunction(() => window.__game!.hero().h > 60, null, { timeout: 20_000 });
+  await page.keyboard.up('d'); await page.keyboard.up('s');
+  await page.waitForFunction(() => !window.__game!.busy());
+  if (await page.evaluate(() => window.__game!.cell().name.endsWith('Inn'))) await page.evaluate(() => window.__game!.place(284, 60));
   // portal na podeście u góry schodów: bohater wchodzi po stopniach (siatka z wysokością) → piętro
   const up = (await page.evaluate(() => window.__game!.door('tavern_up')))!;
   expect(up).not.toBeNull();

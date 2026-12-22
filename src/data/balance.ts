@@ -69,6 +69,8 @@ export const BALANCE = {
   mobsPerCell: 20,
   /** pustynia: ile potworów w komórce (3 z 4 to skorpiony; obozy osobno) */
   desertPerCell: 14,
+  /** o ile mniej potworów danego rodzaju niż wynika z losowania (0.3 = 30% mniej) */
+  mobThin: { wolf: 0.3, scorpion: 0.3, worm: 0.3 } as Record<string, number>,
   respawn: 30,
   /** potwór nie atakuje gracza, gdy różnica wysokości terenu jest większa (mur ma 120) */
   mobMaxHeightDiff: 30,
@@ -123,6 +125,8 @@ export const BALANCE = {
    *  perTerrace zdrowia maksymalnego za każdy kolejny taras */
   terrain: { jumpUp: 24, stepDown: 24, stepUp: 24, climb: { time: 0.28, speed: 0.55 }, fall: { safe: 48, perTerrace: 0.1 } },
   bowRange: 180,
+  /** łuk i kusza z muru Stilden: zasięg × tyle */
+  wallBowRange: 1.2,
   /** zasięg laski czarodzieja (teksele), +1 kafel za 10 Energii ponad 25 */
   staffRange: 208,                 // 160 × 1,3 – zasięg czarów o 30% większy
   /** Odpychająca strzała: 4 kafle, +1 kafel za każde pełne 10 Zręczności ponad 40 */
@@ -251,7 +255,7 @@ export const BALANCE = {
     agi: { base: 5, per: 0.55, kind: { bat: 20, vampire: 12, wraith: 8, wolf: 2, zombie: -6, golem: -16, worm: -18 } as Record<string, number> },
     zones: { meadow: [1, 3], forest: [2, 6], river: [4, 8], hills: [6, 10], ruins: [8, 12], cemetery: [12, 16], darkforest: [14, 20],
       crags: [18, 26], hollows: [24, 30], pass: [32, 38], camp: [10, 14], sea: [10, 14], desert: [30, 30], desertcamp: [28, 32],
-      crypt1: [40, 46], crypt2: [50, 58], cave1: [44, 50], cave2: [56, 64], cave3: [68, 76], ship1: [84, 92] } as Record<string, [number, number]>,
+      crypt1: [10, 14], crypt2: [15, 20], cave1: [44, 50], cave2: [56, 64], cave3: [68, 76], ship1: [15, 20] } as Record<string, [number, number]>,
     cells: {} as Record<string, [number, number]>,
   },
   /** exp potrzebny na poziomie L, żeby awansować (indeks = poziom; po awansie licznik od zera).
@@ -292,7 +296,7 @@ export const BALANCE = {
   /** zwój powrotu do miasta: cena, czas otwierania (s) */
   townScroll: { price: 50, time: 5 },
   /** Flying Powder: cena, przerwa między użyciami (s), najmniejsza odległość skoku (teksele) */
-  flyingPowder: { price: 100, cooldown: 3, minDist: 320 },
+  flyingPowder: { price: 30, cooldown: 3, minDist: 320 },
   port: { tar: 15, rope: 8 },
   /** rzemiosło (łowienie, ścinanie): PD do nauki poziomów 2–10 (indeks = poziom − 1), opłata u trenera = poziom × feePerLevel,
    *  PD za czynność; minigierka: zielone pole od arcMin° (poziom 1) do arcMax° (poziom 10), obrót znacznika (s), maks. obrotów */
@@ -300,7 +304,7 @@ export const BALANCE = {
     /** ścinanie i górnictwo: o tyle szybciej za każdy poziom umiejętności powyżej poziomu drzewa / złoża (0.15 = +15%) */
     speedPerLevel: 0.15 },
   /** straganiarka na targu: ceny jedzenia i kwiatów */
-  market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6, bottle: 5, flying_powder: 100 },
+  market: { apple: 3, potato: 2, fish: 10, bread: 4, flowers: 6, bottle: 5, flying_powder: 30 },
   /** łowienie ryb wędką: czas (s), szansa % = base + perLuck × (Szczęście − fromLuck), min / max; łowisko w zasięgu range tekseli */
   fishing: { time: 6, base: 20, perLuck: 1, fromLuck: 5, min: 5, max: 95, range: 130,
     /** trafiona minigierka: +10 pkt % do szansy złowienia */
@@ -354,6 +358,20 @@ export const BALANCE = {
   flowerRegrow: 20,
   /** quest „The Stone Face” (src/logic/stoneface.ts): handel u Ellie (tytoń fajkowy, lutnia), nagrody (paczka tytoniu dla Amary,
    *  uleczenie woźnicy), zbieractwo: muchomorów naraz na cmentarzysku i co ile s nowy, odrost jagód na krzaku (s) */
+// zlecenia Walle'a i Gorma (src/logic/jobs.ts)
+  jobs: {
+    beasts: { wolves: 20, skeletons: 20, exp: 2000, gold: 500 },
+    /** bandits – ilu trzeba zabić w obozie, radius – jak daleko od ogniska zabity bandyta liczy się do obozu */
+    camps: { camps: 3, bandits: 3, radius: 700, exp: 3000, gold: 1000 },
+    ales: { price: 20, exp: 500, gold: 500, scrolls: 10 },
+    logs: { logs: 15, axe: 'axe2', exp: 300 },
+  },
+  /** odkrywanie mapy świata: promień odsłonięcia pieszo i z balonu (teksele) */
+  explore: { radius: 420, air: 760 },
+  /** oaza na pustyni (środek jak OASIS w tools/desert.py): regeneracja na minutę i premia do Zwinności na czas (s) */
+  oasis: { g: [2080, 11740], radius: 135, perMin: 300, agi: 10, time: 30 },
+  /** gry karczemne: najwyższa stawka przeciw Striderowi i między graczami */
+  stakes: { npc: 25, players: 1000 },
   /** zadanie Mitrandusa (zwój Meremora, katakumby): doświadczenie, złoto, zwoje powrotu */
   meremor: { exp: 3000, gold: 1000, scrolls: 10 },
   /** Dagastus w katedrze: zasięg rozmowy (teksele), czas na odpowiedź (s), pytania do modelu na godzinę (postać) i na dobę (cały serwer) –

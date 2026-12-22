@@ -9,11 +9,8 @@
 .qbtns { display: flex; gap: calc(var(--s) * 3px); justify-content: flex-end; flex-wrap: wrap; margin-top: calc(var(--s) * 1px); }
 .qbtn { background: #2b2731; padding: calc(var(--s) * 1px) calc(var(--s) * 5px); box-shadow: inset 0 calc(var(--s) * 1px) 0 #5f5864, 0 calc(var(--s) * 1px) 0 #0a0706; color: #fff1c4; }
 .qbtn:hover, .qbtn:focus-visible { background: #64161a; outline: none; }
-.qtracker { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 72px); max-width: calc(var(--s) * 150px); font-size: calc(var(--s) * 5px + 4px);
-  line-height: 1.15; color: #e8e2d4; pointer-events: none; }
-.qtracker.q2 { top: calc(var(--s) * 92px); }
+.qtracker { font-size: calc(var(--s) * 5px + 4px); line-height: 1.15; color: #e8e2d4; }
 .qtracker b { color: #ffde78; font-weight: normal; }
-.qtracker[hidden] { display: none; }
 
 /* wiadomość od obsługi gry (src/main.ts staffNotice) */
 .staffnote { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 1000; background: rgba(28, 19, 12, .96); border: 2px solid #a07a3e; border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, .7); width: min(420px, 90vw); padding: 18px 20px 16px;

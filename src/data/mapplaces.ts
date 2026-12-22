@@ -7,12 +7,13 @@ import { CAMPS, CAVE_MOUTH, FORGE, GHOST_DOOR, PORT, WORKSHOP } from './structur
 export function mapRegions(info: WorldInfo, south = false): MapState['regions'] {
   const C = info.cellSize;
   if (south) {
-    const by = new Map<string, [number, number][]>();
+    const by = new Map<string, [number, number][]>(), of = new Map<string, [number, number][]>();
+    for (const c of info.cells) if (c.isolated && !c.frame) of.set(c.name, [...(of.get(c.name) ?? []), [c.cx, c.cy]]);
     for (const c of info.cells) if (c.isolated && !c.frame) by.set(c.name, [...(by.get(c.name) ?? []), [(c.cx + 0.5) * C, (c.cy + 0.5) * C]]);
-    return [...by].map(([name, p]) => ({ name, g: [0, 1].map((k) => p.reduce((a, q) => a + q[k], 0) / p.length) as [number, number] }));
+    return [...by].map(([name, p]) => ({ name, g: [0, 1].map((k) => p.reduce((a, q) => a + q[k], 0) / p.length) as [number, number], cells: of.get(name)! }));
   }
   return info.cells.filter((c) => !c.frame && !c.isolated && (c.biome !== 'sea' || c.cx === 1))
-    .map((c) => ({ name: c.name, g: [(c.cx + 0.5) * C, (c.cy + (c.biome === 'sea' ? 0.25 : 0.5)) * C] as [number, number], town: c.biome === 'town' }));
+    .map((c) => ({ name: c.name, g: [(c.cx + 0.5) * C, (c.cy + (c.biome === 'sea' ? 0.25 : 0.5)) * C] as [number, number], town: c.biome === 'town', cells: c.biome === 'sea' ? info.cells.filter((x) => x.name === c.name).map((x): [number, number] => [x.cx, x.cy]) : [[c.cx, c.cy]] }));
 }
 
 export function mapPlaces(info: WorldInfo, south = false): MapPlace[] {

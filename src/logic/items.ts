@@ -27,7 +27,7 @@ export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 
   // sklep: zwój powrotu do miasta
   'town_scroll',
   // sklep i Amara: proszek przenoszący w losowe miejsce mapy
-  'flying_powder'];
+  'flying_powder', 'ale'];
 /** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
 export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID || isSuperPotion(id);
 /** mikstura z wampira: 20% zdrowia i many naraz (leży wśród mikstur, klik – wypij) */
@@ -145,6 +145,7 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'super_potion', name: 'Super Potion', slot: 'material', tier: 3, level: 1, value: 1000, special: true, desc: `Restores ${BALANCE.superPotion * 100}% of your health and mana at once. A vampire's rarest treasure.`, quest: true }),
   I({ id: 'town_scroll', name: 'Town Scroll', slot: 'material', tier: 2, level: 1, value: BALANCE.townScroll.price, desc: `Unroll it for ${BALANCE.townScroll.time} s and it takes you back to the nearest town. Moving or taking damage interrupts it.`, quest: true }),
   I({ id: 'flying_powder', name: 'Flying Powder', slot: 'material', tier: 2, level: 1, value: BALANCE.flyingPowder.price, desc: 'A pinch over your head carries you at once to a random place in the region you are in.', quest: true }),
+  I({ id: 'ale', name: 'Mug of Ale', slot: 'material', tier: 1, level: 1, value: BALANCE.jobs.ales.price, desc: 'Bogumił\'s strong ale from the inn. The guards of Stilden love it.', quest: true }),
   I({ id: 'canvas', name: 'Canvas', slot: 'material', tier: 1, level: 1, value: 12, desc: 'A roll of sturdy tent cloth taken from bandits.', quest: true }),
   I({ id: 'wicker', name: 'Wicker', slot: 'material', tier: 1, level: 1, value: 6, desc: 'A bundle of willow rods for weaving.', quest: true }),
   I({ id: 'oil', name: 'Lamp Oil', slot: 'material', tier: 1, level: 1, value: 14, desc: 'A jar of oil. Burns long and hot.', quest: true }),
@@ -253,6 +254,8 @@ export const CLASS_WEAPON: Record<ClassId, string> = {
   warrior: 'sword1', darkknight: 'sword1', paladin: 'sword1', hunter: 'bow1', bard: 'xbow1', healer: 'mace1', champion: 'knuckle1',
   assassin: 'dagger1', wizard: 'staff1', shaman: 'staff1', druid: 'staff1', necromancer: 'wand1', halfgiant: 'hammer1',
 };
+/** rzadka broń (najwyższy poziom) dopasowana do klasy i rasy – skrzynia na wraku, nagroda Walle'a */
+export const rareWeapon = (cls: ClassId, race: Race) => (race === 'minotaur' && (cls === 'warrior' || cls === 'paladin') ? 'maxe3' : CLASS_WEAPON[cls].replace(/1$/, '3'));
 export function startInventory(cls: ClassId, race: Race = 'human'): Inventory {
   const eq = Object.fromEntries(SLOTS.map((s) => [s, null])) as Record<Slot, string | null>;
   eq.weapon = race === 'minotaur' && (cls === 'warrior' || cls === 'paladin') ? 'maxe1' : CLASS_WEAPON[cls];

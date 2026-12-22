@@ -34,13 +34,16 @@ test('karczma: wejście przez portal, karczmarz mówi w dymku, wyjście; dym z k
   await page.evaluate(() => window.__game!.talkToMerchant());
   await expect(page.locator('.wbubble')).toContainText('Innkeeper', { timeout: 60_000 });
   await page.screenshot({ path: 'test-results/karczma_rozmowa.png' });
+  await page.locator('.shop .sclose').click();   // karczmarz sprzedaje ale
+  await page.waitForTimeout(300);
   // kursor nad karczmarzem (zza baru) + LPM – kolejna kwestia
   const [nx, ny] = (await page.evaluate(() => window.__game!.npcScreen()))!;
-  await page.mouse.move(nx, ny);
-  await page.mouse.move(nx + 1, ny);
+  await page.mouse.move(nx + 14, ny);   // nie pod ramką postaci
+  await page.mouse.move(nx + 15, ny);
   await page.mouse.down(); await page.mouse.up();
   await expect(page.locator('.wbubble').last()).toContainText('bear head', { timeout: 10_000 });
   await page.screenshot({ path: 'test-results/karczma_kursor.png' });
+  await page.locator('.shop .sclose').click();
   // scena z bardem
   await page.evaluate(() => window.__game!.place(104, 286));
   await page.waitForTimeout(600);

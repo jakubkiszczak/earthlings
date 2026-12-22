@@ -22,7 +22,7 @@ test('zwój Meremora: prośba, skrzynia w Sunken Halls, nagroda, katedra i pytan
 
   // Mitrandus prosi o zwój
   await mere('active');
-  await expect(page.locator('.qtracker.q2')).toContainText("Meremor's Scroll");
+  await expect(page.locator('.qtracker[data-q="meremor"]')).toContainText("Meremor's Scroll");
   const at = await page.evaluate(async () => {
     const w = await (await fetch('generated/world/world.json')).json();
     const k = Object.keys(w.interiors), c = w.interiors.crypt2.dungeon.chests[0];

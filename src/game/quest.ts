@@ -32,22 +32,21 @@ interface DialogDeps {
   onAccept(): void;
   onHandIn(): boolean;
   onChange(): void;
+  /** postęp się zmienił – lista zadań po lewej i dziennik */
+  onTrack(): void;
 }
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export class QuestUi {
   private readonly box = document.createElement('div');
-  private readonly tracker = document.createElement('div');
   constructor(private readonly d: DialogDeps) {
     this.box.className = 'qdialog panel9';
     this.box.setAttribute('role', 'dialog');
     this.box.setAttribute('aria-label', 'Liwia');
-    this.tracker.className = 'qtracker';
-    d.host.append(this.box, this.tracker);
+    d.host.append(this.box);
     this.box.addEventListener('pointerdown', (e) => e.stopPropagation());
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.open) { e.stopImmediatePropagation(); this.close(); } }, { capture: true });
-    this.renderTracker();
   }
 
   get open() { return this.box.classList.contains('on'); }
@@ -88,14 +87,7 @@ export class QuestUi {
 
   private changed() { this.renderTracker(); this.d.onChange(); }
 
-  /** licznik zadania pod ramką postaci */
-  renderTracker() {
-    const q = this.d.state;
-    this.tracker.hidden = q.stage !== 'active' && q.stage !== 'book';
-    this.tracker.innerHTML = `<b>${QUEST_TITLE}</b><br>` + (q.stage === 'book'
-      ? 'Bring the book back to Liwia.'
-      : `Slay zombies at the graveyard: ${Math.min(q.kills, QUEST_KILLS)}/${QUEST_KILLS}`);
-  }
+  renderTracker() { this.d.onTrack(); }
 
   private show(text: string, note: string, buttons: [string, () => void][]) {
     this.box.innerHTML = `<div class="qwho">Liwia</div><div class="qtext">${esc(text)}</div>` + (note ? `<div class="qnote">${note}</div>` : '');

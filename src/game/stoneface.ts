@@ -1,33 +1,28 @@
-// Okno rozmowy questu „The Stone Face” (logika: src/logic/stoneface.ts) i licznik celu pod ramką postaci.
+// Okno rozmowy questu „The Stone Face” (logika: src/logic/stoneface.ts).
 // Wygląd jak okno zadania Liwii (quest.css). Wybór wykonuje efekty przez `apply` (gra: plecak, złoto, PD, handel,
 // wejście do pokoju woźnicy); gdy efektu nie da się wykonać (np. brak towaru), okno zostaje z komunikatem.
 import './quest.css';
-import { SF_TITLE, sfObjective, type Dialog, type Effect, type SfCtx, type SfState } from '../logic/stoneface';
+import type { Dialog, Effect } from '../logic/stoneface';
 
 interface Deps {
   host: HTMLElement;
-  state: SfState;
-  ctx: () => SfCtx;
-  fishIds: () => string[];
   /** wykonanie efektów wyboru; zwraca komunikat błędu albo null */
   apply(fx: Effect[]): string | null;
   /** po zmianie stanu zadania (zapis) */
   onChange(): void;
+  onTrack(): void;
 }
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export class StoneFaceUi {
   private readonly box = document.createElement('div');
-  private readonly tracker = document.createElement('div');
   constructor(private readonly d: Deps) {
     this.box.className = 'qdialog panel9';
     this.box.setAttribute('role', 'dialog');
-    this.tracker.className = 'qtracker';
-    d.host.append(this.box, this.tracker);
+    d.host.append(this.box);
     this.box.addEventListener('pointerdown', (e) => e.stopPropagation());
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.open) { e.stopImmediatePropagation(); this.close(); } }, { capture: true });
-    this.renderTracker();
   }
 
   get open() { return this.box.classList.contains('on'); }
@@ -58,10 +53,5 @@ export class StoneFaceUi {
     (row.firstChild as HTMLElement | null)?.focus();
   }
 
-  /** licznik celu (pod ramką postaci, w miejscu licznika Liwii – oba zadania nie trwają naraz) */
-  renderTracker() {
-    const goal = sfObjective(this.d.state, this.d.ctx(), this.d.fishIds());
-    this.tracker.hidden = !goal;
-    this.tracker.innerHTML = goal ? `<b>${SF_TITLE}</b><br>${esc(goal)}` : '';
-  }
+  renderTracker() { this.d.onTrack(); }
 }

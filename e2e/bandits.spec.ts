@@ -35,7 +35,8 @@ test('obóz bandytów: siedzą przy ogniu, wstają i walczą, 300 exp, łup z ma
   const club = camp.find((b) => b.variant === 'club')!.id;
   const full = await page.evaluate((i) => window.__game!.mobs().find((m) => m.id === i)!.exp, club);      // zależy od poziomu bandyty
   await page.evaluate((i) => { window.__game!.north('weaken', i); window.__game!.attack(i); }, club);
-  await page.waitForFunction(() => window.__game!.player().kills >= 1, null, { timeout: 150_000 });
+  // cel bywa gubiony (unik, powrót bandyty do ogniska) – atak ponawiany
+  await expect.poll(() => page.evaluate((i) => { const k = window.__game!.player().kills; if (!k) window.__game!.attack(i); return k; }, club), { timeout: 150_000, intervals: [1500] }).toBeGreaterThanOrEqual(1);
   const won = await page.evaluate(() => window.__game!.player());
   expect(won.level > 1 || won.exp >= full).toBe(true);
 

@@ -22,7 +22,7 @@
 - Poczta: dostawca jeszcze niewybrany – serwer lokalny zapisuje wiadomości do `.data/mail/`, na innym adresie zmiana hasła e-mailem odpowiada, że jest niedostępna.
 - Zapis: cała postać (`SavedChar`) jako JSON + kolumny do wyszukiwania; skrzynia przy fontannie na koncie. Zapisuje tylko karta, która ostatnio otworzyła konto (`writer`), starsze zapisy odpadają (`seq`).
 - Strażnik postępu (`src/logic/guard.ts`, `audit`): serwer porównuje kolejne zapisy i obcina to, czego nie da się wyjaśnić łupem i doświadczeniem rozdanymi w pokoju (`Grants`), sklepem, rzemiosłem, jednorazową nagrodą albo zbieractwem w możliwym tempie (`BALANCE.guard`). Odrzucone rzeczy trafiają do tabeli `denials`, gracz dostaje komunikat. **Każde nowe źródło złota, doświadczenia albo przedmiotów trzeba dopisać w `guard.ts`**, inaczej konto straci nagrodę.
-- Czego strażnik nie sprawdza: samych wyników minigier, liczby zabitych zombie w zadaniu Liwii, odwiedzenia skrzyń i obrażeń zgłaszanych przez gracza. Postęp zdobyty po zerwaniu połączenia (potwory lokalne) nie wchodzi do zapisu konta.
+- Czego strażnik nie sprawdza: samych wyników minigier, liczby zabitych zombie w zadaniu Liwii, liczników zleceń Walle'a i Gorma (nagrodę daje raz), odkrytej mapy, odwiedzenia skrzyń i obrażeń zgłaszanych przez gracza. Postęp zdobyty po zerwaniu połączenia (potwory lokalne) nie wchodzi do zapisu konta.
 - Do świata wchodzi się z `token` i `char`: imię, rasa, klasa i wygląd są z bazy, poziom najwyżej taki, jaki wynika z zapisu. Odmowa 4003 – brak konta albo sesji.
 - Testy: `tests/guard.test.ts`, `tests/accounts.test.ts` (HTTP, pokój, baza w pamięci), `e2e/account.spec.ts`.
 

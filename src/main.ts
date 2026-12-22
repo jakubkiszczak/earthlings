@@ -12,7 +12,7 @@ import { GORM_LOOK } from './game/townfolk';
 import { loadMinotaur, minoKit, minotaurSheet } from './chars/minotaur';
 import { loadPack, packSheet } from './chars/racepack';
 import { DAGASTUS_INTRO, localHint } from './data/oracle';
-import { cathedralOpen, MEREMOR_TITLE, meremorDialog, meremorFromSave, meremorGoal, SCROLL_LEVEL, type MeremorState } from './logic/meremor';
+import { cathedralOpen, MEREMOR_TITLE, meremorDialog, meremorFromSave, SCROLL_LEVEL, type MeremorState } from './logic/meremor';
 import { TavernSiegeWindow } from './ui/tavernsiege';
 import type { TavernStats } from './logic/tavernsiege';
 import { loadNpcPack, loadWolfPack, npcSheet } from './chars/npcpack';
@@ -46,6 +46,12 @@ import { cellStep, fogCrossing, MAP_VERSION, migratePlace } from './logic/cells'
 import { SkillTreeWindow } from './ui/skilltree';
 import { WorldMapWindow } from './ui/worldmap';
 import { mapPlaces, mapRegions } from './data/mapplaces';
+import { QuestLogWindow, QuestTracker } from './ui/questlog';
+import { QuestGuide } from './render/guide';
+import { exploredFromSave, exploredToSave, reveal } from './logic/explore';
+import { gormDialog, jobKill, jobMark, jobReady, jobReward, jobsFromSave, JOB_TITLES, logsToGive, rewardText, walleDialog, WALLE_JOBS, type JobId } from './logic/jobs';
+import { logFromSave, questEntries, type QuestEntry, type Spot } from './logic/questlog';
+import { BERRY_SPOTS, TOAD_SPOTS } from './data/foragespots';
 import { Atlas } from './render/atlas';
 import { Effects } from './render/effects';
 import { loadLevelUp } from './render/levelup';
@@ -69,7 +75,7 @@ import { PartyWindow } from './ui/party';
 import { StoneFx } from './game/catapult';
 import { ICON_BOOK, ICONS, ICONS2, skillIcon } from './ui/icons';
 import { nodeInfo, type NodeId, type SkillId } from './data/skills';
-import { QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
+import { QUEST_KILLS, QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
 import { StoneFaceUi } from './game/stoneface';
 import { ForageManager, type ForageRef } from './game/forage';
 import { SF_TITLE, sfDialog, stoneFaceFromSave, type Effect, type SfWho } from './logic/stoneface';
@@ -86,7 +92,7 @@ import { sfx } from './audio/sfx';
 import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
-import { CART_MAX, CART_SLOTS, ELLIE, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
+import { CART_MAX, CART_SLOTS, ELLIE, INN, MARKET, OFFERS, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { skillsOf, damageMob, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec, mobDef } from './logic/combat';
@@ -142,6 +148,7 @@ declare global {
       mobs(): { id: number; kind: string; hp: number; exp: number; state: string; u: number; v: number }[]; attack(id: number): void; skill(i: number): void; hurt(n: number): void; peace(on: boolean): void; dashReady(): boolean; dash(): void; casting(): boolean; mobBurn(id: number): number; talkToMerchant(): void; shopOpen(): boolean; tradeAdd(key: string): void; trade(): string[]; openStash(): void; stashOpen(): boolean; moveMob(id: number, u: number, v: number): void; mobState(id: number): string; guards(): { u: number; v: number; target: number | null }[]; folk(): { name: string; u: number; v: number }[]; sitting(): boolean; benches(): { u: number; v: number; axis: string }[]; useBench(i: number): void; seats(): number; knives(cmd: 'open' | 'stake' | 'act' | 'throw' | 'state' | 'advance', a?: number, b?: number | string, c?: number): ReturnType<KnivesWindow['state']>; windows(): { map: boolean; tree: boolean }; music(): { playing: boolean; volume: number; fade: number; gap: number; inTown: boolean; zone: string | null; zones: Record<string, { playing: boolean; fade: number }> }; useSeat(i: number): void; talkTo(name: string): void; trees(): number; planters(): { u: number; v: number; empty: boolean }[]; interactLabel(): string | null; planterTime(s: number): void; swimming(): boolean; chopState(): unknown; chopNearest(): boolean; mats(): Record<string, number>; fishSpots(): { u: number; v: number; lvl: number }[]; seaLife(spawn?: string): number; learn(id: string, rank?: number): boolean; cast(id: string, mob?: number): void; refill(): void; pets(): { el: string; anim: string; hp: number; max: number; life: number; pos: number[] }[]; portalOpen(): boolean; summon(el: string): void; skills(): { ranks: Record<string, number>; points: number; order: string[]; camo: boolean; waterWalk: boolean; dark: number; combo: boolean }; crafting(): Record<string, { lvl: number; exp: number }>; minigame(): boolean; setCraftExp(id: string, exp: number): void; setGold(g: number): void; fishState(): { active: boolean; frame: string }; fishNear(): string | null; eat(id: string): void; addMat(id: string): void; attrs(): Record<string, number>; quest(): { stage: string; kills: number; dialog: boolean }; questSetKills(n: number): void; questDropBook(): void; onBench(): boolean; heroDir(): string; heroFrame(): string; binds(): Record<string, string>; staff(): { name: string; u: number; v: number; frame: string }[]; npcScreen(): [number, number] | null; mobScreen(id: number): [number, number] | null; heroScreen(): [number, number]; vitals(): { hp: number; hpMax: number; mana: number; manaMax: number }; craft(cmd: string, a?: unknown): unknown;
       /** quest „The Stone Face” (testy): state, liwiaDone, talkStaff (imię), forage, pickForage (indeks), coachBed, room, shop */
       sf(cmd: string, a?: unknown): unknown;
+      quests(cmd?: string, a?: unknown, b?: unknown): any;
       /** północ: 'golems' – stan posągów/golemów, 'spiders' – pająki komórki, 'night' – siła nocy, 'poison' – trucizna (s) */
       north(cmd: string, a?: number): unknown;
       drops(): { id: number; kind: string; item: string | null; u: number; v: number }[]; give(id: string): boolean; dropSizes(): number[][]; exp(n: number): void; levelingUp(): boolean; cursorRing(): string;
@@ -381,8 +388,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       invc.click(kind, key);
     },
     openCrafting() { craftWin.toggle(); },
-    openSkillTree() { mapWin.toggle(false); treeWin.toggle(); },
-    openMap() { treeWin.toggle(false); mapWin.toggle(); },
+    openSkillTree() { mapWin.toggle(false); logWin.toggle(false); treeWin.toggle(); },
+    openMap() { treeWin.toggle(false); logWin.toggle(false); mapWin.toggle(); },
+    openQuestLog() { treeWin.toggle(false); mapWin.toggle(false); logWin.toggle(); },
     stackClick(key) {
       if (shop.open) { tradeAdd(key); return; }
       const [k, id] = key.split(':');
@@ -403,6 +411,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const hud = createHud(assets, bridge);
   // zadanie Liwii (stan w zapisie postaci)
   const quest = questFromSave(char.quests);
+  /** lista zadań po lewej, dziennik i kropki na mapie – odświeżane po każdej zmianie (ustawiane niżej) */
+  let trackQuests: () => void = () => undefined;
   const crafting = sanitizeCrafting(char.crafting);
   const questUi = new QuestUi({
     host: document.querySelector<HTMLElement>('#hud')!,
@@ -419,7 +429,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       hud.say(`Quest completed: <span style="color:#ffde78">${QUEST_TITLE}</span>. You receive ${QUEST_REWARD.gold} gold, <span style="color:#a86af0">Liwia's Ring</span> and ${QUEST_REWARD.exp} experience.`);
       return true;
     },
-    onChange: () => savePos(),
+    onChange: () => savePos(), onTrack: () => trackQuests(),
   });
   // portret: przybliżona twarz z klatki bohatera (bez ilustracji); bez paper doll – portret z generatora
   let portrait = dollReady() || mino || pack ? faceOf(sheet as CharSheet) || portraitOf(char, invGear(char)) : portraitOf(char, invGear(char));
@@ -443,9 +453,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   let ellieShop = false;
   const sfUi = new StoneFaceUi({
     host: document.querySelector<HTMLElement>('#hud')!,
-    state: sfState, ctx: sfCtx, fishIds: () => fishIds,
     apply: (fx) => applySf(fx),
-    onChange: () => savePos(),
+    onChange: () => savePos(), onTrack: () => trackQuests(),
   });
   /** efekty wyboru w rozmowie questu: najpierw sprawdzenie towaru, potem wykonanie wszystkich naraz */
   function applySf(fx: Effect[]): string | null {
@@ -455,7 +464,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       else if ('give' in f) { invc.inv.mats[f.give] = (invc.inv.mats[f.give] ?? 0) + (f.n ?? 1); floaters.add(hero.sx, hero.sy - 44, `+${f.n ?? 1} ${ITEMS[f.give]?.name ?? f.give}`, '#c89aff'); }
       else if ('gold' in f) { invc.gold += f.gold; hud.setGold(invc.gold); floaters.add(hero.sx, hero.sy - 56, `+${f.gold} gold`, '#ffd84a'); sfx.play('coin'); }
       else if ('exp' in f) { combat!.addExp(f.exp); floaters.add(hero.sx, hero.sy - 68, `+${f.exp} exp`, '#9af07a'); }
-      else if ('run' in f) runQuest(f.run);
+      else if ('run' in f) { const err = runQuest(f.run); if (err) return err; }
       else if ('set' in f) {
         const was = sfState.stage;
         Object.assign(sfState, f.set);
@@ -474,18 +483,64 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const mereState = meremorFromSave(char.quests);
   /** odmowa – przy następnej rozmowie Mitrandus mówi o czym innym (i leczy), potem znów prosi */
   let mereLater = false;
-  const mereTracker = document.createElement('div');
-  mereTracker.className = 'qtracker q2';
-  document.querySelector('#hud')!.append(mereTracker);
-  const renderMere = () => {
-    const goal = meremorGoal(mereState);
-    mereTracker.hidden = !goal;
-    mereTracker.innerHTML = goal ? `<b>${MEREMOR_TITLE}</b><br>${goal}` : '';
-  };
-  renderMere();
-  function runQuest(id: 'meremorAccept' | 'meremorLater' | 'meremorDone' | 'askDagastus') {
-    if (id === 'meremorLater') { mereLater = true; return; }
-    if (id === 'askDagastus') { askDagastus(); return; }
+  const renderMere = () => trackQuests();
+  // zlecenia Walle'a i Gorma (src/logic/jobs.ts), dziennik (J) i odkryta mapa
+  const jobs = jobsFromSave(char.quests), questLog = logFromSave(char.quests), explored = exploredFromSave(char.quests);
+  const jobCtx = () => ({ count: (id: string) => invc.inv.mats[id as MaterialId] ?? 0, guards: guards.guards.length });
+  /** przyjęcie i oddanie zlecenia; zwraca komunikat, gdy się nie da (pełny plecak) */
+  function runJob(id: JobId, done: boolean): string | null {
+    if (!done) {
+      if (jobs[id].stage !== 'none') return null;
+      jobs[id] = { stage: 'active', n: {} };
+      sfx.play('click');
+      hud.say(`New quest: <span style="color:#ffde78">${JOB_TITLES[id]}</span>. Press J to open the quest log.`);
+    } else {
+      if (!jobReady(id, jobs, jobCtx())) return 'Not finished yet.';
+      const R = jobReward(id, char.cls, char.race), gear = Object.keys(R.items).filter((x) => !isMaterial(x));
+      if (invc.inv.bag.filter((x) => !x).length < gear.length) return 'Your backpack is full. Make some room first.';
+      if (id === 'logs') for (const [w, n] of Object.entries(logsToGive(jobCtx().count))) invc.inv.mats[w as MaterialId] -= n;
+      jobs[id].stage = 'done';
+      for (const [x, n] of Object.entries(R.items)) if (isMaterial(x)) invc.inv.mats[x] = (invc.inv.mats[x] ?? 0) + n; else invc.addItem(x);
+      invc.gold += R.gold;
+      hud.setGold(invc.gold);
+      if (R.woodcutting) { gainCraftExp(crafting, 'woodcutting', R.woodcutting); craftWin.refresh(); }
+      if (R.exp) combat!.addExp(R.exp);
+      sfx.play('levelup');
+      hud.say(`Quest completed: <span style="color:#ffde78">${JOB_TITLES[id]}</span>. You receive ${rewardText(R)}.`);
+    }
+    invc.onChange(false);
+    trackQuests();
+    savePos();
+    return null;
+  }
+  /** kufel dla strażnika nr i */
+  function giveAle(i: number) {
+    if (jobs.ales.stage !== 'active' || jobs.ales.n[i] || !(invc.inv.mats.ale > 0)) return;
+    invc.inv.mats.ale--;
+    jobs.ales.n[i] = 1;
+    sfx.play('potion');
+    const g = guards.guards[i], L = ['To your health!', 'Now that is what I call a shift!', 'Bless you, traveller!', 'Just what I needed.'];
+    floaters.say(() => [g.c.x, g.c.y - 66], 'Guard', L[i % L.length]);
+    invc.onChange(false);
+    trackQuests();
+    savePos();
+  }
+  function trainWith(person: NonNullable<ReturnType<typeof folk.at>>) {
+    const tr = person.def.train!;
+    craftWin.show({ ids: Array.isArray(tr) ? tr : [tr], name: person.def.name, trade: person.def.shop === 'port' });
+    trainerNear = person;
+    floaters.say(() => [person.c.x, person.c.y - person.tall], person.def.name, folk.speak(person));
+  }
+  function runQuest(id: Extract<Effect, { run: unknown }>['run']): string | null {
+    if (id.startsWith('job:')) {
+      const [, what, job] = id.split(':');
+      if (what !== 'train') return runJob(job as JobId, what === 'done');
+      const gorm = folk.folk.find((f) => f.def.name === 'Gorm the Woodcutter');
+      if (gorm) trainWith(gorm);
+      return null;
+    }
+    if (id === 'meremorLater') { mereLater = true; return null; }
+    if (id === 'askDagastus') { askDagastus(); return null; }
     if (id === 'meremorAccept' && mereState.stage === 'none') {
       mereState.stage = 'active';
       sfx.play('click');
@@ -503,6 +558,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     }
     renderMere();
     savePos();
+    return null;
   }
   /** zwój Meremora w skrzyni na końcu Sunken Halls (także gdy skrzynia była już otwarta) */
   function takeMeremor(anim: number) {
@@ -546,6 +602,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** zabity potwór: zadania i łup; roll null – łup rozdziela serwer (wspólny świat) */
   function killed(m: { kind: Mob['kind']; pos: Vec }, roll: LootRoll | null) {
       // zadanie Liwii: zombie zabite na cmentarzysku; z 10. wypada księga (raz – dopóki leży na ziemi, nie wypada druga)
+      const job = jobKill(jobs, m.kind, m.pos);
+      if (job !== null) { if (job) hud.float(job, '#ffde78'); trackQuests(); }
       const cem = info.cemetery;
       const onCem = !!cem && m.kind === 'zombie' && m.pos[0] > cem.u0 - 80 && m.pos[0] < cem.u1 + 80 && m.pos[1] > cem.v0 - 80 && m.pos[1] < cem.v1 + 80;
       const book = onCem && questKill(quest) && !loot.drops.some((d) => d.kind === 'quest');
@@ -642,9 +700,12 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     return {
       south, rot: world.rot, here: world.name,
       hero: o ? [o.cx * C + o.u, o.cy * C + o.v] : [world.cx * C + hero.u, world.cy * C + hero.v],
-      regions: mapRegions(info, south), places: mapPlaces(info, south),
+      regions: mapRegions(info, south), places: mapPlaces(info, south), explored,
+      quests: entries().filter((q) => !q.done).flatMap((q) => q.spots.map((p) => ({ title: q.title, g: worldSpot(p) }))).filter((q) => q.g[1] > (info.seaEnd ?? Infinity) === south),
     };
   }, (n, f) => hud.tip(n, f));
+  const logWin = new QuestLogWindow(document.querySelector<HTMLElement>('#hud')!, { entries: () => entries(), log: questLog, onChange: () => { trackQuests(); savePos(); } });
+  const tracker = new QuestTracker(document.querySelector<HTMLElement>('#hud')!);
 
   // sklep: okno handlu u kupca
   let shopMsg = '';
@@ -657,7 +718,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   /** koszyk: id ofert odłożonych do kupna (1 sztuka na wpis) */
   let cartKeys: string[] = [];
   craftWin.onTrade = () => { if (!trainerNear) return; market = trainerNear; craftWin.hide(); openShop(); };
-  const offersNow = () => (ellieShop ? ELLIE : market?.def.shop === 'port' ? PORT_OFFERS : market ? MARKET : OFFERS);
+  /** otwarty jest handel z karczmarzem (ale) */
+  let innShop = false;
+  const offersNow = () => (innShop ? INN : ellieShop ? ELLIE : market?.def.shop === 'port' ? PORT_OFFERS : market ? MARKET : OFFERS);
   /** dołożenie n sztuk towaru do koszyka (przeciągnięcie, klik; ilość z okienka) */
   const cartAdd = (id: string, n = 1) => {
     if (!shop.open) return;
@@ -679,13 +742,14 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     shop.render(shopState());
   };
   /** okno handlu ma własną listę przedmiotów bohatera – ekwipunek się nie otwiera */
-  const openShop = () => {
+  const openShop = (inn = false) => {
+    innShop = inn;
     shopMsg = ''; tradeKeys = []; cartKeys = [];
     shop.show(shopState());
   };
   const closeShop = () => {
     if (!shop.open) return;
-    shop.hide(); market = null; ellieShop = false; tradeKeys = []; cartKeys = [];
+    shop.hide(); market = null; ellieShop = false; innShop = false; tradeKeys = []; cartKeys = [];
   };
   const shopState = (): ShopState => {
     const c = combat!;
@@ -717,7 +781,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     if (invc.inv.mpPot) own.push(ownRow('pot:mp', invc.inv.mpPot));
     for (const [m, n] of Object.entries(invc.inv.mats)) if (n > 0) own.push(ownRow(`mat:${m}`, n));
     const trade: ShopRow[] = groupKeys(tradeKeys).map(([key, n]) => ({ ...ownRow(key), count: n }));
-    return { gold: invc.gold, buy, own: own.filter((r) => r.count == null || r.count > 0), cart, cartSlots: CART_SLOTS, cartTotal: cartTotal(cartKeys, offers), trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(ellieShop ? { title: 'Ellie the Bard', greet: 'Tobacco for the pipe, or a lute for a true bard? Do not tell Hanka.' } : market?.def.shop === 'port' ? { title: `${market.def.name} – Ship Supplies`, greet: 'Tar for the seams, rope for the rigging. Nails you get from Golin.' } : market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread, flowers and empty bottles – the best on the square!' } : {}) };
+    return { gold: invc.gold, buy, own: own.filter((r) => r.count == null || r.count > 0), cart, cartSlots: CART_SLOTS, cartTotal: cartTotal(cartKeys, offers), trade, slots: TRADE_SLOTS, total: tradeTotal(invc.inv, tradeKeys), message: shopMsg, ...(innShop ? { title: 'Bogumił the Innkeeper', greet: 'One mug of ale, 20 gold. The guards on the walls would drink a barrel!' } : ellieShop ? { title: 'Ellie the Bard', greet: 'Tobacco for the pipe, or a lute for a true bard? Do not tell Hanka.' } : market?.def.shop === 'port' ? { title: `${market.def.name} – Ship Supplies`, greet: 'Tar for the seams, rope for the rigging. Nails you get from Golin.' } : market ? { title: `${market.def.name} the Grocer`, greet: 'Apples, potatoes, fresh fish, bread, flowers and empty bottles – the best on the square!' } : {}) };
   };
   const trade = (fn: (w: { gold: number; arrows: number; inv: typeof invc.inv; cls: typeof char.cls }) => string | null) => {
     const w = { gold: invc.gold, arrows: combat!.arrows, inv: invc.inv, cls: char.cls };
@@ -1771,7 +1835,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     return (d.it.seats ?? []).map((s) => ({ g: [world.cx * C + s.u, world.cy * C + s.v] as [number, number], face: s.face, h: s.h, front: !!s.front }));
   };
   const prevChange = invc.onChange;
-  invc.onChange = (g) => { prevChange(g); if (shop.open) shop.render(shopState()); sfUi.renderTracker(); };
+  invc.onChange = (g) => { prevChange(g); if (shop.open) shop.render(shopState()); trackQuests(); };
   bridge.speed = invc.stats.speed;
   hud.setInventory(invc.view());
   hud.setHeroSheet(hero.sheet as CharSheet);
@@ -1811,6 +1875,77 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const liwia = folk.folk.find((f) => f.def.name === 'Liwia');
   const markOffer = questMark(false), markTurnIn = questMark(true);
   if (liwia) liwia.c.addChild(markOffer, markTurnIn);
+  // znaki nad Walle'em i Gormem (nowe zlecenie / do oddania)
+  const jobMarks = ([['Walle', WALLE_JOBS], ['Gorm the Woodcutter', ['logs']]] as [string, JobId[]][]).flatMap(([name, ids]) => {
+    const f = folk.folk.find((x) => x.def.name === name);
+    if (!f) return [];
+    const offer = questMark(false), turnin = questMark(true);
+    f.c.addChild(offer, turnin);
+    return [{ f, ids, offer, turnin }];
+  });
+  // ---------------- dziennik: wpisy, miejsca na mapie, nawigacja
+  /** punkt w budynku: NPC o imieniu zaczynającym się od name (kupiec / karczmarz – npc) */
+  const staffAt = (room: string, name: string): [number, number] => {
+    const it = info.interiors?.[room], s = it?.staff?.find((x) => x.name.startsWith(name));
+    return s ? [s.u, s.v] : it?.npc ? [it.npc[0] + 56, it.npc[1]] : it?.spawn ?? [0, 0];
+  };
+  const cem = info.cemetery, scrollAt = info.interiors?.[SCROLL_LEVEL]?.dungeon?.chests[0];
+  function entries(): QuestEntry[] {
+    return questEntries({
+      liwia: { stage: quest.stage, kills: quest.kills, need: QUEST_KILLS }, sf: sfState, mere: mereState, jobs, cls: char.cls, race: char.race, count: jobCtx().count, fishIds,
+      guards: guards.guards.map((g) => [g.pos[0], g.pos[1]]), folk: (n) => { const f = folk.folk.find((x) => x.def.name === n); return f ? [f.pos[0], f.pos[1]] : [1.5 * world.size, 1.5 * world.size]; },
+      staff: staffAt, graveyard: cem ? [(cem.u0 + cem.u1) / 2, (cem.v0 + cem.v1) / 2] : [0, 0], berries: BERRY_SPOTS.map((b) => [b[0], b[1]]), toadstools: TOAD_SPOTS.map((b) => [b[0], b[1]]),
+      scroll: scrollAt ? [scrollAt.u, scrollAt.v] : [0, 0],
+    });
+  }
+  /** miejsce celu na mapie świata (we wnętrzu – drzwi na świat) */
+  function worldSpot(p: Spot): [number, number] {
+    if ('g' in p) return p.g;
+    const d = doors.find((x) => x.key === p.in), o = d && outPos(d);
+    return o ? [o.cx * world.size + o.u, o.cy * world.size + o.v] : heroG();
+  }
+  /** dokąd teraz iść (lokalnie w komórce): cel, drzwi do niego albo wyjście z budynku, w którym jest bohater */
+  function navPoint(p: Spot): [number, number] {
+    const C = world.size, here = curDoor(), local = (g: [number, number]): [number, number] => [g[0] - world.cx * C, g[1] - world.cy * C];
+    if ('in' in p) {
+      if (here?.key === p.in) return p.at;
+      for (let d = doors.find((x) => x.key === p.in); d; d = doors.find((x) => x.key === d!.it.parent)) {
+        if (d.it.parent ? here?.key === d.it.parent : !here) return local([d.door.cx * C + d.door.u, d.door.cy * C + d.door.v]);
+      }
+    }
+    return here ? here.it.exit : local('g' in p ? p.g : worldSpot(p));
+  }
+  const guide = new QuestGuide();
+  let navT = 0, navTo: [number, number] | null = null, seenT = 0, mapDirty = false;
+  trackQuests = () => {
+    const qs = entries();
+    tracker.render(qs, questLog);
+    logWin.refresh();
+    navT = 0;
+    mapDirty = true;
+  };
+  trackQuests();
+  /** co klatkę: strzałki nawigacji, odkrywanie mapy, znaki nad zleceniodawcami */
+  function questTick(dt: number, t: number) {
+    navT -= dt;
+    if (navT <= 0) {
+      navT = 0.5;
+      const q = questLog.nav && !combat!.dead ? entries().find((x) => x.id === questLog.nav && !x.done) : null;
+      const far = (p: [number, number]) => Math.hypot(p[0] - hero.u, p[1] - hero.v);
+      navTo = q?.spots.map(navPoint).sort((a, b) => far(a) - far(b))[0] ?? null;
+      for (const m of jobMarks) { const k = jobMark(m.ids, jobs, jobCtx()); m.offer.visible = k === 'offer'; m.turnin.visible = k === 'turnin'; }
+    }
+    for (const m of jobMarks) m.offer.y = m.turnin.y = -(m.f.tall + 14) + Math.round(Math.sin(t * 3) * 2);
+    if (guide.g.parent !== world.layer) world.layer.addChild(guide.g);
+    const h = heroH();
+    guide.update(dt, [hero.u, hero.v], navTo, (u, v) => world.grid.toScreenAt(u, v, h));
+    seenT -= dt;
+    if (seenT <= 0) {
+      seenT = 0.4;
+      if (!world.inInterior && reveal(explored, ...heroG(), hero.flying ? BALANCE.explore.air : BALANCE.explore.radius)) mapDirty = true;
+      if (mapDirty) { mapDirty = false; mapWin.refresh(); }
+    }
+  }
   world.layer.addChild(fountain.g);
   const sh0 = info.stoneHead;
   const stoneHead = sh0 ? new StoneHead(world, sh0.cx * world.size + sh0.u, sh0.cy * world.size + sh0.v, sh0.h) : null;
@@ -1824,7 +1959,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const C = world.size, sc = [Math.floor(ballSafe[0] / C), Math.floor(ballSafe[1] / C)];
     const p = combat?.dead ? respawnAt : hero.flying ? { cx: sc[0], cy: sc[1], u: ballSafe[0] - sc[0] * C, v: ballSafe[1] - sc[1] * C } : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, binds, pos: p, map: MAP_VERSION, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState, meremor: mereState, chests: [...openedChests], siege: siegeWear }, crafting, tavern: tavernStats, skills: combat!.tree });
+    store.upsert({ ...char, binds, pos: p, map: MAP_VERSION, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState, meremor: mereState, chests: [...openedChests], siege: siegeWear, jobs, log: questLog, map: exploredToSave(explored) }, crafting, tavern: tavernStats, skills: combat!.tree });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -1991,6 +2126,11 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (quest.stage !== 'done' || !sfTalk('liwia')) questUi.talk();
       return;
     }
+    // Walle: zlecenia obrony miasta (najpierw rozmowa o karawanie, gdy na nią pora)
+    if (person.def.name === 'Walle' && !(sfState.stage === 'active' && sfState.amara && !sfState.walle)) {
+      const dl = walleDialog(jobs, jobCtx(), char.cls, char.race);
+      if (dl) { combat!.stand(); hero.path = []; sfUi.show(dl); return; }
+    }
     // quest „The Stone Face”: Amara, Walle, Mitrandus (Mitrandus przy tym leczy)
     const sfWho = ({ Amara: 'amara', Walle: 'walle', Mitrandus: 'mitrandus' } as Record<string, SfWho>)[person.def.name];
     // zwój Meremora: oddanie i prośba przed innymi rozmowami (poza przepisem dla woźnicy), przypomnienie – gdy nie ma nic nowszego
@@ -2003,9 +2143,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       return;
     }
     if (person.def.train) {                                             // trener rzemiosła: okno nauki
-      craftWin.show({ ids: Array.isArray(person.def.train) ? person.def.train : [person.def.train], name: person.def.name, trade: person.def.shop === 'port' });
-      trainerNear = person;
-      floaters.say(() => [person.c.x, person.c.y - person.tall], person.def.name, folk.speak(person));
+      const dl = person.def.name === 'Gorm the Woodcutter' ? gormDialog(jobs, jobCtx(), char.cls, char.race) : null;
+      if (dl) { combat!.stand(); hero.path = []; sfUi.show(dl); } else trainWith(person);
       return;
     }
     if (person.def.name === 'Mitrandus' && invc.inv.bag.includes('sea_map') && dist(person.pos, heroG()) <= HEALER_TALK) { readSeaMap(person); return; }
@@ -2047,7 +2186,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     combat!.stand();
     hero.path = [];
     hero.faceTo(n.u, n.v);
-    if (n.role === 'inn') { sayNpc(n); return; }
+    if (n.role === 'inn') { market = null; ellieShop = false; openShop(true); const line = n.speak(); floaters.say(npcAnchor(n), n.name, line); hud.say(line, n.name); return; }
     if (n.role === 'shop' && sfTalk('mailo')) return;                  // quest: Mailo warzy miksturę uspokajającą
     market = null;
     ellieShop = false;
@@ -2313,6 +2452,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     let d = moveDir();
     if (!d) { const a = aimPoint(), h = heroG(); d = [a[0] - h[0], a[1] - h[1]]; }
     stopFishing(); stopChop();
+    if (hero.disguise) { hud.float("You can't move while camouflaged", '#a8e08a'); return; }
     combat!.dodge(d[0], d[1], standable(heroH()));
   }
 
@@ -2320,6 +2460,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
   let jumpCd = 0;
   function jumpNow() {
     if (busy || combat!.dead || hero.jumping || combat!.dashing || atMachine() || up.held || up.throwing || up.lifting) return;
+    if (hero.disguise) { hud.float("You can't jump while camouflaged", '#a8e08a'); return; }
     if (jumpCd > 0) { hud.float(`Jump ready in ${Math.ceil(jumpCd)} s`, '#c8bca4'); return; }
     if (hero.swimming) { hud.float("You can't jump while swimming", '#9ad0ff'); return; }
     if (combat!.sitting) combat!.stand();
@@ -2361,10 +2502,11 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (ball && !world.inInterior && !hero.boating && !hero.swimming) add(ball.g[0], ball.g[1], BALANCE.balloon.reach, 'Take off in the balloon', flyBalloon);
     if (npc && world.inInterior) {
       const n = npc;
-      add(world.cx * C + n.u, world.cy * C + n.v, 100, n.role === 'inn' ? 'Talk' : 'Trade', () => useNpc(n));
+      add(world.cx * C + n.u, world.cy * C + n.v, 100, 'Trade', () => useNpc(n));
     }
     if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, n.role === 'game' ? `Play with ${n.name}` : `Talk to ${n.name.split(' ')[0]}`, () => (n.role === 'game' ? useGame(n) : sayNpc(n)));
     for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, f.def.train ? `Train with ${f.def.name.replace(/ the .*/, '')}` : f.def.shop ? `Trade with ${f.def.name}` : `Talk to ${f.def.name}`, () => talk(f));
+    if (jobs.ales.stage === 'active' && invc.inv.mats.ale > 0) guards.guards.forEach((g, i) => { if (g.c.visible && !jobs.ales.n[i]) add(g.pos[0], g.pos[1], 64, 'Give the guard an ale', () => giveAle(i)); });
     if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => openStash());
     if (!world.inInterior) for (const b of benches) add(b.g[0], b.g[1], 44, 'Sit on the bench', () => goBench(b));
     for (const c of interiorSeats()) add(c.g[0], c.g[1], 30, c.front ? 'Sit on the stool' : 'Sit on the chair', () => goChair(c));
@@ -2725,7 +2867,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       return null;
     },
     sf: (cmd, a) => {
-      if (cmd === 'state') return { ...sfState, dialog: sfUi.open, tracker: document.querySelectorAll('.qtracker')[1]?.textContent ?? '' };
+      if (cmd === 'state') return { ...sfState, dialog: sfUi.open, tracker: tracker.text('stoneface') };
       if (cmd === 'liwiaDone') { quest.stage = 'done'; questUi.renderTracker(); sfUi.renderTracker(); return true; }
       if (cmd === 'talkStaff') { const n = [npc, ...staff.map((x) => x.n)].find((x) => x?.name.startsWith(String(a))); if (!n) return false; if (n === npc) useNpc(n); else sayNpc(n); return true; }
       if (cmd === 'forage') { const C = world.size; return forage.refs().map((r) => ({ kind: r.kind, cx: Math.floor(r.gu / C), cy: Math.floor(r.gv / C), u: r.gu - Math.floor(r.gu / C) * C, v: r.gv - Math.floor(r.gv / C) * C })); }
@@ -2735,6 +2877,15 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       if (cmd === 'shop') return { open: shop.open, ellie: ellieShop, market: market?.def.name ?? null };
       if (cmd === 'closeShop') { closeShop(); return true; }
       return null;
+    },
+    // zlecenia, dziennik, odkryta mapa i strzałki nawigacji (testy)
+    quests: (cmd, a, b) => {
+      if (cmd === 'accept' || cmd === 'done') return runJob(a as JobId, cmd === 'done');
+      if (cmd === 'count') { jobs[a as JobId].n = { ...jobs[a as JobId].n, ...(b as Record<string, number>) }; trackQuests(); }
+      if (cmd === 'ale') giveAle(Number(a));
+      if (cmd === 'nav') logWin.toggleNav(a as QuestEntry['id']);
+      if (cmd === 'reveal') { reveal(explored, ...(a as [number, number]), Number(b)); mapDirty = true; }
+      return { jobs, log: questLog, map: exploredToSave(explored), entries: entries(), nav: navTo, arrows: guide.g.visible, ready: Object.fromEntries((Object.keys(jobs) as JobId[]).map((id) => [id, jobReady(id, jobs, jobCtx())])) };
     },
     onBench: () => !!hero.seat && combat!.sitting,
     heroDir: () => hero.dir,
@@ -2850,7 +3001,9 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
     if (saveT > AUTOSAVE && !busy) { saveT = 0; savePos(); }
     // sterowanie: ruch WSAD (przerywa ścieżkę, wstaje z siedzenia), przytrzymane przyciski myszy powtarzają akcję
     if (!busy && !combat.dead) {
-      const md = combat.dashing || up.lifting || up.throwing ? null : moveDir();
+      let md = combat.dashing || up.lifting || up.throwing || hero.disguise ? null : moveDir();
+      // schody w karczmie (STAIRS_* w tools/worldgen.py: stopnie od u = 309, v 4–24): kto idzie na poręcz obok, trafia na stopnie
+      if (md && md[0] > 0.3 && hero.u > 286 && hero.u < 310 && hero.v >= 22 && hero.v < 34 && curDoor()?.key === 'tavern') md = [md[0], md[1] - 0.8];
       if (md && combat.sitting) combat.stand();
       if (md) combat.more.stopFlurry();
       if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); stopMine(); stopScroll(); cancelSetup(); if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unpacking the boat', '#c8bca4'); } if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
@@ -2869,6 +3022,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       combat.update(dt);
       jumpCd = Math.max(0, jumpCd - dt);
       const gC = world.size, gx = world.cx * gC;
+      questTick(dt, t);
       if (liwia) {
         const bob = -84 + Math.round(Math.sin(t * 3) * 2);
         markOffer.visible = quest.stage === 'none'; markTurnIn.visible = quest.stage === 'book';
@@ -3215,6 +3369,7 @@ const TARGET_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg x
       for (const g of guards.guards) if (g.c.visible) markers.push({ kind: 'party', x: g.c.x, y: g.c.y });
       for (const o of others.list) if (o.c.visible) markers.push({ kind: 'party', x: o.c.x, y: o.c.y });
       if (npc) markers.push({ kind: 'npc', x: npc.view.x, y: npc.view.y });
+      if (!world.inInterior) for (const q of entries()) for (const p of q.spots) { const g = worldSpot(p), [x, y] = G.toScreenAt(g[0] - world.cx * world.size, g[1] - world.cy * world.size, 48); if (Math.hypot(x - hero.sx, y - hero.sy) < 2200) markers.push({ kind: 'quest', x, y }); }
       for (const id of mobs.mobs.keys()) { const v = mobs.view(id); if (v?.c.visible) markers.push({ kind: 'enemy', x: v.c.x, y: v.c.y }); }
       return {
         zone: world.name, tileX: Math.floor(((world.inInterior ? 0 : world.cx) * world.size + hero.u) / 32), tileY: Math.floor(((world.inInterior ? 0 : world.cy) * world.size + hero.v) / 32),

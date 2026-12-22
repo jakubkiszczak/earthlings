@@ -42,6 +42,9 @@ export const ELLIE: Offer[] = [
   { id: 'lute', name: ITEMS.lute.name, price: BALANCE.stoneface.lute, desc: ITEMS.lute.desc ?? '', item: 'lute' },
 ];
 
+/** karczmarz Bogumił: ale (zlecenie Walle'a – po kuflu dla każdego strażnika) */
+export const INN: Offer[] = [{ id: 'ale', name: ITEMS.ale.name, price: BALANCE.jobs.ales.price, desc: ITEMS.ale.desc ?? '', mat: 'ale' }];
+
 export interface Wallet { gold: number; arrows: number; inv: Inventory; cls: ClassId }
 
 /** kupno; zwraca błąd albo null (portfel zmieniony) */

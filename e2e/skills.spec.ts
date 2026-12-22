@@ -167,7 +167,11 @@ test('łowca: Deszcz strzał, Przebijająca, Paraliżująca, Kamuflaż', async (
   await idle(page);
   await use(page, 'camouflage');
   expect((await game(page, () => window.__game!.skills())).camo).toBe(true);
-  await page.waitForTimeout(500);
+  // w kamuflażu nie da się chodzić ani skakać
+  const at0 = await game(page, () => window.__game!.hero());
+  await page.keyboard.down('d'); await page.keyboard.press('Space'); await page.waitForTimeout(500); await page.keyboard.up('d');
+  const at1 = await game(page, () => window.__game!.hero());
+  expect([at1.u, at1.v]).toEqual([at0.u, at0.v]);
   await page.screenshot({ path: 'test-results/um_kamuflaz.png' });
   await use(page, 'camouflage');
   expect((await game(page, () => window.__game!.skills())).camo).toBe(false);

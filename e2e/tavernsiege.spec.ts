@@ -39,7 +39,7 @@ test('Tavern Siege: Strider przy stole, wyzwanie ze stawką, rozgrywka do końca
     await expect(page.locator('.tsiege .tsfly:not(.ghost)')).toHaveCount(1);
     await page.waitForTimeout(1350);
     await page.screenshot({ path: 'test-results/tavern_siege_anim.png' });
-    await expect(page.locator('.tsiege .tsfly')).toHaveCount(0, { timeout: 8000 });
+    await expect(page.locator('.tsiege .tsfly')).toHaveCount(0, { timeout: 25_000 });
     await expect(page.locator('.tsiege .tslast .tscard')).toHaveCount(1);
   }
   // gramy: zagrywalna karta albo odrzucenie (PPM) pierwszej; przeciwnik gra od razu

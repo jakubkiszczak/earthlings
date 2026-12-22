@@ -2302,7 +2302,7 @@ def gen_tavern():
     walk &= ~((np.abs(uc - HEARTH_U) < 66) & (vc < 34))                  # kominek
     walk &= ~((uc > 120) & (uc < 160) & (vc < 56))                       # stos polan
     walk &= ~((uc < 140) & (vc < 22))                                    # regały
-    walk &= ~((uc > 282) & (vc < 34))                                    # schody (poza pasem stopni – niżej)
+    walk &= ~((uc > STAIRS_U0 - 2) & (vc < 34))                          # schody (poza pasem stopni – niżej); przed nimi wolna podłoga
     walk &= ~((uc < TAV_STAGE[1] + 16) & (vc > TAV_STAGE[2] - 6))       # scena ze stopniami
     for (cu, cv_) in TAV_CANDELABRA:
         walk &= ~((np.abs(uc - cu) < 9) & (np.abs(vc - cv_) < 9))         # kandelabry

@@ -90,6 +90,13 @@ export class InventoryWindow {
     this.root.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('text/plain')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } });
     this.root.addEventListener('drop', (e) => {
       const k = e.dataTransfer?.getData('text/plain') ?? '';
+      if (k.startsWith('mat:soul_')) {                       // dusza na przedmiot: pytanie, potem wkładanie
+        const to = (e.target as HTMLElement).closest<HTMLElement>('.islot[data-key]')?.dataset.key;
+        e.preventDefault();
+        this.root.classList.remove('souldrag');
+        if (to) this.game.soulDrop(k, to);
+        return;
+      }
       if (!k.startsWith('stash:')) return;
       e.preventDefault();
       this.game.itemDrop(k);
@@ -278,6 +285,7 @@ export class InventoryWindow {
     cell.innerHTML = c ? `<img class="px ic" src="${c.icon}" alt="">${count != null ? `<span class="it icnt">${count}</span>` : ''}` : '';
     cell.classList.toggle('rar', !!c);
     cell.classList.toggle('dim', !!c?.dim);
+    cell.classList.toggle('sock', !!c?.sockets);
     if (c) cell.style.setProperty('--rc', c.color); else cell.style.removeProperty('--rc');
     cell.dataset.tip = c ? c.tip : '';
   }
@@ -348,7 +356,8 @@ export class InventoryWindow {
         this.fill(cell, st, st.count);
         cell.classList.add('stack');
         cell.draggable = true;                                  // stos (mikstury, materiały) – przeciąganie do okna handlu
-        cell.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/plain', st.key); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; });
+        cell.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/plain', st.key); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; if (st.key.startsWith('mat:soul_')) this.root.classList.add('souldrag'); });
+        cell.addEventListener('dragend', () => this.root.classList.remove('souldrag'));
         cell.addEventListener('click', () => this.game.stackClick(st.key));
       }
       this.tip(cell, () => cell.dataset.tip || '');

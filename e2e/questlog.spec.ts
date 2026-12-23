@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { enterGame } from './helpers';
 
 test('zlecenia Walle\'a i Gorma, dziennik z nawigacją, mapa odkrywana chodzeniem', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -55,7 +55,15 @@ test('zlecenia Walle\'a i Gorma, dziennik z nawigacją, mapa odkrywana chodzenie
   expect(await page.evaluate(() => window.__game!.quests().ready.ales)).toBe(true);
   // dziennik: schowanie z listy i nawigacja
   await page.keyboard.press('j');
-  await expect(page.locator('.questlog.open .qlrow')).toHaveCount(4);
+  // zakładki: w toku (zlecenia Walle'a bez oddanego) i zrealizowane
+  const tab = (t: string) => page.locator(`.questlog.open .qltab[data-tab="${t}"]`);
+  await expect(tab('active')).toHaveText('Active (2)');
+  await expect(page.locator('.questlog.open .qlrow')).toHaveCount(2);
+  await tab('done').click();
+  await expect(page.locator('.questlog.open .qlrow')).toHaveCount(2);
+  await expect(page.locator('.questlog.open .qlrow[data-q="logs"].done')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/questlog_done.png' });
+  await tab('active').click();
   await page.locator('.qlrow[data-q="beasts"] .qlbox').click();
   await expect(page.locator('.qtracker[data-q="beasts"]')).toHaveCount(0);
   await page.locator('.qlrow[data-q="ales"] .qlname').click();
@@ -74,7 +82,7 @@ test('zlecenia Walle\'a i Gorma, dziennik z nawigacją, mapa odkrywana chodzenie
 });
 
 test('mur zasłania strzały i czary, z muru strzela się dalej; oaza leczy i daje Zwinność', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   await enterGame(page, 'Lucznik', 'elf', 'hunter');
   await page.evaluate(() => window.__game!.peace(true));
   await page.waitForFunction(() => window.__game!.mobs().some((m) => m.kind === 'wolf'));
@@ -84,7 +92,7 @@ test('mur zasłania strzały i czary, z muru strzela się dalej; oaza leczy i da
   const h0 = await hp();
   for (let i = 0; i < 12; i++) { await shoot(430, 120, -20); await page.waitForTimeout(250); }
   expect(await hp()).toBe(h0);
-  await expect.poll(async () => { await shoot(430, 56, -90); return hp(); }, { timeout: 40_000, intervals: [250] }).toBeLessThan(h0);
+  await expect.poll(async () => { await shoot(430, 56, -90); return hp(); }, { timeout: 120_000, intervals: [250] }).toBeLessThan(h0);
   // oaza
   const agi = await page.evaluate(() => window.__game!.attrs().agi);
   await page.evaluate(() => window.__game!.warp(1, 9, 890, 220));

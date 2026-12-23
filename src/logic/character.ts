@@ -74,6 +74,32 @@ export const ORC_HAIR: { id: string; name: string }[] = [
 export const ORC_HAIR_COLORS: { id: string; name: string; swatch: string }[] = [
   { id: 'black', name: 'Black', swatch: '#2c2a34' }, { id: 'gray', name: 'Grey', swatch: '#76767f' }, { id: 'white', name: 'White', swatch: '#ece9e2' }, { id: 'ginger', name: 'Ginger', swatch: '#b25022' },
 ];
+/** rasy z gotowych arkuszy, którym można zmienić fryzurę: 'class' – wrysowana w strój klasy; pierwszy kolor – domyślny
+ *  (niziołek, nieumarły: tools/racepack/race_hair.py) */
+export const RACE_HAIR: Partial<Record<Race, { styles: { id: string; name: string }[]; colors: { id: string; name: string; swatch: string }[] }>> = {
+  orc: { styles: ORC_HAIR, colors: ORC_HAIR_COLORS },
+  halfling: {
+    styles: [{ id: 'class', name: 'Side fringe' }, { id: 'curls', name: 'Curls' }, { id: 'tousled', name: 'Tousled' }, { id: 'bob', name: 'Bob' }, { id: 'bun', name: 'Bun' },
+      { id: 'braids', name: 'Twin braids' }, { id: 'loose', name: 'Long and loose' }],
+    colors: [{ id: 'straw', name: 'Straw blond', swatch: '#deb868' }, { id: 'brown', name: 'Brown', swatch: '#7a4e2c' }, { id: 'chestnut', name: 'Chestnut', swatch: '#8a3e2a' },
+      { id: 'ginger', name: 'Ginger', swatch: '#b25022' }, { id: 'black', name: 'Black', swatch: '#2c2a34' }, { id: 'white', name: 'White', swatch: '#ece9e2' }],
+  },
+  undead: {
+    styles: [{ id: 'class', name: 'Grave-worn' }, { id: 'wisps', name: 'Last wisps' }, { id: 'crest', name: 'Mohawk' }, { id: 'topknot', name: 'Topknot' }, { id: 'ponytail', name: 'High ponytail' },
+      { id: 'braids', name: 'Twin braids' }, { id: 'dreads', name: 'Dreadlocks' }, { id: 'mane', name: 'Wild mane' }, { id: 'loose', name: 'Long and loose' }],
+    colors: [{ id: 'black', name: 'Black', swatch: '#2c2a34' }, { id: 'gray', name: 'Grey', swatch: '#76767f' }, { id: 'white', name: 'White', swatch: '#ece9e2' }],
+  },
+};
+/** rasy, którym stylistka może zmienić włosy (krasnolud i półolbrzym mają je wrysowane, minotaur – sierść) */
+export const canRestyle = (r: Race) => !!RACE_HAIR[r] || r === 'human' || r === 'elf';
+/** wygląd po wizycie u stylistki: z nowego wyglądu wchodzą tylko włosy (reszta zostaje); broda w kolorze włosów zmienia się z nimi */
+export function restyle(race: Race, old: Look, next: Partial<Look>): Look {
+  if (!canRestyle(race)) return old;
+  if (RACE_HAIR[race]) return normalizeLook(race, { ...old, mane: next.mane ?? old.mane, maneColor: next.maneColor ?? old.maneColor });
+  const hairColor = next.hairColor ?? old.hairColor;
+  return normalizeLook(race, { ...old, hair: next.hair ?? old.hair, hairColor, beardColor: old.beardColor === old.hairColor ? hairColor : old.beardColor });
+}
+export const sameHair = (a: Look, b: Look) => a.hair === b.hair && a.hairColor === b.hairColor && a.mane === b.mane && a.maneColor === b.maneColor;
 /** minotaur: kolory sierści i rodzaje rogów (arkusze i nakładki rogów – src/chars/minotaur.ts) */
 export const FURS: { id: string; name: string; swatch: string }[] = [
   { id: 'brown', name: 'Brown', swatch: '#98603e' }, { id: 'black', name: 'Black', swatch: '#3a3238' }, { id: 'white', name: 'White', swatch: '#f0ece2' },
@@ -203,8 +229,6 @@ export const BEARDS: { id: string; name: string }[] = [
 
 /** punkty do rozdzielenia przy tworzeniu postaci */
 export const START_POINTS = BALANCE.startPoints;
-/** punkty za każdy awans */
-export const POINTS_PER_LEVEL = BALANCE.pointsPerLevel;
 export const MAX_LEVEL = BALANCE.maxLevel;
 /** exp potrzebny na awans z poziomu n na n+1 (indeks = n) */
 export const EXP_TO_NEXT: readonly number[] = BALANCE.expToNext;
@@ -223,8 +247,8 @@ export const sumAttrs = (a: Attributes) => a.str + a.dex + a.agi + a.vit + a.ene
 export interface Derived { hp: number; mana: number; manaRegen: number }
 export const ATTR_MAX = BALANCE.attrMax;
 
-/** część krzywej poziomu 0–1 (1. poziom – 0, 99. – 1) */
-export const levelCurve = (level: number, pow: number) => (Math.max(0, Math.min(MAX_LEVEL, level) - 1) / (MAX_LEVEL - 1)) ** pow;
+/** część krzywej poziomu (1. poziom – 0, 99. – 1; tabele w balance.ts są dla poziomu 99, na 100. wychodzi minimalnie więcej) */
+export const levelCurve = (level: number, pow: number) => (Math.max(0, Math.min(MAX_LEVEL, level) - 1) / 98) ** pow;
 
 /** zdrowie: klasa, poziom i Witalność (BALANCE.hp) */
 export function maxHp(cls: ClassId | LockedClassId, level: number, vit: number): number {
@@ -249,12 +273,27 @@ export function validAllocation(alloc: Attributes, available: number): boolean {
   return v.every((x) => Number.isInteger(x) && x >= 0) && sumAttrs(alloc) <= available;
 }
 
-/** rozdzielone punkty ponad limit atrybutu wracają do wolnych (zapisy sprzed limitu 99) */
-export function capAllocation(race: Race, cls: ClassId, alloc: Attributes): { alloc: Attributes; refund: number } {
-  const b = baseAttributes(race, cls), out = { ...alloc };
-  let refund = 0;
-  for (const k of Object.keys(out) as AttrId[]) { const over = b[k] + out[k] - ATTR_MAX; if (over > 0) { const n = Math.min(over, out[k]); out[k] -= n; refund += n; } }
-  return { alloc: out, refund };
+const ATTR_KEYS: AttrId[] = ['str', 'dex', 'agi', 'vit', 'ene', 'luc'];
+/** wszystkie punkty atrybutów do poziomu level (z rozdanymi przy tworzeniu). Na najwyższym poziomie starczają dokładnie na
+ *  BALANCE.attrGoal (99 / 99 / 60) w trzech najmocniejszych atrybutach klasy i rasy; po drodze przybywa ich równo */
+export function attrBudget(race: Race, cls: ClassId, level: number): number {
+  const top = Object.values(baseAttributes(race, cls)).sort((a, b) => b - a).slice(0, BALANCE.attrGoal.length);
+  const all = BALANCE.attrGoal.reduce((s, g, i) => s + Math.max(0, g - top[i]), 0);
+  return START_POINTS + Math.round(((all - START_POINTS) * (Math.max(1, Math.min(MAX_LEVEL, level)) - 1)) / (MAX_LEVEL - 1));
+}
+/** punkty, których postać jeszcze nie rozdała */
+export const freePoints = (race: Race, cls: ClassId, level: number, alloc: Attributes) => Math.max(0, attrBudget(race, cls, level) - sumAttrs(alloc));
+/** po resecie każdy atrybut ma 1: punkty bazowe klasy i rasy też wracają do rozdania (ujemne wartości) */
+export const resetAlloc = (race: Race, cls: ClassId): Attributes => {
+  const b = baseAttributes(race, cls);
+  return Object.fromEntries(ATTR_KEYS.map((k) => [k, 1 - b[k]])) as unknown as Attributes;
+};
+/** poprawny rozdział: każdy atrybut 1–99, a gdy rozdano więcej, niż daje poziom (zapisy sprzed zmiany puli), wszystko wraca do rozdania */
+export function fitAllocation(race: Race, cls: ClassId, level: number, alloc: Attributes): { alloc: Attributes; points: number } {
+  const b = baseAttributes(race, cls);
+  let out = Object.fromEntries(ATTR_KEYS.map((k) => [k, Math.max(1 - b[k], Math.min(ATTR_MAX - b[k], Math.floor(alloc[k]) || 0))])) as unknown as Attributes;
+  if (sumAttrs(out) > attrBudget(race, cls, level)) out = { str: 0, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0 };
+  return { alloc: out, points: freePoints(race, cls, level, out) };
 }
 
 /** nazwa: 3–16 znaków, litery (także polskie), cyfry i pojedyncze spacje; zwraca błąd albo null */
@@ -295,9 +334,10 @@ export function normalizeLook(race: Race, look0: Partial<Look> | object): Look {
     // dawne postacie: samiec miał zawsze pazury na piersi
     out.scar = SCARS.some((x) => x.id === look.scar) ? (look.scar as string) : gender === 'female' ? 'none' : 'chest';
   }
-  if (race === 'orc') {
-    out.mane = ORC_HAIR.some((h) => h.id === look.mane) ? (look.mane as string) : 'class';
-    out.maneColor = ORC_HAIR_COLORS.some((h) => h.id === look.maneColor) ? (look.maneColor as string) : 'black';
+  const own = RACE_HAIR[race];
+  if (own) {
+    out.mane = own.styles.some((h) => h.id === look.mane) ? (look.mane as string) : 'class';
+    out.maneColor = own.colors.some((h) => h.id === look.maneColor) ? (look.maneColor as string) : own.colors[0].id;
   }
   if (race === 'halfgiant') out.kind = ['barbarzynca', 'kolos', 'wodz'].includes(look.kind as string) ? (look.kind as string) : 'barbarzynca';
   return out;

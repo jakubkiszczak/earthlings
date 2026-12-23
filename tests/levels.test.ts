@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { attackInterval, healAmount, hitChance, makeMob, mobAgi, mobDef, mobDex, MOBS, resisted, rollLevel, seeded, updateMob, zoneLevels, type MobKind } from '../src/logic/combat';
-import { ATTR_MAX, capAllocation, CLASSES, LOCKED_CLASSES, maxHp, MAX_LEVEL, type ClassId, type LockedClassId } from '../src/logic/character';
+import { ATTR_MAX, attrBudget, baseAttributes, CLASSES, fitAllocation, LOCKED_CLASSES, maxHp, MAX_LEVEL, RACE_CLASSES, resetAlloc, START_POINTS, sumAttrs, type ClassId, type LockedClassId, type Race } from '../src/logic/character';
 import { parseSave } from '../src/logic/save';
 
 const near = (x: number, y: number) => expect(Math.abs(x - y)).toBeLessThanOrEqual(y * 0.01);
+import { dropUnfit, equipFromBag, ITEMS, startInventory } from '../src/logic/items';
 
 describe('zdrowie z klasy, poziomu i Witalności', () => {
   it('liczby podane przez autora (poziom 99)', () => {
@@ -30,15 +31,35 @@ describe('zdrowie z klasy, poziomu i Witalności', () => {
 });
 
 describe('atrybuty 1–99', () => {
-  it('nadmiar ponad 99 wraca do rozdania', () => {
-    const r = capAllocation('human', 'warrior', { str: 200, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0 });
-    expect(15 + r.alloc.str).toBe(ATTR_MAX);
-    expect(r.refund).toBe(200 - r.alloc.str);
+  const zero = { str: 0, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0 };
+  it('pula na 100. poziomie: dwa atrybuty po 99 i trzeci na 60 – dla każdej rasy i klasy, także po resecie', () => {
+    for (const race of Object.keys(RACE_CLASSES) as Race[]) for (const cls of RACE_CLASSES[race]) {
+      const b = baseAttributes(race, cls), top = Object.values(b).sort((x, y) => y - x), all = attrBudget(race, cls, MAX_LEVEL);
+      expect(all).toBe(258 - top[0] - top[1] - top[2]);
+      expect(all - sumAttrs(resetAlloc(race, cls))).toBeGreaterThanOrEqual(98 + 98 + 59);      // po resecie: dowolne trzy
+      expect(attrBudget(race, cls, 1)).toBe(START_POINTS);
+      for (let l = 2; l <= MAX_LEVEL; l++) expect(attrBudget(race, cls, l)).toBeGreaterThan(attrBudget(race, cls, l - 1));
+    }
   });
-  it('stary zapis: poziom 100 → 99, nadmiar atrybutu w wolnych punktach', () => {
-    const c = { id: 'x', name: 'Stary', race: 'human', cls: 'warrior', look: {}, alloc: { str: 100, dex: 0, agi: 0, vit: 0, ene: 0, luc: 0 }, level: 100, exp: 0, gold: 0, pos: null, created: 1, played: 1, points: 3 };
+  it('atrybut najwyżej 99; rozdane ponad pulę wracają do rozdania', () => {
+    expect(fitAllocation('human', 'warrior', 100, { ...zero, str: 200 }).alloc.str + baseAttributes('human', 'warrior').str).toBe(ATTR_MAX);
+    expect(fitAllocation('human', 'warrior', 10, { ...zero, str: 60 })).toEqual({ alloc: zero, points: attrBudget('human', 'warrior', 10) });
+  });
+  it('zapis: poziom do 100, wolne punkty liczone z poziomu', () => {
+    const c = { id: 'x', name: 'Stary', race: 'human', cls: 'warrior', look: {}, alloc: { ...zero, str: 100 }, level: 100, exp: 0, gold: 0, pos: null, created: 1, played: 1, points: 3 };
     const [o] = parseSave(JSON.stringify({ version: 1, chars: [c] })).chars;
-    expect([o.level, o.alloc.str, o.points]).toEqual([99, 84, 3 + 16]);
+    expect([o.level, o.alloc.str, o.points]).toEqual([100, 84, attrBudget('human', 'warrior', 100) - 84]);
+  });
+  it('przedmiot z wymaganym atrybutem wraca do plecaka, gdy postać go nie spełnia', () => {
+    ITEMS.heavy = { ...ITEMS.armor1, id: 'heavy', req: { str: 40 } };
+    try {
+      const inv = startInventory('warrior'), a = { str: 40, dex: 1, agi: 1, vit: 1, ene: 1, luc: 1 };
+      inv.eq.armor = 'heavy';
+      expect(dropUnfit(inv, 5, 'warrior', 'human', a)).toEqual([]);
+      expect(dropUnfit(inv, 5, 'warrior', 'human', { ...a, str: 1 })).toEqual(['heavy']);
+      expect([inv.eq.armor, inv.bag[0], inv.eq.weapon]).toEqual([null, 'heavy', 'sword1']);
+      expect(equipFromBag(inv, 0, 5, 'warrior', 'human', { ...a, str: 39 })).toBe('Requires 40 Strength.');
+    } finally { delete ITEMS.heavy; }
   });
 });
 

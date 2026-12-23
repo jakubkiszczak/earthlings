@@ -13,7 +13,7 @@ import { loadMinotaur, minoKit, minotaurLoaded, minotaurSheet } from '../chars/m
 import { GIANT_KINDS, loadPack, packLoaded, packSheet } from '../chars/racepack';
 import { startSkills } from '../logic/skilltree';
 import {
-  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, isPackRace, LOINS, MINO_EYES, SCARS, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, ORC_HAIR, ORC_HAIR_COLORS, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
+  ATTRS, BEARDS, CLASSES, classAllowed, classInfo, FURS, HORNS, isPackRace, LOINS, MINO_EYES, SCARS, RACE_CLASSES, GENDERS, HAIR_COLORS, HAIR_STYLES, RACE_HAIR, RACES, SKINS, START_POINTS, addAttrs, baseAttributes, canHaveBeard,
   defaultLook, derived, nameError, normalizeLook,
   type AttrId, type Attributes, type ClassId, type LockedClassId, type Look, type Race,
 } from '../logic/character';
@@ -50,7 +50,7 @@ const DIRS8_ORDER: [string, boolean][] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 
 /** wycinek klatki postaci paper doll (82×93) z marginesem na miecz */
 const DOLL_CROP: [number, number, number, number] = [8, 14, 66, 75];
 
-class Preview {
+export class Preview {
   readonly canvas = el('canvas', 'pv');
   private sheet: CharSheet | null = null;
   /** kadr klatki 82×93 (stopy w 41,82): paper doll – DOLL_CROP, minotaur – własny (szerszy topór, rogi) */
@@ -615,9 +615,10 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
     const cScar = carousel(() => SCARS, () => look.scar ?? 'none', (v) => { look = { ...look, scar: v }; }, 'Scars');
     const furGrp = group('Fur', cFur.w), hornGrp = group('Horns', cHorns.w), eyeGrp = group('Eyes', cEyes.w), loinGrp = group('Loincloth', cLoin.w), scarGrp = group('Scars', cScar.w);
     const minoGrps = [furGrp, hornGrp, eyeGrp, loinGrp, scarGrp];
-    // ork: fryzura i jej kolor
-    const cMane = carousel(() => ORC_HAIR, () => look.mane ?? 'class', (v) => { look = { ...look, mane: v }; }, 'Hairstyle');
-    const cManeColor = choice(ORC_HAIR_COLORS, () => look.maneColor ?? 'black', (v) => { look = { ...look, maneColor: v }; }, Object.fromEntries(ORC_HAIR_COLORS.map((c) => [c.id, c.swatch])));
+    // ork, niziołek, nieumarły: fryzura i jej kolor
+    const own = () => RACE_HAIR[race] ?? RACE_HAIR.orc!;
+    const cMane = carousel(() => own().styles, () => look.mane ?? 'class', (v) => { look = { ...look, mane: v }; }, 'Hairstyle');
+    const cManeColor = choice(() => own().colors, () => look.maneColor ?? own().colors[0].id, (v) => { look = { ...look, maneColor: v }; }, Object.fromEntries(Object.values(RACE_HAIR).flatMap((r) => r!.colors).map((c) => [c.id, c.swatch])));
     const orcGrps = [group('Hairstyle', cMane.w), group('Hair colour', cManeColor.w)];
     // klasy w przygotowaniu (do obejrzenia, bez tworzenia postaci)
     const soon = el('div', 'choice soon');
@@ -676,8 +677,8 @@ export function createMenu(store: GameStore, onPlay: (c: SavedChar) => void, gea
       for (const g of minoGrps) g.style.display = mino ? '' : 'none';
       for (const g of humanoid) g.style.display = mino || pack ? 'none' : '';
       cMane.sync(); cManeColor.sync();
-      for (const g of orcGrps) g.style.display = race === 'orc' ? '' : 'none';
-      lookNote.style.display = pack && race !== 'orc' ? '' : 'none';
+      for (const g of orcGrps) g.style.display = RACE_HAIR[race] ? '' : 'none';
+      lookNote.style.display = pack && !RACE_HAIR[race] ? '' : 'none';
       // klasy zapowiedziane: dziś wszystkie klasy z arkusza są grywalne (UPCOMING_CLASSES puste)
       soon.innerHTML = ''; soon.style.display = 'none';
       clsInfo.textContent = classInfo(race, cls);

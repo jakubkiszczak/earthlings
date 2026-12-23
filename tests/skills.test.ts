@@ -49,7 +49,7 @@ describe('drzewko', () => {
   it.each(pairs)('%s %s: poprawny układ, jedna umiejętność startowa, wszystko da się poznać', (race, cls) => {
     const tree = treeOf(cls, race);
     expect(treeErrors(tree)).toEqual([]);
-    if (tree.length) expect(L.skillsOf(cls, race)[0].id).toBe(tree.find((n) => n.start)!.id); else expect(L.skillsOf(cls, race)).toEqual([]);
+    if (tree.some((n) => n.start)) expect(L.skillsOf(cls, race)[0].id).toBe(tree.find((n) => n.start)!.id); else expect(L.skillsOf(cls, race)).toEqual([]);
     const s = startSkills(cls, race);
     expect(s.points).toBe(0);
     s.points = 1000;

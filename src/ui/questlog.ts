@@ -11,13 +11,16 @@ export class QuestLogWindow extends ArtWindow<Layout> {
   private readonly list = el('div', 'qllist');
   private readonly page = el('div', 'qlpage');
   private sel: QuestId | null = null;
+  /** zakładka: zadania w toku albo zrealizowane */
+  private tab: 'active' | 'done' = 'active';
+  private readonly tabs = el('div', 'qltabs');
   private last = '';
 
   constructor(host: HTMLElement, private readonly d: { entries(): QuestEntry[]; log: LogState; onChange(): void }) { super(host, 'questlog', 'QUEST LOG'); }
 
   protected build(L: Layout) {
     const [x, y, w, h] = L.left, [x2, y2, w2, h2] = L.right;
-    this.root.append(at(el('div', 'it qlhead', 'Quests'), x, y, w), at(el('div', 'it qlhead', 'Details'), x2, y2, w2), at(this.list, x, y + 26, w, h - 26), at(this.page, x2, y2 + 26, w2, h2 - 26));
+    this.root.append(at(this.tabs, x, y, w), at(el('div', 'it qlhead', 'Details'), x2, y2, w2), at(this.list, x, y + 26, w, h - 26), at(this.page, x2, y2 + 26, w2, h2 - 26));
     this.list.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   }
 
@@ -29,8 +32,15 @@ export class QuestLogWindow extends ArtWindow<Layout> {
   refresh() { if (this.open && JSON.stringify(this.d.entries().map((q) => [q.id, q.goal])) !== this.last) this.render(); }
 
   protected render() {
-    const qs = this.d.entries(), log = this.d.log;
-    this.last = JSON.stringify(qs.map((q) => [q.id, q.goal]));
+    const all = this.d.entries(), log = this.d.log, qs = all.filter((q) => !!q.done === (this.tab === 'done'));
+    this.last = JSON.stringify(all.map((q) => [q.id, q.goal]));
+    this.tabs.replaceChildren(...(['active', 'done'] as const).map((id) => {
+      const b = el('button', 'qltab' + (this.tab === id ? ' on' : ''), `${id === 'done' ? 'Completed' : 'Active'} (${all.filter((q) => !!q.done === (id === 'done')).length})`);
+      b.dataset.tab = id;
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(this.tab === id));
+      b.addEventListener('click', () => { this.tab = id; this.sel = null; this.render(); });
+      return b;
+    }));
     const cur = qs.find((q) => q.id === this.sel) ?? qs[0] ?? null;
     this.sel = cur?.id ?? null;
     this.list.replaceChildren();
@@ -47,7 +57,7 @@ export class QuestLogWindow extends ArtWindow<Layout> {
       row.append(box, name);
       this.list.append(row);
     }
-    if (!qs.length) this.list.append(el('div', 'qlempty', 'No quests yet. Look for people with a yellow mark above their heads.'));
+    if (!qs.length) this.list.append(el('div', 'qlempty', this.tab === 'done' ? 'No completed quests yet.' : 'No active quests. Look for people with a yellow mark above their heads.'));
     this.page.replaceChildren();
     if (!cur) return;
     this.page.append(el('div', 'qltitle', esc(cur.title)), el('div', 'qldim', `Given by ${esc(cur.giver)}`), el('p', '', esc(cur.story)), el('div', 'qlsub', cur.done ? 'Status' : 'Next step'), el('p', 'qlgoal', esc(cur.goal)),

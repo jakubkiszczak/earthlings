@@ -14,3 +14,4 @@
   box-shadow: inset 0 calc(var(--s) * 1px) 0 #5f5864; cursor: pointer; }
 .qtydlg button:hover { background: #2a5a24; }
 .qtydlg .qbtns { display: flex; gap: calc(var(--s) * 4px); }
+.qtydlg.confirm { max-width: calc(var(--s) * 190px); text-align: center; z-index: 40; }

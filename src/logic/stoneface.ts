@@ -56,7 +56,7 @@ export type Effect =
   | { open: 'ellie' | 'market' | 'shop' }
   | { enter: 'room' }
   /** zadania obok kamiennej twarzy (zwój Meremora, pytania do Dagastusa, zlecenia „job:…” z jobs.ts) – wykonuje gra */
-  | { run: 'meremorAccept' | 'meremorLater' | 'meremorDone' | 'askDagastus' | `job:${string}` };
+  | { run: 'meremorAccept' | 'meremorLater' | 'meremorDone' | 'askDagastus' | 'respec' | `job:${string}` };
 export interface Choice { label: string; fx?: Effect[]; next?: Dialog }
 export interface Dialog { who: string; text: string; note?: string; choices: Choice[] }
 

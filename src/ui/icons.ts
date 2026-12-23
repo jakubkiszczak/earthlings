@@ -1,3 +1,4 @@
+import { baseId, isSoul, SOUL_BY_ID } from '../data/souls';
 import { WOOD } from '../logic/crafting';
 // Ikony 14×14 rysowane kodem (pixel art) dla umiejętności łowcy i strzał – jako data URL do <img>.
 const S = 14;
@@ -77,6 +78,8 @@ export const ICONS2 = {
 
 /** ikona przedmiotu: z zestawu HUD (legacy) albo rysowana */
 export function itemIcon(id: string, legacy: Record<string, string>): string {
+  id = baseId(id);
+  if (isSoul(id)) return soulIcon(id);
   if (id.startsWith('catapult')) return ICON_CATAPULT;
   if (id.startsWith('balloon')) return ICON_BALLOON;
   if (id === 'axe') return ICON_AXE;
@@ -96,6 +99,25 @@ export function itemIcon(id: string, legacy: Record<string, string>): string {
   const map: Record<string, string> = { sword: 'sword', shield: 'shield', helm: 'helm', armor: 'chest', boots: 'boots', ring: 'ring', gloves: 'gloves', amulet: 'amulet' };
   const k = Object.keys(map).find((p) => id.startsWith(p));
   return legacy[`icon_${map[k ?? 'sword']}`];
+}
+
+/** dusza potwora: świetlisty płomyk w kolorach potwora */
+const soulCache = new Map<string, string>();
+function soulIcon(id: string): string {
+  let u = soulCache.get(id);
+  if (u) return u;
+  const [l, c, d] = SOUL_BY_ID[id].color;
+  u = icon((px) => {
+    // obrys płomyka: [y, od x, do x]
+    for (const [y, a, b] of [[0, 8, 8], [1, 7, 8], [2, 6, 8], [3, 5, 8], [4, 4, 9], [5, 3, 10], [6, 3, 10], [7, 2, 11], [8, 2, 11], [9, 2, 11], [10, 3, 10], [11, 4, 9], [12, 5, 8]]) {
+      for (let x = a; x <= b; x++) px(x, y, x === b || y >= 11 ? d : x === a ? l : c);
+    }
+    for (const [x, y] of [[5, 7], [6, 6], [6, 7], [7, 7], [5, 8], [6, 8]]) px(x, y, l);
+    px(5, 9, d); px(8, 9, d);
+    px(11, 3, c); px(3, 2, l); px(12, 5, d);
+  });
+  soulCache.set(id, u);
+  return u;
 }
 
 /** maczuga uzdrowiciela: ukośny trzonek i żelazna głowica z piórami */
@@ -306,6 +328,15 @@ const ICON_TOWN_SCROLL = icon((px) => {
   for (let y = 6; y <= 9; y++) for (let x = 5; x <= 8; x++) px(x, y, '#3a6ae8');
   px(5, 5, '#3a6ae8'); px(8, 5, '#3a6ae8'); px(5, 6, '#9ad0ff'); px(6, 9, '#1c3a8a'); px(7, 9, '#1c3a8a'); px(7, 8, '#1c3a8a'); px(6, 8, '#1c3a8a');
 });
+/** Zwój Tornemii: szkarłatne wałki ze złotem, na pergaminie korona */
+const ICON_TORNEMIA_SCROLL = icon((px) => {
+  for (let y = 3; y <= 10; y++) for (let x = 3; x <= 10; x++) px(x, y, y === 3 ? '#f6ead0' : y === 10 ? '#b89a62' : '#e8d6a4');
+  for (const y of [1, 2, 11, 12]) for (let x = 2; x <= 11; x++) px(x, y, y === 1 || y === 11 ? '#c83a40' : '#7a1c28');
+  for (const y of [1, 2, 11, 12]) { px(1, y, '#ffde78'); px(12, y, '#d8a838'); }
+  for (const x of [4, 6, 7, 9]) px(x, 5, '#ffde78');
+  for (let x = 4; x <= 9; x++) { px(x, 6, x % 2 ? '#e2ac38' : '#ffde78'); px(x, 7, '#e2ac38'); px(x, 8, '#b47a1e'); }
+  px(5, 7, '#d0344a'); px(8, 7, '#3a6ae8');
+});
 /** Flying Powder: lniany woreczek przewiązany sznurkiem, nad nim unosi się błękitny pył */
 const ICON_POWDER = icon((px) => {
   for (let y = 7; y <= 13; y++) for (let x = 2; x <= 11; x++) {
@@ -407,7 +438,7 @@ const ICON_VENOM = icon((px) => {
   for (let x = 4; x <= 9; x++) px(x, 13, O);
 });
 const FOOD_ICONS: Record<string, string> = { rod: ICON_ROD, fish: ICON_FISH, apple: ICON_APPLE, potato: ICON_POTATO, bread: ICON_BREAD, flowers: ICON_FLOWERS,
-  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, super_potion: ICON_SUPER, town_scroll: ICON_TOWN_SCROLL, flying_powder: ICON_POWDER, lute: ICON_LUTE,
+  tobacco: ICON_TOBACCO, bottle: ICON_BOTTLE, berries: ICON_BERRIES, toadstool: ICON_TOADSTOOL, calm_draught: ICON_DRAUGHT, super_potion: ICON_SUPER, town_scroll: ICON_TOWN_SCROLL, tornemia_scroll: ICON_TORNEMIA_SCROLL, flying_powder: ICON_POWDER, lute: ICON_LUTE,
   iron_ore: ICON_IRON_ORE, iron_bar: ICON_IRON_BAR, nails: ICON_NAILS, tar: ICON_TAR, rope: ICON_ROPE, canvas: ICON_CANVAS, wicker: ICON_WICKER, oil: ICON_OIL, ale: ICON_ALE, scorpion_venom: ICON_VENOM };
 
 // drewno: ten sam rysunek w kolorach rodzaju; ryby – osobna ikona dla każdego gatunku (fishIcon)
@@ -550,11 +581,27 @@ export const ICON_ROTATORO = icon((px) => {
 });
 
 /** szarża minotaura: rogi i pęd (smugi) */
+export const ICON_HORSE = icon((px) => {
+  // głowa konia w profilu: szyja z grzywą, uszy, ogłowie
+  const R: [number, number, number][] = [[1, 6, 7], [2, 5, 8], [3, 4, 9], [4, 4, 11], [5, 4, 12], [6, 3, 13], [7, 3, 13], [8, 3, 8], [9, 3, 8], [10, 2, 9], [11, 2, 9], [12, 2, 10]];
+  for (const [y, a, b] of R) for (let x = a; x <= b; x++) px(x, y, x <= a + 1 ? '#3a2620' : y >= 7 && x > 8 ? '#7a482c' : x > b - 2 && y < 7 ? '#c08a5c' : '#9e6038');
+  px(6, 0, '#9e6038'); px(8, 1, '#9e6038'); px(8, 4, '#140c0a'); px(12, 6, '#4a2c20');
+  for (const [x, y] of [[10, 4], [10, 5], [10, 6], [10, 7], [9, 5], [7, 6], [8, 6]]) px(x, y, '#e0b04a');
+});
+
 export const ICON_CHARGE = icon((px) => {
   for (let y = 5; y <= 10; y++) for (let x = 5; x <= 10; x++) if ((x - 7.5) ** 2 + (y - 7.8) ** 2 < 7.5) px(x, y, y > 8 ? '#7a4a2e' : '#986040');
   for (const [x, y] of [[4, 5], [3, 4], [3, 3], [4, 2], [11, 5], [12, 4], [12, 3], [11, 2]]) px(x, y, y < 3 ? '#8a7a68' : '#f2eadc');
   px(6, 7, '#e83a2a'); px(9, 7, '#e83a2a');
   for (const y of [6, 8, 10]) { px(0, y, '#c8f0ff'); px(1, y, '#c8f0ff'); px(2, y + 1, '#a0d0e8'); }
+});
+
+/** tupnięcie: stopa w bucie, pęknięcia i kurz */
+export const ICON_STOMP = icon((px) => {
+  for (let y = 0; y <= 6; y++) for (let x = 5; x <= 8; x++) px(x, y, y > 4 ? '#5a3a24' : x === 5 ? '#c08a5c' : x === 8 ? '#7a482c' : '#9e6038');
+  for (let y = 7; y <= 9; y++) for (let x = 4; x <= 10 - (y === 7 ? 1 : 0); x++) px(x, y, y === 9 ? '#2c1c14' : x < 6 ? '#8a5a30' : '#6a4420');
+  for (const [x, y] of [[1, 10], [2, 11], [3, 10], [4, 11], [5, 12], [7, 11], [8, 12], [9, 11], [11, 10], [12, 11], [13, 10]]) px(x, y, '#e8d0a0');
+  for (const [x, y] of [[1, 7], [0, 8], [2, 8], [12, 7], [13, 8], [12, 5], [1, 5]]) px(x, y, '#c8a878');
 });
 
 /** katapulta: rama na dwóch kołach, ramię z łyżką i kamieniem */
@@ -611,6 +658,7 @@ const SKILL_ICONS: Record<string, string> = {
   fireelem: icon((px) => { flame(px, 7, 13, 12); flame(px, 4, 12, 7); flame(px, 10, 12, 8); disc(px, 7, 8, 1.6, [[1, '#3a1a10']]); px(6, 5, '#ffffff'); px(8, 5, '#ffffff'); }),
   airelem: icon((px) => { for (let k = 0; k < 40; k++) { const a = k * 0.42, r = 1 + (40 - k) * 0.14, y = 3 + k * 0.25; px(Math.round(7 + Math.cos(a) * r), Math.round(y + Math.sin(a) * 1.2), k < 14 ? '#f4f8ff' : k < 28 ? '#c8dcf0' : '#8aa8c8'); } px(6, 4, '#5a7aa8'); px(8, 4, '#5a7aa8'); }),
   headshot: icon((px) => { for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; px(Math.round(7 + Math.cos(a) * 5), Math.round(7 + Math.sin(a) * 5), '#e04a3a'); } line(px, 7, 0, 7, 4, '#f4e8d0'); line(px, 7, 10, 7, 14, '#f4e8d0'); line(px, 0, 7, 4, 7, '#f4e8d0'); line(px, 10, 7, 14, 7, '#f4e8d0'); px(7, 7, '#ffcf3a'); }),
+  horseman: ICON_HORSE,
   claws: icon((px) => { for (const x of [3, 7, 11]) line(px, x, 13, x - 1, 4, '#a0784a'); for (const x of [2, 6, 10]) px(x, 3, '#e0c8a0'); }),
 };
 /** ikona umiejętności: z zestawu HUD (legacy) albo rysowana */

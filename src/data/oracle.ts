@@ -24,6 +24,8 @@ export const TOPICS: Topic[] = [
   { keys: ['wood', 'chop', 'axe', 'tree', 'timber'], hints: ['An axe in the bag is enough; trees inside the town are not for you. Patience and good timing make the trunk fall sooner.'] },
   { keys: ['mine', 'mining', 'ore', 'pickaxe', 'iron', 'golin'], hints: ['Ore likes the company of cliffs and hates roads. Golin the smith will teach you how to listen to the stone.'] },
   { keys: ['smith', 'forge', 'craft', 'nails', 'anvil', 'trainer'], hints: ['The anvil forgives little: strike when the ring glows brightest. When experience is not enough, a trainer and some gold will be.'] },
+  { keys: ['tornemia', 'palace', 'capital city'], hints: ['Behind a ring of fog stands Tornemia, the capital, and no road leads there. Only a scroll that knows its name will carry you.'] },
+  { keys: ['soul', 'souls', 'loftus', 'slot'], hints: ['Some beasts leave their soul behind, though very rarely. Steel can hold it and grow stronger. In Tornemia the elf Loftus can call it out again, for a heavy purse.'] },
   { keys: ['town scroll', 'return', 'teleport', 'travel'], hints: ['Mailo sells scrolls that remember the way to Stilden. Do not read them while something is biting you.'] },
   { keys: ['flying powder', 'powder'], hints: ['A pinch of flying powder throws you somewhere on the same land, never where you planned. Mailo and Amara both sell it.'] },
   { keys: ['shop', 'buy', 'sell', 'mailo', 'merchant', 'amara', 'market', 'gold', 'money'], hints: ['Mailo weighs weapons and potions, Amara feeds the hungry from her stall. Gold hides in ore, fish and timber as surely as in the pockets of monsters.'] },
@@ -41,6 +43,7 @@ export const TOPICS: Topic[] = [
   { keys: ['dagastus', 'who are you', 'your name', 'seer', 'clairvoyant'], hints: ['I am Dagastus. I died once and stayed for the view. I see many things, though never all of them.'] },
   { keys: ['stilden', 'town', 'glastemia', 'world'], hints: ['Stilden is the safe heart of Glastemia. Every road that leaves it grows darker the further it goes.'] },
 ];
+export const DAGASTUS_RESPEC = 'I can lead you back to where your road began. You will forget your skills and every attribute will fall to 1 – all the points return to you, to be spent anew. Anything you are no longer strong enough to wear goes to your backpack.';
 export const DAGASTUS_INTRO = 'I see many things, traveller. Ask me a question, and I will try to find the answer.';
 export const LOST = ['The mist hides that from me. Ask about the lands of Glastemia, its monsters, crafts or people.', 'My sight does not reach there. Ask me about this world, its quests or its dangers.'];
 

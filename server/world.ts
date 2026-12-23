@@ -13,7 +13,7 @@ export interface ServerWorld {
   dungeons: { cx: number; cy: number; d: DungeonSpawn }[];
   /** posterunki strażników miasta (globalnie) */
   guards: [number, number][];
-  /** mieszkańcy miasta (walczą z potworami za murami) */
+  /** mieszkańcy miasta walczący z potworami (stylistka Clara siedzi na ławce i nie walczy) */
   folk: { kind: string; g: [number, number] }[];
   /** komórka wnętrza katedry (rozmowa z Dagastusem) */
   cathedral: { cx: number; cy: number } | null;
@@ -29,7 +29,7 @@ type Raw = Omit<RawWorld, 'cells' | 'interiors'> & SpawnInfo & {
 export function loadWorld(root: URL): ServerWorld {
   const dir = new URL('assets/generated/world/', root), json = <T>(u: URL) => JSON.parse(readFileSync(u, 'utf8')) as T;
   const raw = json<Raw>(new URL('world.json', dir)), C = raw.cellSize, grids = new Map<string, CellGrid>();
-  const built = STRUCTS.map((def) => ({ def, meta: json<Footprint>(new URL(`assets/art/props/${def.id}/${def.id}.json`, root)) }));
+  const built = STRUCTS.map((def) => ({ def, meta: json<Footprint>(new URL(`assets/art/props/${def.art ?? def.id}/${def.art ?? def.id}.json`, root)) }));
   const patch = structPatch(built, C);
   const load = (cx: number, cy: number, name: string) => {
     const walk = new URL(`${name}/walk.png`, dir);
@@ -57,6 +57,6 @@ export function loadWorld(root: URL): ServerWorld {
     map: onlineMap(raw as unknown as RawWorld), mobs: new MobMap(C, raw, grids, [raw.seaH, raw.streamH].filter((h): h is number => h != null)),
     cells: cells.map(({ cx, cy, biome }) => ({ cx, cy, biome })), dungeons,
     guards: (raw.guards ?? []).map((g) => [g.cx * C + g.u, g.cy * C + g.v]),
-    folk: [...(raw.folk ?? []), ...STRUCT_FOLK].filter((f) => f.cx === 1 && f.cy === 1).map((f) => ({ kind: f.kind, g: [f.cx * C + f.u, f.cy * C + f.v] })),
+    folk: [...(raw.folk ?? []), ...STRUCT_FOLK].filter((f) => f.cx === 1 && f.cy === 1 && f.kind !== 'stylist').map((f) => ({ kind: f.kind, g: [f.cx * C + f.u, f.cy * C + f.v] })),
   };
 }

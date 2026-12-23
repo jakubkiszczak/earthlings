@@ -167,6 +167,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .inv .ibag .ic { width: 28px; height: 28px; }
 .islot.rar { box-shadow: inset 0 0 0 1px var(--rc), inset 0 0 6px color-mix(in srgb, var(--rc) 45%, transparent); }
 .islot:hover { background: rgba(255, 230, 160, .12); }
+/* przeciągana dusza: przedmioty z wolnym slotem świecą */
+.inv.souldrag .islot.sock { box-shadow: inset 0 0 0 1px #d8a0ff, inset 0 0 8px #a45ad8; }
 .islot.locked { cursor: default; }
 /* miejsce przyciemnione w tle paczki, a odblokowane w grze – rozjaśnienie do wyglądu pozostałych */
 .islot.iunlock { background: rgba(150, 175, 130, 0.22); }

@@ -6,12 +6,13 @@ import { ArtWindow, at, el, type ArtLayout } from './artwin';
 
 interface Layout extends ArtLayout { map: number[] }
 interface Meta { k: number; base: number; views: { size: [number, number]; origin: [number, number] }[] }
-/** map.json: główny świat i `south` – Open Sea z pustynią (za mgłą) */
-interface Maps extends Meta { south?: Meta }
+/** map.json: główny świat, `south` – Open Sea z pustynią (za mgłą), `tornemia` – plan stolicy */
+interface Maps extends Meta { south?: Meta; tornemia?: Meta }
+export type MapArea = 'map' | 'south' | 'tornemia';
 export interface MapPlace { name: string; kind: 'town' | 'work' | 'danger'; g: [number, number] }
 export interface MapState {
-  /** bohater jest za mgłą – mapa Open Sea i pustyni */
-  south?: boolean;
+  /** mapa krainy, w której jest bohater */
+  area?: MapArea;
   rot: number; hero: [number, number]; here: string;
   /** odkryte pola (src/logic/explore.ts) i cele zadań w toku – fioletowe kropki także w nieodkrytym terenie */
   explored: Explored; quests: { title: string; g: [number, number] }[];
@@ -46,7 +47,9 @@ function drawFog(cv: HTMLCanvasElement, m: Meta, r: number, seen: Explored) {
 
 export class WorldMapWindow extends ArtWindow<Layout> {
   private maps: Maps | null = null;
-  private get meta(): Meta | null { return (this.state().south && this.maps?.south) || this.maps; }
+  /** mapa do pokazania (bez obrazu krainy – główna) */
+  private get area(): MapArea { const a = this.state().area ?? 'map'; return a !== 'map' && this.maps?.[a] ? a : 'map'; }
+  private get meta(): Meta | null { const a = this.area; return a === 'map' ? this.maps : this.maps![a]!; }
   private readonly img = el('img', 'wmimg');
   private readonly fog = el('canvas', 'wmimg');
   private readonly body = el('div');
@@ -73,7 +76,7 @@ export class WorldMapWindow extends ArtWindow<Layout> {
   protected render() {
     if (!this.L || !this.meta) return;
     const s = this.state(), r = s.rot % 4, v = this.meta.views[r], [x0, y0] = this.off();
-    const src = assetUrl(`generated/map/${s.south && this.maps?.south ? 'south' : 'map'}_${r}.png`);
+    const src = assetUrl(`generated/map/${this.area}_${r}.png`);
     if (!this.img.src.endsWith(src)) this.img.src = src;
     at(this.img, x0, y0, v.size[0], v.size[1]);
     at(this.fog, x0, y0, v.size[0], v.size[1]).style.position = 'absolute';

@@ -102,7 +102,7 @@ export const BALANCE = {
   /** wspólny świat (src/logic/online.ts): takty i pozy na sekundę; zasięg widzenia graczy i zapas przy znikaniu (teksele);
    *  maxSpeed – najszybszy dozwolony ruch (teksele/s, z zapasem na skok i szarżę), lag – ile sekund zaległego ruchu przyjąć naraz;
    *  passage – tolerancja miejsca przy portalach, fog – pas mgły na końcu morza; fixEvery – najczęstsze cofanie postaci (s) */
-  online: { tick: 10, sight: 1100, sightKeep: 150, maxSpeed: 190, lag: 3, passage: 170, fog: 260, fixEvery: 1, maxPlayers: 60,
+  online: { tick: 10, sight: 1100, sightKeep: 150, maxSpeed: 215, lag: 3, passage: 170, fog: 260, fixEvery: 1, maxPlayers: 60,
     chat: { max: 120, burst: 4, every: 2 },
     /** potwory na serwerze: liczone, gdy gracz jest bliżej niż active; najwięcej obrażeń naraz = base + perLevel × poziom,
      *  a na sekundę rate × tyle (poziom i broń na słowo gracza do kroku 3); reach – najdalszy cel (teksele) */
@@ -164,6 +164,8 @@ export const BALANCE = {
   /** przewrót wojownika (człowiek, elf, krasnolud – kółko myszy): toczy się o dist tekseli w time s, bez obrażeń przez iframes */
   roll: { dist: 80, time: 0.5, cooldown: 8, iframes: 0.45 },
   /** szarża minotaura (zamiast uniku): rozbieg (s), bieg do dist tekseli z prędkością speed, trafiony potwór – 100% obrażeń i powalenie na stun s */
+  /** tupnięcie półolbrzyma (zamiast przewrotu): zamach, promień, odrzut o 1 kafel (teksele) */
+  stomp: { windup: 0.22, time: 0.5, radius: 96, push: 32, cooldown: 8 },
   charge: { windup: 0.2, dist: 128, speed: 300, stun: 2, cooldown: 10, hitDist: 20 },
   /** Rotatoro minotaura: obrót z toporem – mult obrażeń wszystkim potworom w promieniu radius tekseli (2 kafle) */
   rotatoro: { mana: 50, cooldown: 10, radius: 64, mult: 1.5 },
@@ -244,12 +246,17 @@ export const BALANCE = {
 
   /** postać */
   startPoints: 10,
-  pointsPerLevel: 5,
+  /** punkty atrybutów na najwyższym poziomie starczają na dwa atrybuty po 99 i trzeci do 60 (attrBudget w logic/character.ts) */
+  attrGoal: [99, 99, 60],
+  /** reset atrybutów i umiejętności u Dagastusa (złoto) */
+  /** stylistka Clara: nowa fryzura i kolor włosów (złoto) */
+  stylist: { price: 300 },
+  respec: { price: 3000 },
   /** dodatkowa mana Czarodzieja za punkt Inteligencji na każdy poziom powyżej 1. (99 poziom i 99 INT = 3000 many) */
   wizardMana: 0.2561,
   /** obrażenia gracza = broń + atrybut × mnożnik: wręcz (i pięści) Siła, na odległość (łuk) Zręczność, magia Energia */
   attrDamage: { melee: 1, ranged: 1, magic: 0.5 },
-  maxLevel: 99,
+  maxLevel: 100,
   /** najwyższa wartość atrybutu z punktów (klasa + rasa + rozdzielone); przedmioty i posiłki dodają ponad to */
   attrMax: 99,
   /** zdrowie: 100 + 10 za punkt Witalności, a z poziomem dochodzi część klasowa. Tabela: zdrowie na poziomie 99
@@ -284,7 +291,7 @@ export const BALANCE = {
     335000, 347000, 359000, 372000, 385000, 399000, 413000, 427000, 441000, 456000,  // 61–70
     471000, 486000, 502000, 518000, 535000, 552000, 569000, 587000, 605000, 623000,  // 71–80
     642000, 662000, 682000, 702000, 722000, 743000, 764000, 786000, 809000, 832000,  // 81–90
-    855000, 878000, 903000, 928000, 953000, 979000, 1005000, 1032000,  // 91–98
+    855000, 878000, 903000, 928000, 953000, 979000, 1005000, 1032000, 1060000,  // 91–99
   ],
 
   /** łup */
@@ -294,6 +301,9 @@ export const BALANCE = {
   mpPotChance: 0.15,
   itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25, bandit: 0.06,
     vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08, shark: 0, pirate: 0, pirate_ship: 0, scorpion: 0.1, worm: 0.3 },
+  /** dusze potworów (src/data/souls.ts): szansa z potwora (stała, bez Szczęścia), sloty wg poziomu przedmiotu, dwuręczna broń +twoHanded
+   *  (nie ma przy niej tarczy), najwyżej max; opłata za wyjęcie jednej duszy (Loftus) */
+  souls: { chance: 0.0005, slots: [1, 2, 3], twoHanded: 1, max: 4, extract: 10_000 },
   /** trucizna pająka: obrażenia co sekundę przez time s (kolejne ugryzienie odnawia czas) */
   poison: { dps: 6, time: 6 },
   /** Szczęście: +2% złota i szansy na przedmiot za punkt */
@@ -307,6 +317,8 @@ export const BALANCE = {
   /** port (kapitan Borro): smoła i liny */
   /** zwój powrotu do miasta: cena, czas otwierania (s) */
   townScroll: { price: 50, time: 5 },
+  /** Tornemia: cena zwoju, mnożnik wartości wyposażenia w sklepach wg poziomu 1–3, cena mikstury */
+  tornemia: { scroll: 500, markup: [1, 2, 4], potion: 25 },
   /** Flying Powder: cena, przerwa między użyciami (s), najmniejsza odległość skoku (teksele) */
   flyingPowder: { price: 30, cooldown: 3, minDist: 320 },
   port: { tar: 15, rope: 8 },
@@ -346,10 +358,15 @@ export const BALANCE = {
   siegeworks: { catapult: { gold: 400, mats: { wood: 40, rope: 12, iron_bar: 8, nails: 40 }, exp: 1000 },
     balloon: { gold: 900, mats: { canvas: 10, wicker: 8, rope: 20, oil: 4, wood: 20 }, exp: 1600 },
     snap: 14, tap: 0.12, decay: 0.2, yellow: 0.45, green: [0.62, 0.86], maxRange: 330 },
+  /** wierzchowce (src/logic/mount.ts): od poziomu, premia do prędkości; kłus zamiast uniku i skoku: × prędkość jazdy, czas i przerwa (s);
+   *  obrażenia z siodła wg rangi umiejętności „Mounted Combat” (wojownik, paladyn, mroczny rycerz) */
+  mount: { level: 25, speed: 0.15, canter: { speed: 1.5, time: 2, cooldown: 10 }, dmg: [0.75, 0.8, 0.85, 0.9, 1] },
+  /** ile kłód (od, do – losowo) wypada ze ściętego albo wyrwanego drzewa */
+  logs: [1, 3],
   /** półolbrzym wyrywa drzewa (src/logic/uproot.ts): czas (s) przy drzewie 1 poziomu, +10% czasu i obrażeń za każdy wyższy poziom,
    *  wymagana Siła (30, +7 za poziom), zasięg rzutu w kaflach (+1 za każde 15 Siły ponad 60), obrażenia dmg + Siła, bok kwadratu
-   *  rażenia (kafle), ogłuszenie (s), szansa na drewno, prędkość lotu (teksele/s) */
-  uproot: { time: 3, perLevel: 0.1, str: 30, strPerLevel: 7, range: 6, rangeFrom: 60, rangePer: 15, dmg: 200, area: 4, stun: 3, wood: 0.1, speed: 330 },
+   *  rażenia (kafle), ogłuszenie (s), szansa na drewno, prędkość lotu (teksele/s), przerwa między wyrwaniami (s) */
+  uproot: { time: 3, perLevel: 0.1, str: 30, strPerLevel: 7, range: 6, rangeFrom: 60, rangePer: 15, dmg: 200, area: 4, stun: 3, wood: 0.1, speed: 330, cooldown: 30 },
   /** balon bojowy (src/logic/balloon.ts): pompowanie (s), prędkość (× chód) wg klasy jakości, wysokość lotu (px), wznoszenie (s),
    *  wytrzymałość powłoki wg klasy (strzały wrogów), po zestrzeleniu: część maks. zdrowia bohatera i czas łatania (s);
    *  bomby: przerwa (s), promień (teksele), obrażenia z poziomem, czas spadania (s) */
@@ -394,7 +411,7 @@ export const BALANCE = {
   stoneface: { tobacco: 30, lute: 500, parcelGold: 40, parcelExp: 100, cureGold: 150, cureExp: 300, toadMax: 3, toadRespawn: 60, berryRegrow: 60 },
   /** strażnik postępu na serwerze (src/logic/guard.ts): ile sekund gry kosztuje najwyżej jedna sztuka zbieractwa (z zapasem – szybciej
    *  się nie da), rekin, partia w karczmie i czynność rzemieślnicza; zapas czasu na start i najwięcej na później (s) */
-  guard: { fish: 4, wood: 2.5, iron_ore: 1.5, lentil: 2.5, flowers: 0.5, berries: 0.5, toadstool: 0.5, shark: 20, pirate: 180, game: 10, craft: 1.5, start: 60, bank: 1800 },
+  guard: { fish: 4, wood: 0.85, iron_ore: 1.5, lentil: 2.5, flowers: 0.5, berries: 0.5, toadstool: 0.5, shark: 20, pirate: 180, game: 10, craft: 1.5, start: 60, bank: 1800 },
   /** konta (server/accounts.ts): hasło, sesja (dni), kod zmiany hasła (minuty, próby), nieudane logowania na okno (minuty) z adresu i na login,
    *  nowe konta z jednego adresu na godzinę */
   account: { passMin: 10, passMax: 128, sessionDays: 30, codeMin: 30, codeTries: 5, failMax: 10, failMaxLogin: 60, failMin: 15, registerPerHour: 10 },

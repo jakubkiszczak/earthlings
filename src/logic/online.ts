@@ -1,7 +1,7 @@
 // Wspólny świat (etap 2, krok 1): wiadomości między grą a serwerem, sprawdzanie danych od gracza i stan obecnych postaci.
 // Czysta logika bez grafiki i bez sieci – używa jej serwer (server/), a typów i stałych także klient (src/net/).
 import { inBank, type Bank } from './cells';
-import { MAX_LEVEL, RACES, CLASSES, classAllowed, nameError, normalizeLook, type ClassId, type Look, type Race } from './character';
+import { MAX_LEVEL, restyle, RACES, CLASSES, classAllowed, nameError, normalizeLook, type ClassId, type Look, type Race } from './character';
 import { BALANCE } from '../data/balance';
 
 const O = BALANCE.online;
@@ -28,6 +28,8 @@ export interface Pose extends Place {
   sg?: [number, number, number, number]; help?: string;
   /** balon: u, v (globalnie), kierunek (oktant), klatka, wysokość (px), 1 – gracz w koszu; tr – drzewo nad głową półolbrzyma (klatki atlasu po przecinku) */
   bl?: [number, number, number, number, number, 0 | 1]; tr?: string;
+  /** w siodle: 1 – jazda, 2 – kłus (koń albo kucyk – z rasy) */
+  mt?: 1 | 2;
 }
 export interface GearTiers { weapon: number; shield: number; armor: number; legs: number; helm: number; boots: number; gloves: number; wkind?: 'staff' | 'mace' | 'bow' | 'sword' }
 export interface PlayerInfo { id: string; name: string; race: Race; cls: ClassId; look: Look; gear: GearTiers; level: number }
@@ -56,6 +58,7 @@ export function cleanPose(raw: unknown, size: number): Pose | null {
   const bl = q && Math.hypot(q[0] - cx * size - u, q[1] - cy * size - v) < 900 && num(q[2], 0, 7) !== null && num(q[3], 0, 20) !== null && num(q[4], 0, 300) !== null && num(q[5], 0, 1) !== null ? q : null;
   const more = { ...(sg ? { sg: [Math.round(sg[0]), Math.round(sg[1]), Math.round(sg[2] * 100) / 100, Math.round(sg[3])] as [number, number, number, number] } : {}),
     ...(bl ? { bl: bl.map(Math.round) as NonNullable<Pose['bl']> } : {}), ...(typeof o.tr === 'string' && /^[\w,]{1,80}$/.test(o.tr) ? { tr: o.tr } : {}),
+    ...(o.mt === 1 || o.mt === 2 ? { mt: o.mt as 1 | 2 } : {}),
     ...(typeof o.help === 'string' && o.help.length <= 32 ? { help: o.help } : {}) };
   return { ...more, t: Math.round(t * 1000) / 1000, cx, cy, u: r1(u), v: r1(v), h: Math.round(h), z: Math.round(z), f, a: o.a, k, boat: o.boat === true, up: o.up === true, hp: Math.round(hp * 100) / 100 };
 }
@@ -119,11 +122,15 @@ export interface OnlineMap {
   passages: Passage[];
   seaEnd?: number;
   fogBank?: Bank;
+  /** stolica: osobny obszar n × n komórek */
+  tornemia?: Capital;
 }
+interface Capital { cx: number; cy: number; n: number }
 interface RawInterior { spawn: number[]; exit: number[]; parent?: string; door?: { cx: number; cy: number; u: number; v: number }; back?: number[] }
 export interface RawWorld {
   cellSize: number; cells: { cx: number; cy: number; frame?: unknown }[]; interiors?: Record<string, RawInterior>;
   start: Place; respawn?: Place; shop?: Place; seaEnd?: number; fogBank?: Bank;
+  tornemia?: Capital & { start: Place };
 }
 const cellKey = (cx: number, cy: number) => `${cx},${cy}`;
 
@@ -131,6 +138,7 @@ const cellKey = (cx: number, cy: number) => `${cx},${cy}`;
 export function onlineMap(w: RawWorld): OnlineMap {
   const cells = new Set(w.cells.filter((c) => !c.frame).map((c) => cellKey(c.cx, c.cy)));
   const passages: Passage[] = [{ from: null, to: w.start }, { from: null, to: w.respawn ?? w.start }];
+  if (w.tornemia) passages.push({ from: null, to: w.tornemia.start });               // Zwój Tornemii
   const keys = Object.keys(w.interiors ?? {});
   const cellOf = (key: string) => ({ cx: INTERIOR_CX + keys.indexOf(key) * 10, cy: INTERIOR_CX });
   for (const key of keys) {
@@ -142,7 +150,7 @@ export function onlineMap(w: RawWorld): OnlineMap {
     passages.push({ from: door, to: { ...c, u: it.spawn[0], v: it.spawn[1] } });
     passages.push({ from: { ...c, u: it.exit[0], v: it.exit[1] }, to: { ...door, u: door.u + back[0], v: door.v + back[1] } });
   }
-  return { size: w.cellSize, cells, passages, seaEnd: w.seaEnd, fogBank: w.fogBank };
+  return { size: w.cellSize, cells, passages, seaEnd: w.seaEnd, fogBank: w.fogBank, tornemia: w.tornemia };
 }
 
 /** punkt we wspólnym układzie (świat ciągły; wnętrza leżą daleko od niego i od siebie) */
@@ -150,15 +158,16 @@ export const globalOf = (p: Place, size: number): [number, number] => [p.cx * si
 const dist = (a: Place, b: Place, size: number) => { const [x, y] = globalOf(a, size), [s, t] = globalOf(b, size); return Math.hypot(x - s, y - t); };
 const inside = (p: Place) => p.cx >= INTERIOR_CX;
 const bankOf = (m: OnlineMap, p: Place) => inBank(m.fogBank, p.cx, p.cy);
-/** ten sam obszar: świat ciągły, jedno wnętrze albo Open Sea z pustynią */
+const capital = (m: OnlineMap, p: Place) => !!m.tornemia && p.cx >= m.tornemia.cx && p.cx < m.tornemia.cx + m.tornemia.n && p.cy >= m.tornemia.cy && p.cy < m.tornemia.cy + m.tornemia.n;
+/** ten sam obszar: świat ciągły, jedno wnętrze, Open Sea z pustynią albo Tornemia */
 const sameSpace = (m: OnlineMap, a: Place, b: Place) =>
-  (inside(a) || inside(b) ? a.cx === b.cx && a.cy === b.cy : bankOf(m, a) === bankOf(m, b));
+  (inside(a) || inside(b) ? a.cx === b.cx && a.cy === b.cy : bankOf(m, a) === bankOf(m, b) && capital(m, a) === capital(m, b));
 
 /** czy wolno przenieść się z a do b przejściem (portal, odrodzenie, zwój, mgła na morzu) */
 export function passageOk(m: OnlineMap, a: Place, b: Place): boolean {
   const near = (p: Place, q: Place) => sameSpace(m, p, q) && dist(p, q, m.size) <= O.passage;
   if (m.passages.some((p) => near(p.to, b) && (!p.from || near(p.from, a)))) return true;
-  if (!m.fogBank || m.seaEnd == null || inside(a) || inside(b)) return false;
+  if (!m.fogBank || m.seaEnd == null || inside(a) || inside(b) || capital(m, a) || capital(m, b)) return false;
   const atSea = (p: Place) => !bankOf(m, p) && p.cy * m.size + p.v > m.seaEnd! - O.fog && p.cy * m.size + p.v <= m.seaEnd! + O.fog;
   const atBank = (p: Place) => bankOf(m, p) && p.cy === m.fogBank!.cy && p.v < O.fog;
   return (atSea(a) && atBank(b)) || (atBank(a) && atSea(b));
@@ -223,10 +232,10 @@ export class Presence {
   }
 
   /** zmiana wyposażenia albo poziomu – widzący gracza dostaną nowy opis */
-  update(id: string, gear: GearTiers, level: number) {
+  update(id: string, gear: GearTiers, level: number, look?: Partial<Look>) {
     const p = this.players.get(id);
     if (!p) return;
-    p.info = { ...p.info, gear, level };
+    p.info = { ...p.info, gear, level, ...(look ? { look: restyle(p.info.race, p.info.look, look) } : {}) };
     p.ver++;
   }
 

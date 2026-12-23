@@ -19,8 +19,9 @@ test('siekiera ze sklepu, ścinanie drzewa (pasek, przewrócenie, pieniek), drew
   await page.screenshot({ path: 'test-results/scinanie.png' });
   await page.waitForFunction(() => window.__game!.trees() === 1, null, { timeout: 150_000 });
   const wood = await page.evaluate(() => window.__game!.drops().find((d) => d.item === 'wood'));
-  expect(wood, 'z drzewa wypada drewno').toBeTruthy();
-  await page.evaluate(([u, v]) => window.__game!.place(u, v), [wood!.u, wood!.v]);
+  // kłody leżą na przechodnim polu obok pnia; te pod nogami bohatera podnoszą się od razu
+  expect(!!wood || await page.evaluate(() => window.__game!.mats().wood >= 1), 'z drzewa wypada drewno').toBe(true);
+  if (wood) await page.evaluate(([u, v]) => window.__game!.place(u, v), [wood.u, wood.v]);
   await page.waitForFunction(() => window.__game!.mats().wood >= 1, null, { timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/pieniek.png' });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/data/balance';
-import { defaultLook, EXP_TO_NEXT } from '../src/logic/character';
+import { attrBudget, defaultLook, EXP_TO_NEXT, resetAlloc, sumAttrs } from '../src/logic/character';
 import { addLoot, audit, newGrants, reachable, totalExp, type Grants } from '../src/logic/guard';
 import { startInventory, type Inventory } from '../src/logic/items';
 import type { SavedChar } from '../src/logic/save';
@@ -45,10 +45,40 @@ describe('strażnik postępu', () => {
   it('awans z rozdanego doświadczenia daje punkty', () => {
     const c = char(), need = EXP_TO_NEXT[1], g = { ...newGrants(), exp: need, hunt: 0 };
     expect(reachable(c, g)).toBe(2);
-    const r = audit(c, edit(c, { level: 2, exp: 0, points: BALANCE.pointsPerLevel, skills: { ranks: (c.skills as { ranks: object }).ranks, points: BALANCE.skillPointsPerLevel } }), none, null, g, chests);
+    const r = audit(c, edit(c, { level: 2, exp: 0, points: attrBudget('human', 'warrior', 2) - 10, skills: { ranks: (c.skills as { ranks: object }).ranks, points: BALANCE.skillPointsPerLevel } }), none, null, g, chests);
     expect(r.denied).toEqual([]);
-    expect(r.char).toMatchObject({ level: 2, points: BALANCE.pointsPerLevel });
+    expect(r.char).toMatchObject({ level: 2, points: attrBudget('human', 'warrior', 2) - 10 });
     expect(totalExp(2, 0)).toBe(need);
+  });
+
+  it('fryzura u stylistki: tylko włosy i tylko za 300 złota', () => {
+    const c = char({ gold: 500 }), look = { ...c.look, hairColor: 'red' as const };
+    const ok = run(c, edit(c, { look, gold: 200 }));
+    expect(ok.denied).toEqual([]);
+    expect(ok.char.look).toMatchObject({ hairColor: 'red', skin: c.look.skin });
+    expect(ok.char.gold).toBe(200);
+    // zmiana bez zapłaty: serwer sam pobiera opłatę; bez złota – dawna fryzura
+    expect(run(c, edit(c, { look })).char).toMatchObject({ gold: 200, look: { hairColor: 'red' } });
+    const poor = char({ gold: 100 }), no = run(poor, edit(poor, { look }));
+    expect(no.denied).toContain('hairstyle');
+    expect(no.char.look).toEqual(poor.look);
+    // reszta wyglądu nie do zmiany
+    expect(run(c, edit(c, { look: { ...c.look, gender: 'female', skin: 'pale' } as unknown as typeof c.look })).char.look).toEqual(c.look);
+  });
+
+  it('reset atrybutów i umiejętności kosztuje 3000 złota; bez złota zostaje poprzedni rozdział', () => {
+    const sk = { ranks: { power: 3 }, points: 27 }, c = char({ level: 30, gold: BALANCE.respec.price, skills: sk });
+    const alloc = resetAlloc('human', 'warrior'), fresh = { alloc, skills: { ranks: { power: 1 }, points: 29 } };
+    const ok = run(c, edit(c, { ...fresh, gold: 0 }));
+    expect(ok.denied).toEqual([]);
+    expect(ok.char.alloc).toEqual(alloc);
+    expect(ok.char.gold).toBe(0);
+    expect(ok.char.points).toBe(attrBudget('human', 'warrior', 30) - sumAttrs(alloc));
+    expect(run(c, edit(c, fresh)).char.gold).toBe(0);                          // „darmowy” reset i tak kosztuje
+    const poor = char({ level: 30, gold: 0, skills: sk }), no = run(poor, edit(poor, fresh));
+    expect(no.denied).toContain('respec');
+    expect(no.char.alloc).toEqual(poor.alloc);
+    expect(no.char.skills).toMatchObject({ ranks: { power: 3 } });
   });
 
   it('sklep: zakup kosztuje, sprzedaż płaci tyle, ile w sklepie', () => {

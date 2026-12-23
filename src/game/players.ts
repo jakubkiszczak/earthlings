@@ -17,6 +17,8 @@ import { legacyLook, lookOf } from '../ui/menu';
 import { nameLabel } from '../ui/worldlabel';
 import { FLY_Z } from '../entities/actors';
 import { depthOf, dirOfOct } from '../world/view';
+import { mountOf } from '../logic/mount';
+import { MountView, riderFrame } from './mount';
 import { globalOf, type PlayerInfo, type Pose, type Snapshot } from '../logic/online';
 
 /** opóźnienie rysowania (s): między dwiema pozami ruch jest płynny mimo 10 póz na sekundę (takt gracza + takt serwera + zapas) */
@@ -32,7 +34,7 @@ const GATE_TOP = 1e9 - 1;
 interface Shot { t: number; g: [number, number]; p: Pose }
 interface Other {
   info: PlayerInfo; key: string; sheet: CharSheet | null; shots: Shot[]; /** ostatni czas nadania i różnica zegarów (nasz − nadawcy) przy najszybszej dostawie */ sent: number; off: number;
-  c: Container; s: Sprite; shadow: Sprite; back: Sprite; front: Sprite; bar: Graphics; label: Text; /** katapulta tego gracza */ siege?: SiegeView; /** balon tego gracza; drzewo nad głową półolbrzyma */ balloon?: BalloonView; tree?: { k: string; c: Container }; tg: XrayTarget | null; outlined: boolean;
+  c: Container; s: Sprite; shadow: Sprite; back: Sprite; front: Sprite; bar: Graphics; label: Text; /** katapulta tego gracza */ siege?: SiegeView; /** balon tego gracza; drzewo nad głową półolbrzyma */ balloon?: BalloonView; tree?: { k: string; c: Container }; mount?: MountView; tg: XrayTarget | null; outlined: boolean;
   frame: string; dist: number; at: [number, number]; hp: number; moving: boolean;
 }
 
@@ -193,7 +195,12 @@ export class OtherPlayers {
       o.c.position.set(x, y);
       const u = g[0] - W.cx * W.size, v = g[1] - W.cy * W.size;
       o.c.zIndex = p.bl?.[5] ? FLY_Z : p.up && W.grid.inGateZone(u, v, true) ? GATE_TOP : W.deckZ(g[0], g[1]) ?? Math.round(depthOf(u, v)) * 10 + 6;
-      const dir = dirOfOct(p.f), n = this.frameOf(o, p, dir, sheet);
+      const dir = dirOfOct(p.f), kind = p.mt && p.hp > 0 ? mountOf(o.info.race) : null;
+      if (kind && !o.mount) { o.mount = new MountView(); o.c.addChildAt(o.mount.back, 1); o.c.addChildAt(o.mount.front, o.c.getChildIndex(o.s) + 1); o.c.addChildAt(o.mount.legs, o.c.getChildIndex(o.mount.front) + 1); }
+      const ride = kind ? o.mount!.draw(kind, dir, moving, p.mt === 2, o.dist, this.t, sheet, o.info.race) : null;
+      if (!ride) o.mount?.hide();
+      let n = this.frameOf(o, p, dir, sheet);
+      if (ride) n = riderFrame(n, sheet);
       if (n !== o.frame) { o.frame = n; sheet.setFrame(o.s, n); }
       o.s.tint = W.tintAt(g[0], g[1]);
       // łódź: ta sama grafika co u bohatera, postać na ławce
@@ -203,7 +210,8 @@ export class OtherPlayers {
         o.back.texture = b.back; o.front.texture = b.front;
         for (const s of [o.back, o.front]) s.anchor.set(b.anchor[0], b.anchor[1]);
       }
-      o.s.position.set(b ? b.seat[0] : 0, b ? b.seat[1] : -q.z);
+      o.s.position.set(b ? b.seat[0] : ride ? ride[0] : 0, b ? b.seat[1] : ride ? ride[1] : -q.z);
+      o.shadow.scale.set(ride ? (kind === 'pony' ? 1.5 : 1.9) : 1);
       o.shadow.visible = !b && !p.bl?.[5] && !p.a.startsWith('swim');
       if ((p.tr ?? '') !== (o.tree?.k ?? '')) {
         o.tree?.c.destroy({ children: true });
@@ -212,7 +220,7 @@ export class OtherPlayers {
       }
       if (o.tree) o.tree.c.rotation = dir.endsWith('W') ? 0 : Math.PI;
       if (p.hp !== o.hp) { o.hp = p.hp; o.bar.visible = p.hp < 1 && p.hp > 0; (o.bar.children[0] as Graphics).scale.x = p.hp; }
-      o.bar.y = -72 - q.z;
+      o.bar.y = -72 - q.z + (ride?.[1] ?? 0);
     }
     for (const o of this.all.values()) this.outline(o, o.c.visible);
   }

@@ -1,10 +1,11 @@
 // Przedmioty (20), łup z potworów, ekwipunek i statystyki postaci z ekwipunku. Czysta logika (wg planu prototypu).
 import { BALANCE } from '../data/balance';
-import { derived, type Attributes, type ClassId, type Race } from './character';
+import { ATTR_NAMES, derived, type AttrId, type Attributes, type ClassId, type Race } from './character';
 import type { MobKind, Rng, Weapon } from './combat';
 import { FISH, FISH_BY_ID, WOOD, fishEffect } from './crafting';
 import { BOAT_CLASSES } from './shipyard';
 import { SIEGE_CLASSES } from './siegeworks';
+import { baseId, isSoul, SOUL_BY_ID, SOULS, soulsIn, withSouls, type SoulBonus } from '../data/souls';
 
 export type Slot = 'weapon' | 'shield' | 'helm' | 'armor' | 'legs' | 'gloves' | 'boots' | 'ring' | 'ring2' | 'amulet';
 export const SLOTS: Slot[] = ['weapon', 'shield', 'helm', 'armor', 'legs', 'gloves', 'boots', 'ring', 'ring2', 'amulet'];
@@ -25,11 +26,13 @@ export const MATERIALS: string[] = [...WOOD.map((w) => w.id), 'lentil', 'fish', 
   // rzadki łup z wampira
   'super_potion',
   // sklep: zwój powrotu do miasta
-  'town_scroll',
+  'town_scroll', 'tornemia_scroll',
   // sklep i Amara: proszek przenoszący w losowe miejsce mapy
   'flying_powder', 'ale',
   // łup ze skorpiona (zlecenie Bogumiła)
-  'scorpion_venom'];
+  'scorpion_venom',
+  // dusze potworów – wkłada się je w wyposażenie
+  ...SOULS.map((s) => s.id)];
 /** jedzenie (licznik jak materiały; klik w ekwipunku – zjedz) */
 export const isFood = (id: string) => id in BALANCE.food || id in FISH_BY_ID || isSuperPotion(id) || isAle(id);
 /** kufel ale: napój z premią i karą na czas (BALANCE.ale) */
@@ -37,7 +40,7 @@ export const isAle = (id: string) => id === 'ale';
 /** mikstura z wampira: 20% zdrowia i many naraz (leży wśród mikstur, klik – wypij) */
 export const isSuperPotion = (id: string) => id === 'super_potion';
 /** zwój powrotu do miasta (licznik; klik w ekwipunku – czytaj) */
-export const isTownScroll = (id: string) => id === 'town_scroll';
+export const isTownScroll = (id: string) => id === 'town_scroll' || id === 'tornemia_scroll';
 /** proszek: od razu przenosi w losowe miejsce bieżącej mapy (licznik; klik w ekwipunku – użyj) */
 export const isFlyingPowder = (id: string) => id === 'flying_powder';
 export type MaterialId = string;
@@ -48,6 +51,8 @@ export interface ItemDef {
   id: string; name: string; slot: ItemKind; tier: 1 | 2 | 3;
   /** wymagany poziom */
   level: number;
+  /** wymagane atrybuty (własne – bez premii z przedmiotów i posiłków) */
+  req?: Partial<Attributes>;
   /** tylko dla klasy / klas (broń, tarcza; laski – czarodziej i uzdrowiciel) */
   cls?: ClassId | ClassId[];
   /** tylko dla rasy (strój i topór minotaura) */
@@ -75,10 +80,12 @@ export interface ItemDef {
   quest?: boolean;
   /** opis (narzędzia, materiały) */
   desc?: string;
+  /** suma bonusów włożonych dusz */
+  soul?: SoulBonus;
 }
 
 const I = (d: ItemDef) => d;
-export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
+const BASE: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'sword1', name: 'Short Sword', slot: 'weapon', tier: 1, level: 1, cls: ['warrior', 'darkknight', 'paladin'], reach: BALANCE.reach.shortsword, min: 10, max: 10, value: 40 }),
   I({ id: 'sword2', name: 'Soldier\'s Sword', slot: 'weapon', tier: 2, level: 3, cls: ['warrior', 'darkknight', 'paladin'], reach: BALANCE.reach.longsword, min: 14, max: 20, value: 160 }),
   I({ id: 'sword3', name: 'Blade of Dawn', slot: 'weapon', tier: 3, level: 5, cls: ['warrior', 'darkknight', 'paladin'], reach: BALANCE.reach.longsword, min: 22, max: 30, value: 480 }),
@@ -148,6 +155,7 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   // materiały z obozów bandytów
   I({ id: 'super_potion', name: 'Super Potion', slot: 'material', tier: 3, level: 1, value: 1000, special: true, desc: `Restores ${BALANCE.superPotion * 100}% of your health and mana at once. A vampire's rarest treasure.`, quest: true }),
   I({ id: 'town_scroll', name: 'Town Scroll', slot: 'material', tier: 2, level: 1, value: BALANCE.townScroll.price, desc: `Unroll it for ${BALANCE.townScroll.time} s and it takes you back to the nearest town. Moving or taking damage interrupts it.`, quest: true }),
+  I({ id: 'tornemia_scroll', name: 'Scroll of Tornemia', slot: 'material', tier: 3, level: 1, value: BALANCE.tornemia.scroll, desc: `Unroll it for ${BALANCE.townScroll.time} s and it carries you to Tornemia, the capital of Glastemia. Moving or taking damage interrupts it. A Town Scroll brings you back to Stilden.`, quest: true }),
   I({ id: 'flying_powder', name: 'Flying Powder', slot: 'material', tier: 2, level: 1, value: BALANCE.flyingPowder.price, desc: 'A pinch over your head carries you at once to a random place in the region you are in.', quest: true }),
   I({ id: 'ale', name: 'Mug of Ale', slot: 'material', tier: 1, level: 1, value: BALANCE.jobs.ales.price, desc: `Bogumił's strong ale from the inn. For ${BALANCE.ale.time} s: +${BALANCE.ale.attrs.vit} Vitality, ${BALANCE.ale.attrs.dex} Dexterity and ${BALANCE.ale.dodge}% dodge. The guards of Stilden love it.`, quest: true }),
   I({ id: 'scorpion_venom', name: 'Scorpion Venom', slot: 'material', tier: 2, level: 1, value: 60, desc: 'A small vial of venom milked from the stinger of a giant scorpion. The innkeeper of Stilden is looking for one.', quest: true }),
@@ -200,7 +208,42 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'mboots3', name: 'Golden Hooves', slot: 'boots', tier: 3, level: 5, race: 'minotaur', armor: 16, speed: 0.12, value: 520 }),
   I({ id: 'gloves1', name: 'Archer\'s Gloves', slot: 'gloves', tier: 2, level: 2, dex: 5, value: 180, special: true }),
   I({ id: 'amulet1', name: 'Tower Amulet', slot: 'amulet', tier: 3, level: 4, hpPct: 0.1, value: 400, special: true }),
+  ...SOULS.map((s) => I({ id: s.id, name: s.name, slot: 'material', tier: 3, level: 1, value: 1, special: true, quest: true,
+    desc: `${soulText(s.weapon) === soulText(s.gear) ? soulText(s.gear) : `In a weapon: ${soulText(s.weapon)}.<br>In other gear: ${soulText(s.gear)}`}.<br>Drag it onto a weapon, armor or jewelry with a free soul slot.` })),
 ].map((d) => [d.id, d]));
+
+/** bonus duszy słownie */
+export function soulText(b: SoulBonus): string {
+  return [...Object.entries(b.attrs ?? {}).map(([k, n]) => `+${n} ${ATTR_NAMES[k as AttrId]}`),
+    b.poisonDmg ? `+${b.poisonDmg} poison damage` : '', b.poisonRes ? `+${b.poisonRes}% poison resistance` : ''].filter(Boolean).join(', ');
+}
+/** sloty na dusze: wg poziomu przedmiotu, broń dwuręczna o jeden więcej */
+export const soulSlots = (d: ItemDef) => (isEquip(d) ? Math.min(BALANCE.souls.max, BALANCE.souls.slots[d.tier - 1] + (d.slot === 'weapon' && twoHanded(d) ? BALANCE.souls.twoHanded : 0)) : 0);
+
+/** definicja przedmiotu z duszami: przedmiot podstawowy + suma bonusów (undefined – niepoprawny zapis) */
+const socketed = new Map<string, ItemDef>();
+function withSoulsDef(id: string): ItemDef | undefined {
+  const got = socketed.get(id);
+  if (got) return got;
+  const base = baseId(id), souls = soulsIn(id), d = Object.hasOwn(BASE, base) ? BASE[base] : undefined;
+  if (!d || !souls.length || souls.length > soulSlots(d) || !souls.every(isSoul) || withSouls(base, souls) !== id) return undefined;
+  const sum: SoulBonus = { attrs: {} };
+  for (const s of souls) {
+    const b = SOUL_BY_ID[s][d.slot === 'weapon' ? 'weapon' : 'gear'];
+    for (const [k, n] of Object.entries(b.attrs ?? {}) as [AttrId, number][]) sum.attrs![k] = (sum.attrs![k] ?? 0) + n;
+    sum.poisonDmg = (sum.poisonDmg ?? 0) + (b.poisonDmg ?? 0);
+    sum.poisonRes = (sum.poisonRes ?? 0) + (b.poisonRes ?? 0);
+  }
+  const out = { ...d, id, soul: sum };
+  socketed.set(id, out);
+  return out;
+}
+/** Wszystkie przedmioty. Odczyt po identyfikatorze z duszami (`sword3+soul_wolf`) też działa, dlatego kod gry nie musi
+ *  o duszach wiedzieć; wyliczanie (Object.values) daje tylko przedmioty podstawowe. */
+export const ITEMS: Record<string, ItemDef> = new Proxy(BASE, {
+  get: (t, k) => (typeof k === 'string' && k.includes('+') ? withSoulsDef(k) : Reflect.get(t, k)),
+  has: (t, k) => (typeof k === 'string' && k.includes('+') ? !!withSoulsDef(k) : Reflect.has(t, k)),
+});
 
 /** nazwa klasy w liczbie mnogiej (wymagania przedmiotów) */
 export const CLASS_PLURAL: Record<ClassId, string> = {
@@ -226,8 +269,8 @@ export const classReq = (d: ItemDef, race: Race = 'human') => {
 export const RARITY_COLOR = (d: ItemDef) => (d.special ? '#a86af0' : d.tier === 3 ? '#4a8af0' : d.tier === 2 ? '#4ac04a' : '#b8b0a0');
 
 /** opis przedmiotu do podpowiedzi (HTML) */
-export function describe(d: ItemDef, level: number, cls: ClassId, race: Race = 'human'): string {
-  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : isSuperPotion(d.id) ? 'Potion' : isTownScroll(d.id) ? 'Scroll' : isFlyingPowder(d.id) ? 'Powder' : isFood(d.id) ? 'Food' : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
+export function describe(d: ItemDef, level: number, cls: ClassId, race: Race = 'human', attrs?: Attributes): string {
+  const lines: string[] = [`<b style="color:${RARITY_COLOR(d)}">${d.name}</b>`, `<span class="t-dim">${isEquip(d) ? SLOT_NAMES[d.slot] : isSuperPotion(d.id) ? 'Potion' : isTownScroll(d.id) ? 'Scroll' : isFlyingPowder(d.id) ? 'Powder' : isSoul(d.id) ? 'Monster soul' : isFood(d.id) ? 'Food' : KIND_NAMES[d.slot as 'tool' | 'material']}${d.bow ? ' (bow)' : d.staff ? ' (staff)' : d.blunt ? ' (blunt)' : ''}</span>`];
   if (d.desc) lines.push(`<span class="t-dim">${d.desc}</span>`);
   if (d.slot === 'weapon' && twoHanded(d)) lines.push('<span class="t-dim">Two-handed (no shield)</span>');
   if (d.min != null) lines.push(d.min === d.max ? `+${d.min} damage` : `Damage ${d.min}–${d.max}`);
@@ -237,8 +280,14 @@ export function describe(d: ItemDef, level: number, cls: ClassId, race: Race = '
   if (d.dex) lines.push(`+${d.dex} Dexterity`);
   if (d.luck) lines.push(`+${d.luck} Luck`);
   if (d.hpPct) lines.push(`+${Math.round(d.hpPct * 100)}% max health`);
+  const slots = soulSlots(d), souls = soulsIn(d.id);
+  if (slots) {
+    lines.push(`<span class="t-dim">Soul slots: ${souls.length} of ${slots} used</span>`);
+    for (const s of souls) lines.push(`<span style="color:${SOUL_BY_ID[s].color[1]}">${SOUL_BY_ID[s].name}: ${soulText(SOUL_BY_ID[s][d.slot === 'weapon' ? 'weapon' : 'gear'])}</span>`);
+  }
   const req: string[] = [];
   if (d.level > 1) req.push(`<span style="color:${level >= d.level ? '#c8bca4' : '#ff8a7a'}">Requires level ${d.level}</span>`);
+  for (const [k, n] of Object.entries(d.req ?? {}) as [AttrId, number][]) req.push(`<span style="color:${!attrs || attrs[k] >= n ? '#c8bca4' : '#ff8a7a'}">Requires ${n} ${ATTR_NAMES[k]}</span>`);
   const cr = classReq(d, race);
   if (cr) req.push(`<span style="color:${classOk(d, cls, race) ? '#c8bca4' : '#ff8a7a'}">${cr}</span>`);
   return [...lines, ...req, `<span class="t-dim">Value: ${d.value} gold</span>`].join('<br>');
@@ -270,9 +319,10 @@ export function startInventory(cls: ClassId, race: Race = 'human'): Inventory {
 }
 
 /** powód, dla którego nie można założyć przedmiotu, albo null */
-export function equipError(d: ItemDef, level: number, cls: ClassId, race: Race = 'human'): string | null {
+export function equipError(d: ItemDef, level: number, cls: ClassId, race: Race = 'human', attrs?: Attributes): string | null {
   if (!classOk(d, cls, race)) return `${classReq(d, race)}.`;
   if (level < d.level) return `Requires level ${d.level}.`;
+  for (const [k, n] of Object.entries(d.req ?? {}) as [AttrId, number][]) if (attrs && attrs[k] < n) return `Requires ${n} ${ATTR_NAMES[k]}.`;
   return null;
 }
 
@@ -284,12 +334,12 @@ export function addToBag(inv: Inventory, id: string): boolean {
 }
 
 /** załóż przedmiot z plecaka (zamiana z założonym); zwraca błąd albo null */
-export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cls: ClassId, race: Race = 'human'): string | null {
+export function equipFromBag(inv: Inventory, bagIndex: number, level: number, cls: ClassId, race: Race = 'human', attrs?: Attributes): string | null {
   const id = inv.bag[bagIndex];
   const d = id ? ITEMS[id] : undefined;
   if (!d) return 'Empty slot.';
   if (!isEquip(d)) return d.slot === 'tool' ? 'Tools work from your backpack – no need to equip them.' : 'This cannot be equipped.';
-  const e = equipError(d, level, cls, race);
+  const e = equipError(d, level, cls, race, attrs);
   if (e) return e;
   // broń dwuręczna (laska, łuk) i tarcza wykluczają się
   const w = inv.eq.weapon ? ITEMS[inv.eq.weapon] : null;
@@ -315,6 +365,16 @@ export function unequip(inv: Inventory, slot: Slot): string | null {
   if (!addToBag(inv, inv.eq[slot]!)) return 'Your backpack is full.';
   inv.eq[slot] = null;
   return null;
+}
+
+/** założone przedmioty, których wymagań postać już nie spełnia */
+export const unfitItems = (inv: Inventory, level: number, cls: ClassId, race: Race, attrs: Attributes): Slot[] =>
+  SLOTS.filter((s) => inv.eq[s] && equipError(ITEMS[inv.eq[s]!], level, cls, race, attrs));
+/** zdejmuje je do plecaka (dopóki jest miejsce); zwraca zdjęte */
+export function dropUnfit(inv: Inventory, level: number, cls: ClassId, race: Race, attrs: Attributes): string[] {
+  const off: string[] = [];
+  for (const s of unfitItems(inv, level, cls, race, attrs)) { const id = inv.eq[s]!; if (addToBag(inv, id)) { inv.eq[s] = null; off.push(id); } }
+  return off;
 }
 
 /** walidacja zapisanego ekwipunku: nieznane przedmioty znikają, rozmiary poprawione */
@@ -348,6 +408,9 @@ export interface Stats {
   manaMax: number;
   manaRegen: number;
   speed: number;
+  /** z dusz: obrażenia od trucizny przy ataku bronią, odporność na truciznę (%) */
+  poisonDmg: number;
+  poisonRes: number;
 }
 
 /** pięści: bez obrażeń broni – cios to tylko Siła (damageRange, playerDamage) */
@@ -360,6 +423,7 @@ export function computeStats(base: Attributes, inv: Inventory, cls: ClassId = 'w
   const items = SLOTS.map((s) => inv.eq[s]).filter((x): x is string => !!x).map((id) => ITEMS[id]);
   // Szczęście z przedmiotów (pierścienie) dodaje się do atrybutu
   const attrs = { ...base, dex: base.dex + items.reduce((a, d) => a + (d.dex ?? 0), 0), luc: (base.luc ?? 0) + items.reduce((a, d) => a + (d.luck ?? 0), 0) };
+  for (const d of items) for (const [k, n] of Object.entries(d.soul?.attrs ?? {}) as [AttrId, number][]) attrs[k] += n;
   const dv = derived(attrs, cls, level);
   const w = inv.eq.weapon ? ITEMS[inv.eq.weapon] : null;
   return {
@@ -373,6 +437,8 @@ export function computeStats(base: Attributes, inv: Inventory, cls: ClassId = 'w
     manaMax: dv.mana,
     manaRegen: dv.manaRegen,
     speed: 1 + items.reduce((a, d) => a + (d.speed ?? 0), 0) + dexSpeed(attrs.dex),
+    poisonDmg: items.reduce((a, d) => a + (d.soul?.poisonDmg ?? 0), 0),
+    poisonRes: items.reduce((a, d) => a + (d.soul?.poisonRes ?? 0), 0),
   };
 }
 
@@ -409,5 +475,7 @@ export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
   }
   const mats = kind === 'bandit' ? Object.entries(BALANCE.banditLoot).filter(([, p]) => rng() < p * lk)
     .map(([id]) => id) : kind === 'vampire' || kind === 'scorpion' ? Object.entries(kind === 'vampire' ? BALANCE.vampireLoot : BALANCE.scorpionLoot).filter(([, p]) => rng() < p).map(([id]) => id) : [];
+  const soul = SOULS.find((s) => s.mob === kind);
+  if (soul && rng() < BALANCE.souls.chance) mats.push(soul.id);
   return { gold, hpPot, mpPot, item, ...(mats.length ? { mats } : {}) };
 }

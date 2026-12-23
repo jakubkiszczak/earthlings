@@ -96,6 +96,11 @@ export class FogBank {
   private edges(): Edge[] {
     const w = this.world, C = w.size, [g0, g1] = w.info.span ?? [0, w.gridSize];
     if (w.inInterior) return [];
+    const T = w.info.tornemia;
+    if (T && w.inTornemia) {                                             // stolica: mgła dookoła całego miasta
+      const u0 = T.cx * C, v0 = T.cy * C, u1 = u0 + T.n * C, v1 = v0 + T.n * C;
+      return [{ a: [u0, v0], b: [u1, v0], n: [0, -1] }, { a: [u0, v1], b: [u1, v1], n: [0, 1] }, { a: [u0, v0], b: [u0, v1], n: [-1, 0] }, { a: [u1, v0], b: [u1, v1], n: [1, 0] }];
+    }
     if (w.isolated) {
       const B = w.info.fogBank ?? { cx: w.cx, cy: w.cy }, u0 = B.cx * C, u1 = u0 + (B.w ?? 1) * C, v0 = B.cy * C, end = v0 + (B.h ?? 1) * C, k = w.info.bankCoast ?? { w: end, e: end };
       return [{ a: [u0, v0], b: [u1, v0], n: [0, -1] }, { a: [u0, v0], b: [u0, k.w], n: [-1, 0], stop: true }, { a: [u1, v0], b: [u1, k.e], n: [1, 0], stop: true }];

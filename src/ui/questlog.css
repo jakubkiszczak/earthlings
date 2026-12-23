@@ -1,10 +1,13 @@
 /* dziennik zadań (src/ui/questlog.ts): tekst atramentem na pergaminie */
+.questlog button { font: inherit; border: 0; padding: 0; cursor: pointer; }
 .questlog .qlhead { text-align: center; font-weight: 600; font-size: 15px; line-height: 18px; color: #5a2a14; text-shadow: none; }
+.questlog .qltabs { display: flex; gap: 4px; }
+.questlog .qltab { flex: 1; font-weight: 600; font-size: 13px; line-height: 20px; color: #6e5234; background: rgba(140, 90, 40, .14); box-shadow: inset 0 0 0 1px rgba(110, 66, 28, .4); }
+.questlog .qltab.on { color: #5a2a14; background: rgba(200, 154, 80, .5); box-shadow: inset 0 0 0 1px #6a3a14, inset 0 -2px 0 #a06a14; }
 .questlog .qllist, .questlog .qlpage { position: absolute; overflow-y: auto; font-size: 13px; line-height: 16px; color: #3a2414; scrollbar-width: thin; scrollbar-color: #a07a4a transparent; }
 .questlog .qlrow { display: flex; align-items: center; gap: 6px; padding: 3px 4px; }
 .questlog .qlrow.sel { background: rgba(140, 90, 40, .22); box-shadow: inset 0 0 0 1px rgba(110, 66, 28, .5); }
 .questlog .qlrow.done { opacity: .6; }
-.questlog button { font: inherit; border: 0; padding: 0; cursor: pointer; }
 .questlog .qlname { flex: 1; text-align: left; background: none; color: #3a2414; }
 .questlog .qlname:hover { color: #8a3010; }
 .questlog .qlbox { flex: none; position: relative; width: 13px; height: 13px; background: #efe0b8; box-shadow: inset 0 0 0 1px #5a3a1e, inset 2px 2px 0 rgba(90, 58, 30, .25); }

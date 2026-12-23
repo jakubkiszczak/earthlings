@@ -3,7 +3,7 @@
 import { BALANCE } from '../data/balance';
 import { SKILL_DEFS, treeOf, type SkillDef, type SkillId } from '../data/skills';
 import { clearLine } from './nav';
-import { EXP_TO_NEXT, kitOf, levelCurve, MAX_LEVEL, POINTS_PER_LEVEL, type Attributes, type ClassId, type Race } from './character';
+import { EXP_TO_NEXT, kitOf, levelCurve, MAX_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
 export type MobKind = 'shark' | 'pirate' | 'pirate_ship' | 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
   | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman' | 'scorpion' | 'worm';
@@ -711,7 +711,7 @@ export const skillsOf = (cls: ClassId, race: Race = 'human'): SkillDef[] =>
 /** minotaur-wojownik: topór, szarża, Rotatoro */
 export const isMinoWarrior = (cls: ClassId, race: Race | undefined) => race === 'minotaur' && cls === 'warrior';
 
-export interface Progress { level: number; exp: number; points: number }
+export interface Progress { level: number; exp: number }
 
 
 /** dodanie doświadczenia; zwraca liczbę awansów (na maks. poziomie exp się nie nalicza) */
@@ -722,7 +722,6 @@ export function gainExp(p: Progress, amount: number): number {
   while (p.level < MAX_LEVEL && p.exp >= EXP_TO_NEXT[p.level]) {
     p.exp -= EXP_TO_NEXT[p.level];
     p.level++;
-    p.points += POINTS_PER_LEVEL;
     ups++;
   }
   if (p.level >= MAX_LEVEL) p.exp = 0;

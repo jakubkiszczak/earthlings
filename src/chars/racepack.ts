@@ -1,7 +1,7 @@
 // Rasy z gotowych arkuszy (ork, nieumarły, niziołek, krasnolud, półolbrzym): strój klasy wrysowany w postać, broń jako osobna nakładka.
 // Pliki assets/art/hero_races/ składa tools/racepack/build.py (8 kierunków w wierszach). Lepsza broń – zmiana barwy stali.
 import { assetUrl, loadImage, readPixels } from '../assets';
-import { kitOf, type ClassId, type Race } from '../logic/character';
+import { kitOf, RACE_HAIR, type ClassId, type Race } from '../logic/character';
 import type { Gear } from './chargen';
 import { PlayerSheet } from './doll';
 import { DIRS8, FEET, PAD, teleportStrip, trim, type Img } from './paperdoll';
@@ -20,7 +20,7 @@ const DEFS: Partial<Record<Race, RaceDef>> = {
 const NAMES = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'atk0', 'atk1', 'sit0', 'sit1', 'pow0', 'pow1', 'pow2', 'pow3', 'dead', 'jump0', 'jump1', 'jump2', 'jump3', 'jump4', 'jump5'];
 const ACT: [number, number] = [192, 144], ACT_FEET: [number, number] = [96, 100];
 
-export interface PackLook { race: Race; cls: ClassId; gender: string; /** wersja półolbrzyma */ kind?: string; /** ork: fryzura i jej kolor */ mane?: string; maneColor?: string }
+export interface PackLook { race: Race; cls: ClassId; gender: string; /** wersja półolbrzyma */ kind?: string; /** ork, niziołek, nieumarły: fryzura i jej kolor */ mane?: string; maneColor?: string }
 /** wersje półolbrzyma (jeden strój na wersję, bez podziału na płeć) */
 export const GIANT_KINDS = [{ id: 'barbarzynca', name: 'Barbarian' }, { id: 'kolos', name: 'Stone Colossus' }, { id: 'wodz', name: 'Northern Chief' }];
 /** klasy z klatkami łowienia i ścinania (render_extra.py); krasnolud z paczki v1 ich nie ma – przy łowieniu stoi */
@@ -55,35 +55,48 @@ function file(name: string): Promise<Img> {
 const g = (l: PackLook) => (l.gender === 'female' ? 'f' : 'm');
 const bodyFile = (l: PackLook) => (l.race === 'halfgiant' ? `halfgiant_${l.kind ?? GIANT_KINDS[0].id}` : `${l.race}_${l.cls}_${g(l)}`);
 const weaponFile = (l: PackLook, k: string) => (l.race === 'halfgiant' ? `halfgiant_w_${k}` : `${l.race}_w_${k}_${g(l)}`);
-/** ork: łata zdejmująca wrysowaną fryzurę i nakładka wybranej (tools/racepack/orc_hair.py); domyślna czarna – bez plików */
+/** ork, niziołek, nieumarły: łata zdejmująca wrysowaną fryzurę i nakładka wybranej (tools/racepack/orc_hair.py, race_hair.py);
+ *  fryzura z paczki w swoim kolorze – bez plików (nieumarły: dawny brąz i granat zawsze zmieniane na wybrany kolor) */
+const NATIVE: Partial<Record<Race, string>> = { orc: 'black', halfling: 'straw', undead: '' };
+const color = (l: PackLook) => l.maneColor ?? RACE_HAIR[l.race]?.colors[0].id ?? 'black';
 const ownHair = (l: PackLook) => !!l.mane && l.mane !== 'class';
-const hairFiles = (l: PackLook, part: '' | '_act' | '_shoot'): string[] => l.race !== 'orc' || (!ownHair(l) && (l.maneColor ?? 'black') === 'black') ? []
-  : [`orc_hair/bald_${l.cls}_${g(l)}${part}`, ...(ownHair(l) ? [`orc_hair/${l.mane}_${g(l)}${part}`] : [])];
-/** cztery odcienie włosów orka: z generatora (czarne) → wybrany kolor */
+const hairFiles = (l: PackLook, part: '' | '_act' | '_shoot'): string[] => !(l.race in NATIVE) || (!ownHair(l) && color(l) === NATIVE[l.race]) ? []
+  : [`${l.race}_hair/bald_${l.cls}_${g(l)}${part}`, ...(ownHair(l) ? [`${l.race}_hair/${l.mane}_${g(l)}${part}`] : [])];
+/** cztery odcienie włosów: z generatora (nakładki – czarne HAIRK; fryzury z paczki – FROM) → wybrany kolor */
 type Tone = [number, number, number];
 const HAIRK: Tone[] = [[70, 68, 80], [44, 42, 52], [30, 28, 36], [20, 18, 24]];
+const FROM: Partial<Record<Race, Tone[][]>> = {
+  orc: [HAIRK],
+  halfling: [[[246, 216, 140], [222, 184, 104], [184, 146, 74], [138, 106, 52]], [[252, 236, 176], [238, 210, 136], [204, 172, 100], [156, 126, 70]]],
+  undead: [[[150, 124, 96], [118, 94, 72], [88, 68, 54], [62, 48, 40]], [[92, 90, 122], [62, 60, 88], [44, 42, 64], [30, 28, 44]]],
+};
 const MANE: Record<string, Tone[]> = {
+  black: HAIRK,
+  straw: [[246, 216, 140], [222, 184, 104], [184, 146, 74], [138, 106, 52]],
+  brown: [[156, 104, 62], [122, 78, 44], [90, 56, 34], [62, 38, 26]],
+  chestnut: [[172, 84, 56], [138, 62, 42], [100, 42, 32], [68, 28, 24]],
   gray: [[164, 164, 172], [122, 122, 132], [88, 88, 98], [58, 58, 68]],
   white: [[246, 244, 238], [210, 208, 208], [162, 160, 168], [116, 114, 126]],
   ginger: [[226, 124, 54], [180, 82, 34], [128, 52, 24], [84, 34, 20]],
 };
-function dye(px: Uint8ClampedArray, p: number, to: Tone[] | undefined) {
-  if (!to) return;
-  const i = HAIRK.findIndex((c) => c[0] === px[p] && c[1] === px[p + 1] && c[2] === px[p + 2]);
-  if (i >= 0) { px[p] = to[i][0]; px[p + 1] = to[i][1]; px[p + 2] = to[i][2]; }
+function dye(px: Uint8ClampedArray, p: number, from: Tone[][], to: Tone[]) {
+  for (const f of from) {
+    const i = f.findIndex((c) => c[0] === px[p] && c[1] === px[p + 1] && c[2] === px[p + 2]);
+    if (i >= 0) { px[p] = to[i][0]; px[p + 1] = to[i][1]; px[p + 2] = to[i][2]; return; }
+  }
 }
 /** arkusz ciała z wybraną fryzurą (kopia; bez zmian, gdy fryzura domyślna) */
 function withHair(l: PackLook, body: Img, part: '' | '_act' | '_shoot'): Img {
   const [bald, over] = hairFiles(l, part).map((n) => ready.get(n));
   if (!bald) return body;
-  const px = new Uint8ClampedArray(body.px), to = MANE[l.maneColor ?? 'black'], b = bald.px, o = over?.px;
+  const px = new Uint8ClampedArray(body.px), to = MANE[color(l)] ?? HAIRK, own = FROM[l.race]!, b = bald.px, o = over?.px;
   for (let p = 0; p < px.length; p += 4) {
     if (b[p + 3]) {
-      if (!over) dye(px, p, to);                                                   // tylko inny kolor dotychczasowej fryzury
+      if (!over) dye(px, p, own, to);                                                   // tylko inny kolor dotychczasowej fryzury
       else if (b[p] === 255 && b[p + 1] === 0 && b[p + 2] === 255) px[p + 3] = 0;    // magenta – piksel do usunięcia
       else { px[p] = b[p]; px[p + 1] = b[p + 1]; px[p + 2] = b[p + 2]; px[p + 3] = b[p + 3]; }
     }
-    if (o?.[p + 3]) { px[p] = o[p]; px[p + 1] = o[p + 1]; px[p + 2] = o[p + 2]; px[p + 3] = o[p + 3]; dye(px, p, to); }
+    if (o?.[p + 3]) { px[p] = o[p]; px[p + 1] = o[p + 1]; px[p + 2] = o[p + 2]; px[p + 3] = o[p + 3]; dye(px, p, [HAIRK], to); }
   }
   return { w: body.w, h: body.h, px };
 }

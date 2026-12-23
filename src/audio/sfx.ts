@@ -3,7 +3,7 @@
 // samych efektów („glastemia.volume.muted”) – w ustawieniach; muzyka ma własne (src/audio/music.ts).
 
 export type SfxName =
-  | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry' | 'quake'
+  | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry' | 'quake' | 'hoof'
   | 'heal' | 'click' | 'die_wolf' | 'die_pirate' | 'die_pirate_ship' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'die_bandit' | 'die_vampire' | 'die_wraith' | 'die_bat' | 'die_goblin' | 'die_goblin_sniper' | 'die_goblin_shaman' | 'die_scorpion' | 'die_worm' | 'spit' | 'splat' | 'burrow' | 'die_shark' | 'bite' | 'squeak' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
 
 import { assetUrl } from '../assets';
@@ -180,6 +180,7 @@ class Sfx {
       case 'skill': this.noise(900, 3600, 0.22, 0.2, 0, 0.7); this.tone('sine', 660, 1320, 0.25, 0.12, 0.03); break;
       case 'hurt': this.tone('square', 190, 110, 0.14, 0.14); this.noise(700, 300, 0.08, 0.2); break;
       case 'dodge': this.noise(3000, 5000, 0.1, 0.12, 0, 2); break;
+      case 'hoof': this.tone('sine', 170, 80, 0.06, 0.16); this.noise(900, 400, 0.04, 0.09, 0, 1.5); break;
       case 'dash': this.noise(500, 2600, 0.2, 0.2, 0, 0.6); break;
       // parowanie mieczem: metaliczne „dzyń” (dwa nieharmoniczne tony) + krótki zgrzyt
       // trzęsienie ziemi: niski grzmot i chrzęst kamieni

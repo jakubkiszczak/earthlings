@@ -1,6 +1,6 @@
 // Pola siatki chodzenia zmienione przez budowle stawiane kodem (src/data/structures.ts): kolizja, pomost molo, polany obozów,
 // kadłub statku-widma. Czysta logika wspólna dla gry (src/game/structures.ts) i serwera (server/world.ts).
-import { GHOST, rotModel, type StructDef } from '../data/structures';
+import { GHOST, rotModel, STYLIST_BENCH, type StructDef } from '../data/structures';
 
 /** wysokość + 1 zwykłego gruntu i pomostu budowli */
 export const LAND = 49;
@@ -27,6 +27,8 @@ export function structPatch(built: { def: StructDef; meta: Footprint }[], size: 
   // statek: elipsa kadłuba nie do przepłynięcia
   const [hu, hv] = GHOST.half;
   for (let a = -hu; a <= hu; a += 4) for (let b = -hv; b <= hv; b += 4) if ((a / hu) ** 2 + (b / hv) ** 2 <= 1) put(GHOST.g[0] + a, GHOST.g[1] + b, 0);
+  // ławka stylistki przy domu
+  for (let a = -STYLIST_BENCH.half[0]; a <= STYLIST_BENCH.half[0]; a += 4) for (let b = -STYLIST_BENCH.half[1]; b <= STYLIST_BENCH.half[1]; b += 4) put(STYLIST_BENCH.g[0] + a, STYLIST_BENCH.g[1] + b, 0);
   return (cx, cy, g) => {
     // place obozów: pola zajęte przez ukryte drzewa i kamienie znów przechodnie
     for (const [gu, gv, r] of clears) {

@@ -10,8 +10,26 @@ export interface Band { z: number; x: number; y: number; ax: number; ay: number;
 export interface WorldEnt { k: string; s: string[]; x: number; y: number; z: number; ph?: number; big?: number; /** głębokość rysowania inna niż z (np. bar karczmy i to, co za nim) */ zd?: number }
 
 export interface CellInfo { cx: number; cy: number; name: string; biome: string; dir: string; /** za barierą mgły (Open Sea i pustynia) – sąsiadują tylko ze sobą */ isolated?: boolean;
+  /** osobna kraina niestykająca się ze światem (Tornemia) – sąsiadują tylko komórki tej samej grupy */ group?: string;
   /** komórka-rama: sam teren gór za krańcem lądu (widać ją jako sąsiada, wejść się nie da) */ frame?: boolean }
 export interface CellPos { cx: number; cy: number; u: number; v: number }
+
+type Post = CellPos & { fu: number; fv: number };
+/** Tornemia; punkty [u, v] globalne */
+export interface TornemiaInfo {
+  cx: number; cy: number; n: number; center: [number, number]; radius: number;
+  /** tu stawia zwój */
+  start: CellPos;
+  /** strażnicy przy bramach i pałacu, kusznicy na murze, patrole */
+  guards: Post[]; crossbows: Post[]; patrols: { cx: number; cy: number; route: [number, number][] }[];
+  /** oś rzeki co 2 kafle (rosnące v), pół szerokości, mosty [v0, v1] i końce pomostów portu */
+  river: [number, number][]; riverHalf: number; bridges: [number, number][]; jetties: [number, number][];
+  loftus: CellPos; fountain: [number, number]; forge: [number, number]; workshop: [number, number];
+  /** bramy: środek i oś, wzdłuż której biegnie droga */
+  gates: [number, number, 'u' | 'v'][];
+  places: { name: string; g: [number, number] }[];
+  benches: (CellPos & { axis: 'u' | 'v' })[];
+}
 
 /** world.json: wspólne dane świata 5×5 */
 export interface WorldInfo {
@@ -51,6 +69,8 @@ export interface WorldInfo {
     statues: (CellPos & { order: number })[];
     night: { cx: number; cy: number; v: number; fade: number };
   };
+  /** Tornemia, stolica (tools/tornemia.py): n × n komórek od (cx, cy) */
+  tornemia?: TornemiaInfo;
   /** cmentarzysko: ogrodzony prostokąt (u, v globalne) – tu zombie i zadanie Liwii */
   cemetery?: { u0: number; u1: number; v0: number; v1: number };
   /** wejście do krypty (globalne) */
@@ -123,6 +143,8 @@ export interface InteriorInfo {
   seats?: { u: number; v: number; face: [number, number]; h: number; front?: boolean }[];
   /** rola NPC: kupiec (handel) albo karczmarz (rozmowa) */
   role?: 'shop' | 'inn';
+  /** towar sklepu w Tornemii (src/logic/shop.ts STOCK); brak – zwykły sklep */
+  stock?: 'weapons' | 'armour' | 'jewels' | 'alchemist';
   npcName?: string;
   /** postać z paczki NPC (sklepikarz, karczmarz) i wysokość, na której stoi (podest za barem) */
   npcPack?: NpcName;
@@ -201,12 +223,14 @@ export interface GameBridge {
   reportBug(): void;
   /** upuszczenie przeciąganego przedmiotu (klucz „stash:i” / „bag:i”) na okno ekwipunku */
   itemDrop(key: string): void;
+  /** dusza (klucz stosu `mat:soul_…`) upuszczona na przedmiot: `bag:i` albo miejsce panelu */
+  soulDrop(key: string, target: string): void;
 }
 
 export interface HudCharacter { name: string; title: string; className: string; level: number; hpMax: number; mpMax: number; exp: number; expMax: number; gold: number; portrait: string }
 
 /** komórka panelu ekwipunku */
-export interface InvCell { icon: string; color: string; tip: string; dim?: boolean; /** zakładka plecaka */ tab?: 'weapons' | 'armor' | 'potions' | 'other' }
+export interface InvCell { icon: string; color: string; tip: string; dim?: boolean; /** wolne sloty na dusze */ sockets?: number; /** zakładka plecaka */ tab?: 'weapons' | 'armor' | 'potions' | 'other' }
 export interface InvView {
   /** klucze miejsc panelu: sword, shield, helm, chest, gloves, boots, ring, amulet */
   eq: Record<string, InvCell | null>;

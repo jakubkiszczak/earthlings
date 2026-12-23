@@ -1,6 +1,7 @@
 // Połączenie z serwerem wspólnego świata (server/). Bez serwera gra działa dalej solo.
 import type { Room } from '@colyseus/sdk';
 import { BALANCE } from '../data/balance';
+import type { Look } from '../logic/character';
 import type { MobMsg, MobView } from '../logic/mobworld';
 import type { PartyRules } from '../logic/party';
 import { ROOM, type Acts, type LootMsg, type PartyMsg, type Reward, type Sense, type GearTiers, type JoinOptions, type Place, type Pose, type Snapshot } from '../logic/online';
@@ -117,7 +118,7 @@ export class Online {
   sendStone(s: (number | string)[]) { this.room?.send('stone', s); }
   sendParty(op: Record<string, unknown>) { this.room?.send('party', op); }
   sendPowder() { this.room?.send('powder'); }
-  sendInfo(gear: GearTiers, level: number) { this.room?.send('info', { gear, level }); }
+  sendInfo(gear: GearTiers, level: number, look?: Look) { this.room?.send('info', { gear, level, look }); }
 
   /** co klatkę (po ruchu bohatera); pierwsza klatka z ustaloną pozycją zaczyna łączenie. Poza wysyłana najwyżej `tick` razy na sekundę; bez zmian – raz na 2 s */
   update(dt: number) {

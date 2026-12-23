@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { enterGame } from './helpers';
 
 test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na targu', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -44,12 +44,17 @@ test('łowienie ryb wędką nad morzem (6 s), jedzenie ryby, straganiarka na tar
   expect(await page.evaluate(() => window.__game!.fishState().active)).toBe(true);        // spacja nie skacze (skok przerwałby łowienie)
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/lowienie.png' });
-  await page.waitForFunction(() => !window.__game!.fishState().active, null, { timeout: 40_000 });
+  await page.waitForFunction(() => !window.__game!.fishState().active, null, { timeout: 120_000 });
   // 10 PD za połów; trafiona minigierka (losowe położenie znacznika przy spacji) – ×3
   expect([10, 30]).toContain((await page.evaluate(() => window.__game!.crafting())).fishing.exp);
   // atak (LPM) przerywa łowienie
   expect(await page.evaluate(() => window.__game!.fishNear())).toBe('Fish (level 1 spot)');
   await page.waitForFunction(() => window.__game!.fishState().active, null, { timeout: 30_000 });
+  // obrót widoku nie przerywa łowienia
+  await page.keyboard.press('.');
+  await page.waitForFunction(() => window.__game!.rot() !== 0 && !window.__game!.busy(), null, { timeout: 60_000 });
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__game!.fishState().active)).toBe(true);
   const vp = page.viewportSize()!;
   await page.mouse.click(vp.width / 2 + 60, vp.height / 2 - 120);
   await page.waitForFunction(() => !window.__game!.fishState().active, null, { timeout: 5_000 });

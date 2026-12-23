@@ -1,6 +1,7 @@
 // Walka gracza: cel i auto-atak (wręcz / łuk), umiejętności, pociski, obrażenia od potworów, exp, śmierć.
 import { BALANCE } from '../data/balance';
-import { nodeInfo, type NodeId } from '../data/skills';
+import { nodeInfo, treeOf, type NodeId } from '../data/skills';
+import { saddleDamage } from '../logic/mount';
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { dirFromVector } from '../chars/paperdoll';
 import { orbFly, orbHit } from '../render/pirateship';
@@ -17,7 +18,7 @@ import { extraRanks, learn, rankOf, sanitizeSkills, type SkillState } from '../l
 import type { Effects } from '../render/effects';
 import type { HudApi, SlotDef } from '../types';
 import type { Floaters } from '../ui/floaters';
-import { ICONS, ICONS2, ICON_CHARGE, ICON_LABRYS, ICON_SIT, skillIcon } from '../ui/icons';
+import { ICONS, ICONS2, ICON_CHARGE, ICON_STOMP, ICON_HORSE, ICON_LABRYS, ICON_SIT, skillIcon } from '../ui/icons';
 import type { World } from '../world/world';
 import { DIRS8 } from '../chars/paperdoll';
 import { depthOf, screenDir } from '../world/view';
@@ -148,7 +149,7 @@ export class PlayerCombat {
     this.hp = inv.stats.hpMax;
     this.mana = inv.stats.manaMax;
     this.arrows = char.arrows ?? START_ARROWS;
-    this.progress = { level: char.level, exp: char.exp, points: 0 };
+    this.progress = { level: char.level, exp: char.exp };
     d.hud.setExp(this.progress.exp, this.expMax());
     this.more = new NewSkills(this);
   }
@@ -204,10 +205,14 @@ export class PlayerCombat {
       return { key: '', icon, name, desc, cd: this.attackEvery, ...(this.magic ? { mana: BALANCE.magicBolt.mana } : {}) };
     }
     if (a === 'parry') return { key: '', icon: ic.icon_bash, name: 'Parry', desc: `Passive: you block an enemy attack with your sword (also arrows, not magic). Chance ${this.parryPct}% (30% + 3% per 10 Dexterity). Once every ${PARRY_CD} s.`, cd: PARRY_CD };
+    if (a === 'mount') return { key: '', icon: ICON_HORSE, name: 'Mount', desc: `Get in the saddle or dismount (G). ${Math.round(BALANCE.mount.speed * 100)}% faster on horseback, from level ${BALANCE.mount.level}. No riding indoors, underground or in water.` };
+    if (a === 'dash' && this.mounted) { const C = BALANCE.mount.canter; return { key: '', icon: ICON_HORSE, name: 'Gallop', cd: C.cooldown, desc: `Spur your mount: ${Math.round(C.speed * 100)}% riding speed for ${C.time} s, once every ${C.cooldown} s.` }; }
     if (a === 'dash' && this.kit === 'wizard') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Teleport', desc: `Middle mouse button: blink ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles in a flash of light (+2% per 10 Intelligence from 20). Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
     if (a === 'dash' && this.kit === 'darkknight') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dark Teleport', desc: `Middle mouse button: step ${(teleportDist(this.inv.stats.attrs.ene) / 32).toFixed(1)} tiles through the shadows. Interrupts casting. You take no damage for a moment.`, cd: BALANCE.teleport.cooldown };
     if (a === 'dash' && this.mino) return { key: '', icon: ICON_CHARGE, name: 'Charge', cd: BALANCE.charge.cooldown,
       desc: `Middle mouse button: lower your horns and charge up to ${BALANCE.charge.dist / 32} tiles. The first monster in your way takes full damage and is knocked down for ${BALANCE.charge.stun} s. You take no damage while running.` };
+    if (a === 'dash' && this.giant) return { key: '', icon: ICON_STOMP, name: 'Stomp', cd: BALANCE.stomp.cooldown,
+      desc: `Middle mouse button: stomp the ground with all your weight. Every enemy within ${BALANCE.stomp.radius / 32} tiles is thrown ${BALANCE.stomp.push / 32} tile back.` };
     if (a === 'dash' && this.kit === 'warrior') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Roll', desc: `Middle mouse button: roll ${(BALANCE.roll.dist / 32).toFixed(1)} tiles. You take no damage while rolling. Parry stays passive.`, cd: BALANCE.roll.cooldown };
     if (a === 'dash') return { key: '', icon: ICONS.dash, hud: 'charge', name: 'Dash', desc: 'Middle mouse button: dash 2 tiles. You take no damage for a moment.', cd: DASH_CD };
     if (a === 'sit') return { key: '', icon: ICON_SIT, name: 'Sit', desc: 'Rest: +100 health per minute. You stand up when you move, attack or get hit.' };
@@ -319,6 +324,17 @@ export class PlayerCombat {
     return true;
   }
 
+  /** w siodle; pozostała przerwa kłusa (s) */
+  mounted = false;
+  gallopCd = 0;
+  /** z siodła walczy tylko, kto zna „Mounted Combat” */
+  saddleBlock(): boolean {
+    if (!this.mounted || rankOf(this.tree.ranks, 'horseman') > 0) return false;
+    this.d.hud.float(this.canRideFight ? 'Learn Mounted Combat to fight from the saddle (N), or dismount (G)' : 'You have to dismount to fight (G)', '#c8bca4');
+    return true;
+  }
+  private get canRideFight() { return treeOf(this.cls, this.race).some((n) => n.id === 'horseman'); }
+
   /** w łodzi 1–2-osobowej (wiosłowej) – bez ataków i umiejętności */
   boating = false;
 
@@ -371,15 +387,38 @@ export class PlayerCombat {
   /** odnowienie akcji (s) i pełny czas – do tacy */
   cooldownOf(a: ActionId): [number, number] {
     if (a === 'attack') return [this.atkCd, this.attackEvery];
-    if (a === 'dash') return [this.dashCd, this.kit === 'wizard' || this.kit === 'darkknight' ? BALANCE.teleport.cooldown : this.mino ? BALANCE.charge.cooldown : this.kit === 'warrior' ? BALANCE.roll.cooldown : DASH_CD];
+    if (a === 'dash' && this.mounted) return [this.gallopCd, BALANCE.mount.canter.cooldown];
+    if (a === 'dash') return [this.dashCd, this.kit === 'wizard' || this.kit === 'darkknight' ? BALANCE.teleport.cooldown : this.mino ? BALANCE.charge.cooldown : this.giant ? BALANCE.stomp.cooldown : this.kit === 'warrior' ? BALANCE.roll.cooldown : DASH_CD];
     if (a === 'parry') return [this.parryCd, PARRY_CD];
     if (a === 'pot:hp' || a === 'pot:mp') return [this.potCd, 1];
     const i = this.skills.findIndex((s) => s.id === a);
     return i >= 0 ? [this.cds[i], this.more.cooldown(this.skills[i])] : [0, 0];
   }
 
+  /** przeciwnik kliknięty okrągłym kursorem (AIMED) – czar trafia w niego, a nie w najbliższego linii kursora */
+  chosen: number | null = null;
+  private inReach(m: Mob, range: number) {
+    const p = this.heroPos();
+    return m.state !== 'dead' && !m.dormant && Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) <= range + 8 && this.clear(p, m.pos);
+  }
+  /** czy czar z celem dosięgnie potwora */
+  canReach(id: SkillId, m: Mob): boolean {
+    const S = BALANCE.skills;
+    return this.inReach(m, id === 'firebolt' ? fireboltRange(this.inv.stats.attrs.ene) : id === 'slow' ? S.slow.range : id === 'chainlight' ? S.chainlight.range
+      : id === 'implosion' ? S.implosion.range : id === 'curse' ? S.curse.range : this.range);
+  }
+
+  /** reset drzewka (Dagastus) */
+  forget(st: SkillState) {
+    this.tree.ranks = st.ranks; this.tree.points = st.points;
+    this.more.reveal(); this.more.waterWalk = false;
+    this.hp = Math.min(this.hp, this.hpMax); this.mana = Math.min(this.mana, this.manaMax);
+  }
+
   /** potwór wskazany kursorem: wręcz – najbliższy w łuku przed postacią; z dystansu – najbliższy linii kursora w stożku */
   aimMob(aim: Vec, melee: boolean, reach?: number): Mob | null {
+    const chosen = !melee && this.chosen !== null ? this.d.mobs.mobs.get(this.chosen) : undefined;
+    if (chosen && this.inReach(chosen, reach ?? this.range)) return chosen;
     const p = this.heroPos(), ax = aim[0] - p[0], ay = aim[1] - p[1], al = Math.hypot(ax, ay) || 1;
     const range = reach ?? (melee ? this.meleeRange + 10 : this.range);
     let best: Mob | null = null, bs = 1e9;
@@ -409,7 +448,7 @@ export class PlayerCombat {
     if (this.dead) return;
     if (a === 'pot:hp' || a === 'pot:mp') { this.drink(a === 'pot:hp' ? 'hp' : 'mp'); return; }
     if (a === 'sit') { if (!this.swimBlock()) this.toggleSit(); return; }
-    if (a === 'dash' || a.startsWith('item:')) return;
+    if (a === 'dash' || a === 'mount' || a.startsWith('item:')) return;
     if (a === 'parry') { this.d.hud.float(this.parryCd > 0 ? `Parry ready in ${Math.ceil(this.parryCd)} s` : 'Parry is automatic', '#c8bca4'); return; }
     if (this.swimBlock() || this.sitBlock() || this.d.hero.jumping) return;
     if (this.d.world.indoors) { this.d.hud.float("You can't fight indoors", '#c8bca4'); return; }
@@ -419,6 +458,7 @@ export class PlayerCombat {
 
   /** zwykły atak w stronę kursora: cios wręcz w łuku albo strzał / pocisk magii z pomocą celowania */
   private basicAttack(aim: Vec) {
+    if (this.saddleBlock()) return;
     if (this.atkCd > 0 || this.cast || this.charge || this.spin || this.more.busy) return;
     const ranged = this.ranged;
     if (this.magic && this.mana < BALANCE.magicBolt.mana) { this.d.hud.float('Not enough mana', '#8ab0ff'); this.setAtk(0.5); return; }
@@ -440,7 +480,7 @@ export class PlayerCombat {
   /** umiejętność klasy w stronę kursora (Tarcza magii – na siebie) */
   private castSkill(id: SkillId, aim: Vec) {
     const idx = this.skills.findIndex((s) => s.id === id);
-    if (idx < 0) return;
+    if (idx < 0 || this.saddleBlock()) return;
     const s = this.skills[idx];
     if (!this.known(id)) { this.d.hud.float(`Learn ${s.name} first (skill tree, N)`, '#c8bca4'); return; }
     if (this.more.toggleOff(id)) return;
@@ -635,7 +675,7 @@ export class PlayerCombat {
     const Q = BALANCE.quake, p = this.heroPos(), hero = this.d.hero;
     sfx.play('quake');
     this.d.shake?.(0.6, 3);
-    this.quakeFx = { t: 0, x: hero.sx, y: hero.sy };
+    this.quakeFx = { t: 0, x: hero.sx, y: hero.sy, r: Q.radius };
     for (const m of [...this.d.mobs.alive()]) {
       if (Math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) > Q.radius || !this.clear(p, m.pos)) continue;
       if (isSmall(m.kind) && m.state !== 'dead') {
@@ -647,14 +687,14 @@ export class PlayerCombat {
     }
   }
   /** fala trzęsienia: pękające pierścienie kurzu i odłamki wokół bohatera */
-  private quakeFx: { t: number; x: number; y: number } | null = null;
+  private quakeFx: { t: number; x: number; y: number; r: number } | null = null;
   private quakeG: Graphics | null = null;
   private drawQuake(dt: number) {
     const q = this.quakeFx;
     if (!q) { if (this.quakeG) this.quakeG.visible = false; return; }
     if (!this.quakeG) { this.quakeG = new Graphics(); this.d.layer.addChild(this.quakeG); }
     q.t += dt;
-    const g = this.quakeG.clear(), T = 0.7, k = Math.min(1, q.t / T), R = BALANCE.quake.radius;
+    const g = this.quakeG.clear(), T = 0.7, k = Math.min(1, q.t / T), R = q.r;
     g.visible = true;
     g.zIndex = this.d.hero.view.zIndex - 2;
     const cx = Math.round(this.d.hero.sx), cy = Math.round(this.d.hero.sy);
@@ -960,10 +1000,11 @@ export class PlayerCombat {
       this.foeBurnDps = Math.max(1, Math.round(BALANCE.shamanFire.burnDps * mobPower(e.mob)));
     }
     // ugryzienie pająka: trucizna (odnawia czas)
-    if (e.poison && !this.dead) {
+    const antidote = 1 - this.inv.poisonResist / 100;
+    if (e.poison && !this.dead && antidote > 0) {
       if (this.poisonT <= 0) this.d.floaters.add(this.d.hero.sx, this.d.hero.sy - 60, 'poisoned!', '#9be04a');
       this.poisonT = BALANCE.poison.time;
-      this.poisonDps = Math.max(1, Math.round(BALANCE.poison.dps * mobPower(e.mob)));
+      this.poisonDps = Math.max(1, Math.round(BALANCE.poison.dps * mobPower(e.mob) * antidote));
     }
     if (this.target == null && e.mob.state !== 'dead') this.setTarget(e.mob);
   }
@@ -1035,6 +1076,7 @@ export class PlayerCombat {
   /** awans: zdrowie i mana odnowione do 100% */
   private levelUpGain(ups: number) {
     this.tree.points += ups * BALANCE.skillPointsPerLevel;
+    this.inv.syncPoints();
     this.inv.recompute();                    // zdrowie rośnie z poziomem
     this.hp = this.hpMax;
     this.mana = this.manaMax;
@@ -1043,8 +1085,6 @@ export class PlayerCombat {
   /** doświadczenie spoza walki (np. testy, nagrody) */
   addExp(n: number) {
     const ups = gainExp(this.progress, n);
-    this.inv.points += this.progress.points;
-    this.progress.points = 0;
     this.d.hud.setExp(this.progress.exp, this.expMax());
     if (ups) { this.levelUpGain(ups); sfx.play('levelup'); this.d.onLevelUp(); }
   }
@@ -1076,8 +1116,6 @@ export class PlayerCombat {
     const [x, y] = this.d.world.toScreenGlobal(at[0], at[1]), before = this.progress.level;
     if (exp <= 0) return;
     const ups = gainExp(this.progress, before >= MAX_LEVEL ? 0 : exp);
-    this.inv.points += this.progress.points;
-    this.progress.points = 0;
     if (before < MAX_LEVEL) this.d.floaters.add(x, y - 30, `+${exp} XP`, '#ffe48a');
     this.d.hud.setExp(this.progress.exp, this.expMax());
     if (ups) {
@@ -1259,7 +1297,7 @@ export class PlayerCombat {
     return true;
   }
 
-  hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean; burn?: boolean; ignite?: boolean; /** bez rzutu na trafienie (szarża) */ sure?: boolean } = {}) {
+  hit(m: Mob, dmg: number, opts: { stun?: boolean; push?: boolean; melee?: boolean; type?: DmgType; quiet?: boolean; burn?: boolean; ignite?: boolean; /** bez rzutu na trafienie (szarża) */ sure?: boolean; /** strzał z broni (łuk, kusza, laska) – nie czar */ weapon?: boolean } = {}) {
     if (m.state === 'dead') return;
     // cios i strzała mogą chybić (szansa trafienia ze Zręczności); czary trafiają zawsze
     if (!opts.sure && (opts.melee || opts.type === 'arrow') && this.rng() * 100 >= hitChance(this.inv.stats.attrs.dex, mobAgi(m))) {
@@ -1269,10 +1307,14 @@ export class PlayerCombat {
       provoke(m);
       return;
     }
+    const saddle = this.mounted ? saddleDamage(rankOf(this.tree.ranks, 'horseman')) : 0;
+    if (saddle > 0) dmg = Math.max(1, Math.round(dmg * saddle));      // ciosy z siodła – wg rangi „Mounted Combat”
     dmg = resisted(m.kind, dmg, opts.type ?? (opts.melee ? 'slash' : 'arrow'), m);
     // trafienie krytyczne (Szczęście); podpalenie nie trafia krytycznie
     const crit = !opts.burn && this.rng() * 100 < critChance(this.inv.stats.luck);
     if (crit) dmg = Math.round(dmg * BALANCE.crit.mult);
+    // dusza skorpiona w broni: trucizna raz na atak bronią (pierwszy cel)
+    const venom = !opts.quiet && (opts.melee || opts.weapon) ? this.inv.stats.poisonDmg : 0;
     if (opts.ignite) { m.burn = BAL_FB.burnTime; m.burnAcc = 0; m.burnDps = burnDps(this.inv.stats.attrs.ene); }
     if (!opts.quiet && this.target !== m.id) { this.target = m.id; this.d.mobs.target = m.id; }
     const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
@@ -1280,6 +1322,7 @@ export class PlayerCombat {
     if (opts.quiet) { /* kolejny cel tego samego ciosu – bez drugiego dźwięku */ } else if (opts.melee && sfx.sample('miecz_cios', 0.9)) { /* zagrane */ } else sfx.play('hit');
     this.d.floaters.add(x, y - (m.kind === 'wolf' || m.kind === 'shark' ? 26 : m.kind === 'pirate' ? 92 : 53), crit ? `${dmg}!` : String(dmg),
       opts.burn || opts.type === 'fire' ? '#ff9a4a' : opts.type === 'dark' ? '#c89aff' : opts.type === 'water' ? '#a8e8ff' : crit ? '#ffcf3a' : opts.stun || opts.push ? '#ffd84a' : '#fff6e0', dmg >= 30 || crit);
+    if (venom) { this.d.floaters.add(x + 14, y - 40, `+${venom}`, '#9be04a'); dmg += venom; }
     if (crit && !opts.quiet) this.d.floaters.add(x, y - 70, 'critical!', '#ffcf3a');
     m.heroDmg = (m.heroDmg ?? 0) + Math.min(dmg, Math.max(0, m.hp));
     if (this.d.mobs.hurt(m, dmg)) { this.kill(m); return; }
@@ -1306,6 +1349,7 @@ export class PlayerCombat {
     this.atkCd = Math.max(0, this.atkCd - dt);
     this.potCd = Math.max(0, this.potCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
+    this.gallopCd = Math.max(0, this.gallopCd - dt);
     this.parryCd = Math.max(0, this.parryCd - dt);
     if (this.poisonT > 0 && !this.dead) {
       // co sekundę BALANCE.poison.dps obrażeń (bez pancerza), zielona liczba
@@ -1354,6 +1398,7 @@ export class PlayerCombat {
     this.drawCastUi();
     this.drawQuake(dt);
     this.updateTeleport(dt);
+    this.updateStomp(dt);
     this.updateBurns(dt);
     this.d.spells?.update(dt);
     this.drawShield(dt);
@@ -1417,7 +1462,7 @@ export class PlayerCombat {
       this.d.spells.play(s.impact.sheet, s.impact.cell[0], s.impact.cell[1], x, y - 8, s.impact.fps, 1e9 - 2);
     }
     if (m) {
-      this.hit(m, s.dmg, { push: s.push, type: s.kind, ignite: s.kind === 'fire' && !!s.spr });
+      this.hit(m, s.dmg, { push: s.push, type: s.kind, weapon: s.kind !== 'fire', ignite: s.kind === 'fire' && !!s.spr });
       const fx = this.d.spells;
       if (s.impact && fx) {
         const [x, y] = this.d.world.toScreenGlobal(m.pos[0], m.pos[1]);
@@ -1523,6 +1568,7 @@ export class PlayerCombat {
     if (this.dead || this.dashCd > 0 || this.dash || this.tp) return false;
     if (this.swimBlock()) return false;
     this.stand();
+    if (this.giant) return this.startStomp();
     const l = Math.hypot(du, dv);
     if (l < 0.01) return false;
     const h = this.d.hero, from: Vec = [h.u, h.v];
@@ -1550,6 +1596,41 @@ export class PlayerCombat {
     else this.d.floaters.add(h.sx, h.sy - 70, 'dash', '#c8f0ff');
     sfx.play('dash');
     return true;
+  }
+
+  /** półolbrzym: zamiast przewrotu mocno tupie – fala odsuwa przeciwników dookoła o 1 kafel */
+  private get giant() { return this.race === 'halfgiant'; }
+  private stomp: { t: number; done: boolean } | null = null;
+  private startStomp(): boolean {
+    if (this.stomp || this.charge || this.spin || this.more.busy || this.cast) return false;
+    if (this.d.world.indoors) { this.d.hud.float('Not indoors – the ceiling would come down', '#c8bca4'); return false; }
+    this.stomp = { t: 0, done: false };
+    this.dashCd = BALANCE.stomp.cooldown;
+    this.d.hero.path = [];
+    this.updateStomp(0);
+    return true;
+  }
+  private updateStomp(dt: number) {
+    const S = this.stomp, K = BALANCE.stomp, h = this.d.hero;
+    if (!S) return;
+    S.t += dt;
+    const over = S.t >= K.time || this.dead;
+    h.rooted = !over;
+    h.castFrame = over ? null : S.t < K.windup ? 'walk1' : 'idle0';       // noga w górze, potem uderzenie
+    if (over) { this.stomp = null; return; }
+    if (S.done || S.t < K.windup) return;
+    S.done = true;
+    const p = this.heroPos();
+    sfx.play('quake');
+    this.d.shake?.(0.3, 3);
+    this.quakeFx = { t: 0, x: h.sx, y: h.sy, r: K.radius };
+    this.d.floaters.add(h.sx, h.sy - 96, 'stomp!', '#e8d0a0');
+    for (const m of this.d.mobs.alive()) {
+      const dx = m.pos[0] - p[0], dy = m.pos[1] - p[1], l = Math.hypot(dx, dy);
+      if (l > K.radius || !this.clear(p, m.pos)) continue;
+      m.knock = { dir: l < 0.5 ? [1, 0] : [dx / l, dy / l], left: K.push };
+      provoke(m);
+    }
   }
 
   /** szybki teleport czarodzieja (teleport.js z paczki): klatka co 0,05 s, przeskok w 0,2 s, krąg run w starcie i celu */
@@ -1583,7 +1664,7 @@ export class PlayerCombat {
     if (T.t >= TP_END) { this.tp = null; h.tpFrame = -1; h.rooted = false; }
   }
 
-  get dashing() { return !!this.dash || !!this.tp || !!this.charge; }
+  get dashing() { return !!this.stomp || !!this.dash || !!this.tp || !!this.charge; }
   get dashReady() { return this.dashCd <= 0 && !this.dash && !this.tp && !this.charge; }
 
   // ---------------------------------------------------------------- minotaur: szarża i Rotatoro (klatki z paczki: charge0–9, spin0–9)
@@ -1717,7 +1798,7 @@ export class PlayerCombat {
     h.setBuff('ale', this.aleT > 0 ? { icon: 'regen', name: `Ale: +${BALANCE.ale.attrs.vit} Vitality, ${BALANCE.ale.attrs.dex} Dexterity, ${BALANCE.ale.dodge}% dodge`, time: String(Math.ceil(this.aleT)) } : null);
     h.setBuff('oasis', this.oasisT > 0 ? { icon: 'regen', name: `Oasis water: +${BALANCE.oasis.agi} Agility, +${BALANCE.oasis.perMin} health and mana per minute by the water`, time: String(Math.ceil(this.oasisT)) } : null);
     h.setBuff('bless', this.blessT > 0 ? { icon: 'strength', name: `Blessing of Strength: +${Math.round(this.blessPct * 100)}% Strength`, time: String(Math.ceil(this.blessT)) } : null);
-    h.setBuff('poison', this.poisonT > 0 ? { icon: 'curse', name: `Poisoned: ${BALANCE.poison.dps} damage per second`, time: String(Math.ceil(this.poisonT)), debuff: true } : null);
+    h.setBuff('poison', this.poisonT > 0 ? { icon: 'curse', name: `Poisoned: ${this.poisonDps} damage per second`, time: String(Math.ceil(this.poisonT)), debuff: true } : null);
     h.setBuff('burn', this.burnT > 0 ? { icon: 'curse', name: `Burning: ${BALANCE.shamanFire.burnDps} damage per second`, time: String(Math.ceil(this.burnT)), debuff: true } : null);
     const M = this.more;
     h.setBuff('darkshield', M.darkT > 0 ? { icon: 'curse', name: 'Dark Shield: some blows heal you', time: String(Math.ceil(M.darkT)) } : null);

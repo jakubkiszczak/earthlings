@@ -241,8 +241,8 @@ test('czarodziej: żywiołaki ziemi, ognia, wody i powietrza; Spowolnienie, Ła�
   await page.evaluate(() => window.__game!.summon('off'));
   await page.waitForTimeout(3000);
   for (const s of ['chainlight', 'icenova', 'fireball', 'implosion'] as const) {
-    const w = await mobAt(page, s === 'icenova' ? 70 : 120, 0);
-    const before = await hp(page, w);
+    let w = 0, before = 0;                                           // wilk mógł właśnie umierać – bierzemy żywego
+    for (let n = 0; n < 20 && !before; n++) { w = await mobAt(page, s === 'icenova' ? 70 : 120, 0); before = await hp(page, w); }
     await aimAt(page, w);
     await watchHp(page, w);
     await use(page, s, w);

@@ -1,6 +1,6 @@
 // Drzewko umiejętności: rangi, punkty, nauka i odcinki linii zależności. Czysta logika (dane: src/data/skills.ts).
 import { BALANCE } from '../data/balance';
-import { BRANCHES, TIER_LEVELS, treeOf, type NodeId, type TreeNode } from '../data/skills';
+import { BRANCHES, PASSIVES, TIER_LEVELS, treeOf, type NodeId, type TreeNode } from '../data/skills';
 import type { ClassId, Race } from './character';
 
 /** poznane rangi (brak – nieznana) */
@@ -58,8 +58,8 @@ export function learn(id: NodeId, level: number, s: SkillState, cls: ClassId, ra
 export function treeErrors(tree: TreeNode[]): string[] {
   const out: string[] = [], by = new Map(tree.map((n) => [n.id, n]));
   if (by.size !== tree.length) out.push('duplicate id');
-  // drzewko puste (nowa klasa bez umiejętności) – poprawne; inaczej dokładnie jedna umiejętność startowa
-  if (tree.length && tree.filter((n) => n.start).length !== 1) out.push('one start skill expected');
+  // drzewko puste (nowa klasa bez umiejętności) albo z samą pasywną – poprawne; inaczej dokładnie jedna umiejętność startowa
+  if (tree.some((n) => !(PASSIVES as readonly string[]).includes(n.id)) && tree.filter((n) => n.start).length !== 1) out.push('one start skill expected');
   for (const n of tree) {
     if (!(n.row in TIER_LEVELS) || n.branch < 0 || n.branch >= BRANCHES) out.push(`${n.id}: outside the grid`);
     for (const k of n.needs) {

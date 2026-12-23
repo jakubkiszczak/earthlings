@@ -30,7 +30,7 @@ test('miasto: ławki, Mitrandus leczy, strażnicy patrolują', async ({ page }) 
   await page.waitForFunction((g0) => window.__game!.guards().slice(8).some((g, i) => Math.hypot(g.u - g0[i].u, g.v - g0[i].v) > 10), g0, { timeout: 30_000 });
 
   // ławka: podejście i siad na siedzisku; wstanie (X) obok ławki
-  const benches = await page.evaluate(() => window.__game!.benches());
+  const benches = (await page.evaluate(() => window.__game!.benches())).filter((b) => b.u < 20_000);      // dalej na wschód – ławki Tornemii
   expect(benches.length).toBe(7);
   await page.evaluate(() => window.__game!.useBench(0));
   await page.waitForFunction(() => window.__game!.onBench(), null, { timeout: 30_000 });

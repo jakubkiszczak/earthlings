@@ -19519,11 +19519,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "b9bd3255b69959bf"
+   "sha256": "260f18c66a4db082"
   },
   {
    "path": "assets/art/hero_races/halfling_assassin_m.png",
@@ -19535,11 +19535,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "b50f7f1565b706fe"
+   "sha256": "e110da6a418f919e"
   },
   {
    "path": "assets/art/hero_races/halfling_bard_f.png",
@@ -19551,11 +19551,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "8317c48fbfe3a551"
+   "sha256": "3a9c83f6915fd638"
   },
   {
    "path": "assets/art/hero_races/halfling_bard_f_shoot.png",
@@ -19567,11 +19567,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "570e77df4aeac44a"
+   "sha256": "c8d05d24f29e0d5c"
   },
   {
    "path": "assets/art/hero_races/halfling_bard_m.png",
@@ -19583,11 +19583,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "dcbb91330828ea28"
+   "sha256": "c06384fc75b58e1e"
   },
   {
    "path": "assets/art/hero_races/halfling_bard_m_shoot.png",
@@ -19599,11 +19599,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "78aa4031c6ed69a8"
+   "sha256": "18845c4c95153e56"
   },
   {
    "path": "assets/art/hero_races/halfling_healer_f.png",
@@ -19615,11 +19615,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "57ff2827609f5f27"
+   "sha256": "c8267ec3f18b6548"
   },
   {
    "path": "assets/art/hero_races/halfling_healer_f_act.png",
@@ -19631,11 +19631,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "53598a5038aed72d"
+   "sha256": "ac5d1b6a8dccf3ac"
   },
   {
    "path": "assets/art/hero_races/halfling_healer_m.png",
@@ -19647,11 +19647,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "3435f4fa863b9347"
+   "sha256": "9b5ee95c76f5325d"
   },
   {
    "path": "assets/art/hero_races/halfling_healer_m_act.png",
@@ -19663,11 +19663,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "02f6d3eaf584218f"
+   "sha256": "042ba0f78bff7d0d"
   },
   {
    "path": "assets/art/hero_races/halfling_necromancer_f.png",
@@ -19679,11 +19679,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "571415889d92000f"
+   "sha256": "c505aa550daffbc4"
   },
   {
    "path": "assets/art/hero_races/halfling_necromancer_m.png",
@@ -19695,11 +19695,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "120209637de6ea60"
+   "sha256": "e3b59309a0b35eb6"
   },
   {
    "path": "assets/art/hero_races/halfling_w_crossbow_f.png",
@@ -19871,11 +19871,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "02be8bf0793520bc"
+   "sha256": "a010f7887c18ca26"
   },
   {
    "path": "assets/art/hero_races/halfling_wizard_f_act.png",
@@ -19887,11 +19887,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "78f2a92399cc289a"
+   "sha256": "e0217eaa54ddb7af"
   },
   {
    "path": "assets/art/hero_races/halfling_wizard_m.png",
@@ -19903,11 +19903,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "84fa593f9f9d2a8d"
+   "sha256": "a11541cd7d28eeed"
   },
   {
    "path": "assets/art/hero_races/halfling_wizard_m_act.png",
@@ -19919,11 +19919,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "4fa537bf88e50795"
+   "sha256": "a0f4d389819875ca"
   },
   {
    "path": "assets/art/hero_races/orc_assassin_f.png",
@@ -22975,11 +22975,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "ce6711fed4c0b654"
+   "sha256": "dff69fc1572c37b9"
   },
   {
    "path": "assets/art/hero_races/halfling_assassin_m_act.png",
@@ -22991,11 +22991,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "cea16e29c66bc547"
+   "sha256": "d45cd8b0eecfd6ca"
   },
   {
    "path": "assets/art/hero_races/halfling_bard_f_act.png",
@@ -23007,11 +23007,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "683d6922a6c16310"
+   "sha256": "63f827d315aa49ef"
   },
   {
    "path": "assets/art/hero_races/halfling_bard_m_act.png",
@@ -23023,11 +23023,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "5abf7413cc79ad9e"
+   "sha256": "c9d4fa74ce73fcb9"
   },
   {
    "path": "assets/art/hero_races/halfling_necromancer_f_act.png",
@@ -23039,11 +23039,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "7e85f4bd18ab4724"
+   "sha256": "c3c0d88c9f0b93c8"
   },
   {
    "path": "assets/art/hero_races/halfling_necromancer_m_act.png",
@@ -23055,11 +23055,11 @@
    "filter": "nearest",
    "source": {
     "kind": "generated",
-    "tool": "tools/racepack/build.py",
+    "tool": "tools/racepack/build.py + race_hair.py (twarz)",
     "post": "original"
    },
    "status": "approved",
-   "sha256": "5825bb3a575573a2"
+   "sha256": "4bb3c05b094b555e"
   },
   {
    "path": "assets/art/hero_races/orc_assassin_f_act.png",
@@ -26044,6 +26044,1948 @@
    },
    "status": "approved",
    "sha256": "0a739c92ecc89ea5"
+  },
+  {
+   "path": "assets/art/mounts/horse.json",
+   "role": "mount",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/mount/horse.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c1dc20a089922e35"
+  },
+  {
+   "path": "assets/art/mounts/horse_back.png",
+   "role": "mount",
+   "size": [
+    2100,
+    1120
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/mount/horse.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e10c3430414c92f9"
+  },
+  {
+   "path": "assets/art/mounts/horse_front.png",
+   "role": "mount",
+   "size": [
+    2100,
+    1120
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/mount/horse.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7259f2eb8e344884"
+  },
+  {
+   "path": "assets/art/mounts/pony.json",
+   "role": "mount",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/mount/horse.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "95a7e8cdabfc9c63"
+  },
+  {
+   "path": "assets/art/mounts/pony_back.png",
+   "role": "mount",
+   "size": [
+    2100,
+    1120
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/mount/horse.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "99c2fa83a9e07450"
+  },
+  {
+   "path": "assets/art/mounts/pony_front.png",
+   "role": "mount",
+   "size": [
+    2100,
+    1120
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/mount/horse.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "44caa274a5739d3e"
+  },
+  {
+   "path": "assets/art/mounts/horse_legs.png",
+   "role": "mount",
+   "size": [
+    512,
+    384
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/mount/horse.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ed303864ac3594d1"
+  },
+  {
+   "path": "assets/art/mounts/pony_legs.png",
+   "role": "mount",
+   "size": [
+    512,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/mount/horse.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "27f70f8760275913"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_assassin_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3a298f048cadfd76"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_assassin_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8ab8053b733b74ff"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_assassin_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ba1097865b98690d"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_assassin_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e56ae4b3609b7270"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_bard_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c3e2b3a83563b8d2"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_bard_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "97ceca647f93cb76"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_bard_f_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "59bc7710eb927fca"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_bard_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "01d1b3ca7e3b262e"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_bard_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e83bd96505d53d2a"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_bard_m_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "25d610b694f1d723"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_healer_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "bbc52b896cfdbd45"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_healer_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0bbe0deae28c875d"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_healer_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c5d67ee78647e481"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_healer_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4b3e52fab71212bf"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_necromancer_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6f5dc9f375f97adb"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_necromancer_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "55abb5969bc5f1b3"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_necromancer_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8b3264210e4a503d"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_necromancer_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "405765d3ed1bdc30"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_wizard_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cf7416f9d3d0964a"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_wizard_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c9afccd979f4041d"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_wizard_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c934bee35a249228"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bald_wizard_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8061fd83f171b8b6"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bob_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "351ecdbbb2f144c3"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bob_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "76c47bda5f7c7622"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bob_f_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "102eaefc5078b040"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bob_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8293f6f3c57b78e9"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bob_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "09ad2b8864ce29a8"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bob_m_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3969ad621c771ab9"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/braids_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5a0c9f7182bd73ec"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/braids_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "104fa1aacce5b35f"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/braids_f_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e2ebdd5f5d88baa5"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/braids_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e485221c6f34a42f"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/braids_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "06e1f8f3b2bd9243"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/braids_m_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "99bed609279d7679"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bun_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "680204c3bcec851a"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bun_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b7de172525fe6aa3"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bun_f_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8aa429eb9c7ecbc5"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bun_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "6905d499db7181bc"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bun_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "fc47ec1b91facce1"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/bun_m_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3f81ea60fc39e873"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/curls_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "feb5412b3f58d13b"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/curls_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0fb0b2c76b2902fc"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/curls_f_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f6c66ec9235a4d99"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/curls_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9ebcca1311dc560a"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/curls_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e75afff7818d3058"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/curls_m_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "792b1051906ca4f6"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/loose_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3e3f35d6d5a097b1"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/loose_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "afc891f952a97ce2"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/loose_f_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "2f058b5301bfea83"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/loose_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4a4569dc92653d21"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/loose_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f2228a1614786775"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/loose_m_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "05668e14a94db6f1"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/tousled_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "17907f27b7366a45"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/tousled_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c0ca907f6eb008a3"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/tousled_f_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "16efc44041f34666"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/tousled_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8ee619a316bb6a50"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/tousled_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4dd9f2dc5c871239"
+  },
+  {
+   "path": "assets/art/hero_races/halfling_hair/tousled_m_shoot.png",
+   "role": "hero_race_hair",
+   "size": [
+    328,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7c58691f097250b8"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_assassin_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "71f1935e6bf49f66"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_assassin_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1f2cab842bce85c4"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_assassin_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "96e15759fd9c49f1"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_assassin_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "66c99c231ed846bb"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_darkknight_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ed4fe0c05fa068f8"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_darkknight_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "eb00480319da925c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_darkknight_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "5a0ea79b4093a49e"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_darkknight_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "eb8b139a7e4598c2"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_necromancer_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ab8c10e08901319f"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_necromancer_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "892810ee6d2753b7"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_necromancer_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ae398442dd429f5e"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_necromancer_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3d499389a906fd47"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_shaman_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ba694880cff87220"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_shaman_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "582c280b3457f5f7"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_shaman_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c5e441d920ae4f2c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_shaman_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e2b4fcfd2f4b77c0"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_warrior_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4107d4ea941fde11"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_warrior_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "1f1f7bbcd53a773c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_warrior_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "7a50d166bc859b10"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_warrior_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f13e381af355118b"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_wizard_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "80883f9ce9bd10b7"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_wizard_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "afb6e3e83c31b04a"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_wizard_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8ba2a27e354129ae"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/bald_wizard_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "3d018d16b6abc761"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/braids_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "9c1f313cdfb003f2"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/braids_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "53e3fe7ba1d69c49"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/braids_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "8981bf062bf16b55"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/braids_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "85127bdcaf051fde"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/crest_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b69c1261a894a408"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/crest_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "639fdf7b03a37784"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/crest_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "65eccbf0d5404988"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/crest_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b2170ef4d6d5409f"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/dreads_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "34d2adb5a2b708ad"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/dreads_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4471e0ed4d854e84"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/dreads_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "4e57f202786b9a99"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/dreads_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0176a1d22e01ac6c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/loose_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "dd2fde4ecbfc8672"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/loose_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "ecb053924bf93e20"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/loose_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b103d1125b89d87c"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/loose_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "64f20b4c047d1869"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/mane_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "e63747c98c6b6691"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/mane_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "244cca474e7a06d6"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/mane_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "f478a582915182c8"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/mane_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d252d6088b8d3aec"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/ponytail_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a0d682a56cbf4544"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/ponytail_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "d914b988ca048401"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/ponytail_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c274547fcdf492b2"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/ponytail_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a487d59cae0f69ed"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/topknot_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "00e4c39cea9cc02e"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/topknot_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "de2142ecfef96ba2"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/topknot_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "58b205926616e4da"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/topknot_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "cca299d19d0da69f"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/wisps_f.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "0ecc150d4d352d06"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/wisps_f_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "c0a4b5ae1f5a2cc4"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/wisps_m.png",
+   "role": "hero_race_hair",
+   "size": [
+    1722,
+    744
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "a211b2f3ca22b8b9"
+  },
+  {
+   "path": "assets/art/hero_races/undead_hair/wisps_m_act.png",
+   "role": "hero_race_hair",
+   "size": [
+    4992,
+    1152
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "generated",
+    "tool": "tools/racepack/race_hair.py",
+    "post": "original"
+   },
+   "status": "approved",
+   "sha256": "b90b39523c974be1"
   }
  ]
 }

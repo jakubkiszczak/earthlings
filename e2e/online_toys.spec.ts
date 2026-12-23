@@ -44,6 +44,13 @@ test('drugi gracz widzi balon w locie i drzewo nad głową półolbrzyma', async
   await b.page.keyboard.press('f');                                    // odkłada drzewo
   await expect.poll(async () => (await craft(b.page, 'uproot')).held, { timeout: 20_000 }).toBe(false);
 
+  // drugi gracz widzi jeźdźca na koniu
+  await a.page.evaluate(() => { window.__game!.exp(3_000_000); window.__game!.mount('toggle'); });
+  await expect.poll(() => b.page.evaluate(() => window.__game!.online().players.find((p) => p.name === 'Widz')?.frame ?? ''), { timeout: 30_000 }).toContain('~');
+  await b.page.waitForTimeout(500);
+  await b.page.screenshot({ path: 'test-results/online_mount.png' });
+  await a.page.evaluate(() => window.__game!.mount('toggle'));
+
   await b.page.evaluate(() => window.__game!.give('balloon2'));
   for (const [u, v] of [[872, 608], [900, 640], [840, 640]]) {
     await b.page.evaluate(([x, y]) => window.__game!.place(x, y), [u, v]);

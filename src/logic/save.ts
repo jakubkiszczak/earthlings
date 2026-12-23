@@ -1,6 +1,6 @@
 // Zapis postaci w przeglądarce (localStorage): format wersjonowany, walidacja przy odczycie, maks. 3 postacie.
 import {
-  capAllocation, CLASSES, classAllowed, MAX_LEVEL, RACES, normalizeLook, type Attributes, type ClassId, type Look, type Race,
+  fitAllocation, CLASSES, classAllowed, MAX_LEVEL, RACES, normalizeLook, type Attributes, type ClassId, type Look, type Race,
 } from './character';
 import type { CellPos } from '../types';
 
@@ -49,6 +49,9 @@ export const DELETE_DELAY = 4 * 3600 * 1000;
 
 export interface SaveFile { version: number; chars: SavedChar[] }
 
+/** postacie poza pulą punktów – tylko lokalne testowe (src/dev/testchar.ts, nie ma ich w repozytorium) */
+export const freeRules: { skip: (c: SavedChar) => boolean } = { skip: () => false };
+
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const oneOf = <T extends string>(x: unknown, list: readonly T[]): x is T => typeof x === 'string' && (list as readonly string[]).includes(x);
 
@@ -79,8 +82,8 @@ export function parseSave(text: string | null): SaveFile {
     // Zwinność (wydzielona ze Zręczności): starsze zapisy dostają tyle punktów, ile miały w Zręczności – szybkość ataku i unik bez zmian
     const chars = raw.chars.filter(validChar).slice(0, MAX_CHARS)
       .map((c) => ({ ...c, look: normalizeLook(c.race, c.look), alloc: { ...c.alloc, agi: isNum(c.alloc.agi) ? c.alloc.agi : c.alloc.dex, luc: isNum(c.alloc.luc) ? c.alloc.luc : 0 } }))
-      // limit atrybutu z punktów (99): nadmiar wraca do rozdania; dawny najwyższy poziom 100 → 99
-      .map((c) => { const r = capAllocation(c.race, c.cls, c.alloc); return { ...c, level: Math.min(c.level, MAX_LEVEL), ...(r.refund ? { alloc: r.alloc, points: (c.points ?? 0) + r.refund } : {}) }; });
+      // atrybuty 1–99 i tyle punktów, ile daje poziom; rozdane ponad pulę (zapisy sprzed jej zmiany) wracają do rozdania
+      .map((c) => { const level = Math.min(c.level, MAX_LEVEL); return { ...c, level, ...(freeRules.skip(c) ? {} : fitAllocation(c.race, c.cls, level, c.alloc)) }; });
     return { version: SAVE_VERSION, chars };
   } catch {
     return { version: SAVE_VERSION, chars: [] };

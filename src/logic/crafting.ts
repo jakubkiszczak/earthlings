@@ -1,6 +1,7 @@
 // Umiejętności rzemieślnicze (łowienie ryb, ścinanie drzew, górnictwo, kowalstwo, szkutnictwo, machiny oblężnicze): poziomy 1–10, doświadczenie z wykonywania czynności,
 // nauka u trenera (wymagane PD + opłata), gatunki ryb i rodzaje drewna wg poziomu, minigierka (szerokość zielonego pola).
 // Czysta logika – stan w zapisie postaci (`crafting`).
+import { baseId } from '../data/souls';
 import { BALANCE } from '../data/balance';
 import { ATTR_NAMES, type AttrId } from './character';
 
@@ -145,7 +146,7 @@ export const TOOL_REACH: Record<string, number> = { rod: 3, rod2: 6, rod3: 10, a
  *  topór minotaura (maxe*) ścina drzewa także założony – gra dokłada broń do listy */
 export function toolReach(bag: (string | null)[], kind: 'rod' | 'axe' | 'pick'): number {
   let r = 0;
-  for (const id of bag) if (id && (id.startsWith(kind) || id.startsWith('m' + kind))) r = Math.max(r, TOOL_REACH[id] ?? 0);
+  for (const id of bag) if (id && (id.startsWith(kind) || id.startsWith('m' + kind))) r = Math.max(r, TOOL_REACH[baseId(id)] ?? 0);
   return r;
 }
 

@@ -724,10 +724,11 @@ export function maceTool(tier: number): (d: Dir8) => HandTool {
   return () => ({ img, pivot: [3, 5], angle: null, z: null });
 }
 
-/** laska jako narzędzie w prawej dłoni (osobny kąt na każdy kierunek: pionowo, lekko w stronę patrzenia) */
+/** laska jako narzędzie w prawej dłoni (osobny kąt na każdy kierunek: pionowo, lekko w stronę patrzenia);
+ *  w widokach od tyłu trzymana przed sobą – zawsze za ciałem, także gdy dłoń w chodzie przechodzi przez środek pleców */
 export function staffTool(tier: number): (d: Dir8) => HandTool {
   const img = staffImage(tier);
-  return (d) => ({ img, pivot: [14, 4], angle: d.includes('E') ? -84 : d.includes('W') ? -96 : -90, z: null });
+  return (d) => ({ img, pivot: [14, 4], angle: d.includes('E') ? -84 : d.includes('W') ? -96 : -90, z: d.startsWith('N') ? 'behind' : null });
 }
 
 export function buildFrames(A: DollAssets, look: Appearance, eq: Equipment, prefix = 'hero', tool?: (d: Dir8) => HandTool): CharFrames {

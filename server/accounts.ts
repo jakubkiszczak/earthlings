@@ -221,7 +221,7 @@ export class Accounts {
         if (nameError(c.name)) { taken.push(c.name.slice(0, 16)); continue; }
         const level = Math.floor(c.level), exp = level >= MAX_LEVEL ? 0 : Math.min(Math.max(0, Math.floor(c.exp)), EXP_TO_NEXT[level] - 1);
         const clean: SavedChar = { id: randomBytes(12).toString('base64url'), name: c.name.trim(), race: c.race, cls: c.cls, look: c.look, alloc: c.alloc, level, exp, gold: Math.max(0, Math.floor(c.gold)),
-          pos: c.pos, map: c.map, points: Math.max(0, Math.floor(c.points ?? 0)), skills: sanitizeSkills(c.skills, c.cls, c.race, level), ...(c.arrows === undefined ? {} : { arrows: Math.max(0, Math.floor(c.arrows)) }),
+          pos: c.pos, map: c.map, points: c.points ?? 0, skills: sanitizeSkills(c.skills, c.cls, c.race, level), ...(c.arrows === undefined ? {} : { arrows: Math.max(0, Math.floor(c.arrows)) }),
           inv: sanitizeInventory(c.inv, c.cls, c.race), quests: c.quests, crafting: sanitizeCrafting(c.crafting), binds: c.binds, tavern: c.tavern, created: this.now(), played: this.now() };
         if (JSON.stringify(clean).length > 60_000) { taken.push(clean.name); continue; }
         (await this.insert(account, clean, true) ? added : taken).push(clean.name);

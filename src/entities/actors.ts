@@ -1,4 +1,7 @@
 // Bohater (ruch po ścieżce, 8 kierunków z odbiciem lustrzanym) i pies idący jego śladem.
+import { MountView, riderFrame } from '../game/mount';
+import type { Race } from '../logic/character';
+import type { MountKind } from '../logic/mount';
 import { packSheet, type PackLook } from '../chars/racepack';
 import { Container, Graphics, Sprite, type Text, type Texture } from 'pixi.js';
 import type { Atlas } from '../render/atlas';
@@ -143,6 +146,9 @@ export class Hero {
     this.a.c.addChildAt(this.boatBack, 1);
     this.a.c.addChildAt(this.boatFront, this.a.c.getChildIndex(this.a.s) + 1);
     this.boatBack.visible = this.boatFront.visible = false;
+    this.a.c.addChildAt(this.mount.back, 1);
+    this.a.c.addChildAt(this.mount.front, this.a.c.getChildIndex(this.a.s) + 1);
+    this.a.c.addChildAt(this.mount.legs, this.a.c.getChildIndex(this.mount.front) + 1);
     this.mask.anchor.set(0.5, 0.95); this.mask.visible = false;
     this.a.c.addChild(this.mask);
   }
@@ -175,6 +181,9 @@ export class Hero {
     this.trail.length = 0;
     this.seat = null;
   }
+
+  /** po obrocie widoku: ten sam kierunek świata, nowy kierunek na ekranie */
+  reface(dir: string) { if (this.eightDir) this.dir = dir; }
 
   /** przesunięcie układu współrzędnych (wejście do sąsiedniej komórki) – ścieżka zostaje zachowana */
   shift(du: number, dv: number) {
@@ -252,6 +261,13 @@ export class Hero {
   crewing: { dir: [number, number]; speed: number } | null = null;
   /** półolbrzym z drzewem (arkusz *_tree): 'hold' – stoi albo idzie z drzewem nad głową, liczba – klatka wyrywania i rzutu */
   carry: 'hold' | number | null = null;
+  /** w siodle: rodzaj wierzchowca i czy kłusuje (src/game/mount.ts) */
+  riding: { kind: MountKind; canter: boolean } | null = null;
+  private readonly mount = new MountView();
+  /** uniesienie w siodle (px) – paski, imię i znacznik nad głową */
+  rideLift = 0;
+  /** rasa jeźdźca – każda ma własne nogi w siodle */
+  rideRace: Race = 'human';
   /** w balonie (src/game/balloon.ts): uniesienie postaci nad ziemię (px), prędkość (× chód), dokąd wolno lecieć */
   flying: { lift: number; speed: number; can: (u: number, v: number) => boolean } | null = null;
   private flyH: number | null = null;
@@ -542,9 +558,20 @@ export class Hero {
     shadow.scale.set(this.jumpZ > 0 ? sh.scale : 1);
     this.a.s.y = (swim && !swimPack ? SWIM_SINK + Math.round(Math.sin(t * 3)) : this.boating ? this.boatSeat[1] : this.seat && this.sitting ? -this.seat.lift : 0) - this.jumpZ - (this.flying?.lift ?? 0);
     this.a.s.x = this.boating ? this.boatSeat[0] : 0;
+    // w siodle: koń za i przed postacią, postać od pasa w górę
+    let rise = 0;
+    const seatAt = this.riding && !this.dead ? this.mount.draw(this.riding.kind, this.dir, this.moving, this.riding.canter, this.walkDist, t, this.sheet as CharSheet, this.rideRace) : null;
+    if (seatAt && this.riding) {
+      this.frameName = riderFrame(this.frameName, this.sheet);
+      this.sheet.setFrame(this.a.s, this.frameName);
+      this.a.s.position.set(seatAt[0], seatAt[1]);
+      rise = -seatAt[1];
+      shadow.scale.set(this.riding.kind === 'pony' ? 1.5 : 1.9);
+    } else this.mount.hide();
+    this.rideLift = rise;
     // znacznik nad głową: na siedzisku razem z uniesieniem postaci, nad niższą (siedzącą) głową
     const seatUp = this.seat && this.sitting ? this.seat.lift - 16 : 0;
-    this.headMark.position.set(0, ((this.sheet as { markY?: number }).markY ?? -74) - seatUp - (this.flying?.lift ?? 0) + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
+    this.headMark.position.set(0, ((this.sheet as { markY?: number }).markY ?? -74) - seatUp - rise - (this.flying?.lift ?? 0) + (swim ? (swimPack ? 48 : SWIM_SINK) : 0) + Math.round(Math.sin(t * 4)));
     this.mask.visible = !!this.disguise && !this.dead;
     if (this.disguise) this.mask.texture = this.disguise;
     this.a.s.visible = !this.mask.visible;

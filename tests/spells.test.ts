@@ -39,7 +39,7 @@ describe('Szczęście (atrybut)', () => {
   });
   it('Szczęście z klasy i rasy; stary zapis bez Szczęścia – 0 rozdzielonych punktów', () => {
     expect(baseAttributes('human', 'wizard').luc).toBe(6);
-    const old = { version: 1, chars: [{ id: 'a', name: 'Old', race: 'human', cls: 'warrior', look: {}, alloc: { str: 1, dex: 2, vit: 3, ene: 4 }, level: 1, exp: 0, gold: 0, pos: null, created: 0, played: 0 }] };
+    const old = { version: 1, chars: [{ id: 'a', name: 'Old', race: 'human', cls: 'warrior', look: {}, alloc: { str: 1, dex: 2, vit: 3, ene: 4 }, level: 30, exp: 0, gold: 0, pos: null, created: 0, played: 0 }] };
     expect(parseSave(JSON.stringify(old)).chars[0].alloc).toEqual({ str: 1, dex: 2, agi: 2, vit: 3, ene: 4, luc: 0 });
   });
 });

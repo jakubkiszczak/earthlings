@@ -6,7 +6,9 @@
 import type { FolkDef } from '../game/townfolk';
 
 export interface StructDef {
-  id: 'forge' | 'port' | 'workshop' | 'camp' | 'cavemouth';
+  id: 'forge' | 'port' | 'workshop' | 'camp' | 'cavemouth' | 'tforge' | 'tworkshop';
+  /** katalog grafik, gdy inny niż id (druga taka sama budowla) */
+  art?: string;
   /** środek modelu (kotwica sprite'a) */
   g: [number, number];
   /** obrót modelu o side × 90° (np.rot90 w generatorze): przy r = 0 widok paczki side + 1, punkt modelu (x, y) → świat (−y, x) */
@@ -38,6 +40,9 @@ export function structAt(d: StructDef, x: number, y: number): [number, number] {
 export const FORGE: StructDef = { id: 'forge', g: [2232, 2212], side: 2, spots: { hearth: [7.5, 17.5], anvil: [15, 17.5] } };
 // warsztat oblężniczy: północno-zachodni róg miasta przy murach, wrota i dziedziniec (+v) na południe; F przy stole z planami
 export const WORKSHOP: StructDef = { id: 'workshop', g: [1476, 1516], side: 0, spots: { siege: [-6, 5.5] } };
+// Tornemia (tools/tornemia.py FORGE_AT, WORKSHOP_AT): te same modele, wejściem na południe
+export const T_FORGE: StructDef = { ...FORGE, id: 'tforge', art: 'forge', g: [52928, 1516], side: 0 };
+export const T_WORKSHOP: StructDef = { ...WORKSHOP, id: 'tworkshop', art: 'workshop', g: [52904, 2144] };
 // port: nabrzeże na linii brzegu, molo w morze (+v)
 export const PORT: StructDef = { id: 'port', g: [1890, 4380], side: 0, lift: 6, spots: { shipyard: [0, -8.4] } };
 // obozy bandytów (własny model: tools/camp.py, wymiary pod bohatera): Dark Forest i Hills, z dala od dróg; miejsca z tools/camp_spots.py
@@ -58,7 +63,7 @@ export const CAVE_MOUTH: StructDef = { id: 'cavemouth', g: [4512, 1180], side: 0
 /** miejsca bandytów przy ogniu (pierwszy – łucznik) */
 export const CAMP_SEATS = ['back', 'right', 'left'] as const;
 export const campPoint = (d: StructDef, name: string): [number, number] => structAt(d, d.spots[name][0], d.spots[name][1]);
-export const STRUCTS: StructDef[] = [FORGE, WORKSHOP, PORT, CAVE_MOUTH, ...CAMPS];
+export const STRUCTS: StructDef[] = [FORGE, WORKSHOP, T_FORGE, T_WORKSHOP, PORT, CAVE_MOUTH, ...CAMPS];
 
 /** strefa spokoju wokół portu i obozów bandytów (teksele świata): inne potwory się w niej nie pojawiają i krążąc do niej nie wchodzą –
  *  tylko goniąc gracza */
@@ -86,8 +91,17 @@ export const GOLIN_ROUTE: [number, number][] = [[22.5, 16.5], [9, 16.5]].map(([x
   return [u - 1280, v - 1280] as [number, number];
 });
 
+/** ławka stylistki Clary: przy ścianie domu na północ od straganu Amary (komórka 1,1; wzdłuż u, twarzą do +v); pola nie do przejścia.
+ *  Ławka rysowana kodem (Townfolk) spritem bench_r0/r1 z atlasu świata */
+export const STYLIST_BENCH = { g: [1280 + 390, 1280 + 299] as [number, number], half: [20, 6] as [number, number], lift: 16 };
+
 /** postacie przy budowlach (globalne → lokalne w komórce 1,3) */
 export const STRUCT_FOLK: FolkDef[] = [
+  {
+    // stylistka: siedzi na ławce (STYLIST_BENCH), za opłatą zmienia fryzurę i kolor włosów (src/ui/stylist.ts)
+    cx: 1, cy: 1, u: STYLIST_BENCH.g[0] - 1280, v: STYLIST_BENCH.g[1] - 1280 - 3, name: 'Clara', kind: 'stylist', face: [0, 1],
+    lines: ['Hair grows back, regrets do not. So let me choose the cut!', 'A new cut and a new colour, one price. Everyone in Stilden comes to me.', 'Even heroes need a trim now and then.'],
+  },
   {
     cx: 1, cy: 1, u: structAt(FORGE, 22.5, 16.5)[0] - 1280, v: structAt(FORGE, 22.5, 16.5)[1] - 1280, name: 'Golin', kind: 'smith', face: [1, 2], train: ['mining', 'smithing', 'siegecraft'],
     lines: ['Ore is the bones of the earth. Dig it, smelt it, beat it into shape.', 'Four lumps of ore make one good bar. Bring them to my hearth.',

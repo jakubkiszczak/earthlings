@@ -35,6 +35,7 @@ export class Uproot {
   held: { look: string[]; lvl: number } | null = null;
   private thr: { t: number; go: () => void } | null = null;
   private lift = 0;
+  private gone = 0;
   private sprite: Container | null = null;
   private readonly bar = new Graphics();
   private readonly ring = new Graphics();
@@ -73,8 +74,15 @@ export class Uproot {
     const H = this.hero;
     let done: { tree: TreeRef; lvl: number } | null = null;
     if (this.pull) {
-      const P = this.pull, was = P.t / P.T, o = P.tree.obj;
-      if (o.destroyed || (was < LIFT_FROM && this.trees.isDown(P.tree))) { this.cancel(); return null; }
+      const P = this.pull, was = P.t / P.T;
+      if (was < LIFT_FROM) {                                          // obrót widoku przebudowuje drzewa – szukamy tego samego
+        const now = this.trees.live(P.tree);
+        this.gone = now ? 0 : this.gone + dt;
+        if (!now) { if (this.gone > 20) this.cancel(); return null; }
+        P.tree = now;
+        if (this.trees.isDown(now)) { this.cancel(); return null; }
+      }
+      const o = P.tree.obj;
       P.t += dt;
       const p = Math.min(1, P.t / P.T);
       H.carry = uprootFrame(p, P.t);

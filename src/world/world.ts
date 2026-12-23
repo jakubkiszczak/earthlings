@@ -109,8 +109,15 @@ export class World {
     if (a.cx >= INTERIOR_BASE || cx >= INTERIOR_BASE) return true;
     // ramy z górami nie mają znacznika isolated: te wokół pustyni poznajemy po rzędzie (za barierą mgły)
     const iso = (c: CellInfo) => (c.frame ? c.cy >= (this.info.fogBank?.cy ?? Infinity) : !!c.isolated);
-    return !b || iso(a) === iso(b);
+    return !b || (iso(a) === iso(b) && a.group === b.group);
   }
+  /** czy z bieżącej komórki da się przejść (przelecieć) do komórki (cx, cy): istnieje, nie jest ramą i należy do tej samej krainy */
+  joined(cx: number, cy: number): boolean {
+    const b = this.cellAt(cx, cy), a = this.cellAt(this.cx, this.cy);
+    return !!b && !b.frame && !!b.isolated === !!a?.isolated && b.group === a?.group;
+  }
+  /** bieżąca komórka należy do Tornemii */
+  get inTornemia() { return this.cellAt(this.cx, this.cy)?.group === 'tornemia'; }
 
   cellAt(cx: number, cy: number): CellInfo | undefined {
     return this.all.find((c) => c.cx === cx && c.cy === cy);
@@ -118,9 +125,8 @@ export class World {
 
   /** współrzędne komórki wnętrza o danym kluczu (np. 'shop') */
   interiorCell(name: string): { cx: number; cy: number } | undefined {
-    const dir = this.info.interiors?.[name]?.dir;
-    const c = this.all.find((x) => x.biome === 'interior' && x.dir === dir);
-    return c && { cx: c.cx, cy: c.cy };
+    const i = Object.keys(this.info.interiors ?? {}).indexOf(name);          // po kolejności: sklepy Tornemii mają wspólny katalog grafik
+    return i < 0 ? undefined : { cx: INTERIOR_BASE + i * 10, cy: INTERIOR_BASE };
   }
 
   get inInterior(): boolean { return this.cx >= INTERIOR_BASE; }

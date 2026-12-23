@@ -121,10 +121,12 @@ export class StructureManager {
   }
 
   async load() {
+    const arts = new Map<string, Promise<[StructMeta, Texture[]]>>();      // jeden model w kilku miejscach – wspólne tekstury
     for (const def of STRUCTS) {
       try {
-        const meta = (await (await fetch(assetUrl(`art/props/${def.id}/${def.id}.json`))).json()) as StructMeta;
-        const sheets = await Promise.all([1, 2, 3, 4].map((k) => tex(`art/props/${def.id}/${def.id}_${k}.png`)));
+        const art = def.art ?? def.id;
+        if (!arts.has(art)) arts.set(art, Promise.all([fetch(assetUrl(`art/props/${art}/${art}.json`)).then((r) => r.json() as Promise<StructMeta>), Promise.all([1, 2, 3, 4].map((k) => tex(`art/props/${art}/${art}_${k}.png`)))]));
+        const [meta, sheets] = await arts.get(art)!;
         const frames = meta.views.map((parts, k) => parts.map((r) => (r ? sub(sheets[k], r[0], r[1], r[2], r[3]) : null)));
         const sprites = meta.parts.map((_, j) => { const s = new Sprite(); s.visible = false; this.layer.addChild(s); if (j > 0) this.occ(s); return s; });
         const floor = meta.views.map((parts, k) => {

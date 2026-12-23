@@ -1462,6 +1462,8 @@ def build_sprites():
     e = ((xx_ - 10) / 10) ** 2 + ((yy_ - 3) / 3.2) ** 2 + K.BAYER[yy_ % 4, xx_ % 4] * 0.3
     sh[e < 1] = (10, 20, 30, 110)
     spr['shadow'] = (sh, (10, 3))
+    import tornemia_sprites
+    spr.update(tornemia_sprites.sprites())                # kolumny, posągi, barki, kraty (tools/tornemia.py)
     items = sorted(spr.items(), key=lambda kv: -kv[1][0].shape[0])
     SW = 1024
     x = y = rowh = 0
@@ -2714,6 +2716,8 @@ def main():
             ints['tavern']['door'] = dict(cx=1, cy=1, u=town['tavern'][0], v=town['tavern'][1])
             ints['tavern']['back'] = [6.0, 22.0]
     world['interiors'] = ints
+    import tornemia
+    tornemia.update_world(world)                          # stolica Tornemia (osobny generator, wnętrza zawsze na końcu)
     json.dump(world, open(wpath, 'w'), separators=(',', ':'))
     print('świat zapisany:', wpath)
 

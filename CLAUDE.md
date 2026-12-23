@@ -30,6 +30,7 @@ Po każdej zmianie: `npm run build`, `npm test`, `npm run test:e2e` (zrzut w `te
 Opis stanu gry jest w `docs/claude/`. Przed pracą w danym obszarze przeczytaj odpowiedni plik (albo wyszukaj w nim nazwę funkcji lub stałej), a po zmianie dopisz lub popraw tam opis – nie w tym pliku.
 - `docs/claude/swiat.md` – generator świata (`tools/worldgen.py`), komórki i ich wczytywanie, obrót widoku, klif, strumień i mosty, morze, Open Sea i pustynia za mgłą, mgła, cmentarzysko, drzewa, budowle stawiane kodem (kuźnia, port, warsztat, statek-widmo), wydajność i pomiar zacięć.
 - `docs/claude/miasto.md` – Stilden: domy, katedra, mur, bramy, fontanna, ławki, latarnie i sztandary, sklep i karczma (wnętrza, piętro), NPC i patrole, zadanie Liwii, Walle.
+- `docs/tornemia/README.md` – Tornemia, stolica: układ, pliki generatora i gry, sklepy, karczma, port, Loftus, zwój.
 - `docs/claude/postacie.md` – paper doll, kreator, wygląd z ekwipunku, rasy, minotaur, NPC z generatora, grafiki AI, menu i usuwanie postaci.
 - `docs/claude/walka.md` – sterowanie (WSAD, mysz, taca, skok, unik), walka, klasy i umiejętności, czary, atrybuty, potwory, śmierć, przedmioty.
 - `docs/claude/umiejetnosci.md` – rasy, klasy, umiejętności i drzewko z arkusza autora (gdzie co dopisać), postacie ork / nieumarły / niziołek / półolbrzym.

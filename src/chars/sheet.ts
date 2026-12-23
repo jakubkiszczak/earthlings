@@ -43,7 +43,10 @@ export class CharSheet implements FrameSource {
 
   has(name: string) { return this.frames.has(name); }
 
+  /** „klatka~n” – ta sama klatka bez n dolnych pikseli nad stopami (jeździec: nogi rysuje warstwa konia) */
   frame(name: string): FrameRect {
+    const cut = name.indexOf('~');
+    if (cut > 0) { const [x, y, w, h, ax, ay] = this.frame(name.slice(0, cut)); return [x, y, w, Math.max(1, Math.min(h, ay - Number(name.slice(cut + 1)))), ax, ay]; }
     const f = this.frames.get(name);
     if (!f) throw new Error(`Brak klatki postaci: ${name}`);
     return f;

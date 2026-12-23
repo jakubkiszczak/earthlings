@@ -1,7 +1,10 @@
 // Mieszkańcy miasta (NPC): stoją przy straganach / fontannie, odwracają się do gracza, po kliknięciu mówią.
 import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { nameLabel } from '../ui/worldlabel';
-import { depthOf, screenDir } from '../world/view';
+import { depthOf, screenDir, VIEW } from '../world/view';
+import { STYLIST_BENCH } from '../data/structures';
+import { packLoaded, packSheet } from '../chars/racepack';
+import { crossbowSheet, loftusSheet } from '../chars/cityfolk';
 import { CharSheet } from '../chars/sheet';
 import { npcSheet, OCT8 } from '../chars/npcpack';
 import { minotaurLoaded, minotaurSheet, type MinoLook } from '../chars/minotaur';
@@ -17,7 +20,7 @@ const OCT_DIR = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'] as const;
 const FLOOR = 48;
 
 export interface FolkDef {
-  cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder' | 'vendor' | 'guard' | 'fisher' | 'woodcutter' | 'smith' | 'captain' | 'angler'; lines: string[]; face: [number, number]; heal?: boolean;
+  cx: number; cy: number; u: number; v: number; name: string; kind: 'woman' | 'elder' | 'vendor' | 'guard' | 'fisher' | 'woodcutter' | 'smith' | 'captain' | 'angler' | 'stylist' | 'crossbow' | 'loftus'; lines: string[]; face: [number, number]; heal?: boolean;
   /** handel (straganiarka: 'market', kapitan Borro w porcie: 'port') */
   shop?: string;
   /** trener rzemiosła (jednego albo kilku: Golin – górnictwo i kowalstwo, Stephen – łowienie, kapitan Borro – szkutnictwo) */
@@ -25,13 +28,15 @@ export interface FolkDef {
 }
 /** Gorm the Woodcutter: minotaur z toporem (sama podstawa arkuszy), siwiejąca sierść i zielona przepaska drwala */
 export const GORM_LOOK: MinoLook = { kit: 'npc', fur: 'grey', horns: 'both', loin: 'green' };
+/** stylistka Clara: niziołka z rudym kokiem (gotowy arkusz rasy, bez broni) */
+export const CLARA_LOOK = { race: 'halfling', cls: 'bard', gender: 'female', mane: 'bun', maneColor: 'ginger' } as const;
 /** walka w obronie miasta: cel, odstęp do ciosu, czas zamachu, droga do potwora (globalnie) */
 interface Fight { def: DefenderDef; target: number | null; cd: number; atkT: number; path: Vec[]; pathT: number; pos0: Vec; moving: boolean; dist: number }
 /** rzucony pocisk: z ręki do potwora w locie `T` s */
 interface Shot { g: Graphics; from: Vec; h0: number; mob: Mob; t: number; T: number; dmg: number; spin: boolean; line: boolean }
 const SHOT_T = 0.38, SWING = 0.4;
 interface Walk { route: Vec[]; ri: number; path: Vec[]; wait: number; pause: number; speed: number; dist: number; moving: boolean }
-interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; walk?: Walk; off: Vec
+interface Folk { label: Text; def: FolkDef; pos: Vec; face: Vec; c: Container; s: Sprite; sheet: CharSheet; e8: boolean; frame: string; line: number; /** ławka pod siedzącą postacią (stylistka) */ bench?: Sprite[]; walk?: Walk; off: Vec
   /** Golin: gest (gładzenie brody, drapanie) – nazwa, czas od początku; do następnego gestu (s) */
   fight?: Fight; fighting: boolean;
   /** wysokość postaci (px) – kliknięcie i dymek */
@@ -47,7 +52,7 @@ const PACK_ANIM: Partial<Record<FolkDef['kind'], PackAnim>> = {
   captain: { n: 8, s: 0.18 },
 };
 /** nie odwracają się do gracza (wędkarz trzyma wędkę nad wodą) */
-const FIXED_FACE: FolkDef['kind'][] = ['angler'];
+const FIXED_FACE: FolkDef['kind'][] = ['angler', 'stylist', 'crossbow'];
 /** spacer: punkty trasy (lokalnie w komórce mieszkańca), szybkość (jednostki świata / s), postój w punktach (s) */
 export interface FolkStroll { route: [number, number][]; speed: number; pause: number }
 
@@ -61,10 +66,14 @@ export class Townfolk {
 
   constructor(private readonly world: World, atlas: Atlas, private readonly layer: Container, private readonly mobs: MobManager, private readonly floaters: Floaters, defs: FolkDef[]) {
     const C = world.size;
+    /** arkusze z paczki składane raz na rodzaj postaci */
+    const packs = new Map<string, CharSheet | null>(), packOf = (n: Parameters<typeof npcSheet>[0]) => { if (!packs.has(n)) packs.set(n, npcSheet(n)); return packs.get(n)!; };
     for (const def of defs) {
       // z paczki NPC: starzec → czarodziej, kobieta → czarodziejka, straganiarka (z karczmarki), Walle – ork w zbroi strażnika; drwal Gorm – minotaur
       const mino = def.kind === 'woodcutter' && minotaurLoaded(false, GORM_LOOK) ? minotaurSheet(false, { weapon: 1 }, GORM_LOOK) : null;
-      const pack = mino ?? npcSheet(def.kind === 'elder' ? 'czarodziej' : def.kind === 'vendor' ? 'straganiarka' : def.kind === 'guard' ? 'walle'
+      const clara = def.kind === 'stylist' && packLoaded(CLARA_LOOK, true) ? packSheet(CLARA_LOOK, { weapon: 0 }) : null;
+      const city = def.kind === 'crossbow' ? crossbowSheet() ?? packOf('straznik') : def.kind === 'loftus' ? loftusSheet() : null;
+      const pack = mino ?? clara ?? city ?? packOf(def.kind === 'elder' || def.kind === 'loftus' ? 'czarodziej' : def.kind === 'vendor' ? 'straganiarka' : def.kind === 'guard' ? 'walle'
         : def.kind === 'fisher' ? 'rybak' : def.kind === 'smith' ? 'golin'
           : def.kind === 'captain' ? 'kapitan' : def.kind === 'angler' ? 'wedkarz' : 'czarodziejka');
       const sheet = pack ?? new CharSheet({
@@ -79,6 +88,12 @@ export class Townfolk {
       layer.addChild(c);
       this.folk.push({ label, def, pos: [def.cx * C + def.u, def.cy * C + def.v], face: [...def.face] as Vec, c, s, sheet, e8: !!pack, frame: '', line: 0, off: [0, 0],
         fighting: false, tall: mino || def.kind === 'guard' ? 80 : 66 });
+      if (def.kind === 'stylist') {
+        const b = [atlas.sprite('bench_r0'), atlas.sprite('bench_r1')];
+        for (const x of b) layer.addChild(x);
+        sh.visible = false;
+        this.folk[this.folk.length - 1].bench = b;
+      }
       const d = def.cx === 1 && def.cy === 1 ? defenderOf(def.kind) : null, f = this.folk[this.folk.length - 1];
       if (d) f.fight = { def: d, target: null, cd: 0, atkT: -1, path: [], pathT: 0, pos0: [f.pos[0], f.pos[1]], moving: false, dist: 0 };
     }
@@ -125,6 +140,7 @@ export class Townfolk {
     for (const f of this.folk) {
       const on = !this.world.inInterior && this.world.isLoaded(Math.floor(f.pos[0] / C), Math.floor(f.pos[1] / C));
       f.c.visible = on;
+      if (f.bench && !on) for (const b of f.bench) b.visible = false;
       if (!on) continue;
       const dx = p[0] - f.pos[0], dy = p[1] - f.pos[1];
       const fight = !!f.fight && this.fightStep(f, f.fight, dt);
@@ -141,11 +157,18 @@ export class Townfolk {
       const [x, y] = this.world.toScreenGlobalH(gu, gv, this.world.heightGlobal(f.pos[0], f.pos[1]) || FLOOR);
       f.c.position.set(Math.round(x), Math.round(y));
       f.c.zIndex = Math.round(depthOf(gu - this.world.cx * C, gv - this.world.cy * C)) * 10 + 6;
+      if (f.bench) {
+        const [bu, bv] = STYLIST_BENCH.g, [bx, by] = this.world.toScreenGlobalH(bu, bv, FLOOR), k = VIEW.r % 2;
+        const z = Math.round(depthOf(bu - this.world.cx * C, bv - this.world.cy * C)) * 10 + 5;
+        f.bench.forEach((b, i) => { b.visible = i === k; b.position.set(Math.round(bx), Math.round(by)); b.zIndex = z; });
+        f.c.position.y = Math.round(this.world.toScreenGlobalH(gu, gv, FLOOR)[1]) - STYLIST_BENCH.lift;
+        f.c.zIndex = z + 1;
+      }
       const [sdx, sdy] = screenDir(f.face[0], f.face[1]);
       const oct = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
       const dir = f.e8 ? OCT8[oct] : OCT_DIR[oct];
       const F = f.fight, swing = F && F.atkT >= 0 ? (F.atkT < SWING * 0.45 ? 'atk0' : 'atk1') : '';
-      const name = F && swing && f.sheet.has(`hero_${dir}_${swing}`) ? `hero_${dir}_${swing}`
+      const name = f.bench && f.sheet.has(`hero_${dir}_sit0`) ? `hero_${dir}_sit${Math.floor(this.t * 1.2) % 2}` : F && swing && f.sheet.has(`hero_${dir}_${swing}`) ? `hero_${dir}_${swing}`
         : F?.moving ? `hero_${dir}_walk${Math.floor(F.dist / 7) % 4}` : f.walk?.moving ? `hero_${dir}_walk${Math.floor(f.walk.dist / 6) % 4}`
         : PACK_ANIM[f.def.kind] && f.e8 ? this.packFrame(f, PACK_ANIM[f.def.kind]!, dir, dt) : `hero_${dir}_idle${Math.floor(this.t * 1.3 + f.def.u * 0.01) % 2}`;
       // bez klatek ciosu (Golin): krótkie doskoczenie do potwora

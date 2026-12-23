@@ -7,7 +7,7 @@ export const SELL_RATE = BALANCE.sellRate;
 export const POTION_VALUE = BALANCE.potionValue;
 export const ARROW_PACK = BALANCE.arrowPack;
 
-export interface Offer { id: string; name: string; price: number; desc: string; item?: string; arrows?: number; cls?: ClassId; /** materiał / jedzenie (licznik) */ mat?: MaterialId }
+export interface Offer { id: string; name: string; price: number; desc: string; item?: string; arrows?: number; cls?: ClassId; /** materiał / jedzenie (licznik) */ mat?: MaterialId; /** mikstura zdrowia albo many */ pot?: 'hp' | 'mp' }
 
 export const OFFERS: Offer[] = [
   { id: 'arrows', name: `Arrows ×${ARROW_PACK}`, price: BALANCE.prices.arrows, desc: 'Hunters and Bards use 1 arrow per shot.', arrows: ARROW_PACK, cls: 'hunter' },
@@ -45,6 +45,23 @@ export const ELLIE: Offer[] = [
 /** karczmarz Bogumił: ale (zlecenie Walle'a – po kuflu dla każdego strażnika) */
 export const INN: Offer[] = [{ id: 'ale', name: ITEMS.ale.name, price: BALANCE.jobs.ales.price, desc: ITEMS.ale.desc ?? '', mat: 'ale' }];
 
+// ------------------------------------------------------------------ sklepy w Tornemii (interiors[].stock)
+const T = BALANCE.tornemia;
+/** wyposażenie danych miejsc, wszystkie poziomy: droższe im lepsze (bez przedmiotów z zadań) */
+const gear = (slots: string[]): Offer[] => Object.values(ITEMS).filter((d) => slots.includes(d.slot) && !d.quest && !d.id.includes('+') && [1, 2, 3].includes(d.tier))
+  .map((d) => ({ id: d.id, name: d.name, price: d.value * T.markup[d.tier - 1], desc: [d.min != null ? `Damage ${d.min}–${d.max}` : '', d.armor ? `Armor ${d.armor}` : '', d.level > 1 ? `requires level ${d.level}` : ''].filter(Boolean).join(', '), item: d.id }));
+const goods = (id: string, price: number): Offer => ({ id, name: ITEMS[id].name, price, desc: ITEMS[id].desc ?? '', mat: id });
+export const STOCK: Record<'weapons' | 'armour' | 'jewels' | 'alchemist', Offer[]> = {
+  weapons: [OFFERS[0], ...gear(['weapon'])],
+  armour: gear(['armor', 'helm', 'shield', 'legs', 'boots']),
+  jewels: gear(['ring', 'amulet', 'gloves']),
+  alchemist: [
+    { id: 'hpPot', name: 'Health Potion', price: T.potion, desc: 'Restores 15% health.', pot: 'hp' },
+    { id: 'mpPot', name: 'Mana Potion', price: T.potion, desc: 'Restores 15% mana.', pot: 'mp' },
+    goods('town_scroll', BALANCE.townScroll.price), goods('tornemia_scroll', T.scroll), goods('flying_powder', BALANCE.flyingPowder.price),
+  ],
+};
+
 export interface Wallet { gold: number; arrows: number; inv: Inventory; cls: ClassId }
 
 /** kupno; zwraca błąd albo null (portfel zmieniony) */
@@ -56,6 +73,7 @@ export function buy(w: Wallet, offerId: string, offers: Offer[] = OFFERS): strin
   if (o.item && !addToBag(w.inv, o.item)) return 'Your backpack is full.';
   if (o.arrows) w.arrows += o.arrows;
   if (o.mat) w.inv.mats[o.mat]++;
+  if (o.pot === 'hp') w.inv.hpPot++; else if (o.pot) w.inv.mpPot++;
   w.gold -= o.price;
   return null;
 }

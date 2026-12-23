@@ -11,7 +11,8 @@ export type SkillId = 'power' | 'knockdown' | 'whirl' | 'rotatoro' | 'chain' | '
   | 'slow' | 'chainlight' | 'icenova' | 'fireball' | 'gale' | 'implosion' | 'portal' | 'earthelem' | 'waterelem' | 'fireelem' | 'airelem'
   | 'headshot';
 /** umiejętność działająca sama (bez klawisza) */
-export type PassiveId = 'parry';
+export type PassiveId = 'parry' | 'horseman';
+export const PASSIVES: readonly PassiveId[] = ['parry', 'horseman'];
 export type NodeId = SkillId | PassiveId;
 export interface SkillDef { id: SkillId; name: string; mana: number; cd: number; desc: string }
 
@@ -33,7 +34,7 @@ export const SKILL_DEFS: Record<SkillId, SkillDef> = {
   paralyse: d('paralyse', 'Paralysing Arrow', S.paralyse.mana, S.paralyse.cooldown, `A slow ball of lightning. It deals no damage, but the target cannot move for ${S.paralyse.root} s – it can still attack anything within its reach.`),
   pierce: d('pierce', 'Piercing Arrow', S.pierce.mana, S.pierce.cooldown, 'An arrow that flies through every monster in line: 100% damage to each of them.'),
   camouflage: d('camouflage', 'Camouflage', S.camouflage.mana, S.camouflage.cooldown, `Turn into a piece of the landscape (${S.camouflage.manaPerSec} mana per second). Monsters cannot see you, but you cannot walk or jump; use it again to move. Any other skill or attack breaks it, potions do not.`),
-  firebolt: d('firebolt', 'Firebolt', BALANCE.firebolt.mana, BALANCE.firebolt.cooldown, `Cast for ${BALANCE.firebolt.castTime} s (every 10 Dexterity above 10 makes it ${BALANCE.castDex.perTen} s shorter). Falls where you aim: ${BALANCE.firebolt.intMul} × Intelligence damage + ${pc(BALANCE.firebolt.fireBonus)} fire damage, then burns for ${BALANCE.firebolt.burnTime} s (a third of your Intelligence per second).`),
+  firebolt: d('firebolt', 'Firebolt', BALANCE.firebolt.mana, BALANCE.firebolt.cooldown, `Cast for ${BALANCE.firebolt.castTime} s (every 10 Dexterity above 10 makes it ${BALANCE.castDex.perTen} s shorter). Falls on the enemy you click: ${BALANCE.firebolt.intMul} × Intelligence damage + ${pc(BALANCE.firebolt.fireBonus)} fire damage, then burns for ${BALANCE.firebolt.burnTime} s (a third of your Intelligence per second).`),
   shield: d('shield', 'Magic Shield', S.shield.mana, S.shield.cooldown, 'Absorbs 50% of the damage you take for 30 s.'),
   quake: d('quake', 'Earthquake', BALANCE.quake.mana, BALANCE.quake.cooldown, `Cast for ${BALANCE.quake.castTime} s: the ground shakes ${tiles(BALANCE.quake.radius)} around you – ${BALANCE.quake.dmg} earth damage to every monster; small ones that walk (wolves, zombies, skeletons) fall down for ${BALANCE.quake.stun} s.`),
   firewall: d('firewall', 'Firewall', S.firewall.mana, S.firewall.cooldown, `Cast for ${S.firewall.cast} s: a wall of fire, 1 × 3 tiles, appears under the cursor for ${S.firewall.time} s (longer with Intelligence above ${S.firewall.fromInt}). Monsters that touch it are burned and thrown back 1 tile.`),
@@ -60,6 +61,13 @@ export const SKILL_DEFS: Record<SkillId, SkillDef> = {
   })) as Record<'earthelem' | 'waterelem' | 'fireelem' | 'airelem', SkillDef>,
   headshot: d('headshot', 'Headshot', S.headshot.mana, S.headshot.cooldown, `Draw slowly and aim for ${S.headshot.cast} s at the monster closest to the cursor. ${pc(S.headshot.chance)} chance to hit (+${pc(S.headshot.perTen)} for every 10 Dexterity above ${S.headshot.fromDex}); a hit deals ${pc(S.headshot.mult)} damage.`),
   curse: d('curse', 'Curse', S.curse.mana, S.curse.cooldown, `Cast for ${S.curse.cast} s: the armor, damage and resistances of the monster closest to the cursor line drop by ${pc(S.curse.cut)} for ${S.curse.time} s.`),
+};
+
+/** czary rzucane na cel wskazany okrągłym kursorem (jak Leczenie): najpierw klawisz, potem kliknięcie – w przeciwnika
+ *  albo ('point') także w miejsce na ziemi */
+export const AIMED: Partial<Record<SkillId, 'enemy' | 'point'>> = {
+  firebolt: 'enemy', slow: 'enemy', icearrow: 'enemy', chainlight: 'enemy', implosion: 'enemy', curse: 'enemy',
+  fireball: 'point', meteor: 'point', firewall: 'point', gale: 'point',
 };
 
 // ------------------------------------------------------------------ drzewko
@@ -90,6 +98,8 @@ const n = (id: NodeId, row: number, branch: number, place: 0 | 1, perRank: strin
 const plusDmg = (x: number) => `+${pc(x)} damage`;
 const ELEM = `+${pc(BALANCE.elementals.perRank)} to all stats and life`;
 
+/** walka z siodła: wojownik, paladyn, mroczny rycerz */
+const RIDER = (branch: number) => n('horseman', 3, branch, 0, `${BALANCE.mount.dmg.map((x) => pc(x)).join(' / ')} damage`, { level: BALANCE.mount.level });
 export const SKILL_TREES: Record<ClassId, { branches: string[]; nodes: TreeNode[] }> = {
   warrior: { branches: ['Weapon Mastery', 'Defense', 'Battle Tactics', ''], nodes: [
     n('power', 0, 0, 0, plusDmg(S.power.rank), { start: true }),
@@ -100,6 +110,7 @@ export const SKILL_TREES: Record<ClassId, { branches: string[]; nodes: TreeNode[
     n('knockdown', 1, 1, 0, `+${S.knockdown.rank} s of stun`, { level: 1, needs: [['parry']], not: 'minotaur' }),
     n('knockdown', 1, 1, 0, `+${S.knockdown.rank} s of stun`, { level: 1, only: 'minotaur' }),
     n('chain', 2, 2, 0, plusDmg(S.chain.rank)),
+    RIDER(2),
   ] },
   hunter: { branches: ['Marksmanship', 'Control', 'Survival', ''], nodes: [
     n('double', 0, 0, 0, plusDmg(S.double.rank), { start: true }),
@@ -138,9 +149,11 @@ export const SKILL_TREES: Record<ClassId, { branches: string[]; nodes: TreeNode[
     n('shadowblade', 0, 0, 0, plusDmg(S.shadowblade.rank), { start: true }),
     n('darkshield', 1, 1, 0, `+${pc(S.darkshield.rank)} chance`),
     n('curse', 1, 2, 0, `+${S.curse.rank} s`, { level: 6 }),
+    RIDER(1),
   ] },
+  paladin: { branches: ['Horsemanship', '', '', ''], nodes: [RIDER(0)] },
   // nowe klasy: umiejętności z arkusza autora – do uzupełnienia (na razie atak podstawowy i ruch specjalny klasy z KIT)
-  ...Object.fromEntries((['shaman', 'champion', 'bard', 'assassin', 'necromancer', 'paladin', 'druid', 'halfgiant'] as const).map((c) => [c, { branches: ['', '', '', ''], nodes: [] }])),
+  ...Object.fromEntries((['shaman', 'champion', 'bard', 'assassin', 'necromancer', 'druid', 'halfgiant'] as const).map((c) => [c, { branches: ['', '', '', ''], nodes: [] }])),
 } as Record<ClassId, { branches: string[]; nodes: TreeNode[] }>;
 /** drzewko postaci: wiersze klasy pasujące do rasy */
 export const treeOf = (cls: ClassId, race: Race = 'human'): TreeNode[] =>
@@ -149,5 +162,6 @@ export const treeOf = (cls: ClassId, race: Race = 'human'): TreeNode[] =>
 /** nazwa i opis węzła (także pasywnych i zapowiedzianych) */
 export function nodeInfo(id: NodeId): { name: string; desc: string; passive?: boolean; mana?: number; cd?: number } {
   if (id === 'parry') return { name: 'Parry', passive: true, desc: `Passive: you block an attack or an arrow (not magic) with your weapon. Chance ${BALANCE.parry.base}% + ${BALANCE.parry.perTen}% per 10 Dexterity, once every ${BALANCE.parry.cooldown} s.` };
+  if (id === 'horseman') return { name: 'Mounted Combat', passive: true, desc: `Passive: you can attack and use your skills from the saddle. Your blows deal ${BALANCE.mount.dmg.map((x) => pc(x)).join(' / ')} of their damage at ranks 1–${BALANCE.mount.dmg.length}. Without it you have to dismount to fight.` };
   return SKILL_DEFS[id];
 }

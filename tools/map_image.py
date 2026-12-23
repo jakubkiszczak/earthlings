@@ -2,7 +2,8 @@
 Teren z tools/worldgen.py (layout), drzewa z props_in, poza światem przezroczysto (pergamin okna), morze przy SEA_END
 rozpływa się w mgle. Bez napisów – nazwy i znaczniki rysuje gra (src/ui/worldmap.ts).
 Drugi obraz (south) – Open Sea i pustynia za mgłą.
-Zapisuje assets/generated/map/{map,south}_{0..3}.png i map.json (przesunięcie początku układu dla każdego obrotu).
+Trzeci (tornemia) – plan stolicy w większej skali (tylko on: argument `tornemia`).
+Zapisuje assets/generated/map/{map,south,tornemia}_{0..3}.png i map.json (przesunięcie początku układu dla każdego obrotu).
 .venv/bin/python tools/map_image.py"""
 import json
 import sys
@@ -82,7 +83,32 @@ def terrain(south=False):
     return gu, gv, np.clip(img, 0, 255), Hm, a
 
 
-def render(r, gu, gv, img, H, a):
+def capital():
+    """Tornemia: teren i dachy z tools/tornemia.py, poza murami miasto niknie we mgle"""
+    import tornemia as TO
+    step = 5
+    gu, gv = np.meshgrid(np.arange(TO.OU + step / 2, TO.OU + TO.SZ, step, dtype=np.float32), np.arange(TO.OV + step / 2, TO.OV + TO.SZ, step, dtype=np.float32))
+    H, MAT, _ = TO.apply(gu, gv)
+    img = np.zeros(H.shape + (3,), np.float32)
+    n = WG.vnoise(gu, gv, 60, 17) > 0.5
+    img[:] = (74, 130, 48)
+    img[n] = (96, 154, 56)
+    for k, c in {TR.DIRT: (150, 112, 66), TR.PATH: (204, 178, 132), TR.PAVE: (186, 170, 146), TR.WATER: (52, 124, 186), TR.WALL: (150, 140, 132), TR.STONE: (126, 118, 114), TR.ROOF: (190, 84, 48)}.items():
+        img[MAT == k] = c
+    roof = dict(orange=(204, 92, 46), terracotta=(176, 70, 50), blue=(60, 92, 176), teal=(48, 140, 136), purple=(112, 70, 168), slate=(96, 104, 124))
+    Hm = np.where(MAT == TR.WATER, 46, H).astype(np.float32)
+    for b in TO.buildings():
+        m = (gu >= b['u0']) & (gu <= b['u1']) & (gv >= b['v0']) & (gv <= b['v1'])
+        img[m] = roof.get(b['pal'], (190, 84, 48))
+        Hm[m] = np.maximum(Hm[m], b['eave'])
+    gx, gy = ndi.sobel(Hm, axis=1) / 8, ndi.sobel(Hm, axis=0) / 8
+    img *= np.clip(1 + np.clip(gx * 0.012 - gy * 0.006, -0.32, 0.28), 0.6, 1.35)[..., None]
+    c = TO.MID * TO.T
+    rr = np.hypot(gu - TO.OU - c, gv - TO.OV - c)
+    return gu, gv, np.clip(img, 0, 255), Hm, np.clip((TO.R * TO.T + 170 - rr) / 90, 0, 1)
+
+
+def render(r, gu, gv, img, H, a, K=K):
     p, q = [(gu, gv), (gv, -gu), (-gu, -gv), (-gv, gu)][r]
     x = np.floor((p - q) / K).astype(int); base = (p + q) / 2
     X0 = int(x[a > 0].min()) - 2
@@ -121,17 +147,22 @@ def render(r, gu, gv, img, H, a):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    metas = []
-    for name in ('map', 'south'):
-        data = terrain(name == 'south')
-        meta = dict(k=K, base=48, views=[])
+    metas = {}
+    names = sys.argv[1:] or ('map', 'south', 'tornemia')
+    for name in names:
+        data = capital() if name == 'tornemia' else terrain(name == 'south')
+        k = 9 if name == 'tornemia' else K
+        meta = dict(k=k, base=48, views=[])
         for r in range(4):
-            im, o = render(r, *data)
+            im, o = render(r, *data, K=k)
             Image.fromarray(im).save(OUT / f'{name}_{r}.png', optimize=True)
             meta['views'].append(dict(size=[im.shape[1], im.shape[0]], origin=o))
             print(name, r, im.shape, o, flush=True)
-        metas.append(meta)
-    json.dump({**metas[0], 'south': metas[1]}, open(OUT / 'map.json', 'w'))
+        metas[name] = meta
+    old = json.load(open(OUT / 'map.json')) if (OUT / 'map.json').exists() else {}
+    south, city = (metas.get(n) or old.get(n) for n in ('south', 'tornemia'))
+    main_ = metas.get('map') or {q: old[q] for q in ('k', 'base', 'views')}
+    json.dump({**main_, 'south': south, 'tornemia': city}, open(OUT / 'map.json', 'w'))
 
 
 if __name__ == '__main__':

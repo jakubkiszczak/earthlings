@@ -62,6 +62,19 @@ test('zwój Meremora: prośba, skrzynia w Sunken Halls, nagroda, katedra i pytan
   await expect(page.locator('.chatbox')).toContainText('Under the graveyard', { timeout: 20_000 });
   await page.screenshot({ path: 'test-results/dagastus.png' });
 
+  // reset za 3000 złota: atrybuty do 1, punkty wracają; bez złota – odmowa
+  const paid = async (gold: number) => {
+    await page.evaluate((g) => { window.__game!.setGold(g); window.__game!.sf('talkStaff', 'Dagastus'); }, gold);
+    await page.getByRole('button', { name: /Reset my skills/ }).click();
+    await page.getByRole('button', { name: 'Pay 3000 gold' }).click();
+    return page.evaluate(() => window.__game!.player().gold);
+  };
+  expect(await paid(2000)).toBe(2000);
+  await page.keyboard.press('Escape');
+  expect(await paid(3500)).toBe(500);
+  await expect(page.locator('.chatbox')).toContainText('Your road starts anew');
+  await page.screenshot({ path: 'test-results/dagastus_reset.png' });
+
   // wyjście na plac
   await page.evaluate(() => window.__game!.goTo(682, 176));
   await page.waitForFunction(() => window.__game!.cell().name === 'Stilden', null, { timeout: 60_000 });

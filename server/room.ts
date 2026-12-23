@@ -2,6 +2,7 @@
 import { Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
 import { BALANCE } from '../src/data/balance';
 import { healAmount, mobDef } from '../src/logic/combat';
+import type { Look } from '../src/logic/character';
 import { addLoot } from '../src/logic/guard';
 import { rollLoot, type LootRoll } from '../src/logic/items';
 import { MobWorld, type Fighter, type WorldMob } from '../src/logic/mobworld';
@@ -67,9 +68,9 @@ export class WorldRoom extends Room {
       if (typeof r === 'object') c.send('fix', r);
     });
     this.onMessage('powder', (c) => this.world.usePowder(c.sessionId, now()));
-    this.onMessage('info', (c, raw: { gear?: unknown; level?: unknown } | null) => {
+    this.onMessage('info', (c, raw: { gear?: unknown; level?: unknown; look?: unknown } | null) => {
       const l = this.live.get(c.sessionId), level = cleanLevel(raw?.level);
-      this.world.update(c.sessionId, cleanGear(raw?.gear), l ? Math.min(level, this.accounts!.levelCap(l)) : level);
+      this.world.update(c.sessionId, cleanGear(raw?.gear), l ? Math.min(level, this.accounts!.levelCap(l)) : level, raw?.look && typeof raw.look === 'object' ? (raw.look as Partial<Look>) : undefined);
     });
     this.onMessage('chat', (c, msg) => {
       // tekst – czat ogólny; { party, text } – tylko do swojego party

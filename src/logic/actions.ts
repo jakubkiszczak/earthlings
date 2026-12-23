@@ -2,8 +2,9 @@
 // Akcje: zwykły atak, umiejętności klasy, unik, siad, mikstury, broń z plecaka (zmiana broni).
 import type { ClassId, Race } from './character';
 import { skillsOf, type SkillId } from './combat';
+import { mountOf } from './mount';
 
-export type ActionId = 'attack' | SkillId | 'dash' | 'parry' | 'sit' | 'pot:hp' | 'pot:mp' | `item:${string}`;
+export type ActionId = 'attack' | SkillId | 'dash' | 'parry' | 'sit' | 'mount' | 'pot:hp' | 'pot:mp' | `item:${string}`;
 
 /** przyciski z akcją: mysz (LPM, PPM) i 19 klawiszy tacy */
 export const MOUSE_KEYS = ['LMB', 'RMB'] as const;
@@ -27,7 +28,7 @@ export const keyLabel = (k: BindKey) => (k === 'Shift' ? 'Shft' : k);
 /** akcje do wyboru dla klasy (bez broni z plecaka – te dochodzą z ekwipunku) */
 export function classActions(cls: ClassId, race: Race = 'human'): ActionId[] {
   // na miejscu uniku: wojownik – przewrót (obrona mieczem pasywna), minotaur-wojownik – szarża, czarodziej – teleport
-  return ['attack', ...skillsOf(cls, race).map((s) => s.id), 'dash', 'sit', 'pot:hp', 'pot:mp'];
+  return ['attack', ...skillsOf(cls, race).map((s) => s.id), 'dash', 'sit', ...(mountOf(race) ? ['mount' as const] : []), 'pot:hp', 'pot:mp'];
 }
 
 /** domyślne przypisania: LPM – zwykły atak, PPM i 1 – umiejętność startowa, Q/E mikstury (kolejne umiejętności – autoBind przy nauce) */

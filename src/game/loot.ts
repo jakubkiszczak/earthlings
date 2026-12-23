@@ -45,9 +45,21 @@ export class LootManager {
     return Texture.EMPTY;
   }
 
+  /** najbliższe miejsce, na które da się wejść: pole pnia ma w siatce wysokość 0, więc łup leżałby na ekranie obok miejsca podnoszenia */
+  private ground(at: Vec): Vec {
+    if (this.world.mobWalk(at[0], at[1])) return [at[0], at[1]];
+    const a0 = Math.random() * Math.PI * 2;
+    for (let r = 8; r <= 64; r += 8) for (let i = 0; i < 12; i++) {
+      const a = a0 + (i / 12) * Math.PI * 2, u = at[0] + Math.cos(a) * r, v = at[1] + Math.sin(a) * r;
+      if (this.world.mobWalk(u, v)) return [u, v];
+    }
+    return [at[0], at[1]];
+  }
+
   /** rozrzuć łup z potwora wokół punktu; roll.quest – nazwa przedmiotu z zadania (podnosi się sam, nie znika) */
   /** net – łup wspólny dla party: podniesienie rozstrzyga serwer (numer łupu) */
   spawn(at: Vec, roll: LootRoll & { quest?: string }, net?: number) {
+    const base = this.ground(at);
     const parts: [DropKind, number, string | null][] = roll.gold > 0 ? [['gold', roll.gold, null]] : [];
     if (roll.hpPot) parts.push(['hp', 1, null]);
     if (roll.mpPot) parts.push(['mp', 1, null]);
@@ -56,8 +68,8 @@ export class LootManager {
     if (roll.quest) parts.push(['quest', 1, null]);
     parts.forEach(([kind, amount, item], i) => {
       const a = (i / parts.length) * Math.PI * 2 + Math.random() * 0.6, r = parts.length > 4 ? 16 : parts.length > 1 ? 10 : 0;
-      let pos: Vec = [at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r];
-      if (!this.world.mobWalk(pos[0], pos[1])) pos = [at[0], at[1]];
+      let pos: Vec = [base[0] + Math.cos(a) * r, base[1] + Math.sin(a) * r];
+      if (!this.world.mobWalk(pos[0], pos[1])) pos = [base[0], base[1]];
       const view = new Container();
       const glow = new Graphics();
       const color = item ? parseInt(RARITY_COLOR(ITEMS[item]).slice(1), 16) : kind === 'quest' ? 0xa86af0 : kind === 'gold' ? 0xffd84a : kind === 'hp' ? 0xff5a6a : 0x5a9aff;
@@ -80,7 +92,7 @@ export class LootManager {
         view.addChild(label);
       }
       this.layer.addChild(view);
-      this.drops.push({ id: this.nextId++, kind, amount, item, pos, ...(net !== undefined ? { net: [net, i] as [number, number] } : {}), from: [at[0], at[1]], pop: 0, t: Math.random() * 6, view, icon, glow });
+      this.drops.push({ id: this.nextId++, kind, amount, item, pos, ...(net !== undefined ? { net: [net, i] as [number, number] } : {}), from: [base[0], base[1]], pop: 0, t: Math.random() * 6, view, icon, glow });
     });
   }
 

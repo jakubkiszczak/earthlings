@@ -52,9 +52,9 @@ test('łup z wilka, podniesienie złota; ekwipunek: zakładanie, punkty atrybut�
   // przedmiot dla innej klasy albo poziomu – nie da się założyć
   await page.evaluate(() => window.__game!.give('bow1'));
 
-  // awans → punkty atrybutów → +1 Siła
+  // awans → 2 punkty atrybutów → +1 Siła
   await page.evaluate(() => window.__game!.exp(100));
-  await expect.poll(async () => (await page.evaluate(() => window.__game!.inv())).points).toBe(5);
+  await expect.poll(async () => (await page.evaluate(() => window.__game!.inv())).points).toBe(2);
   const str0 = (await page.evaluate(() => window.__game!.inv())).str;
   await page.getByRole('button', { name: 'Strength plus' }).click();
   expect((await page.evaluate(() => window.__game!.inv())).str).toBe(str0 + 1);

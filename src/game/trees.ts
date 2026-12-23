@@ -6,6 +6,8 @@ import { BALANCE } from '../data/balance';
 import type { TreeRef, World } from '../world/world';
 
 const FALL_TIME = 0.9;
+/** tyle sekund czekamy na drzewo, gdy po obrocie widoku jego komórka jeszcze się wczytuje */
+const REBUILD = 20;
 
 interface Felled { until: number; /** wyrwane – dół zamiast pieńka */ hole?: boolean }
 const STUMP = 'stump';
@@ -15,7 +17,7 @@ export class TreeManager {
   private readonly down = new Map<string, Felled>();
   private readonly falling: { tree: TreeRef; t: number; dir: number }[] = [];
   /** drzewo, które bohater rąbie, i postęp 0–1 */
-  chopping: { tree: TreeRef; p: number } | null = null;
+  chopping: { tree: TreeRef; p: number; /** ile sekund drzewa nie ma na ekranie */ gone?: number } | null = null;
   private readonly bar = new Graphics();
   private readonly growing = new Set<TreeRef>();
   /** do testów */
@@ -59,6 +61,13 @@ export class TreeManager {
     o.rotation = 0; o.alpha = 1;
   }
 
+  /** to samo drzewo po przebudowie widoku (obrót tworzy grafiki komórek od nowa, stare – ukryte – czekają w koszu na usunięcie);
+   *  null – komórka jeszcze się wczytuje */
+  live(tr: TreeRef): TreeRef | null {
+    const ok = (x: TreeRef) => !x.obj.destroyed && x.obj.visible;
+    return ok(tr) ? tr : this.world.treeRefs().find((x) => x.id === tr.id && ok(x)) ?? null;
+  }
+
   isDown(tr: TreeRef) { return (this.down.get(tr.id)?.until ?? 0) > this.t; }
 
   /** drzew w mieście nie wolno ścinać */
@@ -90,7 +99,10 @@ export class TreeManager {
   chop(dt: number): TreeRef | null {
     const c = this.chopping;
     if (!c) return null;
-    if (c.tree.obj.destroyed || !c.tree.obj.visible || this.isDown(c.tree)) { this.cancel(); return null; }
+    const now = this.live(c.tree);
+    if (this.isDown(c.tree)) { this.cancel(); return null; }
+    if (!now) { c.gone = (c.gone ?? 0) + dt; if (c.gone > REBUILD) this.cancel(); return null; }
+    c.tree = now; c.gone = 0;
     c.p = Math.min(1, c.p + (dt * this.speed * this.rate) / BALANCE.chopTime);
     // pasek nad drzewem: zielony maleje, liczba sekund
     const o = c.tree.obj, w = 30, top = Math.max(-150, c.tree.by0) - 8;
@@ -113,7 +125,7 @@ export class TreeManager {
     let n = 0;
     for (const tr of this.world.treeRefs()) {
       if (!tr.obj.visible || tr.obj.destroyed || this.isDown(tr) || !this.choppable(tr) || Math.hypot(tr.gu - u, tr.gv - v) > r) continue;
-      if (this.chopping?.tree === tr) this.cancel();
+      if (this.chopping?.tree.id === tr.id) this.cancel();
       this.fell(tr); n++;
     }
     return n;
@@ -127,7 +139,7 @@ export class TreeManager {
 
   /** drzewo wyrwane z korzeniami (półolbrzym): znika od razu, zostaje dół po korzeniach; odrasta jak ścięte */
   uproot(tr: TreeRef) {
-    if (this.chopping?.tree === tr) this.cancel();
+    if (this.chopping?.tree.id === tr.id) this.cancel();
     this.down.set(tr.id, { until: this.t + BALANCE.treeRespawn, hole: true });
     this.setDown(tr, true);
   }

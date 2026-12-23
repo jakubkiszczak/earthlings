@@ -10,8 +10,8 @@ test('miasto: strażnicy bronią bram, skrzynia przy fontannie, wnętrze sklepu'
   await page.evaluate(() => window.__game!.peace(true));
   expect(await page.evaluate(() => window.__game!.guards().length)).toBe(10);    // 8 przy bramach + 2 na patrolu
   // mieszkańcy: młoda kobieta i dziadek, kliknięcie → kwestia na czacie
-  const folk = await page.evaluate(() => window.__game!.folk());
-  expect(folk.map((f) => f.name).sort()).toEqual(['Amara', 'Captain Borro', 'Golin', 'Gorm the Woodcutter', 'Liwia', 'Mitrandus', 'Stephen', 'Walle']);
+  const folk = await page.evaluate(() => window.__game!.folk().filter((f) => f.u < 20_000));      // dalej na wschód – mieszkańcy Tornemii
+  expect(folk.map((f) => f.name).sort()).toEqual(['Amara', 'Captain Borro', 'Clara', 'Golin', 'Gorm the Woodcutter', 'Liwia', 'Mitrandus', 'Stephen', 'Walle']);
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/miasto_fontanna.png' });
 

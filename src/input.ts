@@ -1,5 +1,5 @@
 // Sterowanie: WSAD – ruch, LPM / PPM – akcje przypisane do przycisków myszy (przytrzymanie powtarza), klawisze tacy
-// (1–0, Q, E, R, T, Z, C, lewy Ctrl, lewy Shift, Tab), Spacja – skok, F – interakcja, X – siad.
+// (1–0, Q, E, R, T, Z, C, lewy Ctrl, lewy Shift, Tab), Spacja – skok, F – interakcja, X – siad, G – wierzchowiec.
 // Środkowy przycisk (kółko): samo kliknięcie – unik; wciśnięte kółko + ruch myszą w bok – obrót mapy o 90°.
 import type { Application } from 'pixi.js';
 import { keyOfCode, type BindKey } from './logic/actions';
@@ -13,6 +13,7 @@ export interface ControlHandlers {
   jump(): void;
   interact(): void;
   sit(): void;
+  mount(): void;
   dash(): void;
   rotate(dir: 1 | -1): void;
 }
@@ -68,6 +69,7 @@ export class Controls {
       if (e.code === 'Space') h.jump();
       else if (e.code === 'KeyF') h.interact();
       else if (e.code === 'KeyX') h.sit();
+      else if (e.code === 'KeyG') h.mount();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.lmb = this.rmb = false; this.mid = null; });

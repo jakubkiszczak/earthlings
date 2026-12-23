@@ -418,7 +418,7 @@ export function createHud(assets: Assets, game: GameBridge): HudApi {
     el('div', 'hs-h', 'Sound effects'),
     slider('Sound effects volume', () => sfx.volume, (v) => sfx.setVolume(v)),
     mute('Mute sound effects', () => sfx.isMuted, (on) => sfx.setMuted(on)),
-    el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · N skill tree · K crafting · M map · J quests · H chat · , . rotate view'), bugBtn, exitBtn, closeSets,
+    el('div', 'hs-note', 'Shortcuts: I inventory · C attributes · N skill tree · K crafting · M map · J quests · H chat · X sit · G mount · , . rotate view'), bugBtn, exitBtn, closeSets,
   );
   hud.append(sets);
   const setsOpen = (on: boolean) => { sets.classList.toggle('open', on); setBase('settings', on ? 'btn_active' : 'btn_normal'); };

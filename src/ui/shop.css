@@ -44,11 +44,11 @@
 .stash2 .smsg { color: #ff9a8a; }
 
 /* okno umiejętności rzemieślniczych (K) i trenera: poziom, pasek PD, drzewko 10 poziomów */
-.craft { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); width: calc(var(--s) * 260px); max-width: 96vw;
+:is(.craft, .stylist, .loftus) { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); width: calc(var(--s) * 260px); max-width: 96vw;
   pointer-events: auto; z-index: 7; padding: calc(var(--s) * 4px); }
-.craft .shead { display: flex; justify-content: space-between; align-items: center; color: #f2d27a; font-size: 1.2em; letter-spacing: .06em; }
-.craft .sclose { color: #f2d27a; font-size: 1.1em; }
-.craft .sgreet { color: #b8ac98; font-size: .8em; margin: calc(var(--s) * 2px) 0 calc(var(--s) * 3px); }
+:is(.craft, .stylist, .loftus) .shead { display: flex; justify-content: space-between; align-items: center; color: #f2d27a; font-size: 1.2em; letter-spacing: .06em; }
+:is(.craft, .stylist, .loftus) .sclose { color: #f2d27a; font-size: 1.1em; }
+:is(.craft, .stylist, .loftus) .sgreet { color: #b8ac98; font-size: .8em; margin: calc(var(--s) * 2px) 0 calc(var(--s) * 3px); }
 .craft .ccols { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 6px); }
 .craft .ccols.one { grid-template-columns: 1fr; }
 .craft:has(.ccols.three) { width: calc(var(--s) * 370px); }
@@ -76,10 +76,10 @@
 .craft .ctier.ready .cl { background: #3a9a3a; color: #fff; }
 .craft .ctier.ready .cw { color: #c8f0b0; }
 .craft .clink { width: calc(var(--s) * 2px); height: calc(var(--s) * 3px); background: #3a3040; margin-left: calc(var(--s) * 6px); }
-.craft .sfoot { display: flex; justify-content: space-between; gap: calc(var(--s) * 4px); margin-top: calc(var(--s) * 3px); color: #c8bca4; }
-.craft .sfoot b { color: #ffd84a; font-weight: normal; }
-.craft .smsg { color: #ff9a8a; font-size: .9em; }
-.craft .smsg.ok { color: #9af07a; }
+:is(.craft, .stylist, .loftus) .sfoot { display: flex; justify-content: space-between; gap: calc(var(--s) * 4px); margin-top: calc(var(--s) * 3px); color: #c8bca4; }
+:is(.craft, .stylist, .loftus) .sfoot b { color: #ffd84a; font-weight: normal; }
+:is(.craft, .stylist, .loftus) .smsg { color: #ff9a8a; font-size: .9em; }
+:is(.craft, .stylist, .loftus) .smsg.ok { color: #9af07a; }
 .craft .ctabs { display: flex; gap: calc(var(--s) * 2px); margin-bottom: calc(var(--s) * 3px); }
 .craft .ctabs button { flex: 1; background: #1a171e; color: #b8ac98; font-size: .78em; padding: calc(var(--s) * 1px) 0; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #3a3040; cursor: pointer; }
 .craft .ctabs button small { color: #f2d27a; }
@@ -130,3 +130,28 @@
 .shop .qinfo { color: #8a8478; font-size: .8em; }
 .shop .qinfo b { color: #ffd84a; font-weight: normal; }
 .shop .qbtns { display: flex; gap: calc(var(--s) * 4px); }
+
+/* stylistka Clara (src/ui/stylist.ts) */
+.stylist .stbody { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--s) * 6px); align-items: start; }
+.stylist .stpv { display: grid; justify-items: center; gap: calc(var(--s) * 2px); background: #1a171e; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #3a3040; padding: calc(var(--s) * 3px); }
+.stylist .stcv { width: 240px; height: 240px; display: grid; place-items: end center; overflow: hidden; }
+.stylist .stcv canvas { image-rendering: pixelated; }
+.stylist .stpv button { margin: 0 calc(var(--s) * 1px); }
+.stylist .sth { color: #b8ac98; margin: 0 0 calc(var(--s) * 2px); font-size: .9em; }
+.stylist .sth b { color: #f2d27a; font-weight: normal; }
+.stylist .stlist { display: flex; flex-wrap: wrap; gap: calc(var(--s) * 1.5px); margin-bottom: calc(var(--s) * 4px); max-height: 34vh; overflow-y: auto; }
+.stylist .stlist .on { outline: calc(var(--s) * 1px) solid #fce282; }
+.stylist .stcols { display: flex; flex-wrap: wrap; gap: calc(var(--s) * 2px); }
+.stylist .stsw { border: 0; background: none; padding: calc(var(--s) * 1px); cursor: pointer; }
+.stylist .stsw i { display: block; width: calc(var(--s) * 8px); height: calc(var(--s) * 8px); box-shadow: 0 0 0 calc(var(--s) * 1px) #120f14; }
+.stylist .stsw.on i { box-shadow: 0 0 0 calc(var(--s) * 1px) #fce282; }
+.stylist .sfoot { align-items: center; }
+
+/* Loftus (src/ui/loftus.ts): dusze w przedmiotach */
+.loftus .lrows { display: grid; gap: calc(var(--s) * 1px); max-height: 40vh; overflow-y: auto; scrollbar-width: thin; }
+.loftus .lrow { display: grid; grid-template-columns: calc(var(--s) * 14px) 1fr auto; gap: calc(var(--s) * 3px); align-items: center; background: #1a171e;
+  box-shadow: inset 0 0 0 calc(var(--s) * 1px) #3a3040; padding: calc(var(--s) * 1.5px) calc(var(--s) * 3px); color: #e8e2d4; line-height: 1.15; }
+.loftus .lrow img { width: calc(var(--s) * 14px); image-rendering: pixelated; }
+.loftus .lrow b { font-weight: normal; }
+.loftus .lrow small, .loftus .sempty { color: #9a9284; font-size: .85em; }
+.loftus .sfoot { align-items: center; }

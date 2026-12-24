@@ -22,8 +22,9 @@ RO = K.hexs(['#3a1410', '#6a2418', '#9a3420', '#c44a2a', '#dc6238', '#ec7c4c', '
 RBL = K.hexs(['#0e1636', '#18285e', '#203c86', '#2a52ac', '#3668c8', '#4e84dc', '#70a0ec', '#94bcf6'])
 RT = K.hexs(['#0a2626', '#104040', '#185a5a', '#207876', '#2a948e', '#40b0a4', '#62c8ba', '#8cdece'])
 RP = K.hexs(['#1c0e2e', '#341856', '#4c227e', '#642ea2', '#7c42bc', '#965cd0', '#ae7ae0', '#c69cee'])
-ROOF_PALS = [RF, RB, RS, RO, RBL, RT, RP]
-ROOF_PAL = {'terracotta': 0, 'shingle': 1, 'slate': 2, 'orange': 3, 'blue': 4, 'teal': 5, 'purple': 6}
+RR = K.hexs(['#3c0a10', '#641018', '#8e1820', '#b4262a', '#d23e38', '#e8604e', '#f88a70'])     # dachówka królewska (czerwień)
+ROOF_PALS = [RF, RB, RS, RO, RBL, RT, RP, RR]
+ROOF_PAL = {'terracotta': 0, 'shingle': 1, 'slate': 2, 'orange': 3, 'blue': 4, 'teal': 5, 'purple': 6, 'royal': 7}
 # ściany: kamień, tynk z murem pruskim, bale, deski pionowe, kamienny parter + mur pruski, dom kupca (deski + mur pruski)
 STYLE = {'stone': 0, 'plaster': 1, 'logs': 2, 'planks': 3, 'timber_stone': 4, 'merchant': 5}
 LOG = K.hexs(['#2a160c', '#4a2814', '#6c3c1c', '#8c5226', '#a86a32', '#c28444', '#d8a060'])     # bale (ciepły brąz)
@@ -33,12 +34,18 @@ IVY = K.hexs(['#1a3a1c', '#24522a', '#356a32', '#4c8a3a', '#6aa848'])           
 SHUT = [K.hexs(['#1e3a2c', '#2c5a40', '#3e7a54']), K.hexs(['#1e2e4a', '#2e4a72', '#4a6a96']), K.hexs(['#3a2416', '#5a3a22', '#7a5230'])]   # okiennice
 ROOFS = {'flat': 0, 'gable_u': 1, 'gable_v': 2, 'hip': 3}
 WD = K.hexs(['#24160c', '#432914', '#673e1c', '#8a5626', '#ad7034', '#cc8c46'])               # deski
+FLAG = K.hexs(['#6e655c', '#978c7e', '#b4a996', '#ccc2ad', '#ded5c1', '#ece5d3', '#f7f2e4'])   # jasne płyty chodnikowe (Tornemia)
+FLAGC = K.hexs(['#66646a', '#8c8a8e', '#a8a6a8', '#c0beba', '#d4d1ca', '#e4e1d8', '#f2efe6'])  # co któraś płyta – chłodniejsza szarość
 
 
-def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=None, wood_axis='u', dry=False, sandy=None):
+def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=None, wood_axis='u', dry=False, sandy=None, slabs=None, wet=None, soft=None):
     """gu, gv – globalne współrzędne tekseli (N×N), H – wysokości (int), MAT – materiały,
     buildings – lista dict(u0, u1, v0, v1, base, door, window) w tych samych współrzędnych co gu/gv.
     grass_pals – lista palet trawy, gpid – indeks palety dla każdego teksela (N×N).
+    wet – teksele, pod którymi też jest woda (mosty, bramy rzeczne): przy ich licach nie ma brzegu, płycizny ani piany.
+    soft – łagodne zbocza: stopnie do 4 px bez ciemnego lica i jasnej krawędzi (inaczej widać poziomice).
+    slabs – gdzie bruk ma być z dużych, jasnych, nieregularnych płyt (Tornemia); budynek z `tidy` jest zadbany
+    (bez odprysków, mchu i bluszczu), z `lancet` ma wysokie, wąskie okna z łukiem zamiast okiennic.
     Zwraca dict z obrazem, buforem głębi, rodzajem piksela, mapą pikseli → teksel oraz danymi wody."""
     N = H.shape[0]
     grass_pal = grass_pals[0]
@@ -74,6 +81,9 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         ao = np.maximum(ao, (hi > 6) * (1 - d / 9))
     edge = (drop > 0) | (np.pad(drop, ((1, 0), (0, 0)))[:N, :] > 0) | (np.pad(drop, ((0, 0), (1, 0)))[:, :N] > 0)
 
+    if soft is not None:
+        soft = soft & (drop <= 4)
+        edge &= ~soft
     SX = a_loc + X0
     SY = s_loc // 2 - H + Y0
 
@@ -126,6 +136,19 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
     mossy_m = (not dry) & m & mortar & (vnoise(u, v, 24, 133) > 0.5) & (hsh(u, v, 134) > 0.35)
     top[mossy_m] = ramp(grass_pal, (1.8 + 1.2 * hsh(u, v, 135) - shadow)[mossy_m], True, SX[mossy_m], SY[mossy_m])
     edge_d = ndi.distance_transform_edt(m)
+    if slabs is not None and (m & slabs).any():
+        fm = m & slabs
+        lF1, lF2, lC, lDX, lDY = vor(u, v, 19.0, 140)
+        gap_ = lF2 - lF1
+        joint = gap_ < 1.5
+        fi = 3.3 + 1.5 * (lC - 0.5) * 1.5 + 0.9 * (K.stretch(vnoise(u, v, 9, 142)) - 0.5) - 1.9 * shadow - 1.1 * ao
+        fi = np.where((gap_ < 3.4) & ~joint, fi + np.where(lDX + lDY < 0, 0.9, -0.8), fi)             # krawędź: światło z lewej-góry
+        fi = np.where((np.abs(lDX * 0.8 + lDY - (lC - 0.5) * 9) < 0.5) & (lC > 0.88) & ~joint, fi - 1.2, fi)  # rzadkie pęknięcia
+        fi = np.where(hsh(u, v, 143) > 0.985, fi - 0.8, fi)
+        fi = np.where(joint, 0.7 - 0.6 * shadow, fi)
+        cool = (hsh(np.round(u - lDX), np.round(v - lDY), 144) > 0.68)
+        for sel, pal in ((fm & ~cool, FLAG), (fm & cool, FLAGC)):
+            top[sel] = ramp(pal, fi[sel], True, SX[sel], SY[sel])
     curb = m & (edge_d < 2.6)
     top[curb] = ramp(K.CB, (1.4 + 1.6 * (edge_d < 1.5) + 0.6 * hsh(np.floor(u / 3), np.floor(v / 3), 136) - 1.4 * shadow)[curb], True, SX[curb], SY[curb])
     # mur (wierzch)
@@ -171,6 +194,8 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
     bww, bwh = barr('winw', 6), barr('winh', 16)            # pół-szerokość i wysokość okna (do łuku)
     bwgap = barr('wingap', 20)                                # odstęp między rzędami okien
     bst = np.array([b.get('stained', False) for b in buildings] + [False])   # witraże
+    blan = np.array([bool(b.get('lancet', False)) for b in buildings] + [False])     # wysokie, wąskie okna z łukiem
+    btidy = np.array([bool(b.get('tidy', False)) for b in buildings] + [False])      # zadbany budynek
 
     # dach: rzędy dachówek prostopadle do spadku, połać od światła jaśniejsza
     m = MAT == ROOF
@@ -197,7 +222,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         if mp.any():
             top[mp] = ramp(pal, ri_[mp], True, SX[mp], SY[mp])
     # mech i porosty na dachówkach (plamy)
-    rmoss = m & (vnoise(u, v, 14, 66) > 0.7) & (hsh(rrow, rcol, 67) > 0.35) & (rl >= 0.22)
+    rmoss = m & ~btidy[bid_t] & (vnoise(u, v, 14, 66) > 0.7) & (hsh(rrow, rcol, 67) > 0.35) & (rl >= 0.22)
     top[rmoss] = ramp(K.G, (2.2 + 1.2 * (rl > 0.62) + 0.8 * lit - shadow)[rmoss], True, SX[rmoss], SY[rmoss])
     # deski (most, pomosty)
     m = MAT == WOOD
@@ -207,7 +232,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
     top[m] = ramp(WD, wdi[m], True, SX[m], SY[m])
     # woda
     wm = MAT == WATER
-    dist = ndi.distance_transform_edt(wm).astype(np.float32)
+    dist = ndi.distance_transform_edt(wm if wet is None else wm | wet).astype(np.float32)
     wn = fbm(u, v, 41, (64, 32, 16), (1, .55, .3))
     wn = K.stretch(wn)
     depth = np.clip(dist / 70, 0, 1)
@@ -339,7 +364,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         wall = ramp(K.WL, wi_, True, xs, ys)
         warm = (bh2 > 0.66) & ~quoin
         wall = np.where(warm[:, None], ramp(K.CB, wi_ - 0.3, True, xs, ys), wall)
-        base_moss = (mat == WALL) & (not dry) & (zr < 10 + 10 * mossn[m]) & ~joint & (hsh(U_, V_, 65) > 0.25)
+        base_moss = (mat == WALL) & (not dry) & ~btidy[bid] & (zr < 10 + 10 * mossn[m]) & ~joint & (hsh(U_, V_, 65) > 0.25)
         wall = np.where(base_moss[:, None], ramp(K.G, 2.0 + 1.2 * (lz2 > 0.6), True, xs, ys), wall)
         # budynki: ściana do okapu (kamień lub tynk z belkami), szczyt przy dachu dwuspadowym, połać dachu
         isb = (bid >= 0) & ((mat == WALL) | (mat == ROOF))
@@ -373,7 +398,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         pli = 4.2 + 0.7 * hsh(np.floor(alongF / 3), np.floor(zb / 3), 71) + 1.4 * stain - 0.9 * (~fl) + 0.6 * fls
         pli = pli - np.clip((22 - zb) / 22, 0, 1) * 1.3 - 1.4 * ((eaveb - zb) < 7) * (zb < eaveb)
         plcol = ramp(PL, pli, True, xs, ys)
-        chip = (vnoise(alongF, zb, 6, 94) > 0.82) & (hsh(np.floor(alongF / 4), np.floor(zb / 2.5), 95) > 0.3)
+        chip = ~btidy[bid] & (vnoise(alongF, zb, 6, 94) > 0.82) & (hsh(np.floor(alongF / 4), np.floor(zb / 2.5), 95) > 0.3)
         brick = ramp(RF, 2.4 + 1.2 * (zb % 2.5 < 0.8) - 0.6 * (~fl), True, xs, ys)
         plcol = np.where(chip[:, None], brick, plcol)
         plcol = np.where(beam[:, None], ramp(WD, 1.2 + 0.9 * fl + 0.5 * hsh(np.floor(alongF / 2), np.floor(zb / 6), 74), True, xs, ys), plcol)
@@ -425,7 +450,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
             zw = zb - bwinz[bid] - row * (wh + bwgap[bid])
             ok_row = wface & ((row == 0) | (eaveb >= bwinz[bid] + 2 * wh + bwgap[bid] + 12)) & (zw + wh + ww + 2 < eaveb)
             ok_row &= ~(near_door & (bwinz[bid] + row * (wh + bwgap[bid]) - 9 < dh + dw + 4))
-            stb = bst[bid]
+            stb = bst[bid] | blan[bid]
             arch = (zw < wh) | (stb & (aw ** 2 + (zw - wh) ** 2 < ww ** 2))
             w_ = ok_row & (np.abs(aw) < ww) & (zw >= 0) & arch
             f_ = ok_row & (np.abs(aw) < ww + 2) & (zw >= -2) & ((zw < wh + 2) | (stb & (aw ** 2 + (zw - wh) ** 2 < (ww + 2) ** 2))) & ~w_
@@ -457,6 +482,10 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
             lead = ((aw + 20) % 2.5 < 0.7) | (zw % 3 < 0.7)
             sg = np.where(lead[:, None], np.array([26, 20, 24], np.float32), glass[gi] * (0.85 + 0.3 * ((aw + zw) % 5 < 1))[:, None])
             wc_ = np.where(bst[bid][:, None], sg, wc_)
+            if blan[bid].any():                                              # szkło w ołowianych rombach, pośrodku słupek
+                ld = (np.abs(aw) < 0.7) | ((aw + zw + 60) % 9 < 0.9) | ((aw - zw + 600) % 9 < 0.9)
+                gl = ramp(K.WA, np.where(ld, 0.0, 1.6 + 2.4 * ((aw + zw * 0.35) % 23 < 5) + 1.0 * (zw > wh * 0.7)), True, xs, ys) * np.array([0.72, 0.78, 0.95])
+                wc_ = np.where(blan[bid][:, None], np.where(ld[:, None], np.array([44, 42, 56], np.float32), gl), wc_)
             wcol = np.where(w_[:, None], wc_, wcol)
             win |= w_; wfr |= f_
         col = rock.copy()
@@ -491,7 +520,7 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
         # cień pod okapem na kamiennych ścianach
         col = np.where((wallpx & ~bplaster[bid] & ((eaveb - zb) < 6) & (zb < eaveb))[:, None], col * 0.72, col)
         # bluszcz: pnie się od ziemi przy narożnikach i w losowych miejscach (część domów)
-        ivyb = (hsh(bid.astype(np.float32), 96) > 0.35) & (not dry)          # dry – wnętrze: bez bluszczu i mchu
+        ivyb = (hsh(bid.astype(np.float32), 96) > 0.35) & (not dry) & ~btidy[bid]          # dry – wnętrze: bez bluszczu i mchu
         ivyn = vnoise(alongF, zb * 1.3, 8, 97) + 0.35 * np.exp(-cornerF / 10) - zb / np.maximum(eaveb, 1) * 0.55
         ivy = wallpx & ivyb & (ivyn > 0.62) & (hsh(alongF, zb, 98) > 0.28) & (zb < eaveb - 3)
         col = np.where(ivy[:, None], ramp(IVY, 1.6 + 2.0 * (ivyn - 0.62) * 4 * 0.4 + 0.8 * fl + 0.9 * (hsh(alongF, zb, 99) > 0.7), True, xs, ys), col)
@@ -555,4 +584,17 @@ def render(gu, gv, H, MAT, buildings, grass_pals, W, Hs, X0, Y0, seed=0, gpid=No
                 img[yy, xx] = c
                 img[yy + 1, xx] = img[yy + 1, xx] * 0.75
 
+    if soft is not None:                                    # lica niskich stopni: kolor z wierzchu nad nimi
+        yy, xx = np.nonzero(kind == CLIFF_KIND)
+        lp, lq = np.clip(pu[yy, xx] - gu[0, 0], 0, N - 1).astype(np.int64), np.clip(pv[yy, xx] - gv[0, 0], 0, N - 1).astype(np.int64)
+        s_ = soft[lq, lp]
+        yy, xx, lp, lq = yy[s_], xx[s_], lp[s_], lq[s_]
+        todo = np.zeros(kind.shape, bool)
+        todo[yy, xx] = True
+        src = yy.copy()
+        for _ in range(5):
+            src = np.where(todo[src, xx], np.maximum(src - 1, 0), src)
+        ok = kind[src, xx] >= 0
+        img[yy[ok], xx[ok]] = img[src[ok], xx[ok]]
+        kind[yy, xx] = MAT[lq, lp]
     return dict(img=img, dep=dep, kind=kind, pu=pu, pv=pv, shadow=shadow, dist=dist, wn=wn, wf=wf, wf2=wf2, foamn=foamn)

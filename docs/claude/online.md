@@ -59,4 +59,4 @@
 - Poza (`Pose`): `mt` – w siodle (1 – jazda, 2 – kłus); koń albo kucyk wynika z rasy.
 - Fryzura u Clary: `info` niesie opcjonalne `look` (serwer przyjmuje z niego tylko włosy – `restyle`), zapis sprawdza `audit`: zmiana włosów kosztuje `BALANCE.stylist.price`, bez złota zostaje poprzednia. Tak samo reset u Dagastusa.
 - Dusze w przedmiotach: `audit` liczy przedmiot i jego dusze osobno (`count`), więc włożenie nic nie kosztuje, a wymyślona dusza odpada; wyjęcie (`sockets`, `extracted`) kosztuje `BALANCE.souls.extract`, bez złota ekwipunek i skrzynia wracają do poprzedniego zapisu.
-- Tornemia to osobny obszar (`OnlineMap.tornemia`): wejście tylko w okolice `tornemia.start` (zwój), wyjście do Stilden. Ceny jej sklepów są w `PRICE` (`src/logic/guard.ts`, z `STOCK`).
+- Tornemia to osobny obszar (`OnlineMap.tornemia`): miasto i okolice (`tornemia.land`, komórki 40–44 × −1…3), wejście tylko w okolice `tornemia.start` (zwój), wyjście do Stilden. Ceny jej sklepów są w `PRICE` (`src/logic/guard.ts`, z `STOCK`).

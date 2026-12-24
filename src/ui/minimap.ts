@@ -31,9 +31,9 @@ export function createMinimap(host: HTMLElement) {
   const g = document.createElement('div');
   g.className = 'hg tr minimap';
   // tabliczka: nazwa miejsca, współrzędne
-  const plate = at(document.createElement('div'), W - 92, 3, 90, 13);
+  const plate = at(document.createElement('div'), W - 112, 3, 110, 13);
   plate.className = 'plate9 hit mmplate';
-  const label = at(document.createElement('div'), W - 88, 3);
+  const label = at(document.createElement('div'), W - 108, 3);
   label.className = 't mmlabel';
   const coords = at(document.createElement('div'), W - 78, 3, 73);
   coords.className = 't r mmcoord';

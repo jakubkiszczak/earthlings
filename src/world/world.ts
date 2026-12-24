@@ -1,6 +1,7 @@
 // Świat 3×3: bieżąca komórka + jej sąsiedzi (widok bez pustki przy krawędziach).
 // Współrzędne gry są lokalne dla bieżącej komórki; sąsiedzi są przesunięci o (dx, dy) komórek.
 // Przejście przez krawędź przestawia środek bez przeładowania obrazu (płynnie), brakujących sąsiadów doczytuje w tle.
+import { isArched, isBridge } from '../logic/decks';
 import { treeKindOf } from '../logic/crafting';
 import { BufferImageSource, Container, Graphics, Sprite, Texture, TextureSource } from 'pixi.js';
 import { Cancelled, loadCell, prefetchCell, repump, type CellAssets, type Lane, type Pix } from '../assets';
@@ -276,7 +277,7 @@ export class World {
   /** niski pomost (most nad strumieniem) w punkcie; mostów nad bramami miasta nie liczy */
   private lowDeck(l: { g: WorldGrid; u: number; v: number }): number[] | null {
     const d = l.g.deckAt(l.u, l.v);
-    return d && d[4] < 120 ? d : null;
+    return d && isBridge(d) ? d : null;
   }
   /** wysokość gruntu; nad wodą pod mostem – pomost (tam chodzą potwory) */
   private groundH(l: { g: WorldGrid; u: number; v: number }): number {
@@ -310,7 +311,7 @@ export class World {
   /** głębia rysowania postaci na moście w punkcie globalnym (nad sprite'em mostu) albo null – nie na moście */
   deckZ(gu: number, gv: number): number | null {
     const l = this.locate(gu, gv), d = l && this.lowDeck(l);
-    if (!l || !d) return null;
+    if (!l || !d || isArched(d)) return null;
     const du = gu - this.cx * this.size - l.u, dv = gv - this.cy * this.size - l.v;
     return Math.round(l.g.deckDepth([d[0] + du, d[1] + du, d[2] + dv, d[3] + dv], depthOf)) * 10 + 7;
   }
@@ -718,6 +719,8 @@ export class World {
         glows.push({ g, ph: (e.x * 0.37 + e.y * 0.11) % 6.28 });
       }
       if (e.k === 'flag') torches.push({ s: c.children[0] as Sprite, ph: e.ph ?? 0, flag: e.s[0].replace(/_\d+$/, '') });
+      // śmigi wiatraka: 6 klatek ćwierćobrotu
+      if (e.k === 'spin') torches.push({ s: c.children[0] as Sprite, ph: e.ph ?? 0, flag: e.s[0].replace(/_\d+$/, ''), n: 6, fps: 7 });
       // sznur z lampionami: odcinki tego samego sznura kołyszą się razem (4 klatki, 6 kl./s)
       if (e.k === 'lstring') torches.push({ s: c.children[0] as Sprite, ph: 0, flag: e.s[0].replace(/_\d+$/, ''), n: 4, fps: 6 });
       items.push({ obj: c, x: e.x, y: e.y, z: depthZ(e.zd ?? e.z, 5), bx0, by0, bx1, by1, g: eg, ...(e.k === 'lstring' ? { noOcc: true } : {}) });

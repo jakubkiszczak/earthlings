@@ -23,6 +23,7 @@ test('północ: wąwóz z Meadows, Spider Hollows z pająkami, noc w Przesmyku, 
   await page.screenshot({ path: 'test-results/north_gorge.png' });
 
   // pająki w legowiskach (3 rodzaje), stałe miejsca z world.json
+  await expect.poll(async () => ((await north(page, 'spiders')) as unknown[]).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(16);   // potwory stają klatkę po wczytaniu komórki
   const sp = (await north(page, 'spiders')) as { variant: string }[];
   expect(sp.length).toBeGreaterThanOrEqual(16);
   expect(new Set(sp.map((s) => s.variant))).toEqual(new Set(['venom', 'cave', 'crystal']));
@@ -62,6 +63,7 @@ test('północ: wąwóz z Meadows, Spider Hollows z pająkami, noc w Przesmyku, 
   expect(await north(page, 'night')).toBe(1);
 
   // golemy: pięć posągów; budzi się tylko pierwszy w kolejności, do którego podszedł bohater – jeden naraz
+  await expect.poll(async () => (await golems(page)).length, { timeout: 15_000 }).toBe(5);
   let gs = await golems(page);
   expect(gs.length).toBe(5);
   expect(gs.every((g) => g.dormant)).toBe(true);

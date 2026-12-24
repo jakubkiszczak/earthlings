@@ -27,6 +27,8 @@ export const BALANCE = {
       atkAnim: 0.74, hitAt: 0.36, respawn: 150, manaDrain: 0.1 },
     bat: { name: 'Cave Bat', level: 8, size: 'small', flying: true, hp: 100, dmg: 30, fixedDmg: true, exp: 100, speed: 128, aggro: 224, atkEvery: 1.25, range: 26, def: 0,
       atkAnim: 0.4, hitAt: 0.2, respawn: 90 },
+    /** motyl z łąk pod Tornemią: niegroźny, ale prawie nieuchwytny (agi 300); zawsze 1 pkt życia; łup – butterflyLoot */
+    butterfly: { name: 'Meadow Butterfly', level: 7, size: 'small', flying: true, hp: 1, fixedHp: true, agi: 300, dmg: 0, fixedDmg: true, exp: 15, speed: 34, aggro: 0, atkEvery: 9, range: 0, def: 0, respawn: 60 },
     goblin: { name: 'Goblin Warrior', level: 15, hp: 250, dmg: 40, exp: 350, speed: 60, aggro: 208, atkEvery: 2.25, range: 28, def: 30,
       atkAnim: 0.54, hitAt: 0.16, respawn: 150 },
     goblin_sniper: { name: 'Goblin Sniper', level: 15, hp: 180, dmg: 70, exp: 300, speed: 50, aggro: 256, atkEvery: 2, range: 200, def: 20,
@@ -67,6 +69,8 @@ export const BALANCE = {
   vampireLoot: { super_potion: 0.005 },
   /** łup ze skorpiona: fiolka jadu (zlecenie Bogumiła) */
   scorpionLoot: { scorpion_venom: 0.05 },
+  /** łup z motyla (szansa stała, bez złota, mikstur i przedmiotów) */
+  butterflyLoot: { flying_powder: 0.5 },
   /** wypity kufel ale: premie do atrybutów i odjęte punkty procentowe uniku na czas (s) */
   ale: { time: 60, attrs: { vit: 10, dex: -10 }, dodge: -20 },
   /** skrzynie w podziemiach (raz na postać): złoto za poziom głębokości, mikstury = potions + poziom, szansa na przedmiot tieru 3 */
@@ -272,7 +276,7 @@ export const BALANCE = {
     hp: { mul: 45, pow: 1.3 }, dmg: { mul: 30, pow: 1.3 }, exp: { mul: 16, pow: 1.1 },
     dex: { base: 10, per: 0.8, kind: { bat: 8, golem: -12, zombie: -6, goblin_sniper: 8, worm: 6 } as Record<string, number> },
     agi: { base: 5, per: 0.55, kind: { bat: 20, vampire: 12, wraith: 8, wolf: 2, zombie: -6, golem: -16, worm: -18 } as Record<string, number> },
-    zones: { meadow: [1, 3], forest: [2, 6], river: [4, 8], hills: [6, 10], ruins: [8, 12], cemetery: [12, 16], darkforest: [14, 20],
+    zones: { meadow: [1, 3], forest: [2, 6], river: [4, 8], hills: [6, 10], greenhills: [7, 10], ruins: [8, 12], cemetery: [12, 16], darkforest: [14, 20],
       crags: [18, 26], hollows: [24, 30], pass: [32, 38], camp: [10, 14], sea: [10, 14], desert: [30, 30], desertcamp: [28, 32],
       crypt1: [10, 14], crypt2: [15, 20], cave1: [44, 50], cave2: [56, 64], cave3: [68, 76], ship1: [15, 20] } as Record<string, [number, number]>,
     cells: {} as Record<string, [number, number]>,
@@ -300,7 +304,7 @@ export const BALANCE = {
   hpPotChance: 0.2,
   mpPotChance: 0.15,
   itemChance: { wolf: 0.02, skeleton: 0.04, zombie: 0.06, spider: 0.06, golem: 0.25, bandit: 0.06,
-    vampire: 0.3, wraith: 0.1, bat: 0.02, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08, shark: 0, pirate: 0, pirate_ship: 0, scorpion: 0.1, worm: 0.3 },
+    vampire: 0.3, wraith: 0.1, bat: 0.02, butterfly: 0, goblin: 0.06, goblin_sniper: 0.06, goblin_shaman: 0.08, shark: 0, pirate: 0, pirate_ship: 0, scorpion: 0.1, worm: 0.3 },
   /** dusze potworów (src/data/souls.ts): szansa z potwora (stała, bez Szczęścia), sloty wg poziomu przedmiotu, dwuręczna broń +twoHanded
    *  (nie ma przy niej tarczy), najwyżej max; opłata za wyjęcie jednej duszy (Loftus) */
   souls: { chance: 0.0005, slots: [1, 2, 3], twoHanded: 1, max: 4, extract: 10_000 },
@@ -318,6 +322,8 @@ export const BALANCE = {
   /** zwój powrotu do miasta: cena, czas otwierania (s) */
   townScroll: { price: 50, time: 5 },
   /** Tornemia: cena zwoju, mnożnik wartości wyposażenia w sklepach wg poziomu 1–3, cena mikstury */
+  /** zadanie Odrica: exp za rozmowę z przywódcą, nagroda za rozdział I */
+  alliance: { talkExp: 400, exp: 3000, gold: 500 },
   tornemia: { scroll: 500, markup: [1, 2, 4], potion: 25 },
   /** Flying Powder: cena, przerwa między użyciami (s), najmniejsza odległość skoku (teksele) */
   flyingPowder: { price: 30, cooldown: 3, minDist: 320 },

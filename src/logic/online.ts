@@ -122,10 +122,10 @@ export interface OnlineMap {
   passages: Passage[];
   seaEnd?: number;
   fogBank?: Bank;
-  /** stolica: osobny obszar n × n komórek */
+  /** stolica z okolicami: osobny obszar komórek (land) */
   tornemia?: Capital;
 }
-interface Capital { cx: number; cy: number; n: number }
+interface Capital { land: { cx: number; cy: number; w: number; h: number } }
 interface RawInterior { spawn: number[]; exit: number[]; parent?: string; door?: { cx: number; cy: number; u: number; v: number }; back?: number[] }
 export interface RawWorld {
   cellSize: number; cells: { cx: number; cy: number; frame?: unknown }[]; interiors?: Record<string, RawInterior>;
@@ -158,7 +158,7 @@ export const globalOf = (p: Place, size: number): [number, number] => [p.cx * si
 const dist = (a: Place, b: Place, size: number) => { const [x, y] = globalOf(a, size), [s, t] = globalOf(b, size); return Math.hypot(x - s, y - t); };
 const inside = (p: Place) => p.cx >= INTERIOR_CX;
 const bankOf = (m: OnlineMap, p: Place) => inBank(m.fogBank, p.cx, p.cy);
-const capital = (m: OnlineMap, p: Place) => !!m.tornemia && p.cx >= m.tornemia.cx && p.cx < m.tornemia.cx + m.tornemia.n && p.cy >= m.tornemia.cy && p.cy < m.tornemia.cy + m.tornemia.n;
+const capital = (m: OnlineMap, p: Place) => !!m.tornemia && p.cx >= m.tornemia.land.cx && p.cx < m.tornemia.land.cx + m.tornemia.land.w && p.cy >= m.tornemia.land.cy && p.cy < m.tornemia.land.cy + m.tornemia.land.h;
 /** ten sam obszar: świat ciągły, jedno wnętrze, Open Sea z pustynią albo Tornemia */
 const sameSpace = (m: OnlineMap, a: Place, b: Place) =>
   (inside(a) || inside(b) ? a.cx === b.cx && a.cy === b.cy : bankOf(m, a) === bankOf(m, b) && capital(m, a) === capital(m, b));

@@ -1,12 +1,11 @@
 // Siatka chodzenia (walk.png), mapa wyboru (pick.png) i przeliczanie świat ↔ ekran.
+import { deckIn, isArched, isBridge } from '../logic/decks';
 import { findPath, nearestWalkable, smoothPath } from '../logic/pathfinding';
 import type { CellMeta } from '../types';
 import { rotLocal } from './view';
 
 /** zasięg przejścia bramy w poprzek pomostu (teksele) */
 const GATE_ZONE = 56;
-/** pomost nad bramą (wysokość muru) – niższe pomosty to mosty nad strumieniem */
-const GATE_DECK_MIN = 120;
 
 export class WorldGrid {
   /** wartości siatki (wysokość + 1) oznaczające wodę do pływania: morze, strumień (ustawia World) */
@@ -50,14 +49,13 @@ export class WorldGrid {
     return [i * CELL + CELL / 2 - OFF, j * CELL + CELL / 2 - OFF];
   }
 
-  /** wszystkie pomosty komórki: [u0, u1, v0, v1, h] */
+  /** wszystkie pomosty komórki (src/logic/decks.ts) */
   decks(): number[][] { return this.M.decks ?? []; }
 
-  /** pomost nad przejściem (np. nad bramą) w (u, v): [u0, u1, v0, v1, h] albo null */
-  deckAt(u: number, v: number): number[] | null {
-    for (const d of this.M.decks ?? []) if (u >= d[0] && u < d[1] && v >= d[2] && v < d[3]) return d;
-    return null;
-  }
+  /** pomost nad przejściem (brama, most) w (u, v): [u0, u1, v0, v1, wysokość w tym punkcie, …] albo null */
+  deckAt = (u: number, v: number): number[] | null => deckIn(this.M.decks, u, v);
+  /** pomost, pod którym nie da się przepłynąć (niska kładka, molo); pod łukowatymi mostami – można */
+  lowOver(u: number, v: number): boolean { const d = this.deckAt(u, v); return !!d && !isArched(d); }
 
   /**
    * bohater na pomoście nad bramą (upper) – rysowany nad murem i basztami; w przejściu pod pomostem zwykła głębia:
@@ -66,7 +64,7 @@ export class WorldGrid {
   inGateZone(u: number, v: number, upper = false): boolean {
     if (!upper) return false;
     for (const d of this.M.decks ?? []) {
-      if (d[4] < GATE_DECK_MIN) continue;                       // mosty nad strumieniem – zwykła głębia
+      if (isBridge(d)) continue;                       // mosty nad strumieniem – zwykła głębia
       const alongU = d[1] - d[0] > d[3] - d[2], eu = alongU ? 0 : GATE_ZONE, ev = alongU ? GATE_ZONE : 0;
       if (u >= d[0] - eu && u < d[1] + eu && v >= d[2] - ev && v < d[3] + ev) return true;
     }
@@ -111,9 +109,19 @@ export class WorldGrid {
     return [(val >> 11) - OFF, (val & 2047) - OFF];
   }
 
-  /** ścieżka (w punktach świata, bez punktu startu) z (u, v) do celu (tu, tv) */
-  pathTo(u: number, v: number, tu: number, tv: number): [number, number][] | null {
-    const H = this.pathH;
+  /** ścieżka (w punktach świata, bez punktu startu) z (u, v) do celu (tu, tv); z wody do wody najpierw wpław, także pod mostem (upper – postać na pomoście) */
+  pathTo(u: number, v: number, tu: number, tv: number, upper = false): [number, number][] | null {
+    const water = (a: number, b: number) => WorldGrid.isSwim(this.cellH(...this.cellOf(a, b)));
+    const low = !upper && water(u, v) && (!this.deckAt(tu, tv) || !water(tu, tv)) ? this.route(this.lowH, u, v, tu, tv) : null;
+    this.lowRoute = !!low;
+    return low ?? this.route(this.pathH, u, v, tu, tv);
+  }
+
+  /** ostatnia ścieżka prowadzi wpław, dołem pod mostami (Hero.pathLow) */
+  lowRoute = false;
+  private readonly lowH = (ci: number, cj: number): number => this.cellH(ci, cj);
+
+  private route(H: (ci: number, cj: number) => number, u: number, v: number, tu: number, tv: number): [number, number][] | null {
     const target = nearestWalkable(H, ...this.cellOf(tu, tv));
     if (!target) return null;
     // start z najbliższej przechodniej komórki (np. postać zapisana w miejscu, gdzie teraz stoi donica)
@@ -123,11 +131,11 @@ export class WorldGrid {
     return p ? smoothPath(H, p).slice(1).map(([i, j]) => this.cellCenter(i, j)) : null;
   }
 
-  /** wysokość do ścieżek: woda pod mostem nad strumieniem liczy się jak pomost (ścieżka prowadzi przez most) */
+  /** wysokość do ścieżek: woda pod mostem liczy się jak pomost (ścieżka prowadzi przez most) */
   private readonly pathH = (ci: number, cj: number): number => {
     const h = this.cellH(ci, cj);
-    if (!WorldGrid.isSwim(h)) return h;
+    if (h && !WorldGrid.isSwim(h)) return h;
     const d = this.deckAt(...this.cellCenter(ci, cj));
-    return d && d[4] < GATE_DECK_MIN ? d[4] + 1 : h;
+    return d && isBridge(d) && (h || isArched(d)) ? d[4] + 1 : h;
   }
 }

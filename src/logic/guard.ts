@@ -8,6 +8,7 @@ import { gainExp } from './combat';
 import { CRAFT_EXP, CRAFTS, craftActionExp, CRAFT_MAX, FISH_BY_ID, sanitizeCrafting, trainFee, WOOD } from './crafting';
 import { addToBag, equipError, isEquip, isMaterial, ITEMS, MATERIALS, rareWeapon, sanitizeInventory, SLOTS, type Inventory, type LootRoll } from './items';
 import { exploredFromSave, exploredToSave } from './explore';
+import { allianceFromSave, LEADERS } from './alliance';
 import { JOB_IDS, jobReward, jobsFromSave } from './jobs';
 import { meremorFromSave } from './meremor';
 import { logFromSave } from './questlog';
@@ -131,6 +132,12 @@ function quests(prev: unknown, next: unknown, cls: SavedChar['cls'], race: Saved
   if (b.parcel === 2 && a.parcel < 2) { r.gold += S.parcelGold; r.exp += S.parcelExp; }
   if (b.coach === 2 && a.coach < 2) { r.gold += S.cureGold; r.exp += S.cureExp; }
   q.stoneface = b;
+  // sojusz siedmiu ras: rozmów i oddanego rozdziału nie da się cofnąć; nagroda za każdą nową rozmowę i za powrót do Odrica
+  const u0 = allianceFromSave(P), u1 = allianceFromSave(N), steps = ['none', 'active', 'reported'], W = BALANCE.alliance;
+  const met = LEADERS.map((l) => l.race).filter((x) => u0.met.includes(x) || u1.met.includes(x));
+  q.alliance = { stage: steps[Math.max(steps.indexOf(u0.stage), steps.indexOf(u1.stage))], met };
+  r.exp += W.talkExp * (met.length - u0.met.length);
+  if (u1.stage === 'reported' && u0.stage !== 'reported') { r.exp += W.exp; r.gold += W.gold; }
   q.ghost = { chest: !!P.ghost?.chest || !!N.ghost?.chest, map: !!P.ghost?.map || !!N.ghost?.map };
   if (N.ghost?.chest && !P.ghost?.chest) {
     r.gold += 1000;

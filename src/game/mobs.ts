@@ -40,10 +40,11 @@ interface MobView { label: Text; c: Container; s: Sprite; bar: Graphics; ring: G
 const TRANSFORM = 0.28;
 const DUNGEON_PACKS: Partial<Record<Mob['kind'], StripPack>> = { vampire: 'vampire', wraith: 'wraith', bat: 'bat', goblin: 'goblin', goblin_sniper: 'goblin_sniper', goblin_shaman: 'goblin_shaman', scorpion: 'scorpion', worm: 'worm', pirate: 'pirate' };
 /** wysokość paska zdrowia nad stopami i wielkość znacznika celu */
-const BAR_TOP: Partial<Record<Mob['kind'], number>> = { vampire: -70, wraith: -78, bat: -54, goblin: -48, goblin_sniper: -50, goblin_shaman: -58, scorpion: -72, worm: -84, pirate: -80 };
+const BAR_TOP: Partial<Record<Mob['kind'], number>> = { vampire: -70, wraith: -78, bat: -54, butterfly: -54, goblin: -48, goblin_sniper: -50, goblin_shaman: -58, scorpion: -72, worm: -84, pirate: -80 };
 
 /** paczka grafik potwora z paczek „pasek klatek na kierunek” (pająki, golem) */
 const stripPack = (m: Mob): StripPack | null => m.kind === 'golem' ? 'golem' : m.kind === 'spider' ? `spider_${m.variant ?? 'cave'}` as StripPack
+  : m.kind === 'butterfly' ? (['butterfly_orange', 'butterfly_blue', 'butterfly_pink'] as const)[m.id % 3]
   : m.kind === 'bandit' ? `bandit_${m.variant ?? 'club'}` as StripPack : DUNGEON_PACKS[m.kind] ?? null;
 
 export class MobManager {
@@ -312,7 +313,7 @@ export class MobManager {
         const ring = new Graphics();
         const sh = this.atlas.sprite('shadow');
         if (m.kind === 'wolf') sh.scale.set(1.3, 1);
-        if (m.kind === 'wraith' || m.kind === 'bat' || isSeaMob(m.kind) || m.kind === 'scorpion' || m.kind === 'worm') sh.visible = false;   // cień w grafice paczki
+        if (m.kind === 'wraith' || m.kind === 'bat' || m.kind === 'butterfly' || isSeaMob(m.kind) || m.kind === 'scorpion' || m.kind === 'worm') sh.visible = false;   // cień w grafice paczki
         const s = new Sprite();
         const bar = new Graphics();
         const label = nameLabel(mobDef(m).name, 0xff8a7a);

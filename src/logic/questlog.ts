@@ -2,13 +2,14 @@
 // cele na mapie i do nawigacji oraz ustawienia gracza (quests.log): co widać na liście po lewej i dokąd prowadzą strzałki.
 import { BALANCE } from '../data/balance';
 import { CAMPS } from '../data/structures';
+import { ALLIANCE_TITLE, allianceGoal, allMet, LEADERS, ODRIC, type AllyState } from './alliance';
 import type { ClassId, Race } from './character';
 import { alesGiven, campsDown, jobGoal, JOB_IDS, JOB_TITLES, jobReady, jobReward, rewardText, type JobId, type JobsState } from './jobs';
 import { MEREMOR_TITLE, meremorGoal, SCROLL_LEVEL, type MeremorState } from './meremor';
 import { DRAUGHT, fishOf, SF_TITLE, sfObjective, type SfState } from './stoneface';
 
-export type QuestId = 'liwia' | 'stoneface' | 'meremor' | JobId;
-export const QUEST_IDS: QuestId[] = ['liwia', 'stoneface', 'meremor', ...JOB_IDS];
+export type QuestId = 'liwia' | 'stoneface' | 'meremor' | 'alliance' | JobId;
+export const QUEST_IDS: QuestId[] = ['liwia', 'stoneface', 'meremor', 'alliance', ...JOB_IDS];
 /** cel: miejsce w świecie (g – teksele) albo w budynku / podziemiach (klucz wnętrza i punkt w nim) */
 export type Spot = { g: [number, number] } | { in: string; at: [number, number] };
 export interface QuestEntry { id: QuestId; title: string; giver: string; done: boolean; goal: string; story: string; reward: string; spots: Spot[] }
@@ -20,7 +21,7 @@ export function logFromSave(q: unknown): LogState {
 }
 
 export interface LogCtx {
-  liwia: { stage: string; kills: number; need: number }; sf: SfState; mere: MeremorState; jobs: JobsState;
+  liwia: { stage: string; kills: number; need: number }; sf: SfState; mere: MeremorState; ally: AllyState; jobs: JobsState;
   cls: ClassId; race: Race; count(id: string): number; fishIds: string[];
   /** strażnicy: gdzie teraz stoją (kolejność jak liczniki zlecenia) */
   guards: [number, number][];
@@ -74,6 +75,13 @@ export function questEntries(c: LogCtx): QuestEntry[] {
     id: 'meremor', title: MEREMOR_TITLE, giver: 'Mitrandus', done: c.mere.stage === 'done', reward: `${M.exp} experience, ${M.gold} gold and ${M.scrolls} Town Scrolls`,
     story: "The last notes of Mitrandus' ancestor lie locked away in the catacombs under the graveyard.",
     goal: meremorGoal(c.mere) ?? '', spots: c.mere.stage === 'scroll' ? [{ g: c.folk('Mitrandus') }] : [{ in: SCROLL_LEVEL, at: c.scroll }],
+  });
+  if (c.ally.stage !== 'none') out.push({
+    id: 'alliance', title: ALLIANCE_TITLE, giver: ODRIC, done: false, reward: `${BALANCE.alliance.gold} gold and ${BALANCE.alliance.exp} experience`,
+    story: 'Seven peoples quarrel over the empty throne of Tornemia while something climbs from the deepest caves. Win the word of every leader, so that their finest mages and warriors can open the gate to the underground together.',
+    goal: allianceGoal(c.ally) ?? '',
+    spots: c.ally.stage === 'reported' ? [] : allMet(c.ally) ? [{ in: 'palace', at: c.staff('palace', ODRIC) }]
+      : LEADERS.filter((l) => !c.ally.met.includes(l.race)).map((l): Spot => (l.hall ? { in: l.hall, at: c.staff(l.hall, l.name) } : { g: c.folk(l.name) })),
   });
   const STORY: Record<JobId, string> = {
     beasts: 'Wolves and skeletons creep closer to the gates of Stilden every night.', camps: 'Bandits have pitched their camps along the roads.',

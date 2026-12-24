@@ -1,10 +1,9 @@
 // Mapa świata dla potworów na serwerze: siatki chodzenia wszystkich komórek naraz (gra ma wczytane tylko sąsiednie – src/world/world.ts,
 // te same zasady). Czysta logika; pliki wczytuje server/world.ts.
+import { deckIn, isBridge } from './decks';
 import type { SpawnInfo, SpawnMap } from './mobspawn';
 
 export interface CellGrid { NC: number; CELL: number; OFF: number; /** RGBA: kanał 0 – wysokość + 1, kanał 1 – czy nie zasłania widoku */ px: Uint8ClampedArray; decks: number[][] }
-/** pomosty niższe niż ten próg to mosty nad strumieniem (wyżej – mury nad bramami) */
-const BRIDGE_MAX = 120;
 
 export class MobMap implements SpawnMap {
   private readonly wet: Set<number>;
@@ -20,7 +19,8 @@ export class MobMap implements SpawnMap {
     return g ? { g, u: gu - cx * C, v: gv - cy * C } : null;
   }
   private bridge(l: { g: CellGrid; u: number; v: number }) {
-    return l.g.decks.find((d) => d[4] < BRIDGE_MAX && l.u >= d[0] && l.u < d[1] && l.v >= d[2] && l.v < d[3]);
+    const d = deckIn(l.g.decks, l.u, l.v);
+    return d && isBridge(d) ? d : null;
   }
   land(cx: number, cy: number, u: number, v: number): boolean {
     const g = this.grids.get(`${cx},${cy}`), h = g ? this.h(g, u, v) : 0;

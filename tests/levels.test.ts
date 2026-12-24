@@ -85,10 +85,11 @@ describe('poziomy potworów', () => {
       const a = mobDef({ kind: k, level: 50 }), b = mobDef({ kind: k, level: 90 });
       for (const f of ['hp', 'dmg', 'exp'] as const) {
         if (f === 'dmg' && (MOBS[k].fixedDmg || !MOBS[k].dmg)) expect(b.dmg).toBe(MOBS[k].dmg);           // nietoperz: stałe obrażenia
+        else if (f === 'hp' && MOBS[k].fixedHp) expect(b.hp).toBe(MOBS[k].hp);                                  // motyl: zawsze 1 pkt życia
         else expect(b[f]).toBeGreaterThan(a[f]);
       }
       expect(mobDex({ kind: k, level: 90 })).toBeGreaterThan(mobDex({ kind: k, level: 20 }));
-      expect(mobAgi({ kind: k, level: 90 })).toBeGreaterThan(mobAgi({ kind: k, level: 20 }));
+      if (MOBS[k].agi) expect(mobAgi({ kind: k, level: 90 })).toBe(MOBS[k].agi); else expect(mobAgi({ kind: k, level: 90 })).toBeGreaterThan(mobAgi({ kind: k, level: 20 }));
     }
   });
   it('potwór rodzi się z pełnym zdrowiem swojego poziomu i po odrodzeniu go zachowuje', () => {

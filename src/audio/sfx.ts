@@ -4,7 +4,7 @@
 
 export type SfxName =
   | 'swing' | 'hit' | 'bow' | 'skill' | 'hurt' | 'dodge' | 'death' | 'levelup' | 'coin' | 'pickup' | 'potion' | 'dash' | 'parry' | 'quake' | 'hoof'
-  | 'heal' | 'click' | 'die_wolf' | 'die_pirate' | 'die_pirate_ship' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'die_bandit' | 'die_vampire' | 'die_wraith' | 'die_bat' | 'die_goblin' | 'die_goblin_sniper' | 'die_goblin_shaman' | 'die_scorpion' | 'die_worm' | 'spit' | 'splat' | 'burrow' | 'die_shark' | 'bite' | 'squeak' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
+  | 'heal' | 'click' | 'die_wolf' | 'die_pirate' | 'die_pirate_ship' | 'die_skeleton' | 'die_zombie' | 'die_spider' | 'die_golem' | 'die_bandit' | 'die_vampire' | 'die_wraith' | 'die_bat' | 'die_butterfly' | 'die_goblin' | 'die_goblin_sniper' | 'die_goblin_shaman' | 'die_scorpion' | 'die_worm' | 'spit' | 'splat' | 'burrow' | 'die_shark' | 'bite' | 'squeak' | 'splash' | 'splash_big' | 'magic' | 'fire' | 'mshield' | 'absorb';
 
 import { assetUrl } from '../assets';
 
@@ -217,6 +217,7 @@ class Sfx {
       case 'die_vampire': this.tone('sawtooth', 520, 90, 0.9, 0.13); this.noise(2600, 500, 1.0, 0.12, 0.35); break;
       case 'die_wraith': this.tone('sine', 900, 160, 1.1, 0.14); this.tone('sine', 915, 150, 1.1, 0.1); this.noise(1800, 400, 0.9, 0.06, 0.1); break;
       case 'die_bat': this.tone('square', 2600, 1200, 0.16, 0.05); this.noise(900, 300, 0.12, 0.08, 0.12); break;
+      case 'die_butterfly': this.tone('sine', 1500, 2600, 0.12, 0.05); this.tone('sine', 2100, 3200, 0.14, 0.04, 0.06); this.noise(5200, 3200, 0.22, 0.03, 0.03); break;   // cichy trzepot i pyłek
       case 'squeak': this.tone('square', 2300 + Math.random() * 500, 3000, 0.06, 0.035); this.tone('square', 2900, 2200, 0.06, 0.03, 0.07); break;
       case 'die_goblin': case 'die_goblin_sniper': case 'die_goblin_shaman':
         this.tone('sawtooth', 620, 240, 0.28, 0.1); this.tone('square', 470, 180, 0.24, 0.05, 0.05); this.noise(300, 100, 0.2, 0.16, 0.3); break;

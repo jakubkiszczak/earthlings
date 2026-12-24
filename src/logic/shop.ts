@@ -62,6 +62,18 @@ export const STOCK: Record<'weapons' | 'armour' | 'jewels' | 'alchemist', Offer[
   ],
 };
 
+const fromMarket = (...ids: string[]) => MARKET.filter((o) => ids.includes(o.id)), fromShop = (...ids: string[]) => OFFERS.filter((o) => ids.includes(o.id));
+/** stragany na targu w Tornemii (FolkDef.shop); ceny jak na targu, w porcie i w sklepach */
+export const STALLS: Record<string, Offer[]> = {
+  fruit: fromMarket('apple', 'potato'),
+  fish: [...fromMarket('fish'), ...fromShop('rod', 'rod2', 'rod3')],
+  bakery: fromMarket('bread'),
+  cloth: [...fromShop('boots1', 'boots2'), ...PORT.filter((o) => o.id === 'rope')],
+  herbs: [...STOCK.alchemist.filter((o) => o.pot), ...fromMarket('flying_powder')],
+  pottery: fromMarket('bottle', 'flowers'),
+  tools: fromShop('axe', 'axe2', 'axe3', 'pick', 'pick2', 'pick3'),
+};
+
 export interface Wallet { gold: number; arrows: number; inv: Inventory; cls: ClassId }
 
 /** kupno; zwraca błąd albo null (portfel zmieniony) */

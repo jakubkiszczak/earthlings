@@ -6,7 +6,7 @@ import { clearLine } from './nav';
 import { EXP_TO_NEXT, kitOf, levelCurve, MAX_LEVEL, type Attributes, type ClassId, type Race } from './character';
 
 export type MobKind = 'shark' | 'pirate' | 'pirate_ship' | 'wolf' | 'skeleton' | 'zombie' | 'spider' | 'golem' | 'bandit'
-  | 'vampire' | 'wraith' | 'bat' | 'goblin' | 'goblin_sniper' | 'goblin_shaman' | 'scorpion' | 'worm';
+  | 'vampire' | 'wraith' | 'bat' | 'butterfly' | 'goblin' | 'goblin_sniper' | 'goblin_shaman' | 'scorpion' | 'worm';
 export type Vec = [number, number];
 
 export interface MobDef {
@@ -19,6 +19,10 @@ export interface MobDef {
   flying?: boolean;
   /** obrażenia nie rosną z poziomem potwora */
   fixedDmg?: boolean;
+  /** zdrowie nie rośnie z poziomem potwora (motyl) */
+  fixedHp?: boolean;
+  /** Zwinność podana wprost zamiast liczonej z poziomu */
+  agi?: number;
   /** tekseli na sekundę */
   speed: number;
   /** promień zauważenia gracza */
@@ -73,14 +77,14 @@ export function mobDef(m: { kind: MobKind; variant?: string; level?: number }): 
   let d = defCache.get(key);
   if (!d) {
     const k = (g: { mul: number; pow: number }) => grow(g, L) / grow(g, b.level);
-    d = { ...b, level: L, hp: Math.round(b.hp * k(ML.hp)), dmg: b.fixedDmg ? b.dmg : Math.round(b.dmg * k(ML.dmg)), exp: Math.round(b.exp * k(ML.exp)) };
+    d = { ...b, level: L, hp: b.fixedHp ? b.hp : Math.round(b.hp * k(ML.hp)), dmg: b.fixedDmg ? b.dmg : Math.round(b.dmg * k(ML.dmg)), exp: Math.round(b.exp * k(ML.exp)) };
     defCache.set(key, d);
   }
   return d;
 }
 /** Zręczność i Zwinność potwora (szansa trafienia w obie strony) */
 export const mobDex = (m: { kind: MobKind; level?: number }) => Math.max(1, Math.round(ML.dex.base + ML.dex.per * (m.level ?? MOBS[m.kind].level) + (ML.dex.kind[m.kind] ?? 0)));
-export const mobAgi = (m: { kind: MobKind; level?: number; slow?: number }) => Math.max(1, Math.round((m.slow && m.slow > 0 ? 1 - BALANCE.skills.slow.cut : 1) * (ML.agi.base + ML.agi.per * (m.level ?? MOBS[m.kind].level) + (ML.agi.kind[m.kind] ?? 0))));
+export const mobAgi = (m: { kind: MobKind; level?: number; slow?: number }) => Math.max(1, Math.round((m.slow && m.slow > 0 ? 1 - BALANCE.skills.slow.cut : 1) * (MOBS[m.kind].agi ?? ML.agi.base + ML.agi.per * (m.level ?? MOBS[m.kind].level) + (ML.agi.kind[m.kind] ?? 0))));
 /** typowy przeciwnik na poziomie bohatera – do okna ekwipunku */
 export const typicalDex = (level: number) => Math.round(ML.dex.base + ML.dex.per * level);
 export const typicalAgi = (level: number) => Math.round(ML.agi.base + ML.agi.per * level);
@@ -737,6 +741,7 @@ export const BIOME_MOBS: Record<string, Partial<Record<MobKind, number>>> = {
   meadow: { wolf: 0.85, skeleton: 0.15 },
   forest: { wolf: 0.75, skeleton: 0.25 },
   hills: { wolf: 0.6, skeleton: 0.4 },
+  greenhills: { butterfly: 0.4, wolf: 0.45, skeleton: 0.15 },
   river: { wolf: 0.7, skeleton: 0.2, zombie: 0.1 },
   ruins: { skeleton: 0.7, zombie: 0.3 },
   darkforest: { zombie: 0.5, skeleton: 0.3, wolf: 0.2 },

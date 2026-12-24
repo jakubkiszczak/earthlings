@@ -1,8 +1,10 @@
 // Bohater (ruch po ścieżce, 8 kierunków z odbiciem lustrzanym) i pies idący jego śladem.
+import { isArched, isBridge } from '../logic/decks';
 import { MountView, riderFrame } from '../game/mount';
 import type { Race } from '../logic/character';
 import type { MountKind } from '../logic/mount';
 import { packSheet, type PackLook } from '../chars/racepack';
+import { citySheet } from '../chars/cityfolk';
 import { Container, Graphics, Sprite, type Text, type Texture } from 'pixi.js';
 import type { Atlas } from '../render/atlas';
 import { CharSheet, type FrameSource } from '../chars/sheet';
@@ -311,19 +313,19 @@ export class Hero {
       for (let k = -1; k < 16; k++) {
         const a = k * Math.PI / 4, r = k < 0 ? 0 : k < 8 ? BOAT_HULL : BOAT_HULL / 2;
         const pu = u + Math.cos(a) * r, pv = v + Math.sin(a) * r;
-        if (grid.deckAt(pu, pv) || !WorldGrid.isSwim(grid.cellH(...grid.cellOf(pu, pv)))) return false;
+        if (grid.lowOver(pu, pv) || !WorldGrid.isSwim(grid.cellH(...grid.cellOf(pu, pv)))) return false;
       }
       // sprite łodzi (dziób, wiosła) sięga na ekranie wyżej niż obrys w świecie – w górę ekranu (−p, −q widoku) do 32 px
       for (const [t, w] of BOAT_UP) {
         const [a, b] = unrotVec(-t + w, -t - w), pu = u + a, pv = v + b;
-        if (grid.deckAt(pu, pv) || !WorldGrid.isSwim(grid.cellH(...grid.cellOf(pu, pv)))) return false;
+        if (grid.lowOver(pu, pv) || !WorldGrid.isSwim(grid.cellH(...grid.cellOf(pu, pv)))) return false;
       }
       return true;
     };
     const hull0 = this.boating && hullOk(this.u, this.v);
     const ok = (u: number, v: number): boolean | null => {
       // łódź tylko po wodzie, z dala od przeszkód; gdy już stoi za blisko (wodowanie przy brzegu) – może odpłynąć po samej wodzie
-      if (this.boating) return hullOk(u, v) || (!hull0 && !grid.deckAt(u, v) && WorldGrid.isSwim(grid.cellH(...grid.cellOf(u, v)))) ? false : null;
+      if (this.boating) return hullOk(u, v) || (!hull0 && !grid.lowOver(u, v) && WorldGrid.isSwim(grid.cellH(...grid.cellOf(u, v)))) ? false : null;
       const d = grid.deckAt(u, v);
       if (d && (this.upper || Math.abs(d[4] + 1 - h0) <= 8)) return true;
       const h = grid.cellH(...grid.cellOf(u, v));
@@ -351,6 +353,8 @@ export class Hero {
   }
   /** bohater na pomoście nad bramą (druga warstwa chodzenia) */
   upper = false;
+  /** ścieżka prowadzi wpław pod mostem – nie wchodzi na pomost */
+  pathLow = false;
   /** w łodzi (src/game/boat.ts): siedzi, pływa tylko po wodzie; boatSeat – przesunięcie miejsca od kotwicy łodzi (px) */
   boating = false;
   boatSeat: [number, number] = [0, 0];
@@ -363,7 +367,7 @@ export class Hero {
   private bridgeZ(grid: WorldGrid): number | null {
     const M = 48;
     for (const d of grid.decks()) {
-      if (d[4] >= 120) continue;
+      if (!isBridge(d) || isArched(d)) continue;             // pod łukowatym mostem zwykła głębia – zasłania go sam most
       const alongV = d[3] - d[2] > d[1] - d[0];
       const [a0, a1, c0, c1] = alongV ? [d[2], d[3], d[0], d[1]] : [d[0], d[1], d[2], d[3]];
       const along = alongV ? this.v : this.u, across = alongV ? this.u : this.v;
@@ -390,6 +394,7 @@ export class Hero {
       return [x, y, this.bridgeZ(grid) ?? actorZ(this.u, this.v)];
     }
     const [x, y] = grid.toScreenAt(this.u, this.v, d[4], true);
+    if (isArched(d)) return [x, y, actorZ(this.u, this.v)];
     return [x, y, Math.max(actorZ(this.u, this.v), Math.round(grid.deckDepth(d, depthOf)) * 10 + 7)];
   }
 
@@ -440,7 +445,7 @@ export class Hero {
         this.u = J.from[0] + (J.to[0] - J.from[0]) * k;
         this.v = J.from[1] + (J.to[1] - J.from[1]) * k;
       }
-      if (ev.includes('landed')) { this.landed = true; this.landedDrop = -J.dh; const d = grid.deckAt(this.u, this.v); if (d && d[4] < 120) this.upper = true; }
+      if (ev.includes('landed')) { this.landed = true; this.landedDrop = -J.dh; const d = grid.deckAt(this.u, this.v); if (d && isBridge(d)) this.upper = true; }
       jf = jumpFrame(J.st, J.cfg);
       if (!isJumping(J.st)) { this.jumpS = null; jf = -1; }
     } else if (this.move && this.holdT <= 0 && !this.rooted) {
@@ -468,7 +473,7 @@ export class Hero {
       else { this.u += (du / dist) * sp; this.v += (dv / dist) * sp; }
       // ścieżka przez most nad strumieniem prowadzi po pomoście (nie wodą pod nim)
       const bd = grid.deckAt(this.u, this.v);
-      if (bd && bd[4] < 120) this.upper = true;
+      if (bd && isBridge(bd) && !this.pathLow) this.upper = true;
       const [sdx, sdy] = screenDir(du, dv);
       if (Math.hypot(sdx, sdy) > 0.2) this.faceScreen(sdx, sdy);
       this.moving = true;
@@ -671,6 +676,8 @@ export interface NpcDef {
   role?: 'shop' | 'inn' | 'talk' | 'game';
   /** postać z paczki ras zamiast paczki NPC (Dagastus – nieumarły czarodziej); pliki wczytuje main.ts przed wejściem */
   look?: PackLook;
+  /** wygląd mieszkańca Tornemii (chars/cityfolk.ts → LOOKS): rady ras; wczytuje main.ts przed wejściem */
+  city?: string;
   /** kierunek patrzenia, gdy gracz jest daleko */
   face?: [number, number];
   /** gra na lutni (bard): pętla gry, co jakiś czas śpiew */
@@ -717,7 +724,7 @@ export class Npc {
   hold = false;
 
   constructor(atlas: Atlas, layer: Container, readonly def: NpcDef) {
-    const pack = def.look ? packSheet(def.look, { weapon: 1 }) : def.pack ? npcSheet(def.pack) : null;
+    const pack = def.city ? citySheet(def.city) : def.look ? packSheet(def.look, { weapon: 1 }) : def.pack ? npcSheet(def.pack) : null;
     const none = { weapon: 0, shield: 0, armor: 0, helm: 0, boots: 0, gloves: 0 };
     this.sheet = pack ?? new CharSheet(def.role === 'inn'
       ? { race: 'human', cls: 'warrior', hair: 'bald', build: 'stocky', beard: 'long', gear: none }

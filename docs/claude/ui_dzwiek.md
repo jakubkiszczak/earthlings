@@ -24,5 +24,5 @@ Szczegóły przeniesione z CLAUDE.md (stan kodu). Po zmianach w tym obszarze akt
 - Dziennik zadań ma zakładki „Active” i „Completed” z liczbą zadań (`QuestLogWindow.tab`).
 - Podpowiedź przedmiotu z plecaka: porównanie z założonym (`compare`, `figures`, `COMPARE` w `src/game/inventory.ts`) – obrażenia, pancerz, szybkość ataku, zasięg, trafienie, unik, krytyk, życie, mana, odporności, atrybuty; zielone na plus, czerwone na minus.
 - Dusze w ekwipunku: przeciąganie duszy podświetla przedmioty z wolnym slotem (klasa `souldrag` / `sock`), upuszczenie otwiera pytanie „Are you sure…” (`src/ui/confirm.ts`, Enter = tak, Esc = nie); kliknięcie duszy pokazuje podpowiedź. Ikona: płomień w barwach potwora (`soulIcon` w `src/ui/icons.ts`).
-- Mapa ma trzy plany (`MapArea`: `map`, `south`, `tornemia`); obszar wybiera `areaOf` z `src/data/mapplaces.ts`. W murach Tornemii gra muzyka miasta, w „The Gilded Swan” – karczmy.
+- Mapa ma trzy plany (`MapArea`: `map`, `south`, `tornemia`); obszar wybiera `areaOf` z `src/data/mapplaces.ts`. W murach Tornemii (nie w okolicach) gra muzyka miasta, w „The Gilded Swan” – karczmy.
 - Okno Loftusa: `src/ui/loftus.ts` (lista dusz w założonych rzeczach i w plecaku, „Remove”, „Send me to Stilden”).

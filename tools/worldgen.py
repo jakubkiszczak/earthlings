@@ -1463,9 +1463,17 @@ def build_sprites():
     sh[e < 1] = (10, 20, 30, 110)
     spr['shadow'] = (sh, (10, 3))
     import tornemia_sprites
+    import tornemia_decor
+    import tornemia_palace
+    import tornemia_races
+    import tornemia_land_sprites
+    spr.update(tornemia_land_sprites.sprites())           # okolice: drzewa, uprawy, wiatraki, zwierzęta, Leviathan's Rib
     spr.update(tornemia_sprites.sprites())                # kolumny, posągi, barki, kraty (tools/tornemia.py)
+    spr.update(tornemia_decor.sprites())                  # sztandary, lwy, studnie, balkony, bramy, szyldy, wyposażenie sklepów
+    spr.update(tornemia_palace.sprites())                 # wyposażenie pałacu królewskiego
+    spr.update(tornemia_races.sprites())                  # dystrykty ras: sztandary, posągi, siedziby rad
     items = sorted(spr.items(), key=lambda kv: -kv[1][0].shape[0])
-    SW = 1024
+    SW = 4096                                             # szeroki arkusz: wysokość poniżej 4096 (limit tekstur na słabszych GPU)
     x = y = rowh = 0
     frames = {}
     for nm, (a_, anc) in items:
@@ -1578,7 +1586,7 @@ def save_water(d, R, kind, pu_l, pv_l, sfx='', coarse=False):
     Image.fromarray(wq).save(d / f'water_b{sfx}.png', optimize=True)
 
 
-def save_layers(d, R, img, kind, dep, H, pu_l, pv_l, Mg, no_occ=None, pick=None, sfx=''):
+def save_layers(d, R, img, kind, dep, H, pu_l, pv_l, Mg, no_occ=None, pick=None, sfx='', overlap=False):
     """pu_l/pv_l – indeksy tablic (H, no_occ) dla pikseli; pick – (u, v) lokalne do mapy wyboru (domyślnie te same)"""
     """ground.webp (teren pod wszystkim), bands.webp (pasma głębi: ściany, klify, dachy), pick.png (piksel → teksel)."""
     HSd, Wd = kind.shape
@@ -1596,10 +1604,11 @@ def save_layers(d, R, img, kind, dep, H, pu_l, pv_l, Mg, no_occ=None, pick=None,
     pieces = []
     CH = 256
     for b in np.unique(band[band >= 0]):
-        m = band == b
+        # zakładka 1 px na sąsiednie pasmo i kolumnę: przy ułamkowym oddaleniu widoku między kawałkami nie zostają szczeliny
+        m = ndi.binary_dilation(band == b, structure=np.ones((3, 3))) & occ if overlap else band == b
         ys_, xs_ = np.nonzero(m)
         for cx0 in range(int(xs_.min() // CH) * CH, int(xs_.max()) + 1, CH):
-            sel = (xs_ >= cx0) & (xs_ < cx0 + CH)
+            sel = (xs_ >= cx0) & (xs_ < cx0 + CH + (1 if overlap else 0))
             if not sel.any():
                 continue
             y0, y1 = ys_[sel].min(), ys_[sel].max() + 1

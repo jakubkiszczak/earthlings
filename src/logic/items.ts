@@ -448,7 +448,7 @@ export const HP_POT_CHANCE = BALANCE.hpPotChance;
 export const MP_POT_CHANCE = BALANCE.mpPotChance;
 export const ITEM_CHANCE: Record<MobKind, number> = BALANCE.itemChance;
 /** wagi poziomów przedmiotów (1, 2, 3) wg potwora */
-const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { shark: [1, 0, 0], pirate: [1, 0, 0], pirate_ship: [1, 0, 0], wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], vampire: [0.05, 0.4, 0.55], wraith: [0.2, 0.5, 0.3], bat: [0.8, 0.18, 0.02], goblin: [0.35, 0.45, 0.2], goblin_sniper: [0.35, 0.45, 0.2], goblin_shaman: [0.35, 0.45, 0.2], bandit: [0.35, 0.45, 0.2], scorpion: [0.2, 0.5, 0.3], worm: [0.05, 0.45, 0.5] };
+const TIER_WEIGHTS: Record<MobKind, [number, number, number]> = { shark: [1, 0, 0], pirate: [1, 0, 0], pirate_ship: [1, 0, 0], butterfly: [1, 0, 0], wolf: [0.8, 0.18, 0.02], skeleton: [0.55, 0.37, 0.08], zombie: [0.35, 0.45, 0.2], spider: [0.35, 0.45, 0.2], golem: [0.1, 0.5, 0.4], vampire: [0.05, 0.4, 0.55], wraith: [0.2, 0.5, 0.3], bat: [0.8, 0.18, 0.02], goblin: [0.35, 0.45, 0.2], goblin_sniper: [0.35, 0.45, 0.2], goblin_shaman: [0.35, 0.45, 0.2], bandit: [0.35, 0.45, 0.2], scorpion: [0.2, 0.5, 0.3], worm: [0.05, 0.45, 0.5] };
 
 export interface LootRoll { gold: number; hpPot: boolean; mpPot: boolean; item: string | null; /** materiały (bandyci) */ mats?: string[] }
 
@@ -462,6 +462,10 @@ export function rollChest(level: number, rng: Rng): { gold: number; potions: num
 }
 
 export function rollLoot(kind: MobKind, luck: number, rng: Rng): LootRoll {
+  if (kind === 'butterfly') {                                          // sam pyłek ze skrzydeł
+    const mats = Object.entries(BALANCE.butterflyLoot).filter(([, p]) => rng() < p).map(([id]) => id);
+    return { gold: 0, hpPot: false, mpPot: false, item: null, ...(mats.length ? { mats } : {}) };
+  }
   const lk = 1 + BALANCE.luckPerPoint * luck;
   const gold = Math.max(1, Math.round((1 + Math.floor(rng() * BALANCE.goldMax)) * lk));
   const hpPot = rng() < HP_POT_CHANCE;

@@ -24,11 +24,21 @@ export interface TornemiaInfo {
   guards: Post[]; crossbows: Post[]; patrols: { cx: number; cy: number; route: [number, number][] }[];
   /** oś rzeki co 2 kafle (rosnące v), pół szerokości, mosty [v0, v1] i końce pomostów portu */
   river: [number, number][]; riverHalf: number; bridges: [number, number][]; jetties: [number, number][];
+  /** wielkie bramy rzeczne w murze: środek, nachylenie muru (dv/du), łuk nad wodą (pół szerokości, nasada, strzałka) */
+  riverGates: { g: [number, number]; slope: number; half: number; spring: number; rise: number }[];
   loftus: CellPos; fountain: [number, number]; forge: [number, number]; workshop: [number, number];
   /** bramy: środek i oś, wzdłuż której biegnie droga */
   gates: [number, number, 'u' | 'v'][];
   places: { name: string; g: [number, number] }[];
-  benches: (CellPos & { axis: 'u' | 'v' })[];
+  benches: (CellPos & { axis: 'u' | 'v'; /** kierunek przodu, gdy ławka stoi pod kątem (mur Tornemii) */ n?: [number, number] })[];
+  /** studnie (globalnie), miejsca sprzedawców za straganami, lwy fontanny (przesunięcia od jej środka) */
+  wells: [number, number][]; stalls: CellPos[]; lions: [number, number][];
+  /** cały obszar z okolicami (komórki), pastwiska i pola (globalnie), wioska półolbrzymów, wrota podziemi, wiatraki */
+  land: { cx: number; cy: number; w: number; h: number };
+  pastures: { g: [number, number]; w: number; h: number; kind: 'sheep' | 'pig' | 'cow'; n: number }[];
+  fields: { g: [number, number]; w: number; h: number }[];
+  village: { c: [number, number]; r: [number, number]; center: [number, number] };
+  gate: [number, number]; mills: [number, number][];
 }
 
 /** world.json: wspólne dane świata 5×5 */
@@ -95,7 +105,7 @@ export interface WorldInfo {
   fogEdge?: { w: number; e: number };
   /** krawędzie lądu na krańcu świata (odcinki po 64 teksele, globalnie): normalna na zewnątrz, teren przy krawędzi lo..hi */
   /** ławki (axis – oś długości ławki w układzie świata) */
-  benches?: (CellPos & { axis: 'u' | 'v' })[];
+  benches?: (CellPos & { axis: 'u' | 'v'; n?: [number, number] })[];
 }
 
 /** podziemia: jeden poziom (współrzędne lokalne komórki wnętrza) */

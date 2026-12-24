@@ -259,7 +259,7 @@ export class PlayerCombat {
 
   // ---------------------------------------------------------------- mury jako przeszkoda dla strzał i czarów (src/logic/townwall.ts)
   /** wysokość, na której stoi bohater (na pomoście nad bramą – wysokość pomostu) */
-  private get heroH() { const h = this.d.hero, C = this.d.world.size; return h.upper ? WALL.top : this.d.world.heightGlobal(this.d.world.cx * C + h.u, this.d.world.cy * C + h.v); }
+  private get heroH() { const h = this.d.hero, C = this.d.world.size; return h.upper && this.d.world.grid.inGateZone(h.u, h.v, true) ? WALL.top : this.d.world.heightGlobal(this.d.world.cx * C + h.u, this.d.world.cy * C + h.v); }
   /** bohater stoi na murze Stilden: łuk i kusza niosą dalej, strzela ponad murem */
   get onWall() { return onTownWall(this.heroPos(), this.heroH); }
   /** bohater strzela ponad murami (stoi na murze albo leci balonem) */

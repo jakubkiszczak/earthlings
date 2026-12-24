@@ -2,7 +2,7 @@
 Teren z tools/worldgen.py (layout), drzewa z props_in, poza światem przezroczysto (pergamin okna), morze przy SEA_END
 rozpływa się w mgle. Bez napisów – nazwy i znaczniki rysuje gra (src/ui/worldmap.ts).
 Drugi obraz (south) – Open Sea i pustynia za mgłą.
-Trzeci (tornemia) – plan stolicy w większej skali (tylko on: argument `tornemia`).
+Trzeci (tornemia) – stolica z okolicami w większej skali (tylko on: argument `tornemia`).
 Zapisuje assets/generated/map/{map,south,tornemia}_{0..3}.png i map.json (przesunięcie początku układu dla każdego obrotu).
 .venv/bin/python tools/map_image.py"""
 import json
@@ -83,29 +83,52 @@ def terrain(south=False):
     return gu, gv, np.clip(img, 0, 255), Hm, a
 
 
+# kolory koron ctree0–11 (kolejność jak TREES w tornemia_land_sprites.py)
+CROWNS = [(104, 168, 66), (208, 92, 46), (226, 182, 60), (222, 136, 166), (144, 116, 200), (92, 156, 60), (196, 78, 42), (150, 186, 118), (70, 152, 150), (214, 170, 52), (230, 150, 178), (138, 176, 108)]
+
+
 def capital():
-    """Tornemia: teren i dachy z tools/tornemia.py, poza murami miasto niknie we mgle"""
+    """Tornemia z okolicami: teren, dachy, pola i korony drzew z tools/tornemia.py i tornemia_land.py; na skraju wszystko niknie we mgle"""
     import tornemia as TO
-    step = 5
-    gu, gv = np.meshgrid(np.arange(TO.OU + step / 2, TO.OU + TO.SZ, step, dtype=np.float32), np.arange(TO.OV + step / 2, TO.OV + TO.SZ, step, dtype=np.float32))
+    LD = TO.LD
+    step, SZ = 6, 5 * C
+    U0, V0 = 40 * C, -1 * C
+    gu, gv = np.meshgrid(np.arange(U0 + step / 2, U0 + SZ, step, dtype=np.float32), np.arange(V0 + step / 2, V0 + SZ, step, dtype=np.float32))
     H, MAT, _ = TO.apply(gu, gv)
+    x, y = (gu - TO.OU) / TO.T, (gv - TO.OV) / TO.T
     img = np.zeros(H.shape + (3,), np.float32)
     n = WG.vnoise(gu, gv, 60, 17) > 0.5
     img[:] = (74, 130, 48)
     img[n] = (96, 154, 56)
-    for k, c in {TR.DIRT: (150, 112, 66), TR.PATH: (204, 178, 132), TR.PAVE: (186, 170, 146), TR.WATER: (52, 124, 186), TR.WALL: (150, 140, 132), TR.STONE: (126, 118, 114), TR.ROOF: (190, 84, 48)}.items():
+    for k, c in {TR.DIRT: (150, 112, 66), TR.PATH: (204, 178, 132), TR.PAVE: (186, 170, 146), TR.WATER: (52, 124, 186), TR.WALL: (150, 140, 132), TR.STONE: (126, 118, 114), TR.ROOF: (150, 140, 128), TR.SAND: (216, 180, 116)}.items():
         img[MAT == k] = c
+    for q in LD.FIELDS:                                                 # łany pasami
+        m = (x >= q[0]) & (x < q[0] + q[2]) & (y >= q[1]) & (y < q[1] + q[3])
+        img[m] = (222, 178, 74) if q[4] == 'wheat' else (206, 118, 44)
+        img[m & (np.floor(y * 1.0) % 2 == 0)] = (190, 146, 56) if q[4] == 'wheat' else (96, 128, 48)
+    img[LD.in_village(x, y) & (MAT == TR.DIRT)] = (74, 78, 88)
     roof = dict(orange=(204, 92, 46), terracotta=(176, 70, 50), blue=(60, 92, 176), teal=(48, 140, 136), purple=(112, 70, 168), slate=(96, 104, 124))
     Hm = np.where(MAT == TR.WATER, 46, H).astype(np.float32)
     for b in TO.buildings():
         m = (gu >= b['u0']) & (gu <= b['u1']) & (gv >= b['v0']) & (gv <= b['v1'])
         img[m] = roof.get(b['pal'], (190, 84, 48))
         Hm[m] = np.maximum(Hm[m], b['eave'])
+    sea = MAT == TR.WATER
+    d = ndi.distance_transform_edt(sea)
+    img[sea & (d < 3)] = (96, 172, 204)
+    # korony drzew w kolorach gatunków
+    seen = []
+    LD.props(lambda k, names, tx, ty, *a, **q: seen.append((names[0], tx, ty)) if k == 'tree' and not callable(names) else None, TO.land_grid(), lambda: 0.0, lambda r, a, b: 0)
+    for (name, tx, ty) in seen:
+        i, j = int((tx + TO.OU - U0) / step), int((ty + TO.OV - V0) / step)
+        s = (slice(max(0, j - 3), j + 4), slice(max(0, i - 3), i + 4))
+        o = np.hypot(gu[s] - tx - TO.OU, gv[s] - ty - TO.OV) < 17
+        img[s][o] = CROWNS[int(name.split('_')[0][5:])]
+        Hm[s] = np.where(o, Hm[s] + 40, Hm[s])
     gx, gy = ndi.sobel(Hm, axis=1) / 8, ndi.sobel(Hm, axis=0) / 8
     img *= np.clip(1 + np.clip(gx * 0.012 - gy * 0.006, -0.32, 0.28), 0.6, 1.35)[..., None]
-    c = TO.MID * TO.T
-    rr = np.hypot(gu - TO.OU - c, gv - TO.OV - c)
-    return gu, gv, np.clip(img, 0, 255), Hm, np.clip((TO.R * TO.T + 170 - rr) / 90, 0, 1)
+    edge = np.minimum(np.minimum(gu - U0, U0 + SZ - gu), np.minimum(gv - V0, V0 + SZ - gv))
+    return gu, gv, np.clip(img, 0, 255), Hm, np.clip(edge / 150, 0, 1)
 
 
 def render(r, gu, gv, img, H, a, K=K):
@@ -151,7 +174,7 @@ def main():
     names = sys.argv[1:] or ('map', 'south', 'tornemia')
     for name in names:
         data = capital() if name == 'tornemia' else terrain(name == 'south')
-        k = 9 if name == 'tornemia' else K
+        k = 12 if name == 'tornemia' else K
         meta = dict(k=k, base=48, views=[])
         for r in range(4):
             im, o = render(r, *data, K=k)

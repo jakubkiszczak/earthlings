@@ -97,8 +97,8 @@ export class FogBank {
     const w = this.world, C = w.size, [g0, g1] = w.info.span ?? [0, w.gridSize];
     if (w.inInterior) return [];
     const T = w.info.tornemia;
-    if (T && w.inTornemia) {                                             // stolica: mgła dookoła całego miasta
-      const u0 = T.cx * C, v0 = T.cy * C, u1 = u0 + T.n * C, v1 = v0 + T.n * C;
+    if (T && w.inTornemia) {                                             // stolica z okolicami: mgła dookoła całego obszaru
+      const u0 = T.land.cx * C, v0 = T.land.cy * C, u1 = u0 + T.land.w * C, v1 = v0 + T.land.h * C;
       return [{ a: [u0, v0], b: [u1, v0], n: [0, -1] }, { a: [u0, v1], b: [u1, v1], n: [0, 1] }, { a: [u0, v0], b: [u0, v1], n: [-1, 0] }, { a: [u1, v0], b: [u1, v1], n: [1, 0] }];
     }
     if (w.isolated) {

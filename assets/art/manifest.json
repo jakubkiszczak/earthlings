@@ -27986,6 +27986,401 @@
    },
    "status": "approved",
    "sha256": "b90b39523c974be1"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly.json",
+   "role": "mob",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "008e8dd35bcdc848"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_orange_S.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "68266c5c12fd2a47"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_orange_SE.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "93607dff215bc07c"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_orange_E.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "19adcf7fa9a331dc"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_orange_NE.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "b6d9527b6e4a0eba"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_orange_N.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "d482b6285065282c"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_orange_NW.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "f033d359798e1d86"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_orange_W.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "e2262ad4532bcffd"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_orange_SW.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "f8e226d204bb4fbd"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_blue_S.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "4d2e6e1dcfb625c4"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_blue_SE.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "f37bbd48c2b18386"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_blue_E.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "9e3cdab0ca431b78"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_blue_NE.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "a497a05954baf5eb"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_blue_N.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "33a9e0081981b477"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_blue_NW.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "79e20992e95ddc97"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_blue_W.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "7d78ce8f51c8dc76"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_blue_SW.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "490b27f0f0cbf18a"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_pink_S.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "12aa2d869745a645"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_pink_SE.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "5d53a5d89776495b"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_pink_E.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "21f12454a6debd17"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_pink_NE.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "ef704585a24dbf06"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_pink_N.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "6ea5140fde849c14"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_pink_NW.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "1ac8100c49f89929"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_pink_W.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "005873bf3dfa1ed7"
+  },
+  {
+   "path": "assets/art/mobs/butterfly/butterfly_pink_SW.png",
+   "role": "mob",
+   "size": [
+    528,
+    64
+   ],
+   "filter": "nearest",
+   "source": {
+    "kind": "code",
+    "tool": "tools/butterfly.py",
+    "post": "none"
+   },
+   "status": "approved",
+   "sha256": "2b228f06364cbd42"
   }
  ]
 }

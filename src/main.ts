@@ -38,6 +38,7 @@ import { powderSpot } from './logic/powder';
 import { nearestWalkable } from './logic/pathfinding';
 import { nearestTown, type Town } from './logic/townscroll';
 import type { Elem } from './game/arcana';
+import { inHull } from './logic/barges';
 import { Hero, Npc, HERO_SPEED, BOAT_HULL } from './entities/actors';
 import { Controls } from './input';
 import { fallDamagePct, planJump } from './logic/jump';
@@ -47,8 +48,10 @@ import { cellStep, fogCrossing, MAP_VERSION, migratePlace } from './logic/cells'
 import { SkillTreeWindow } from './ui/skilltree';
 import { WorldMapWindow } from './ui/worldmap';
 import { areaOf, mapPlaces, mapRegions } from './data/mapplaces';
+import { isBridge } from './logic/decks';
 import { tornemiaFolk } from './data/tornemia';
-import { loadCityFolk } from './chars/cityfolk';
+import { loadCityFolk, loadCityLooks } from './chars/cityfolk';
+import { Herds } from './game/herd';
 import { TornemiaLife } from './game/tornemia';
 import { LoftusWindow } from './ui/loftus';
 import { QuestLogWindow, QuestTracker } from './ui/questlog';
@@ -84,6 +87,7 @@ import { startSkills } from './logic/skilltree';
 import { QUEST_KILLS, QUEST_REWARD, QUEST_TITLE, QuestUi, questFromSave, questKill } from './game/quest';
 import { StoneFaceUi } from './game/stoneface';
 import { ForageManager, type ForageRef } from './game/forage';
+import { ALLIANCE_TITLE, allianceFromSave, allianceStep, allMet, leaderByName, leaderDialog, odricDialog, LEADERS, ODRIC } from './logic/alliance';
 import { SF_TITLE, sfDialog, stoneFaceFromSave, type Effect, type SfWho } from './logic/stoneface';
 import { ShopWindow, type ShopRow, type ShopState } from './ui/shop';
 import { StashWindow, type StashState } from './ui/stash';
@@ -98,7 +102,7 @@ import { sfx } from './audio/sfx';
 import { music } from './audio/music';
 import { Townfolk } from './game/townfolk';
 import { LoadingScreen } from './ui/loading';
-import { CART_MAX, CART_SLOTS, ELLIE, INN, MARKET, OFFERS, STOCK, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
+import { CART_MAX, CART_SLOTS, ELLIE, INN, MARKET, OFFERS, STALLS, STOCK, TRADE_SLOTS, buyCart, canAddToCart, canAddToTrade, cartTotal, groupKeys, stackOffer, potionSellPrice, sellPrice, sellTrade, tradePrice, tradeTotal } from './logic/shop';
 import { RARITY_COLOR, describe as describeItem } from './logic/items';
 import { itemIcon } from './ui/icons';
 import { isSeaMob, skillsOf, damageMob, deathPenalty, dist, seeded, type Mob, type MobEvent, type Vec, mobDef } from './logic/combat';
@@ -366,6 +370,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const outPos = (d: Door) => { let o = d; while (o.it.parent) { const p = doors.find((k) => k.key === o.it.parent); if (!p) break; o = p; } return exitPos(o); };
   let npc: Npc | null = null;
   /** pozostali NPC wnętrza (karczmarka, bard) */
+  /** znak zadania nad Odrikiem i przywódcami ras (questTick) */
+  let addAllyMark: (name: string, view: Container, tall: () => number) => void = () => {};
   let staff: { n: Npc; t: Parameters<Xray["add"]>[0]; shoutT?: number; shoutI?: number }[] = [];
 
   const bridge: GameBridge = {
@@ -482,6 +488,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
 
   // quest „The Stone Face” (po zadaniu Liwii): rozmowy w Stilden, stan w zapisie postaci (quests.stoneface)
   const sfState = stoneFaceFromSave(char.quests);
+  // zadanie kanclerza Odrica: siedem ras i wspólny wróg (quests.alliance)
+  const allyState = allianceFromSave(char.quests);
   const fishIds = ['fish', ...FISH.map((f) => f.id)];
   const sfCtx = () => ({ count: (id: string) => invc.inv.mats[id] ?? 0, liwiaDone: quest.stage === 'done' });
   /** bardka Ellie handluje (tytoń, lutnia) – po kwiatach */
@@ -586,6 +594,24 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     savePos();
     return null;
   }
+  function allyRun(step: string) {
+    const r = allianceStep(allyState, step);
+    if (!r) return;
+    if (step === 'start') { sfx.play('click'); hud.say(`New quest: <span style="color:#ffde78">${ALLIANCE_TITLE}</span>. Speak with the leaders of the seven peoples.`); }
+    if (r.gold) { invc.gold += r.gold; hud.setGold(invc.gold); }
+    if (r.exp) { combat!.addExp(r.exp); floaters.add(hero.sx, hero.sy - 56, `${r.gold ? `+${r.gold} gold, ` : ''}+${r.exp} exp`, '#9af07a'); sfx.play(step === 'report' ? 'levelup' : 'coin'); }
+    if (step.startsWith('met:') && allMet(allyState)) hud.say(`<span style="color:#ffde78">${ALLIANCE_TITLE}</span>: you have spoken with all seven leaders. Return to Chancellor Odric.`);
+    trackQuests();
+  }
+  /** Odric i przywódcy ras: rozmowa o sojuszu; false – zwykłe kwestie */
+  function allyTalk(name: string): boolean {
+    const race = leaderByName(name), dl = name === ODRIC ? odricDialog(allyState) : race ? leaderDialog(allyState, race) : null;
+    if (!dl) return false;
+    combat?.stand();
+    hero.path = [];
+    sfUi.show(dl);
+    return true;
+  }
   function runQuest(id: Extract<Effect, { run: unknown }>['run']): string | null {
     if (id.startsWith('job:')) {
       const [, what, job] = id.split(':');
@@ -595,6 +621,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (gorm) trainWith(gorm);
       return null;
     }
+    if (id.startsWith('ally:')) { allyRun(id.slice(5)); return null; }
     if (id === 'meremorLater') { mereLater = true; return null; }
     if (id === 'askDagastus') { askDagastus(); return null; }
     if (id === 'respec') return respec();
@@ -832,7 +859,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   craftWin.onTrade = () => { if (!trainerNear) return; market = trainerNear; craftWin.hide(); openShop(); };
   /** otwarty jest handel z karczmarzem (ale) */
   let innShop = false;
-  const offersNow = () => (innShop ? INN : ellieShop ? ELLIE : market?.def.shop === 'port' ? PORT_OFFERS : market ? MARKET : cityStock() ?? OFFERS);
+  const offersNow = () => (innShop ? INN : ellieShop ? ELLIE : market?.def.shop === 'port' ? PORT_OFFERS : market ? STALLS[market.def.shop ?? ''] ?? MARKET : cityStock() ?? OFFERS);
   /** towar sklepu w Tornemii: wyposażenie tylko dla klasy i rasy gracza */
   const cityStock = () => {
     const s = world.inInterior ? curDoor()?.it.stock : undefined;
@@ -991,7 +1018,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const TOWN_FLOOR = 48;
   // ławki w mieście: kliknięcie – podejdź i usiądź (obok ławki, potem na siedzisko)
   const BENCH_LIFT = 19;
-  const benches = [...(info.benches ?? []), ...(info.tornemia?.benches ?? [])].map((b) => ({ g: [b.cx * world.size + b.u, b.cy * world.size + b.v] as [number, number], axis: b.axis }));
+  const benches = [...(info.benches ?? []), ...(info.tornemia?.benches ?? [])].map((b) => ({ g: [b.cx * world.size + b.u, b.cy * world.size + b.v] as [number, number], axis: b.axis, n: b.n }));
   // miejsce do siedzenia, do którego idzie postać: g – siedzisko, side – strona podejścia, face – kierunek twarzy,
   // off – przesunięcie postaci od środka siedziska wzdłuż face, h – wysokość siedziska, front – postać przed sprite'em
   interface SeatGoal { g: [number, number]; side: [number, number]; face: [number, number]; off: number; h: number; front: boolean; dist: number }
@@ -1982,7 +2009,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   // straż Tornemii osobno: numery strażników Stilden są w zleceniu z ale
   const T = info.tornemia, cityGuards = T ? new GuardManager(world, atlas, world.layer, mobs, floaters, T.guards, T.patrols) : null;
   const allGuards = [...guards.guards, ...(cityGuards?.guards ?? [])];
-  const cityLife = T ? new TornemiaLife(world, atlas, world.layer, T) : null;
+  const cityLife = T ? new TornemiaLife(world, atlas, world.layer, T) : null, herds = T ? new Herds(world, atlas, world.layer, T) : null;
   for (const g of allGuards) xray.add({ view: g.c, body: g.s, frame: () => g.frame || 'hero_S_idle0', kind: 'npc', source: guards.sheet });
   const fountain = new Fountain(world, 1.5 * world.size, 1.5 * world.size);
   // Old Tomas zastąpiony w porcie przez Stephena (łowienie) i kapitana Borro (szkutnictwo, smoła i liny) – STRUCT_FOLK; Golin w kuźni
@@ -2000,7 +2027,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     folk.stroll('Captain Borro', { route: CAPTAIN_ROUTE, speed: HERO_SPEED * 0.12, pause: 6 });
     folk.stroll('Golin', { route: GOLIN_ROUTE, speed: HERO_SPEED * 0.1, pause: 9 });
   }
-  for (const f of folk.folk) xray.add({ view: f.c, body: f.s, frame: () => f.frame || 'hero_S_idle0', kind: 'npc', source: f.sheet });
+  for (const f of folk.folk) xray.add({ view: f.c, body: f.s, frame: () => f.frame || 'hero_S_idle0', kind: 'npc', get source() { return f.sheet; } });
   // znacznik zadania nad NPC: żółty „!” – zadanie do wzięcia, „?” – można oddać (pixel art, rysowany kodem)
   const questMark = (q: boolean) => {
     const g = new Graphics();
@@ -2024,6 +2051,20 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     f.c.addChild(offer, turnin);
     return [{ f, ids, offer, turnin }];
   });
+  // znaki sojuszu: „!” – Odric (zadanie do wzięcia) i przywódcy, z którymi trzeba porozmawiać, „?” – powrót do Odrica
+  const allyMark = (name: string): 'offer' | 'turnin' | null => {
+    if (name === ODRIC) return allyState.stage === 'none' ? 'offer' : allyState.stage === 'active' && allMet(allyState) ? 'turnin' : null;
+    const race = leaderByName(name);
+    return race && allyState.stage === 'active' && !allyState.met.includes(race) ? 'offer' : null;
+  };
+  const allyMarks: { name: string; view: Container; y: () => number; offer: Graphics; turnin: Graphics }[] = [];
+  addAllyMark = (name, view, tall) => {
+    if (name !== ODRIC && !leaderByName(name)) return;
+    const offer = questMark(false), turnin = questMark(true);
+    view.addChild(offer, turnin);
+    allyMarks.push({ name, view, y: tall, offer, turnin });
+  };
+  for (const f of folk.folk) addAllyMark(f.def.name, f.c, () => f.tall + 14);
   // ---------------- dziennik: wpisy, miejsca na mapie, nawigacja
   /** punkt w budynku: NPC o imieniu zaczynającym się od name (kupiec / karczmarz – npc) */
   const staffAt = (room: string, name: string): [number, number] => {
@@ -2033,7 +2074,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   const cem = info.cemetery, scrollAt = info.interiors?.[SCROLL_LEVEL]?.dungeon?.chests[0];
   function entries(): QuestEntry[] {
     return questEntries({
-      liwia: { stage: quest.stage, kills: quest.kills, need: QUEST_KILLS }, sf: sfState, mere: mereState, jobs, cls: char.cls, race: char.race, count: jobCtx().count, fishIds,
+      liwia: { stage: quest.stage, kills: quest.kills, need: QUEST_KILLS }, sf: sfState, mere: mereState, ally: allyState, jobs, cls: char.cls, race: char.race, count: jobCtx().count, fishIds,
       guards: guards.guards.map((g) => [g.pos[0], g.pos[1]]), folk: (n) => { const f = folk.folk.find((x) => x.def.name === n); return f ? [f.pos[0], f.pos[1]] : [1.5 * world.size, 1.5 * world.size]; },
       staff: staffAt, graveyard: cem ? [(cem.u0 + cem.u1) / 2, (cem.v0 + cem.v1) / 2] : [0, 0], berries: BERRY_SPOTS.map((b) => [b[0], b[1]]), toadstools: TOAD_SPOTS.map((b) => [b[0], b[1]]),
       scroll: scrollAt ? [scrollAt.u, scrollAt.v] : [0, 0],
@@ -2076,6 +2117,13 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       navTo = q?.spots.map(navPoint).sort((a, b) => far(a) - far(b))[0] ?? null;
       for (const m of jobMarks) { const k = jobMark(m.ids, jobs, jobCtx()); m.offer.visible = k === 'offer'; m.turnin.visible = k === 'turnin'; }
     }
+    for (let i = allyMarks.length - 1; i >= 0; i--) {
+      const m = allyMarks[i];
+      if (m.view.destroyed) { allyMarks.splice(i, 1); continue; }
+      const k = allyMark(m.name);
+      m.offer.visible = k === 'offer'; m.turnin.visible = k === 'turnin';
+      m.offer.y = m.turnin.y = -m.y() + Math.round(Math.sin(t * 3) * 2);
+    }
     for (const m of jobMarks) m.offer.y = m.turnin.y = -(m.f.tall + 14) + Math.round(Math.sin(t * 3) * 2);
     if (guide.g.parent !== world.layer) world.layer.addChild(guide.g);
     const h = heroH();
@@ -2100,7 +2148,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const C = world.size, sc = [Math.floor(ballSafe[0] / C), Math.floor(ballSafe[1] / C)];
     const p = combat?.dead ? respawnAt : hero.flying ? { cx: sc[0], cy: sc[1], u: ballSafe[0] - sc[0] * C, v: ballSafe[1] - sc[1] * C } : world.inInterior && cd ? outPos(cd) : { cx: world.cx, cy: world.cy, u: hero.u, v: hero.v };
     const c = combat!;
-    store.upsert({ ...char, binds, pos: p, map: MAP_VERSION, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState, meremor: mereState, chests: [...openedChests], siege: siegeWear, jobs, log: questLog, map: exploredToSave(explored) }, crafting, tavern: tavernStats, skills: combat!.tree });
+    store.upsert({ ...char, binds, pos: p, map: MAP_VERSION, played: Date.now(), level: c.progress.level, exp: c.progress.exp, points: invc.points, alloc: invc.alloc, gold: invc.gold, arrows: c.arrows, inv: invc.inv, quests: { liwia: quest, ghost: ghostState, stoneface: sfState, meremor: mereState, alliance: allyState, chests: [...openedChests], siege: siegeWear, jobs, log: questLog, map: exploredToSave(explored) }, crafting, tavern: tavernStats, skills: combat!.tree });
   };
   addEventListener('beforeunload', savePos);
   addEventListener('pagehide', savePos);
@@ -2205,7 +2253,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const moved = cx !== world.cx || cy !== world.cy;
       await world.center(cx, cy);
       if (moved) hud.zone(world.name);
-      await Promise.all((curDoor()?.it.staff ?? []).flatMap((d) => (d.look ? [loadPack(d.look, true)] : [])));
+      await Promise.all((curDoor()?.it.staff ?? []).flatMap((d) => (d.city ? [loadCityLooks([d.city])] : d.look ? [loadPack(d.look, true)] : [])));
       leaveSiege();
       if (hero.flying) { hero.flying = null; ball = null; }
       hero.teleport(pos);
@@ -2234,6 +2282,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
           const t = { view: m.view, body: m.body, frame: () => m.frameName || 'hero_SE_idle0', kind: 'npc' as const, source: m.sheet };
           if (d.anim !== 'pipe') xray.add(t);                // Strider siedzi za stołem – bez konturu przez blat
           staff.push({ n: m, t });
+          addAllyMark(m.name, m.view, () => 82);
         }
       }
       for (const c of world.dungeonAt(cx, cy)?.chests ?? []) world.setAnim(c.anim, openedChests.has(c.id) ? 1 : 0);
@@ -2248,9 +2297,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
   }
 
   function goToWorld(u: number, v: number, showMark: boolean): boolean {
-    const path = world.grid.pathTo(hero.u, hero.v, u, v);
+    const path = world.grid.pathTo(hero.u, hero.v, u, v, hero.upper);
     if (!path) return false;
-    hero.path = path;
+    hero.path = path; hero.pathLow = world.grid.lowRoute;
     if (showMark && path.length) effects.mark(...world.grid.toScreen(...path[path.length - 1]));
     return true;
   }
@@ -2283,6 +2332,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       if (person.def.heal && !combat!.dead) { combat!.restore(); sfx.play('heal'); floaters.add(hero.sx, hero.sy - 40, 'full health and mana', '#8ae07a'); }
       return;
     }
+    if (allyTalk(person.def.name)) return;
     if (person.def.kind === 'stylist') {
       combat!.stand(); hero.path = [];
       const line = canRestyle(char.race) ? folk.speak(person) : char.race === 'minotaur' ? 'Oh my, all that lovely fur! I cut hair, dear, not coats.' : 'Those braids and that beard are a work of art. I would not dare to touch them.';
@@ -2359,6 +2409,23 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     hud.say(hello, n.name);
   }
 
+  /** łodzie handlowe w Tornemii: nie da się w nie wejść – spychają płynącego na bok i płyną dalej, a wioślarz krzyczy */
+  let boatStuck = 0;
+  function boatShove(dt: number) {
+    if (!cityLife || !world.inTornemia) return;
+    const pad = hero.boating ? BOAT_HULL : 10, ring = hero.boating ? [0, 1, 2, 3, 4, 5, 6, 7] : [];
+    const free = (u: number, v: number) => world.swimGlobal(u, v) && ring.every((k) => world.swimGlobal(u + Math.cos(k * Math.PI / 4) * BOAT_HULL, v + Math.sin(k * Math.PI / 4) * BOAT_HULL));
+    const p = heroG(), hit = cityLife.shove(p, pad, free, dt);
+    if (!hit) { boatStuck = 0; return; }
+    hero.u += hit.p[0] - p[0];
+    hero.v += hit.p[1] - p[1];
+    // droga prowadzi w łódź albo w poprzek zacumowanej: koniec płynięcia zamiast tkwienia przy burcie
+    boatStuck += dt;
+    const end = hero.path[hero.path.length - 1];
+    if (end && (boatStuck > 10 || hero.path.length === 1 && inHull(hit.hull, [end[0] + world.cx * world.size, end[1] + world.cy * world.size], pad))) hero.path = [];
+    if (hit.shout) { floaters.say(hit.shout.at, 'Oarsman', hit.shout.line); hud.say(hit.shout.line, 'Oarsman'); }
+  }
+
   /** okrzyk NPC co minutę (Strider woła do gry; pierwszy po 8 s od wejścia), nie w trakcie gry karczemnej */
   const SHOUT_EVERY = 60;
   function shoutTick(st: { n: Npc; shoutT?: number; shoutI?: number }, dt: number) {
@@ -2417,7 +2484,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       return;
     }
     const sfWho = ({ Tyson: 'tyson', Ellie: 'ellie', Hanka: 'hanka', Coachman: 'coachman' } as Record<string, SfWho>)[n.name.replace(/^The /, '').split(' ')[0]];
-    if (sfWho && sfTalk(sfWho)) { hero.faceTo(n.u, n.v); return; }
+    if (sfWho && sfTalk(sfWho) || allyTalk(n.name)) { hero.faceTo(n.u, n.v); return; }
     const line = n.speak();
     floaters.say(npcAnchor(n), n.name, line);
     hud.say(line, n.name);
@@ -2474,7 +2541,8 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     combat!.setTarget(null);
     // strona ławki bliższa postaci; podejście 18 tekseli przed siedziskiem
     const C = world.size, hu = world.cx * C + hero.u, hv = world.cy * C + hero.v;
-    const n: [number, number] = bench.axis === 'u' ? [0, hv >= bench.g[1] ? 1 : -1] : [hu >= bench.g[0] ? 1 : -1, 0];
+    const w = bench.n, k = w && (hu - bench.g[0]) * w[0] + (hv - bench.g[1]) * w[1] < 0 ? -1 : 1;      // ławki na murze stoją pod kątem
+    const n: [number, number] = w ? [w[0] * k, w[1] * k] : bench.axis === 'u' ? [0, hv >= bench.g[1] ? 1 : -1] : [hu >= bench.g[0] ? 1 : -1, 0];
     goSeat({ g: bench.g, side: n, face: n, off: 3, h: BENCH_LIFT, front: true, dist: 18 });
   }
 
@@ -2734,7 +2802,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     const D = jumpDistance(invc.stats.attrs.dex), h0 = heroH(), g = world.grid, indoors = world.indoors;
     const height = (u: number, v: number): number | null => {
       const dk = g.deckAt(u, v);
-      if (dk && (hero.upper || dk[4] < 120)) return dk[4];
+      if (dk && (hero.upper || isBridge(dk))) return dk[4];
       const c = g.cellH(...g.cellOf(u, v));
       if (c <= 0 || WorldGrid.isSwim(c) || (indoors && Math.abs(c - 1 - h0) > 8)) return null;
       return c - 1;
@@ -2767,7 +2835,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       const n = npc;
       add(world.cx * C + n.u, world.cy * C + n.v, 100, 'Trade', () => useNpc(n));
     }
-    if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, n.role === 'game' ? `Play with ${n.name}` : `Talk to ${n.name.split(' ')[0]}`, () => (n.role === 'game' ? useGame(n) : sayNpc(n)));
+    if (world.inInterior) for (const { n } of staff) add(world.cx * C + n.u, world.cy * C + n.v, 64, n.role === 'game' ? `Play with ${n.name}` : `Talk to ${n.def.city || curDoor()?.key.startsWith('palace') ? n.name : n.name.split(' ')[0]}`, () => (n.role === 'game' ? useGame(n) : sayNpc(n)));
     for (const f of folk.folk) if (f.c.visible) add(f.pos[0], f.pos[1], 64, f.def.train ? `Train with ${f.def.name.replace(/ the .*/, '')}` : f.def.shop ? `Trade with ${f.def.name}` : `Talk to ${f.def.name}`, () => talk(f));
     if (jobs.ales.stage === 'active' && invc.inv.mats.ale > 0) guards.guards.forEach((g, i) => { if (g.c.visible && !jobs.ales.n[i]) add(g.pos[0], g.pos[1], 64, 'Give the guard an ale', () => giveAle(i)); });
     if (stashPos && !world.inInterior) add(stashPos[0], stashPos[1], 60, 'Open the chest', () => openStash());
@@ -3137,6 +3205,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     },
     sf: (cmd, a) => {
       if (cmd === 'state') return { ...sfState, dialog: sfUi.open, tracker: tracker.text('stoneface') };
+      if (cmd === 'ally') return { ...allyState, met: [...allyState.met], herd: herds?.animals.map((x) => ({ kind: x.kind, g: x.g, act: x.act, on: x.c.visible })) ?? [] };
+      if (cmd === 'allyStart') { allyRun('start'); return true; }
+      if (cmd === 'allyMet') { for (const l of LEADERS) allyRun(`met:${l.race}`); return true; }
       if (cmd === 'liwiaDone') { quest.stage = 'done'; questUi.renderTracker(); sfUi.renderTracker(); return true; }
       if (cmd === 'talkStaff') { const n = [npc, ...staff.map((x) => x.n)].find((x) => x?.name.startsWith(String(a))); if (!n) return false; if (n === npc) useNpc(n); else sayNpc(n); return true; }
       if (cmd === 'forage') { const C = world.size; return forage.refs().map((r) => ({ kind: r.kind, cx: Math.floor(r.gu / C), cy: Math.floor(r.gv / C), u: r.gu - Math.floor(r.gu / C) * C, v: r.gv - Math.floor(r.gv / C) * C })); }
@@ -3200,6 +3271,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         case 'boatHold': fHeld = true; boardHold = { mode: a === 'leave' ? 'leave' : 'board', t: BALANCE.boat.hold - 0.05 }; return true;
         case 'boatDamage': return boat.damage(Number(a));
         case 'city': return { on: world.inTornemia, crossbows: folk.folk.filter((f) => f.def.kind === 'crossbow').length, guards: cityGuards?.guards.length ?? 0, area: areaOf(info, heroG()) };
+        case 'river': if (Array.isArray(a)) cityLife?.place(a[0] as number, a[1] as number); return cityLife?.state;
         case 'tornemiaScroll': if (a === 'give') addMats('tornemia_scroll', 1); else if (a === 'read') readTownScroll('tornemia_scroll'); return invc.inv.mats.tornemia_scroll ?? 0;
         case 'townScroll': if (a === 'time') { scrollT = BALANCE.townScroll.time - 0.05; return true; } if (a === 'give') { addMats('town_scroll', 1); return true; } if (a === 'read') readTownScroll(); return { t: scrollT, left: invc.inv.mats.town_scroll ?? 0 };
         case 'catapult': {
@@ -3282,9 +3354,9 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     // sterowanie: ruch WSAD (przerywa ścieżkę, wstaje z siedzenia), przytrzymane przyciski myszy powtarzają akcję
     if (!busy && !combat.dead) {
       let md = combat.dashing || up.lifting || up.throwing || hero.disguise ? null : moveDir();
-      // schody w karczmie (STAIRS_* w tools/worldgen.py: stopnie od u = 309, v 4–24): kto idzie na poręcz obok, trafia na stopnie
+      // schody w karczmie (STAIRS_* w tools/worldgen.py: stopnie od u = 309, v 4–24; „Swan”: S_U0 = 565 w tools/tornemia_inn.py): kto idzie na poręcz obok, trafia na stopnie
       if (md && md[0] > 0.3 && hero.u > 286 && hero.u < 310 && hero.v >= 22 && hero.v < 34 && curDoor()?.key === 'tavern') md = [md[0], md[1] - 0.8];
-      if (md && md[0] > 0.3 && hero.u > 478 && hero.u < 502 && hero.v >= 22 && hero.v < 34 && curDoor()?.key === 'swan') md = [md[0], md[1] - 0.8];
+      if (md && md[0] > 0.3 && hero.u > 542 && hero.u < 566 && hero.v >= 22 && hero.v < 34 && curDoor()?.key === 'swan') md = [md[0], md[1] - 0.8];
       if (md && combat.sitting) combat.stand();
       if (md) combat.more.stopFlurry();
       if (md) { wantBench = null; wantShop = false; wantFish = null; stopChop(); stopMine(); stopScroll(); cancelSetup(); if (boat.state === 'unpack') { boat.cancelUnpack(); hud.float('You stop unpacking the boat', '#c8bca4'); } if (fishing.active) { fishing.cancel(); hud.float('You stop fishing', '#c8bca4'); } }
@@ -3328,6 +3400,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
       uprootTick(dt, t);
       rideTick(dt);
       mobs.net?.flush(dt);
+      if (onWater && !combat.dead) boatShove(dt); else boatStuck = 0;
       hero.update(grid, t, at, dt, bridge.speed * (hero.riding ? rideSpeed(hero.riding.canter) : 1) * (hero.boating ? BALANCE.boat.speed : hero.swimming ? 0.6 : 1 + (combat?.more.arc.airBuff ?? 0)));
       hero.canDrop = !world.indoors;
       balloonTick(dt, t);
@@ -3557,7 +3630,7 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
         wantBench = null;
         combat!.sit();
         // siedzisko leży na polu nieprzechodnim (wysokość 0 w siatce) – uniesienie liczone od poziomu podłogi
-        const fl = world.inInterior ? curDoor()?.it.floor ?? TOWN_FLOOR : TOWN_FLOOR;
+        const fl = world.inInterior ? curDoor()?.it.floor ?? TOWN_FLOOR : world.grid.heightAt(hero.u, hero.v);   // ulica albo korona muru
         const su = b.g[0] + b.face[0] * b.off - world.cx * C, sv = b.g[1] + b.face[1] * b.off - world.cy * C;
         if (combat!.sitting) hero.takeSeat(su, sv, b.face[0], b.face[1], [au, av], b.h + fl - world.grid.heightAt(su, sv), b.front);
       } else if (!hero.path.length) wantBench = null;
@@ -3572,16 +3645,17 @@ async function runGame(app: Application, assets: Assets, sky: Sky, char: SavedCh
     guards.update(dt);
     cityGuards?.update(dt);
     cityLife?.update(t, dt, world.inTornemia ? [heroG(), ...(others?.list ?? []).flatMap((o): [number, number][] => { const p = others!.pose(o); return p ? [[p.cx * world.size + p.u, p.cy * world.size + p.v]] : []; }), ...cityGuards!.guards.filter((g) => g.patrol).map((g): [number, number] => [g.pos[0], g.pos[1]])] : []);
+    herds?.update(dt);
     folk.update(dt, [world.cx * world.size + hero.u, world.cy * world.size + hero.v]);
     fountain.update(t);
     stoneHead?.update(t);
     // muzyka wioski: w obrębie murów miasta (komórka 1,1; mur 56 tekseli od krawędzi komórki) i w budynkach
     {
       const C = world.size, m = 56;
-      const inTown = world.indoors || world.inTornemia || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m);
+      const inTown = world.indoors || (world.inTornemia && Math.hypot(heroG()[0] - info.tornemia!.center[0], heroG()[1] - info.tornemia!.center[1]) < info.tornemia!.radius + 40) || (world.cx === 1 && world.cy === 1 && hero.u > m && hero.v > m && hero.u < C - m && hero.v < C - m);
       const cem = info.cemetery, gu = world.cx * C + hero.u, gv = world.cy * C + hero.v;
       const inCem = !!cem && gu > cem.u0 - 120 && gu < cem.u1 + 120 && gv > cem.v0 - 120 && gv < cem.v1 + 120;
-      music.setZone(world.inInterior && /^(tavern|swan)/.test(curDoor()?.key ?? '') ? 'tavern' : inTown ? 'town' : inCem || world.inDungeon ? 'graveyard' : 'wild');
+      music.setZone(world.inInterior && /^(tavern|swan|palace_2)/.test(curDoor()?.key ?? '') ? 'tavern' : inTown || world.inInterior && curDoor()?.key.startsWith('palace') ? 'town' : inCem || world.inDungeon ? 'graveyard' : 'wild');
       music.update(dt);
     }
     mobs.render(world.layer);

@@ -46,6 +46,14 @@ def vnoise(u, v, scale, seed):
     tu, tv = fu - iu, fv - iv
     tu = tu * tu * (3 - 2 * tu)
     tv = tv * tv * (3 - 2 * tv)
+    if iu.size and iu.shape == iv.shape:                      # losy węzłów kratki z tablicy (ten sam wynik, kilka razy szybciej)
+        u0, v0 = int(iu.min()), int(iv.min())
+        nu, nv = int(iu.max()) - u0 + 2, int(iv.max()) - v0 + 2
+        if nu * nv < iu.size:
+            tab = hsh(*np.meshgrid(np.arange(u0, u0 + nu), np.arange(v0, v0 + nv), indexing='ij'), seed)
+            iu, iv = iu - u0, iv - v0
+            a, b, c, d = tab[iu, iv], tab[iu + 1, iv], tab[iu, iv + 1], tab[iu + 1, iv + 1]
+            return (a + (b - a) * tu + (c - a) * tv + (a - b - c + d) * tu * tv).astype(np.float32)
     a = hsh(iu, iv, seed); b = hsh(iu + 1, iv, seed); c = hsh(iu, iv + 1, seed); d = hsh(iu + 1, iv + 1, seed)
     return (a + (b - a) * tu + (c - a) * tv + (a - b - c + d) * tu * tv).astype(np.float32)
 

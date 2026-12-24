@@ -23,7 +23,7 @@ def main():
     H, mat, _ = TO.apply(gu.astype(np.float32), gv.astype(np.float32))
     img = np.zeros(H.shape + (3,), np.uint8)
     img[:] = (143, 184, 102)
-    for k, c in {TR.DIRT: (190, 160, 110), TR.PATH: (214, 200, 168), TR.PAVE: (208, 196, 168), TR.WATER: (78, 146, 196), TR.WALL: (126, 122, 118), TR.STONE: (150, 146, 140), TR.ROOF: (200, 142, 92)}.items():
+    for k, c in {TR.DIRT: (190, 160, 110), TR.PATH: (214, 200, 168), TR.PAVE: (208, 196, 168), TR.WATER: (78, 146, 196), TR.WALL: (126, 122, 118), TR.STONE: (150, 146, 140), TR.ROOF: (200, 142, 92), TR.WOOD: (150, 110, 64)}.items():
         img[mat == k] = c
     im = Image.new('RGB', (n * S + LEG, n * S), PAPER)
     im.paste(Image.fromarray(img), (0, 0))
@@ -45,6 +45,8 @@ def main():
         d.rectangle([x * S - 7, y * S - 7, x * S + 7, y * S + 7], fill=(250, 246, 232), outline=INK)
     for s in TO.STALLS:
         d.rectangle([s[0][0] * S - 11, s[0][1] * S - 7, s[0][0] * S + 11, s[0][1] * S + 7], fill=(240, 226, 196), outline=(170, 40, 40))
+    for x, y in TO.wells():
+        dot(x, y, 8, (40, 110, 190))
     T = TO.info()
     local = lambda p: ((p['cx'] - TO.CX0) * 40 + p['u'] / 32, (p['cy'] - TO.CY0) * 40 + p['v'] / 32)
     for p in T['guards'] + T['crossbows']:
@@ -63,7 +65,7 @@ def main():
     x, y = n * S + 30, 40
     d.text((x, y), 'Tornemia – plan z góry', font=FONT(32), fill=INK)
     y += 70
-    for t, c in rows + [('Domy mieszkalne', (200, 142, 92)), ('Strażnik lub kusznik', (196, 40, 56)), ('Loftus (wyjmuje dusze)', (60, 80, 200)), ('Kolumna, posąg', (250, 246, 232))]:
+    for t, c in rows + [('Domy mieszkalne', (200, 142, 92)), ('Strażnik lub kusznik', (196, 40, 56)), ('Loftus (wyjmuje dusze)', (60, 80, 200)), ('Kolumna, posąg', (250, 246, 232)), ('Studnia', (40, 110, 190))]:
         d.rectangle([x, y + 3, x + 24, y + 23], fill=c, outline=INK)
         d.text((x + 36, y), t, font=FONT(21), fill=INK)
         y += 36

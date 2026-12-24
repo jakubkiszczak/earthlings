@@ -1,3 +1,4 @@
+import { LEADERS, newAlliance } from '../src/logic/alliance';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/data/balance';
@@ -55,7 +56,7 @@ describe('zlecenia Walle\'a i Gorma', () => {
   });
   it('dziennik: wpis z celem na mapie; zapis odporny na śmieci', () => {
     const jobs = jobsFromSave({ jobs: { camps: { stage: 'active', n: { 0: 3, '<x>': 4 } } } });
-    const q = questEntries({ liwia: { stage: 'none', kills: 0, need: 10 }, sf: newStoneFace(), mere: { stage: 'active' }, jobs, cls: 'hunter', race: 'orc', count: () => 0, fishIds: [], guards: [], folk: () => [1, 2], staff: () => [3, 4], graveyard: [0, 0], berries: [], toadstools: [], scroll: [5, 6] });
+    const q = questEntries({ liwia: { stage: 'none', kills: 0, need: 10 }, sf: newStoneFace(), mere: { stage: 'active' }, ally: newAlliance(), jobs, cls: 'hunter', race: 'orc', count: () => 0, fishIds: [], guards: [], folk: () => [1, 2], staff: () => [3, 4], graveyard: [0, 0], berries: [], toadstools: [], scroll: [5, 6] });
     expect(q.map((x) => x.id)).toEqual(['meremor', 'camps']);
     expect(q[0].spots).toEqual([{ in: 'crypt2', at: [5, 6] }]);
     expect(q[1].spots).toHaveLength(CAMPS.length - 1);
@@ -76,6 +77,15 @@ describe('zlecenia Walle\'a i Gorma', () => {
     const b = audit(a.char, again, st, null, a.grants, {});
     expect(b.char.gold).toBe(1000);
     expect((b.char.quests as { jobs: { camps: { stage: string } } }).jobs.camps.stage).toBe('done');
+    // sojusz ras: nagroda za rozdział raz, rozmów nie da się cofnąć
+    const all = LEADERS.map((l) => l.race), W = BALANCE.alliance, m = structuredClone(b.char);
+    m.quests = { ...(m.quests as object), alliance: { stage: 'reported', met: all } }; m.gold = b.char.gold + W.gold + 5000;
+    const d = audit(b.char, m, st, null, b.grants, {});
+    expect(d.char.gold).toBe(b.char.gold + W.gold);
+    expect((d.char.quests as { alliance: object }).alliance).toEqual({ stage: 'reported', met: all });
+    const back = structuredClone(d.char); back.quests = { ...(back.quests as object), alliance: { stage: 'active', met: ['elf'] } }; back.gold += 500;
+    const e = audit(d.char, back, st, null, d.grants, {});
+    expect([e.char.gold, (e.char.quests as { alliance: { stage: string } }).alliance.stage]).toEqual([d.char.gold, 'reported']);
   });
 });
 

@@ -20,6 +20,14 @@ def _lit(nu, nv, nz):
     return 0.40 + 0.26 * nv - 0.20 * nu + 0.36 * nz
 
 
+def trim(sp):
+    """przycięcie do widocznych pikseli (oszczędza miejsce w atlasie)"""
+    a, (ax, ay) = sp
+    ys, xs = np.nonzero(a[..., 3])
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    return a[y0:y1, x0:x1].copy(), (int(ax - x0), int(ay - y0))
+
+
 def blob(g, c, r, pal, bias=0.0):
     """elipsoida o środku c i promieniach r"""
     n = int(max(r) * 7) + 8
@@ -132,7 +140,10 @@ def dummy():
 
 
 HULL = ['#3a2414', '#54341c', '#7a4a24', '#9a6230', '#b87a3c', '#d49a56']
-BL, BW2, BH = 58, 17, 15                     # pół-długość, pół-szerokość i wysokość burty barki
+BL, BW2, BH = 76, 21, 15                     # pół-długość, pół-szerokość i wysokość burty barki
+DECK = 7                                     # pokład nad wodą
+OARS = (34, -34)                             # ławki wioślarzy (u); dulki i wiosła obok nich (też w src/logic/barges.ts)
+MAST = 6                                     # maszt (u)
 
 
 def _half(u):
@@ -142,8 +153,10 @@ def _half(u):
 
 
 def barge(kind, rot):
-    """barka handlowa: 0 – skrzynie i beczki, 1 – żagiel w pasy i bele tkanin, 2 – worki, kosze i plandeka; dziób w stronę +u"""
-    g = Iso(150, 176, 75, 120, rot)
+    """barka handlowa (bez załogi, wioseł i żagla – to osobne sprite'y): 0 – skrzynie i beczki, 1 – bele tkanin i maszt, 2 – worki
+    pod plandeką, 3 – barka 1 z położonym masztem; dziób w stronę +u. Ładunek stoi na śródokręciu, ławki wioślarzy przed nim i za nim."""
+    low, kind = kind == 3, 1 if kind == 3 else kind
+    g = Iso(212, 160, 106, 92, rot)
     lift = lambda u: 5.0 * max(0, abs(u) / BL - 0.55) ** 1.4 * 3
     for u in np.arange(-BL, BL + 1e-6, 0.5):
         w, up = _half(u), lift(u)
@@ -155,55 +168,99 @@ def barge(kind, rot):
                 c = '#c83a3a' if kind == 1 and 9 < z < 12 else '#2f6ab0' if kind == 0 and 9 < z < 12 else '#3f8a52' if kind == 2 and 9 < z < 12 else _shade(HULL, k)
                 g.dot(u, s * ww, z + up, c, 0.4)
         for v in np.arange(-w + 2, w - 1.9, 0.5):                      # pokład z desek
-            g.dot(u, v, 7 + up * 0.8, HULL[1] if int(u + 200) % 7 == 0 and int(u * 2) % 2 == 0 else HULL[3 if int(v + 40) % 5 else 2])
+            g.dot(u, v, DECK + up * 0.8, HULL[1] if int(u + 200) % 7 == 0 and int(u * 2) % 2 == 0 else HULL[3 if int(v + 40) % 5 else 2])
         for s in (-1, 1):                                              # nadburcie
             for q in (0, 0.5, 1, 1.5):
                 g.dot(u, s * (w - q), BH + up, HULL[5] if s > 0 else HULL[4], 0.8)
-    # ławka sternika, wiosło sterowe
-    g.box(-46, -42, -11, 11, 7, 12, HULL[4], HULL[3], HULL[1])
-    for t in np.arange(0, 1, 0.01):
-        g.dot(-46 - 20 * t, 3, 20 - 18 * t, HULL[4], 3); g.dot(-46 - 20 * t, 3.5, 20 - 18 * t, HULL[2], 3)
+    for (u, s) in ((u, s) for u in OARS for s in (-1, 1)):             # dulki
+        g.box(u - 7, u - 5, s * (BW2 - 1.5) - 1, s * (BW2 - 1.5) + 1, BH, BH + 4, '#8a8a94', '#6a6a74', '#44444c')
+    for u in OARS:                                                     # ławki
+        g.box(u - 3, u + 3, -BW2 + 3, BW2 - 3, DECK, DECK + 6, HULL[4], HULL[3], HULL[1])
     r = np.random.default_rng(50 + kind)
-    crate = lambda u, v, a, h, z=7: g.box(u, u + a, v, v + a, z, z + h, '#c89048', '#a06a30', '#6a4220', lambda f, x, y: '#5a3418' if min(x, a - x) < 1 or (f != 't' and min(y, h - y) < 1) else None)
+    crate = lambda u, v, a, h, z=DECK: g.box(u, u + a, v, v + a, z, z + h, '#c89048', '#a06a30', '#6a4220', lambda f, x, y: '#5a3418' if min(x, a - x) < 1 or (f != 't' and min(y, h - y) < 1) else None)
     if kind == 0:
-        crate(-34, -12, 11, 11); crate(-34, 1, 10, 9); crate(-20, -11, 12, 12); crate(-19, 3, 9, 8); crate(-30, -9, 9, 9, 18)
-        for (u, v) in ((2, -8), (2, 5), (13, -6), (13, 6)):
-            tube(g, u, v, 7, 20, 4.8, 4.8, ['#3a2414', '#5a3418', '#8a5626', '#a06a30', '#c08a48', '#d49a56'], flute=5)
-            tube(g, u, v, 10, 11, 5.2, 5.2, ['#2a2a30', '#44444c', '#6a6a74', '#8a8a94', '#a8a8b0', '#c0c0c8'])
-            tube(g, u, v, 16, 17, 5.2, 5.2, ['#2a2a30', '#44444c', '#6a6a74', '#8a8a94', '#a8a8b0', '#c0c0c8'])
-        crate(24, -7, 12, 10)
+        crate(-22, -14, 12, 12); crate(-22, 2, 11, 10); crate(-20, -10, 9, 9, 19); crate(11, -14, 11, 11); crate(11, 1, 12, 9)
+        for (u, v) in ((-3, -9), (-3, 5), (6, 9)):
+            tube(g, u, v, DECK, 20, 4.8, 4.8, ['#3a2414', '#5a3418', '#8a5626', '#a06a30', '#c08a48', '#d49a56'], flute=5)
+            for z in (10, 16):
+                tube(g, u, v, z, z + 1, 5.2, 5.2, ['#2a2a30', '#44444c', '#6a6a74', '#8a8a94', '#a8a8b0', '#c0c0c8'])
     elif kind == 1:
-        for i, u in enumerate(range(-34, -8, 7)):
-            c = ['#c83a6a', '#3a8ac8', '#e8c040', '#3aa05a'][i % 4]
-            for v0 in (-11, 1):
-                g.box(u, u + 5.5, v0, v0 + 9, 7, 13 + (i % 2) * 3, c, c, '#3a2a30', lambda f, x, y: '#fff4e0' if f == 't' and int(x) == 2 else None)
-        crate(18, -10, 10, 10); crate(18, 1, 9, 9)
-        tube(g, 4, 0, 7, 104, 1.8, 1.3, HULL, bias=1)                    # maszt i żagiel
-        for a in np.arange(-24, 24.1, 0.5):
-            g.dot(6, a, 98, HULL[4], 4); g.dot(6, a, 97.5, HULL[2], 4)
-            for z in np.arange(42, 97, 0.5):
-                sag = 9 * math.sin((z - 42) / 55 * math.pi) * (1 - (a / 26) ** 2 * 0.5)
-                nu = g.Tn(1, 0)
-                k = 0.1 * math.sin((z - 42) / 55 * math.pi * 2) + (0.06 if nu[1] > 0 else -0.06)
-                red = int((a + 24) // 8) % 2 == 0
-                pal = ['#7a1e24', '#a02a30', '#c83a3a', '#e05a50'] if red else ['#b8a888', '#d8cdb0', '#f0e8d4', '#fffaf0']
-                g.dot(6 + sag, a, z, pal[int(max(0, min(3, 1.8 + k * 9)))], 2)
-        for (dx, c) in ((0, '#e2ac38'), (1, '#b47a1e')):
-            for t in np.arange(0, 10, 0.5):
-                g.dot(4 - t, 0, 106 - dx - t * 0.15, c, 4)
+        for i, u in enumerate((-24, -17, -10, 12, 19)):
+            c = ['#c83a6a', '#3a8ac8', '#e8c040', '#3aa05a', '#8a4ac0'][i]
+            for v0 in (-14, 2):
+                g.box(u, u + 5.5, v0, v0 + 11, DECK, 13 + (i % 2) * 3, c, c, '#3a2a30', lambda f, x, y: '#fff4e0' if f == 't' and int(x) == 2 else None)
+        if low:                                                        # maszt leży na belach, żagiel zwinięty wokół rei
+            for u in np.arange(-28, 28, 0.5):
+                for a in np.linspace(0, 2 * math.pi, 26):
+                    y_, z_ = math.cos(a), math.sin(a)
+                    sx, sy = g.Tn(0, y_)
+                    rr = 3.6 + 0.5 * math.sin(u * 0.7) if abs(u) < 23 else 1.5
+                    if abs(u) >= 23:
+                        pal = HULL[1:5]
+                    elif int(u + 30) % 9 < 1:
+                        pal = ['#6a4a20', '#8a6428', '#b08a40', '#d4b060']
+                    else:
+                        pal = ['#7a1e24', '#a02a30', '#c83a3a', '#e05a50'] if int(u + 30) // 9 % 2 else ['#b8a888', '#d8cdb0', '#f0e8d4', '#fffaf0']
+                    g.dot(u, y_ * rr, 21 + z_ * rr, _shade(pal, _lit(sx, sy, z_)), 3)
     else:
-        for _ in range(9):
-            u, v = r.uniform(-34, -10), r.uniform(-9, 9)
+        for _ in range(7):
+            u, v = r.uniform(-22, -10), r.uniform(-11, 11)
             blob(g, (u, v, 11), (5, 5, 5), ['#6a5434', '#8a7048', '#b0925c', '#ccb07a', '#e2cc9c', '#f4e4bc'])
-        for u in np.arange(0, 32, 0.5):                                   # plandeka na pałąkach
+        for u in np.arange(-6, 24, 0.5):                                 # plandeka na pałąkach
             for a in np.linspace(0, math.pi, 90):
                 nv, nz = math.cos(a), math.sin(a)
                 x_, y_ = g.Tn(0, nv)
-                rib = int(u) % 10 == 0
-                g.dot(u, nv * 13, 9 + nz * 18, _shade(['#7a6a50', '#a09070', '#c4b48e', '#e0d2ac', '#f0e6c8', '#fffaf0'], _lit(x_, y_, nz) - (0.18 if rib else 0)), 0.5)
-        for v in np.arange(-11, 11, 0.5):
-            for z in np.arange(8, 9 + 17 * math.sqrt(max(0, 1 - (v / 13) ** 2)), 0.5):
-                g.dot(0, v, z, '#2a1e18', 0.3); g.dot(31.5, v, z, '#2a1e18', 0.3)
+                g.dot(u, nv * 15, 9 + nz * 17, _shade(['#7a6a50', '#a09070', '#c4b48e', '#e0d2ac', '#f0e6c8', '#fffaf0'], _lit(x_, y_, nz) - (0.18 if int(u + 6) % 10 == 0 else 0)), 0.5)
+        for v in np.arange(-13, 13, 0.5):
+            for z in np.arange(8, 9 + 16 * math.sqrt(max(0, 1 - (v / 15) ** 2)), 0.5):
+                g.dot(-6, v, z, '#2a1e18', 0.3); g.dot(23.5, v, z, '#2a1e18', 0.3)
+    return g.p.done(), g.P(0, 0, 0)
+
+
+def barge_sail(rot):
+    """maszt z żaglem w pasy i proporcem – osobno, bo zasłania załogę za nim"""
+    g = Iso(84, 150, 42, 124, rot)
+    tube(g, 0, 0, DECK, 108, 1.8, 1.3, HULL, bias=1)
+    for a in np.arange(-27, 27.1, 0.5):
+        g.dot(2, a, 100, HULL[4], 4); g.dot(2, a, 99.5, HULL[2], 4)
+        for z in np.arange(46, 99, 0.5):
+            sag = 9 * math.sin((z - 46) / 53 * math.pi) * (1 - (a / 29) ** 2 * 0.5)
+            nu = g.Tn(1, 0)
+            k = 0.1 * math.sin((z - 46) / 53 * math.pi * 2) + (0.06 if nu[1] > 0 else -0.06)
+            pal = ['#7a1e24', '#a02a30', '#c83a3a', '#e05a50'] if int((a + 27) // 9) % 2 == 0 else ['#b8a888', '#d8cdb0', '#f0e8d4', '#fffaf0']
+            g.dot(2 + sag, a, z, pal[int(max(0, min(3, 1.8 + k * 9)))], 2)
+    for (dx, c) in ((0, '#e2ac38'), (1, '#b47a1e')):
+        for t in np.arange(0, 10, 0.5):
+            g.dot(-t, 0, 110 - dx - t * 0.15, c, 4)
+    return g.p.done(), g.P(0, 0, 0)
+
+
+def barge_oars(rot, k):
+    """cztery wiosła i wiosło sterowe: k 0–3 – fazy pociągnięcia (zaciąg, napęd, wynurzenie, powrót), 4 – wiosła złożone wzdłuż burt"""
+    g = Iso(236, 160, 118, 92, rot)
+    sweep, dip = ((13, 0), (0, -2), (-13, 0), (0, 11), (0, 0))[k]
+    for u in OARS:
+        for s in (-1, 1):
+            if k == 4:
+                a, b = (u - 26, s * (BW2 - 5), BH + 2), (u + 20, s * (BW2 - 5), BH + 2)
+            else:
+                a, b = (u - 6 - sweep * 0.45, s * 5, 21 - dip * 0.3), (u - 6 + sweep, s * (BW2 + 28), dip)
+            n = 200
+            for i in range(n + 1):
+                t = i / n
+                p = [a[j] + (b[j] - a[j]) * t for j in range(3)]
+                blade = t > 0.8
+                for (dz, c) in ((0.6, HULL[5]), (0, HULL[4]), (-0.6, HULL[2])):
+                    g.dot(p[0], p[1], p[2] + dz, c, 2)
+                if blade:
+                    for q in np.arange(-2.6, 2.7, 0.5):
+                        g.dot(p[0] + q, p[1], p[2], '#e8c890' if abs(q) < 1.8 else HULL[3], 2)
+    for t in np.arange(0, 1, 0.01):                                     # wiosło sterowe z rufy
+        for (o, c) in ((0, HULL[4]), (0.6, HULL[2])):
+            g.dot(-BL + 10 - 26 * t, 6 + o, 26 - 25 * t, c, 3)
+        if t > 0.72:
+            for q in np.arange(-2.2, 2.3, 0.5):
+                g.dot(-BL + 10 - 26 * t, 6 + q, 26 - 25 * t, '#e8c890' if abs(q) < 1.6 else HULL[3], 3)
     return g.p.done(), g.P(0, 0, 0)
 
 
@@ -234,8 +291,13 @@ def sprites():
     out = {'column': column(), 'dummy': dummy(), 'portc_p': portcullis('p'), 'portc_q': portcullis('q')}
     for k in range(3):
         out[f'statue{k}'] = statue(k)
+    for k in range(4):
         for r in range(4):
-            out[f'barge{k}_{r}'] = barge(k, r)
+            out[f'barge{k}_{r}'] = trim(barge(k, r))
+    for r in range(4):
+        out[f'bsail_{r}'] = trim(barge_sail(r))
+        for k in range(5):
+            out[f'boars{k}_{r}'] = trim(barge_oars(r, k))
     return out
 
 
